@@ -1,6 +1,6 @@
 version: 1
-name: Doodlings
-id: dev.nsgo.doodlings
+name: Spinlings
+id: dev.nsgo.spinlings
 appVersion: 0.1.0
 origin:
   kind: template

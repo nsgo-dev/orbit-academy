@@ -1,148 +1,106 @@
-# 弹弹涂鸦 Doodlings — design contract
+# 转转萌 Spinlings — design contract
 
-An original, cozy, stress-relief puzzle game. A chibi kid in a yellow raincoat walks across a soft candy-coloured world from left to right on their own. Obstacles block the path and grumpy scribble blobs wander in the way. The player draws a glyph with one stroke on the scene; the stroke turns into a wobbly line of jelly, is recognized as a shape, and pops into the matching little spirit at the obstacle it was drawn on. Clear the path using as little paint as possible.
+An original top-down 2D arena survival game on an endless map. You walk a chibi hero around a soft candy-coloured world; weapons spin around you on their own. Monsters swarm in and other players (AI-controlled for now, playing by exactly the same rules) roam the same map. Weapons hit whatever they touch. Pickups lying around and dropped by the defeated make your weapons stronger or give you new kinds. Stay alive, grow your spinning arsenal, knock out rivals.
 
-The game is about feel: everything is round, squishy and bouncy, every action answers with squash and stretch, a pop and a few confetti bits. There is no timer and nothing punishes harshly.
+The art is chibi soft-toy / glossy gummy candy, pastel, bouncy and satisfying. Original names, characters and art; nothing from any existing game.
 
-Everything here (name, characters, art) is original. The art style is chibi soft-toy, not Chinese ink painting, not any existing game's look.
+## Architecture
 
-## Art direction
+Three layers, so the rules can later run on a server with `netplay` + `gameserver` by only changing where inputs come from:
 
-- Chibi / Q-style: big heads, small bodies, big shiny eyes, round silhouettes, no sharp corners anywhere.
-- Material: soft glossy vinyl or gummy candy, like a designer toy or a jelly sweet: a gentle highlight on top, a soft darker rim at the bottom, subtle translucency for jelly things.
-- Palette: pastel candy colours (strawberry pink, mint, lemon, sky blue, lilac, peach) on a light, airy background; the scribble blobs are the only dark things (soft charcoal purple), still cute and grumpy, never scary.
-- Backgrounds: simple rounded hills, puffy clouds and soft gradients, lots of calm space; low detail so the sprites and strokes read clearly.
-- No text or letters inside any image.
+- `sim/` — the whole game rules, pure and deterministic. It may import the game layer's headless packages (`spawn`, `spatial`, `loot`, `random`, `math2d`) and `go.yaml.in/yaml/v3`; it must not import NSGo UI packages, sound, input or the view. `World.Step(inputs)` advances one fixed 1/60 s tick given one `Input` per player. Same seed + same inputs = same world, bit for bit.
+- `bot/` — AI players. `bot.Think(view sim.View, id sim.PlayerID, mem *bot.Memory) sim.Input` decides an input from what that player could see (a radius around them), never from hidden state. Deterministic (its own `random.Stream` seeded from the player id).
+- `main` package — the view: camera, rendering, juice, joystick and keyboard input, HUD, screens, sound, saves.
 
-## Feel ("juice")
+Tunables live in `sim/data.yaml` (embedded, `version: 1`, unknown fields refused, canonical round trip): weapons and their level tables, monsters, pickups and drop tables, danger tiers, bot settings. Code never hard-codes a balance number that belongs there.
 
-- Squash and stretch on everything that moves or is touched (spring-driven, overshoot then settle).
-- The player's stroke renders as a thick glossy jelly tube in a pastel colour that wobbles while being drawn; on release it wiggles, then pops into the spirit with a scale overshoot, a pop sound and confetti, or, if not recognized, deflates with a sad squeak into a puddle that fades.
-- Clearing an obstacle bursts it into confetti and stars with a bright pop; the kid does a little hop.
-- Tapping (not dragging) a sprite or the kid makes it boing; this is just for fun and costs nothing.
-- Light haptics on mobile for pop, boing and win, if the platform layer offers them; a setting turns haptics and sound off.
+## World
 
-## Coordinates and timing
+- Units: world units, 1 unit = 1 point at zoom 1. The camera shows about 400 units across on a phone portrait screen (zoom chosen from the view's short side), centred on the human player with a little smoothing and look-ahead.
+- Endless map: the world is divided into 512 x 512 chunks generated on demand from `hash(seed, cx, cy)`: ground tint, decorations (flower bushes, rocks, mushrooms, puddles, small trees — decorations are visual only, nothing blocks movement), and 0–2 pickups per chunk. Chunks far from every player (> 3 chunks) are dropped from memory and regenerated identically when revisited, except that pickups already taken stay taken (track taken pickup ids per chunk).
+- Danger tier = `floor(distance from origin / 1500)`, capped at 5. Higher tiers spawn tougher monsters, more of them, and better pickups. The ground tint shifts with tier (mint meadow → peach sand → lilac twilight) so players feel they are going somewhere.
+- Bodies are circles. Player radius 14, monster radius by type. Use `spatial.Hash` for every proximity query (weapon hits, contacts, pickups, bot vision); no O(n²) loops over all entities.
 
-- The scene is a fixed logical space of 360 x 640 units, portrait, origin top left, y down. The view scales it uniformly to fit and fills the rest with the background's sky colour.
-- The ground line is at y = 520. The kid's feet stand on it.
-- The simulation steps at a fixed 60 Hz (`world.Step()` advances 1/60 s). No randomness in the simulation; the same inputs on the same ticks give the same result. Cosmetic effects (confetti) may use a seeded random source in the view.
+## Players
 
-## Shapes and spirits
+- Every player (the human and each bot) has: position, velocity, HP (100, max 100), facing, up to 6 weapons, kills, a power score (sum of weapon levels), alive/dead, invulnerability ticks after spawning (2 s, drawn blinking), and a hit-flash timer.
+- Movement: `Input{MoveX, MoveY}` in [-1, 1] (length clamped to 1), speed 130 u/s with acceleration 900 u/s² and friction 1200 u/s² for a soft, bouncy start/stop. Knockback adds to velocity.
+- The human starts at the origin with one level-1 `star` weapon.
+- Death: HP 0. The player bursts (confetti), drops a `loot` roll from its weapons (each owned weapon has a chance to drop as a weapon pickup of its type at level max(1, level-2), plus some candy), and is removed. A human's death ends the run (result screen: survival time, kills, best weapon, furthest tier). Dead bots are replaced (see Bots).
 
-Package `glyph` recognizes one stroke (finger down to finger up). Package `world` knows nothing about shapes; `main` maps a recognized shape to a spirit.
+## Weapons
 
-| `glyph.Shape` | How it is drawn | `world.Spirit` | Spirit | Clears |
-|---|---|---|---|---|
-| `Circle` | closed loop, either direction, any start point | `Water` | 水泡泡 a bubbly water drop | `fire` |
-| `Line` | roughly horizontal straight line, either direction (within ±30°) | `Bridge` | 果冻桥 a springy jelly bridge | `gap` |
-| `Zigzag` | 3 to 6 alternating segments, left to right or right to left | `Thunder` | 雷雷云 a tiny storm cloud | `blob` (one hit) |
-| `Spiral` | at least 1.5 turns, either direction | `Bloom` | 花芽芽 a flower sprout | `bramble` |
-| `Triangle` | closed three-cornered shape, point up | `Rock` | 石墩墩 a round rock buddy | `cliff` |
-| `Vee` | a V: down then up, arms of similar length | `Wind` | 风啾啾 a puffy wind bird | `fog` |
+Weapons orbit their owner and deal damage on contact; they need no input. Each kind has levels 1–8 defined in `sim/data.yaml` (count, damage, orbit radius, angular speed, size, special fields). Hitting the same target again needs a per-weapon-item cooldown of 0.35 s for that target. Damage also applies knockback away from the owner.
 
-`glyph.None` is a stroke that is not confidently any shape. It costs its paint and pops nothing.
+| id | Name | Behaviour |
+|---|---|---|
+| `star` | 星星镖 | N small stars evenly spaced on a close orbit, fast spin. The starter weapon. |
+| `bubble` | 泡泡圈 | Few big soft bubbles on a wide, slow orbit; low damage, strong knockback. |
+| `yoyo` | 溜溜球 | Items whose orbit radius pulses in and out (sine), sweeping a ring band. |
+| `lolly` | 棒棒糖锤 | One or two heavy lollipop hammers on a mid orbit, slow, high damage, small screen shake on hit. |
+| `zap` | 雷雷云 | Little clouds orbiting slowly; every interval each cloud zaps the nearest enemy within range (chains to 1 + level/3 more targets). The only weapon that reaches beyond its orbit. |
 
-## Package glyph (`glyph/`)
+Player versus player: weapons damage other players too. When a weapon item of one player touches a weapon item of another, both bounce: each weapon set reverses its spin for 0.25 s, both owners get a small knockback apart, a `Clash` event fires (a bright clang and sparks in the view). A player's own weapons never hit themselves.
 
-Pure Go, no NSGo imports, no third-party dependencies.
+## Monsters
 
-```go
-type Point struct{ X, Y float64 }
-type Shape uint8
-const ( None Shape = iota; Circle; Line; Zigzag; Spiral; Triangle; Vee )
-func (s Shape) String() string            // "none", "circle", "line", "zigzag", "spiral", "triangle", "vee"
-type Result struct { Shape Shape; Score float64 /* 0..1, higher is better */ }
-func Recognize(stroke []Point) Result     // None for too short (< 24 units of path length), too few points (< 5), or low confidence
-func Guide(s Shape) []Point               // a clean example stroke in a unit box [0,1]x[0,1], for drawing ghost hints
-```
+Defined in `sim/data.yaml`: `blob` (scribble blob, slow, tanky), `jelly` (small fast jelly hopper), `shroom` (mushroom that charges after a wind-up), `puff` (marshmallow ghost that drifts through others), and a `bigblob` boss that appears every 3 minutes near the human player and splits into two blobs on death. Stats scale with the danger tier where they spawn.
 
-Approach: a template matcher in the $1 / Protractor family (resample to 64 points, scale to a box, translate to the centroid, match against several templates per shape, including both directions and, for closed shapes, several start points), plus simple geometric features to break ties and reject: closure ratio for circle and triangle, corner count for triangle, zigzag and vee, accumulated turning angle for spiral, straightness and angle for line. Orientation matters for `Line` (horizontal), `Vee` (V not ^) and `Triangle` (point up); `Circle` and `Spiral` are rotation invariant. Be forgiving: this is a relaxing game, so a sloppy but clearly intended shape should be accepted.
+- Spawning uses the game layer's `spawn.Director` with a document per tier: monsters appear just outside the human's camera (`RingPosition`), live count capped (start 30, up to 160), rate rising with time. Bots far from the human get a lighter local spawn so their part of the world is not empty.
+- Monsters chase the nearest player within 520 units, otherwise wander. Contact deals their damage every 0.5 s. They separate softly from each other (spatial hash) so swarms look like a squishy crowd, not a single dot.
+- On death: confetti pop and a `loot` roll from its table (mostly candy, sometimes a heart, rarely a weapon box). Monsters far from every player (> 1400 units) despawn silently.
 
-Tests: seeded synthetic strokes for every shape with scale (30–300 units), translation, rotation jitter (±15°), point noise, uneven sampling and both directions, each recognized correctly at least 95% of the time; scribbles, dots, single taps and vertical lines return `None` at least 90% of the time. A confusion matrix printed with `t.Log`.
+## Pickups
 
-## Package world (`world/`)
+Lying on the ground (bobbing), collected by touching (radius 22; a `magnet` widens it). Rolled with the game layer's `loot` package and seeded `random.Stream`s.
 
-Pure Go (may import `go.yaml.in/yaml/v3`, already in `go.mod`); no NSGo imports so it tests anywhere.
+| id | Name | Effect |
+|---|---|---|
+| `candy` | 强化糖 | +1 level to a random owned weapon that is below 8 (if all are 8: +10 HP). |
+| `box` | 武器礼盒 | 60%: a weapon kind you do not own at level 1 (if you have a free slot); otherwise +1 level to a random owned weapon. |
+| `weapon:<id>` | dropped weapon | That kind at its level: if you own it, keep the higher level +1; else add it if a slot is free, otherwise +1 level to your lowest weapon. |
+| `heart` | 爱心果 | +30 HP. |
+| `magnet` | 磁铁 | For 10 s, pickups within 200 units fly to you. |
 
-Levels live in `world/levels.yaml`, embedded with `//go:embed`. Schema (follow the style of the template's `levels.go`: a `version: 1` field, unknown fields refused, a canonical form that round-trips unchanged):
+Every pickup emits an event the view turns into a pop, a floating label (icon and "+1", never long text) and a sound.
 
-```yaml
-version: 1
-levels:
-  - id: meadow-1             # stable kebab-case id, used as the save key
-    name: 草地 · 第一步        # shown in the HUD
-    page: meadow             # meadow | beach | forest | snow (selects the background)
-    paint: 300               # paint budget
-    stars: [120, 200]        # paint left needed for 2 and 3 stars
-    hint: circle             # optional: a shape whose ghost guide is shown at the first obstacle
-    obstacles:
-      - {kind: fire, x: 150}
-      - {kind: gap, x: 220, width: 50}
-      - {kind: blob, x: 340, speed: 14, hp: 2, delay: 3}
-```
+## Bots (other players)
 
-Obstacle kinds: `fire`, `gap` (has `width`), `fog`, `bramble`, `cliff`, `blob` (has `speed` units/s, `hp`, `delay` seconds before it starts wandering left from `x`).
+- Keep about 8 bots alive within 2500 units of the human. A bot that dies or is left far behind is replaced after 3 s by a new bot spawned 900–1400 units from the human, outside the camera, with a weapon set scaled to the human's power ±30% and the local tier.
+- Each bot has a name from a cute generated list (two syllables, e.g. 糖糖, 啾啾, 团子, 布丁), a skin (frog hood, bear hood, cat hood, bunny hood — pastel colours), and a personality mixing three drives: `farmer` (kills monsters, collects pickups), `hunter` (chases players weaker than itself), `coward` (flees players stronger than itself and low HP). Weights per personality in `sim/data.yaml`.
+- Bots steer with simple scored targets (pickups, weak monsters, prey, threats) and some noise; they never see beyond 600 units and react with a delay (0.25 s) so they feel human, not perfect. They must be beatable early and dangerous only when much stronger.
 
-Rules:
+## Feel
 
-- The kid starts at x = 20 and walks right at 32 units/s. They stop and wait 12 units before any uncleared blocking obstacle (`fire`, `fog`, `bramble`, `cliff` stop at `x - 12`; `gap` at its left edge `x - 12`) and walk on when it is cleared. Reaching x = 345 wins.
-- A blob wanders left from `x` at `speed` after `delay`, passing through other obstacles, and stops at x = 40. If it comes within 14 units of the kid, both bounce apart: the kid is knocked back 36 units over 0.4 s (never behind x = 20) and sits dazed for 0.8 s, the blob is knocked back 36 units to the right and pauses 1 s. A `Bounce` event is emitted. A live blob blocks the kid: they cannot pass it. Each `Thunder` on it removes one hp; at 0 it pops.
-- There is no timer.
-- Paint: every stroke costs `ceil(path length / 8)` paint, recognized or not. A stroke that would cost more than the paint left is refused before it is cast (the view shows the jelly running dry). The level is lost (reason `out-of-paint`) when paint left is below the cheapest useful stroke (8 paint) and the path is not clear; the view offers an instant retry.
-- Targeting: `Cast(spirit, at, cost)` picks the uncleared obstacle whose target point is nearest to `at` (the stroke's centroid) within 80 units. Target points: ground obstacles at `(x, 480)`, `gap` at `(x, 520)`, `fog` at `(x, 440)`, `cliff` at `(x, 470)`, a blob at its current position `(x, 490)`. If the spirit does not clear that obstacle's kind, or nothing is within range, the cast fizzles: paint is spent, nothing is cleared, and a `Fizzle` event is emitted with the reason (`wrong-spirit` or `no-target`).
-- Clearing takes 0.5 s (`Clearing` state with progress 0..1), then `Cleared`; the kid treats an obstacle as passable only when `Cleared`.
-- Stars on a win: 1, plus 1 for each threshold in `stars` that the paint left meets.
+- Squash and stretch on everything that moves: walking bounce, a squish when hit, a pop-in overshoot when spawning, wobble on pickups.
+- Hit flash, small bouncy damage numbers, confetti and sparkle bursts on kills (particles), a tiny screen shake for heavy hits and clashes (respect a "reduce motion" setting), coins-style pickup magnet arcs.
+- Clear, juicy sounds: pop, boing, clang, sparkle, hurt squeak, level-up chime, and a cheerful looping theme.
+- Light haptics on mobile for hits taken, clashes and level-ups if NSGo offers them; settings for sound, haptics and reduced motion are saved.
 
-API (names are the contract; add helpers freely):
+## Screens and HUD
 
-```go
-type Spirit uint8 // Water, Bridge, Thunder, Bloom, Rock, Wind
-type Vec struct{ X, Y float64 }
-type Level struct { ID, Name, Page, Hint string; Paint float64; Stars [2]float64; Obstacles []ObstacleSpec }
-func Levels() []Level                         // the embedded levels, parsed once; panics on a broken embed (tests guard it)
-func ParseLevels(data []byte) ([]Level, error)
-func MarshalLevels([]Level) ([]byte, error)   // canonical form
-type World struct { /* exported read-only state for drawing */ }
-func New(l Level) *World
-func (w *World) Step()                         // 1/60 s
-func (w *World) Cast(s Spirit, at Vec, cost float64) CastResult
-func (w *World) CanAfford(cost float64) bool
-func (w *World) Drain() []Event               // events since the last Drain: SpiritPopped, ObstacleCleared, BlobHit, BlobPopped, Bounce, Fizzle, KidStopped, KidWalking, Won, Lost
-func (w *World) Status() Status               // Playing, Won, Lost (with Reason)
-func (w *World) Stars() int
-```
+- Title: logo text 转转萌 with bouncing letters around a spinning-star ring, a big squishy start button, settings.
+- Play: HP bar under the hero (and under every player, with their name), weapon slots row at the bottom (icon + level pips), a mini leaderboard top right (top 5 nearby by power, you highlighted), survival time and kills top left, an arrow at the screen edge pointing to the nearest weapon box off screen. Pause button.
+- Controls: a floating virtual joystick where the thumb first touches (left half or anywhere on phones), WASD/arrows on desktop, gamepad left stick. Esc pauses.
+- Result: survival time, kills, best weapon, furthest tier, best scores saved; retry and title buttons.
 
-Exported state includes the kid (X, walking / waiting / knocked back / dazed, walk phase for a bounce animation), each obstacle (kind, X, width, hp, state, clearing progress, current blob X and its state), paint left and budget, elapsed ticks.
+## Tests
 
-Levels: 12, ramping: meadow 1–3 teach fire/circle, gap/line, then both; beach 4–6 add fog/vee and the first blob/zigzag; forest 7–9 add bramble/spiral and cliff/triangle and two blobs; snow 10–12 combine everything with tighter paint. Every level must be winnable with 3 stars by a scripted solution, and the solutions live in `world/solutions_test.go` (a list of `(tick, spirit, at, cost)` per level id), run by a test. A test also checks that idling never wins and that wasting paint leads to `out-of-paint`.
+- `sim`: data round trip and unknown fields refused; each weapon's orbit positions and hit cooldown; PvP damage and clash; pickup effects for every case in the table; loot drops on death; chunk generation is deterministic and taken pickups stay taken; danger tiers; monster chase and contact; spawn caps; determinism (two runs of 3 minutes with the same seed and inputs are equal); a 10-minute soak with 160 monsters and 8 bots stays under a time budget per tick.
+- `bot`: bots collect a nearby pickup, flee a much stronger player at low HP, chase a weaker one; a match of 8 bots runs 5 minutes without anyone stuck in place.
+- View: headless tests drive the human with scripted inputs and check that HUD values follow the world; `gametest.RenderOps` renders the title, play at the start, a busy fight, a clash, the result screen (390x844 and 1280x800) into PNGs for review.
 
 ## Resources (`resources/`, `assets/`)
 
-Generated with EveryAPI (`gpt-image-2` for images, ElevenLabs `music_v2_5` for music and `eleven_text_to_sound_v2` for effects) and post-processed with ImageMagick/ffmpeg, following "Art direction" above. Use one shared style prefix in every image prompt so the set is consistent.
+Generated with EveryAPI (`gpt-image-2` images, ElevenLabs `music_v2_5` music, `eleven_text_to_sound_v2` effects), post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Characters and monsters are drawn in a top-down three-quarter view (seen from slightly above, facing the camera) so they sit naturally on the ground plane. No text in images.
 
-Exact files (the game code depends on these names):
-
-- `resources/bg/meadow.jpg`, `beach.jpg`, `forest.jpg`, `snow.jpg` — 720x1280 portrait, soft and simple, the lower ~20% a plain rounded ground band where the ground line (y = 520/640 of the height) runs, no characters.
-- `resources/sprites/kid.png` — the chibi kid in a yellow raincoat and boots, side view facing right, transparent, about 256 px tall.
-- `resources/sprites/fire.png`, `fog.png`, `bramble.png`, `bramble_bloom.png`, `cliff.png`, `blob.png` (grumpy scribble blob), `blob_dizzy.png`, `bridge.png` (wide springy jelly bridge), `gap.png` (a rounded pit with soft edges) — transparent, trimmed, max 512 px on the long side.
-- `resources/sprites/spirit_water.png`, `spirit_thunder.png`, `spirit_bloom.png`, `spirit_rock.png`, `spirit_wind.png` — the spirits from the table above as cute chibi toy creatures, transparent, max 384 px.
-- `resources/sprites/star.png` — a puffy glossy star sticker. `resources/sprites/puddle.png` — a deflated pastel jelly puddle for fizzles. `resources/sprites/confetti.png` — a small sheet or single bit for particles (a soft rounded piece; tinted in code).
-- `resources/audio/theme.m4a` — a light, happy, relaxing loop (marimba, ukulele, soft bells), 60–90 s, AAC ≤ 1.5 MB, seamless loop.
-- `resources/audio/*.wav` short effects: `draw.wav` (soft squishy drag, loopable), `pop.wav`, `boing.wav`, `squeak.wav` (fizzle deflate), `thunder.wav` (cute tiny thunder), `splash.wav`, `whoosh.wav`, `bloom.wav`, `thud.wav` (soft rock), `win.wav`, `lose.wav` (gentle "aww") — 16-bit mono, ≤ 1.5 s each, normalized.
-- `assets/Icon.png` — 1024x1024 app icon, opaque: the kid's face or a spirit, centred.
-- `resources/CREDITS.md` — for each file: the model, the prompt, and the post-processing.
-
-Budget: all of `resources/` under 10 MB.
-
-## The game (`main` package)
-
-Replaces the template's slide puzzle. Keeps its infrastructure: `game.Loop` at 60 Hz, `progress.go`-style saves (best stars per level id, sound and haptics settings), native HUD and bars from `ui.go`, `input.Actions` bindings in `game.yaml`, portrait orientation.
-
-- Screens: title (the name "弹弹涂鸦" rendered with a rounded font, bouncing letters, a big squishy play button), level select (a vertical scroll of the 12 levels grouped by page, each a round bubble that boings when touched, with its stars), play, and a result card (win: stars drop in one by one with a bounce; out of paint: a gentle message and a big retry).
-- Play: background for the page, ground band with pits, obstacles and blobs as sprites with idle breathing (subtle squash loop), the kid with a bouncy walk, a paint tube meter top left that squeezes as paint is used. While dragging, the stroke is drawn as a glossy jelly tube (width eases with speed, a highlight line along it, wobble); on release it is recognized, the cost is charged, and the spirit pops in over the target with overshoot, sound and confetti, or the stroke deflates into a puddle.
-- Hints: on a level with `hint`, a dotted animated ghost of `glyph.Guide(hint)` is drawn near the first obstacle until the first successful cast.
-- A legend button shows the six glyphs and their spirits.
-- Pause, retry, back to levels. Keyboard: Esc pauses, R retries.
-- Music loops on all screens, effects per event; sound and haptics toggles saved.
-- Tests: headless tests drive whole levels through the view with recorded strokes (synthesized from `glyph.Guide` scaled into the scene) and check wins; `gametest.RenderOps` renders the title, level select, level 1 mid-stroke and a win card to PNGs for review.
+- `resources/ground.jpg` — 512x512 seamless tileable soft grass, low contrast (tinted per tier in code).
+- `resources/sprites/hero.png` and `bot_frog.png`, `bot_bear.png`, `bot_cat.png`, `bot_bunny.png` — chibi characters, transparent, about 256 px tall.
+- `resources/sprites/blob.png`, `jelly.png`, `shroom.png`, `puff.png`, `bigblob.png` — monsters, transparent, max 384 px.
+- `resources/sprites/w_star.png`, `w_bubble.png`, `w_yoyo.png`, `w_lolly.png`, `w_zap.png` — weapon items, transparent, max 192 px.
+- `resources/sprites/p_candy.png`, `p_box.png`, `p_heart.png`, `p_magnet.png` — pickups, transparent, max 192 px.
+- `resources/sprites/d_flowers.png`, `d_rock.png`, `d_mushroom.png`, `d_puddle.png`, `d_tree.png` — decorations, transparent, max 384 px.
+- `resources/audio/theme.m4a` (cheerful loop, 60–90 s, ≤ 1.5 MB) and short wavs: `hit.wav`, `pop.wav`, `clang.wav`, `pickup.wav`, `levelup.wav`, `hurt.wav`, `zap.wav`, `boing.wav`, `lose.wav` (16-bit mono, ≤ 1.5 s, normalized).
+- `assets/Icon.png` — 1024x1024 opaque app icon: the hero with a ring of stars.
+- `resources/CREDITS.md` — model, prompt and post-processing per file.
+- Budget: `resources/` under 10 MB.

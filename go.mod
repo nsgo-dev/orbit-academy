@@ -1,4 +1,4 @@
-module github.com/nsgo-dev/doodlings
+module github.com/nsgo-dev/spinlings
 
 go 1.27.4
 
