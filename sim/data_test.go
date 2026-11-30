@@ -56,7 +56,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 	cases := map[string][2]string{
 		"version":       {"version: 1\n", "version: 2\n"},
 		"weapon order":  {"  - id: star\n", "  - id: comet\n"},
-		"count":         {"{count: 2, damage: 9,", "{count: 9, damage: 9,"},
+		"count":         {"{count: 2, damage: 11,", "{count: 9, damage: 11,"},
 		"behavior":      {"behavior: hop", "behavior: teleport"},
 		"loot item":     {"        - item: magnet\n", "        - item: rocket\n"},
 		"spawn enemy":   {"            - enemy: blob\n", "            - enemy: dragon\n"},
@@ -67,9 +67,9 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"chunk pity":    {"    - name: chunk0\n", "    - name: chunk0\n      pity:\n        - name: x\n          item: candy\n          guaranteeAt: 3\n"},
 		"split twice":   {"splitInto: blob", "splitInto: bigblob"},
 		"bot smoothing": {"smoothing: 0.2", "smoothing: 1.5"},
-		"hunt ramp":     {"huntFullSeconds: 150", "huntFullSeconds: 30"},
+		"hunt ramp":     {"huntFullSeconds: 240", "huntFullSeconds: 30"},
 		"hunt ratio":    {"huntRatio: 1.6", "huntRatio: 0.5"},
-		"drop misplace": {"        - item: heart\n          weight: 3\n", "        - item: drop\n          weight: 3\n"},
+		"drop misplace": {"        - item: heart\n          weight: 1.5\n", "        - item: drop\n          weight: 1.5\n"},
 	}
 	for name, c := range cases {
 		src := strings.Replace(string(EmbeddedData()), c[0], c[1], 1)

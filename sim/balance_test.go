@@ -145,11 +145,16 @@ func TestBalanceFirstMinuteIsEasy(t *testing.T) {
 		power += float64(st.power) / seeds
 	}
 	t.Logf("first minute on average: %.1f monster damage, %.1f pickups, power %.1f", monster, pickups, power)
-	if monster > 50 {
+	// This fighter walks into monsters on purpose, so it takes some contact damage; an easy start keeps that well below one life.
+	if monster > 75 {
 		t.Fatalf("monsters deal %.1f damage in the first minute on average, want an easy start", monster)
 	}
-	if pickups < 9 || power < 6 {
+	// Weapons grow from the first minute, but slowly enough that there is still room to grow at minute ten (maximum power is five kinds at level 8).
+	if pickups < 4 || power < 3 {
 		t.Fatalf("weapons grow too slowly: %.1f pickups and power %.1f after a minute", pickups, power)
+	}
+	if power > 8 {
+		t.Fatalf("weapons grow too fast: power %.1f after a minute", power)
 	}
 }
 

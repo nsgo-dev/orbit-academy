@@ -45,7 +45,7 @@ weapons:
   - id: star
     name: 星星镖
     levels:
-      - {count: 2, damage: 9, radius: 40, speed: 4.2, size: 9, knockback: 90}
+      - {count: 2, damage: 11, radius: 40, speed: 4.2, size: 9, knockback: 90}
       - {count: 2, damage: 12, radius: 42, speed: 4.4, size: 9, knockback: 95}
       - {count: 3, damage: 12, radius: 44, speed: 4.6, size: 10, knockback: 100}
       - {count: 3, damage: 15, radius: 46, speed: 4.8, size: 10, knockback: 105}
@@ -56,19 +56,19 @@ weapons:
   - id: bubble
     name: 泡泡圈
     levels:
-      - {count: 1, damage: 6, radius: 80, speed: 1.6, size: 20, knockback: 260}
-      - {count: 2, damage: 6, radius: 82, speed: 1.7, size: 20, knockback: 270}
-      - {count: 2, damage: 8, radius: 84, speed: 1.8, size: 22, knockback: 280}
-      - {count: 3, damage: 8, radius: 86, speed: 1.9, size: 22, knockback: 290}
-      - {count: 3, damage: 10, radius: 88, speed: 2, size: 24, knockback: 300}
-      - {count: 3, damage: 12, radius: 90, speed: 2.1, size: 24, knockback: 315}
-      - {count: 4, damage: 12, radius: 93, speed: 2.2, size: 26, knockback: 330}
-      - {count: 4, damage: 15, radius: 96, speed: 2.3, size: 26, knockback: 345}
+      - {count: 2, damage: 10, radius: 80, speed: 1.6, size: 20, knockback: 260}
+      - {count: 2, damage: 12, radius: 82, speed: 1.7, size: 20, knockback: 270}
+      - {count: 2, damage: 12, radius: 84, speed: 1.8, size: 22, knockback: 280}
+      - {count: 3, damage: 12, radius: 86, speed: 1.9, size: 22, knockback: 290}
+      - {count: 3, damage: 14, radius: 88, speed: 2, size: 24, knockback: 300}
+      - {count: 3, damage: 16, radius: 90, speed: 2.1, size: 24, knockback: 315}
+      - {count: 4, damage: 16, radius: 93, speed: 2.2, size: 26, knockback: 330}
+      - {count: 4, damage: 19, radius: 96, speed: 2.3, size: 26, knockback: 345}
   - id: yoyo
     name: 溜溜球
     levels:
-      - {count: 1, damage: 11, radius: 58, speed: 3, size: 12, knockback: 120, pulse: 30, pulseSpeed: 3}
-      - {count: 1, damage: 14, radius: 60, speed: 3.1, size: 12, knockback: 125, pulse: 32, pulseSpeed: 3.1}
+      - {count: 1, damage: 14, radius: 58, speed: 3, size: 12, knockback: 120, pulse: 30, pulseSpeed: 3}
+      - {count: 1, damage: 16, radius: 60, speed: 3.1, size: 12, knockback: 125, pulse: 32, pulseSpeed: 3.1}
       - {count: 2, damage: 14, radius: 62, speed: 3.2, size: 13, knockback: 130, pulse: 34, pulseSpeed: 3.2}
       - {count: 2, damage: 17, radius: 64, speed: 3.3, size: 13, knockback: 135, pulse: 36, pulseSpeed: 3.3}
       - {count: 3, damage: 18, radius: 66, speed: 3.4, size: 14, knockback: 140, pulse: 38, pulseSpeed: 3.4}
@@ -89,14 +89,14 @@ weapons:
   - id: zap
     name: 雷雷云
     levels:
-      - {count: 1, damage: 6, radius: 52, speed: 1.2, size: 12, knockback: 40, zapInterval: 1.4, zapRange: 170, zapDamage: 10, zapChain: 1, chainRange: 120}
-      - {count: 1, damage: 7, radius: 54, speed: 1.25, size: 12, knockback: 45, zapInterval: 1.3, zapRange: 175, zapDamage: 12, zapChain: 1, chainRange: 125}
-      - {count: 2, damage: 7, radius: 56, speed: 1.3, size: 13, knockback: 45, zapInterval: 1.3, zapRange: 180, zapDamage: 13, zapChain: 2, chainRange: 130}
-      - {count: 2, damage: 8, radius: 58, speed: 1.35, size: 13, knockback: 50, zapInterval: 1.2, zapRange: 185, zapDamage: 15, zapChain: 2, chainRange: 135}
-      - {count: 2, damage: 9, radius: 60, speed: 1.4, size: 14, knockback: 50, zapInterval: 1.1, zapRange: 190, zapDamage: 17, zapChain: 2, chainRange: 140}
-      - {count: 3, damage: 9, radius: 62, speed: 1.45, size: 14, knockback: 55, zapInterval: 1.1, zapRange: 195, zapDamage: 19, zapChain: 3, chainRange: 145}
-      - {count: 3, damage: 10, radius: 64, speed: 1.5, size: 15, knockback: 55, zapInterval: 1, zapRange: 200, zapDamage: 22, zapChain: 3, chainRange: 150}
-      - {count: 3, damage: 11, radius: 66, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.9, zapRange: 210, zapDamage: 26, zapChain: 3, chainRange: 160}
+      - {count: 1, damage: 6, radius: 52, speed: 1.2, size: 12, knockback: 40, zapInterval: 1.4, zapRange: 110, zapDamage: 6, zapChain: 1, chainRange: 120}
+      - {count: 1, damage: 7, radius: 54, speed: 1.25, size: 12, knockback: 45, zapInterval: 1.3, zapRange: 115, zapDamage: 7, zapChain: 1, chainRange: 125}
+      - {count: 2, damage: 7, radius: 56, speed: 1.3, size: 13, knockback: 45, zapInterval: 1.3, zapRange: 120, zapDamage: 8, zapChain: 2, chainRange: 130}
+      - {count: 2, damage: 8, radius: 58, speed: 1.35, size: 13, knockback: 50, zapInterval: 1.2, zapRange: 125, zapDamage: 9, zapChain: 2, chainRange: 135}
+      - {count: 2, damage: 9, radius: 60, speed: 1.4, size: 14, knockback: 50, zapInterval: 1.1, zapRange: 130, zapDamage: 10, zapChain: 2, chainRange: 140}
+      - {count: 3, damage: 9, radius: 62, speed: 1.45, size: 14, knockback: 55, zapInterval: 1.1, zapRange: 135, zapDamage: 11, zapChain: 3, chainRange: 145}
+      - {count: 3, damage: 10, radius: 64, speed: 1.5, size: 15, knockback: 55, zapInterval: 1, zapRange: 140, zapDamage: 13, zapChain: 3, chainRange: 150}
+      - {count: 3, damage: 11, radius: 66, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.9, zapRange: 150, zapDamage: 15, zapChain: 3, chainRange: 160}
 monsters:
   - id: blob
     name: 涂涂团
@@ -150,7 +150,7 @@ monsters:
     radius: 46
     hp: 500
     speed: 36
-    damage: 14
+    damage: 8
     mass: 6
     loot: m_boss
     splitInto: blob
@@ -160,12 +160,12 @@ boss:
   intervalSeconds: 180
   ringMargin: 60
 spawning:
-  capStart: 30
+  capStart: 15
   capMax: 160
   capPerMinute: 26
   maxPerTick: 3
-  hpPerMinute: 0.3
-  damagePerMinute: 0.12
+  hpPerMinute: 0.2
+  damagePerMinute: 0.08
   local:
     distance: 1200
     intervalSeconds: 2.5
@@ -230,7 +230,7 @@ tiers:
           groups:
             - enemy: blob
               count: 1000000
-              interval: 1.5
+              interval: 2.5
               ringRadius: 40
         - at: 30
           groups:
@@ -477,7 +477,7 @@ bots:
   initialSeconds: 6
   staggerSeconds: 2
   powerJitter: 0.3
-  tierPower: 3
+  tierPower: 1
   powerPerWeapon: 5
   visionRadius: 600
   reactionSeconds: 0.25
@@ -487,8 +487,8 @@ bots:
   lowHP: 0.35
   huntRatio: 1.6
   fleeRatio: 1.4
-  huntStartSeconds: 60
-  huntFullSeconds: 150
+  huntStartSeconds: 120
+  huntFullSeconds: 240
   names: [团子, 布丁, 麻薯, 豆包, 奶糖, 果冻, 汤圆, 米糕, 芝麻, 栗子, 年糕, 可可, 棉花, 小葵, 波波, 啵啵]
   syllables: [糖, 啾, 咪, 噗, 豆, 圆, 喵, 嘟, 乐, 萌, 甜, 软, 球, 朵]
   skins: [frog, bear, cat, bunny]
@@ -516,23 +516,23 @@ loot:
     - name: m_small
       entries:
         - item: candy
-          weight: 6
+          weight: 4
         - item: heart
-          weight: 3
+          weight: 1.5
         - item: box
           weight: 1.2
         - item: magnet
           weight: 0.6
         - nothing: true
-          weight: 89.2
+          weight: 92.7
       pity:
         - name: candy
           item: candy
-          guaranteeAt: 14
+          guaranteeAt: 20
     - name: m_tough
       entries:
         - item: candy
-          weight: 14
+          weight: 8
         - item: heart
           weight: 4
         - item: box
@@ -540,7 +540,7 @@ loot:
         - item: magnet
           weight: 1
         - nothing: true
-          weight: 78
+          weight: 84
     - name: m_boss
       guaranteed:
         - item: box
@@ -560,83 +560,95 @@ loot:
       guaranteed:
         - item: candy
           count:
-            min: 2
-            max: 4
+            min: 1
+            max: 2
     - name: chunk0
       rolls:
-        min: 1
+        min: 0
         max: 2
       entries:
         - item: candy
-          weight: 24
+          weight: 8
         - item: heart
-          weight: 20
+          weight: 8
         - item: box
-          weight: 6
+          weight: 4
         - item: magnet
           weight: 6
+        - nothing: true
+          weight: 15
     - name: chunk1
       rolls:
-        min: 1
+        min: 0
         max: 2
       entries:
         - item: candy
-          weight: 23
+          weight: 9
         - item: heart
-          weight: 20
-        - item: box
           weight: 8
+        - item: box
+          weight: 5
         - item: magnet
           weight: 6
+        - nothing: true
+          weight: 25
     - name: chunk2
       rolls:
-        min: 1
+        min: 0
         max: 2
       entries:
         - item: candy
-          weight: 22
-        - item: heart
-          weight: 22
-        - item: box
           weight: 10
+        - item: heart
+          weight: 9
+        - item: box
+          weight: 6
         - item: magnet
           weight: 7
+        - nothing: true
+          weight: 30
     - name: chunk3
       rolls:
-        min: 1
+        min: 0
         max: 2
       entries:
         - item: candy
-          weight: 21
+          weight: 11
         - item: heart
-          weight: 22
+          weight: 9
         - item: box
-          weight: 12
+          weight: 7
         - item: magnet
           weight: 7
+        - nothing: true
+          weight: 30
     - name: chunk4
       rolls:
-        min: 1
+        min: 0
         max: 2
       entries:
         - item: candy
-          weight: 20
+          weight: 12
         - item: heart
-          weight: 24
+          weight: 10
         - item: box
-          weight: 14
+          weight: 8
         - item: magnet
           weight: 8
+        - nothing: true
+          weight: 30
     - name: chunk5
       rolls:
-        min: 1
+        min: 0
         max: 2
       entries:
         - item: candy
-          weight: 19
+          weight: 13
         - item: heart
-          weight: 24
+          weight: 10
         - item: box
-          weight: 16
+          weight: 9
         - item: magnet
           weight: 8
+        - nothing: true
+          weight: 30
