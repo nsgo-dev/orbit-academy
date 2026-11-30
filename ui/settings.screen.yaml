@@ -1,0 +1,64 @@
+version: 1
+name: Settings
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: settings_panel
+    type: vbox
+    anchor: center
+    background: '#101a33f2'
+    cornerRadius: 16
+    padding: {top: 16, right: 22, bottom: 16, left: 22}
+    spacing: 10
+    children:
+      - id: settings_title
+        type: label
+        fontSize: 22
+        textColor: '#ffd76a'
+        textKey: settings.title
+        width: 240
+      - id: sound
+        type: button
+        background: '#22305a'
+        cornerRadius: 12
+        focusOrder: 1
+        fontSize: 16
+        textColor: '#ffffff'
+        textKey: settings.sound
+        touchHitSize: 46
+        width: 240
+        height: 46
+      - id: haptics
+        type: button
+        background: '#22305a'
+        cornerRadius: 12
+        deviceClasses: [phone, tablet]
+        focusOrder: 2
+        fontSize: 16
+        textColor: '#ffffff'
+        textKey: settings.haptics
+        touchHitSize: 46
+        width: 240
+        height: 46
+      - id: motion
+        type: button
+        background: '#22305a'
+        cornerRadius: 12
+        focusOrder: 3
+        fontSize: 16
+        textColor: '#ffffff'
+        textKey: settings.motion
+        touchHitSize: 46
+        width: 240
+        height: 46
+      - id: settings_back
+        type: button
+        background: '#f2c14e'
+        cornerRadius: 12
+        focusOrder: 4
+        fontSize: 17
+        textColor: '#14213d'
+        textKey: settings.back
+        touchHitSize: 46
+        width: 240
+        height: 46

@@ -1,0 +1,411 @@
+version: 1
+name: HUD
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: stats_phone
+    type: hbox
+    anchor: top_left
+    background: '#101a33e6'
+    cornerRadius: 10
+    deviceClasses: [phone]
+    offset: {x: 8, y: 6}
+    padding: {top: 4, right: 10, bottom: 4, left: 10}
+    spacing: 12
+    children:
+      - id: timer_phone
+        type: label
+        fontSize: 14
+        textColor: '#ffffff'
+        textKey: hud.timer
+        width: 44
+      - id: kills_phone
+        type: label
+        fontSize: 14
+        textColor: '#ffd76a'
+        textKey: hud.kills
+        width: 84
+  - id: pause_phone
+    type: button
+    anchor: top_right
+    background: '#101a33e6'
+    cornerRadius: 12
+    deviceClasses: [phone]
+    focusOrder: 1
+    fontSize: 12
+    offset: {x: 8, y: 6}
+    textColor: '#ffffff'
+    textKey: hud.pause
+    touchHitSize: 48
+    width: 44
+    height: 44
+  - id: board_phone
+    type: vbox
+    anchor: top_right
+    background: '#101a33e6'
+    cornerRadius: 10
+    deviceClasses: [phone]
+    offset: {x: 60, y: 6}
+    padding: {top: 6, right: 8, bottom: 6, left: 8}
+    spacing: 2
+    children:
+      - id: row_phone_1
+        type: label
+        fontSize: 12
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 136
+      - id: row_phone_2
+        type: label
+        fontSize: 12
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 136
+      - id: row_phone_3
+        type: label
+        fontSize: 12
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 136
+      - id: row_phone_4
+        type: label
+        fontSize: 12
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 136
+      - id: row_phone_5
+        type: label
+        fontSize: 12
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 136
+      - id: row_phone_you
+        type: label
+        fontSize: 12
+        textColor: '#ffd76a'
+        textKey: hud.row
+        width: 136
+  - id: slots_phone
+    type: hbox
+    anchor: bottom_right
+    deviceClasses: [phone]
+    offset: {x: 12, y: 8}
+    spacing: 5
+    children:
+      - id: slot_phone_1
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 40
+        height: 40
+      - id: slot_phone_2
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 40
+        height: 40
+      - id: slot_phone_3
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 40
+        height: 40
+      - id: slot_phone_4
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 40
+        height: 40
+      - id: slot_phone_5
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 40
+        height: 40
+      - id: slot_phone_6
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 40
+        height: 40
+  - id: stats_tablet
+    type: hbox
+    anchor: top_left
+    deviceClasses: [tablet]
+    offset: {x: 12, y: 10}
+    spacing: 10
+    children:
+      - id: timer_tablet
+        type: label
+        background: '#101a33e6'
+        cornerRadius: 12
+        fontSize: 18
+        padding: {top: 6, right: 14, bottom: 6, left: 14}
+        textColor: '#ffffff'
+        textKey: hud.timer
+        width: 84
+      - id: kills_tablet
+        type: label
+        background: '#101a33e6'
+        cornerRadius: 12
+        fontSize: 18
+        padding: {top: 6, right: 14, bottom: 6, left: 14}
+        textColor: '#ffd76a'
+        textKey: hud.kills
+        width: 136
+  - id: pause_tablet
+    type: button
+    anchor: top_right
+    background: '#101a33e6'
+    cornerRadius: 12
+    deviceClasses: [tablet]
+    focusOrder: 1
+    fontSize: 14
+    offset: {x: 12, y: 10}
+    textColor: '#ffffff'
+    textKey: hud.pause
+    touchHitSize: 52
+    width: 52
+    height: 52
+  - id: board_tablet
+    type: vbox
+    anchor: top_right
+    background: '#101a33e6'
+    cornerRadius: 10
+    deviceClasses: [tablet]
+    offset: {x: 76, y: 10}
+    padding: {top: 8, right: 10, bottom: 8, left: 10}
+    spacing: 3
+    children:
+      - id: row_tablet_1
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 168
+      - id: row_tablet_2
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 168
+      - id: row_tablet_3
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 168
+      - id: row_tablet_4
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 168
+      - id: row_tablet_5
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 168
+      - id: row_tablet_you
+        type: label
+        fontSize: 15
+        textColor: '#ffd76a'
+        textKey: hud.row
+        width: 168
+  - id: slots_tablet
+    type: hbox
+    anchor: bottom_center
+    deviceClasses: [tablet]
+    offset: {y: 12}
+    spacing: 6
+    children:
+      - id: slot_tablet_1
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 56
+        height: 56
+      - id: slot_tablet_2
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 56
+        height: 56
+      - id: slot_tablet_3
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 56
+        height: 56
+      - id: slot_tablet_4
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 56
+        height: 56
+      - id: slot_tablet_5
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 56
+        height: 56
+      - id: slot_tablet_6
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 56
+        height: 56
+  - id: stats_desktop
+    type: hbox
+    anchor: top_left
+    deviceClasses: [desktop, ultrawide]
+    offset: {x: 12, y: 10}
+    spacing: 10
+    children:
+      - id: timer_desktop
+        type: label
+        background: '#101a33e6'
+        cornerRadius: 12
+        fontSize: 16
+        padding: {top: 5, right: 12, bottom: 5, left: 12}
+        textColor: '#ffffff'
+        textKey: hud.timer
+        width: 76
+      - id: kills_desktop
+        type: label
+        background: '#101a33e6'
+        cornerRadius: 12
+        fontSize: 16
+        padding: {top: 5, right: 12, bottom: 5, left: 12}
+        textColor: '#ffd76a'
+        textKey: hud.kills
+        width: 120
+  - id: buttons_desktop
+    type: hbox
+    anchor: top_right
+    deviceClasses: [desktop, ultrawide]
+    offset: {x: 12, y: 10}
+    spacing: 8
+    children:
+      - id: settings_desktop
+        type: button
+        background: '#101a33e6'
+        cornerRadius: 12
+        focusOrder: 1
+        fontSize: 12
+        textColor: '#ffffff'
+        textKey: hud.settings
+        width: 40
+        height: 40
+      - id: pause_desktop
+        type: button
+        background: '#101a33e6'
+        cornerRadius: 12
+        focusOrder: 2
+        fontSize: 12
+        textColor: '#ffffff'
+        textKey: hud.pause
+        width: 40
+        height: 40
+  - id: board_desktop
+    type: vbox
+    anchor: top_right
+    background: '#101a33e6'
+    cornerRadius: 10
+    deviceClasses: [desktop, ultrawide]
+    offset: {x: 12, y: 60}
+    padding: {top: 6, right: 10, bottom: 6, left: 10}
+    spacing: 2
+    children:
+      - id: row_desktop_1
+        type: label
+        fontSize: 13
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 146
+      - id: row_desktop_2
+        type: label
+        fontSize: 13
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 146
+      - id: row_desktop_3
+        type: label
+        fontSize: 13
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 146
+      - id: row_desktop_4
+        type: label
+        fontSize: 13
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 146
+      - id: row_desktop_5
+        type: label
+        fontSize: 13
+        textColor: '#ffffff'
+        textKey: hud.row
+        width: 146
+      - id: row_desktop_you
+        type: label
+        fontSize: 13
+        textColor: '#ffd76a'
+        textKey: hud.row
+        width: 146
+  - id: slots_desktop
+    type: hbox
+    anchor: bottom_center
+    deviceClasses: [desktop, ultrawide]
+    offset: {y: 14}
+    spacing: 6
+    children:
+      - id: slot_desktop_1
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 52
+        height: 52
+      - id: slot_desktop_2
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 52
+        height: 52
+      - id: slot_desktop_3
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 52
+        height: 52
+      - id: slot_desktop_4
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 52
+        height: 52
+      - id: slot_desktop_5
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 52
+        height: 52
+      - id: slot_desktop_6
+        type: color_rect
+        background: '#101a33e6'
+        cornerRadius: 10
+        width: 52
+        height: 52
+  - id: hint_desktop
+    type: label
+    anchor: bottom_left
+    background: '#101a33e6'
+    cornerRadius: 12
+    deviceClasses: [desktop, ultrawide]
+    fontSize: 12
+    offset: {x: 14, y: 14}
+    padding: {top: 6, right: 12, bottom: 6, left: 12}
+    textColor: '#ffffff'
+    textKey: hud.hint
+    width: 124

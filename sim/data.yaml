@@ -43,7 +43,7 @@ combat:
   despawnDistance: 1400
 weapons:
   - id: star
-    name: 星星镖
+    name: 星刃
     levels:
       - {count: 2, damage: 11, radius: 40, speed: 4.2, size: 9, knockback: 90}
       - {count: 2, damage: 12, radius: 42, speed: 4.4, size: 9, knockback: 95}
@@ -54,7 +54,7 @@ weapons:
       - {count: 5, damage: 20, radius: 52, speed: 5.4, size: 12, knockback: 120}
       - {count: 6, damage: 23, radius: 54, speed: 5.6, size: 12, knockback: 125}
   - id: bubble
-    name: 泡泡圈
+    name: 奥术法球
     levels:
       - {count: 2, damage: 10, radius: 80, speed: 1.6, size: 20, knockback: 260}
       - {count: 2, damage: 12, radius: 82, speed: 1.7, size: 20, knockback: 270}
@@ -65,7 +65,7 @@ weapons:
       - {count: 4, damage: 16, radius: 93, speed: 2.2, size: 26, knockback: 330}
       - {count: 4, damage: 19, radius: 96, speed: 2.3, size: 26, knockback: 345}
   - id: yoyo
-    name: 溜溜球
+    name: 回旋轮
     levels:
       - {count: 1, damage: 14, radius: 58, speed: 3, size: 12, knockback: 120, pulse: 30, pulseSpeed: 3}
       - {count: 1, damage: 16, radius: 60, speed: 3.1, size: 12, knockback: 125, pulse: 32, pulseSpeed: 3.1}
@@ -76,7 +76,7 @@ weapons:
       - {count: 4, damage: 22, radius: 70, speed: 3.6, size: 15, knockback: 150, pulse: 42, pulseSpeed: 3.6}
       - {count: 4, damage: 26, radius: 72, speed: 3.7, size: 15, knockback: 155, pulse: 45, pulseSpeed: 3.7}
   - id: lolly
-    name: 棒棒糖锤
+    name: 魔导书
     levels:
       - {count: 1, damage: 26, radius: 64, speed: 2, size: 16, knockback: 220, shake: true}
       - {count: 1, damage: 32, radius: 65, speed: 2.1, size: 16, knockback: 230, shake: true}
@@ -87,7 +87,7 @@ weapons:
       - {count: 2, damage: 56, radius: 70, speed: 2.5, size: 20, knockback: 280, shake: true}
       - {count: 2, damage: 64, radius: 72, speed: 2.6, size: 22, knockback: 300, shake: true}
   - id: zap
-    name: 雷雷云
+    name: 雷晶
     levels:
       - {count: 1, damage: 6, radius: 52, speed: 1.2, size: 12, knockback: 40, zapInterval: 1.4, zapRange: 110, zapDamage: 6, zapChain: 1, chainRange: 120}
       - {count: 1, damage: 7, radius: 54, speed: 1.25, size: 12, knockback: 45, zapInterval: 1.3, zapRange: 115, zapDamage: 7, zapChain: 1, chainRange: 125}
@@ -99,7 +99,7 @@ weapons:
       - {count: 3, damage: 11, radius: 66, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.9, zapRange: 150, zapDamage: 15, zapChain: 3, chainRange: 160}
 monsters:
   - id: blob
-    name: 涂涂团
+    name: 暗影史莱姆
     behavior: chase
     radius: 18
     hp: 22
@@ -108,7 +108,7 @@ monsters:
     mass: 1
     loot: m_small
   - id: jelly
-    name: 弹弹冻
+    name: 翼魔
     behavior: hop
     radius: 12
     hp: 10
@@ -119,7 +119,7 @@ monsters:
     hopInterval: 0.7
     hopSpeed: 190
   - id: shroom
-    name: 冲冲菇
+    name: 符文魔像
     behavior: charge
     radius: 16
     hp: 30
@@ -133,7 +133,7 @@ monsters:
     chargeSeconds: 0.45
     chargeCooldown: 2.2
   - id: puff
-    name: 飘飘棉
+    name: 幽灵
     behavior: drift
     radius: 15
     hp: 16
@@ -145,7 +145,7 @@ monsters:
     wobble: 40
     wobbleSpeed: 3
   - id: bigblob
-    name: 大涂涂
+    name: 巨型暗影史莱姆
     behavior: chase
     radius: 46
     hp: 500
@@ -489,8 +489,8 @@ bots:
   fleeRatio: 1.4
   huntStartSeconds: 120
   huntFullSeconds: 240
-  names: [团子, 布丁, 麻薯, 豆包, 奶糖, 果冻, 汤圆, 米糕, 芝麻, 栗子, 年糕, 可可, 棉花, 小葵, 波波, 啵啵]
-  syllables: [糖, 啾, 咪, 噗, 豆, 圆, 喵, 嘟, 乐, 萌, 甜, 软, 球, 朵]
+  names: [莉娅, 凯恩, 赛琳, 诺克斯, 艾琳, 洛兰, 菲奥, 希雅, 雷恩, 奥萝, 卡莉, 维恩, 米菈, 塞拉, 伊芙, 莱特]
+  syllables: [露, 菲, 娜, 琪, 安, 薇, 茜, 洛, 伊, 蒂, 拉, 妮, 缇, 珂]
   skins: [frog, bear, cat, bunny]
   tints: 6
   personalities:

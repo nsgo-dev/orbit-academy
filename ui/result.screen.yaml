@@ -1,0 +1,75 @@
+version: 1
+name: Result
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: result_panel
+    type: vbox
+    anchor: center
+    background: '#101a33f2'
+    cornerRadius: 16
+    padding: {top: 16, right: 24, bottom: 16, left: 24}
+    spacing: 6
+    children:
+      - id: result_title
+        type: label
+        fontSize: 22
+        textColor: '#ffd76a'
+        textKey: result.title
+        width: 280
+      - id: result_time
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: result.time
+        width: 280
+      - id: result_kills
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: result.kills
+        width: 280
+      - id: result_weapon
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: result.weapon
+        width: 280
+      - id: result_tier
+        type: label
+        fontSize: 15
+        textColor: '#ffffff'
+        textKey: result.tier
+        width: 280
+      - id: result_best
+        type: label
+        fontSize: 14
+        textColor: '#ffd76a'
+        textKey: result.best
+        width: 280
+      - id: result_buttons
+        type: hbox
+        spacing: 12
+        children:
+          - id: retry
+            type: button
+            background: '#f2c14e'
+            cornerRadius: 12
+            focusOrder: 1
+            fontSize: 17
+            textColor: '#14213d'
+            textKey: result.retry
+            touchHitSize: 46
+            width: 134
+            height: 46
+          - id: home
+            type: button
+            background: '#22305a'
+            cornerRadius: 12
+            focusOrder: 2
+            fontSize: 16
+            textColor: '#ffffff'
+            textKey: result.home
+            touchHitSize: 46
+            width: 134
+            height: 46

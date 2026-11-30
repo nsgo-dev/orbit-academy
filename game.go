@@ -1,439 +1,849 @@
 package main
 
 import (
-	"slices"
+	_ "embed"
+	"fmt"
+	"math"
 	"time"
 
 	"github.com/nsgo-dev/game"
+	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/input"
+	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/game/pkg/mcp"
-	"github.com/nsgo-dev/game/pkg/tween"
-	"github.com/nsgo-dev/game/pkg/undo"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
+	"github.com/nsgo-dev/spinlings/bot"
+	"github.com/nsgo-dev/spinlings/sim"
 )
 
-// The actions game.yaml binds to keys and controller buttons; swipes on the board press the four directions too.
+// The actions and axes game.yaml binds; touchX and touchY are the floating joystick's, which ui/controls.touch.yaml binds.
 const (
 	actionLeft    = "left"
 	actionRight   = "right"
 	actionUp      = "up"
 	actionDown    = "down"
-	actionUndo    = "undo"
-	actionRedo    = "redo"
-	actionRestart = "restart"
 	actionConfirm = "confirm"
 	actionBack    = "back"
-	// axisMoveX and axisMoveY are the left stick, which game.yaml gives a dead zone of half its travel so a push reads as one direction.
-	axisMoveX = "moveX"
-	axisMoveY = "moveY"
+	actionPause   = "pause"
+	axisMoveX     = "moveX"
+	axisMoveY     = "moveY"
+	axisTouchX    = "touchX"
+	axisTouchY    = "touchY"
 )
 
+// touchYAML is the on-screen joystick: it floats to where the left thumb lands in the left part of the screen.
+//
+//go:embed ui/controls.touch.yaml
+var touchYAML []byte
+
 const (
-	// stepRate is the game loop's fixed rate in steps per second.
+	// stepRate is the game loop's fixed rate, which is the simulation's.
 	stepRate = 60
-	// slideCellTime is how long the spark takes to cross one cell.
-	slideCellTime = 45 * time.Millisecond
-	// fallTime is how long the spark takes to shrink into a void.
-	fallTime = 220 * time.Millisecond
-	// bumpTime is how long the spark shakes when a wall blocks a move.
-	bumpTime = 160 * time.Millisecond
-	// glowTime is how long a lamp takes to light.
-	glowTime = 180 * time.Millisecond
-	// levelColumns is how many levels a row of the level select holds, which up and down move between.
-	levelColumns = 3
+	// deathPause is how long the world plays on after the hero falls before the result shows, in steps.
+	deathPause = 100
+	// mouseDeadZone is how far from the hero, in view points, the cursor must be for a held button to walk.
+	mouseDeadZone = 14
+	// mouseFullSpeed is how far past the dead zone the cursor must be for full speed.
+	mouseFullSpeed = 70
 )
 
-// screen is which of the game's two screens shows.
-type screen uint8
+// screenID is which screen shows.
+type screenID uint8
 
 const (
-	screenLevels screen = iota
+	screenTitle screenID = iota
 	screenPlay
+	screenResult
 )
 
-// hudState is what the native controls show about the level being played.
-type hudState struct {
-	Moves, Limit  int
-	Lit, Lamps    int
-	Status        Status
-	Stars         int
-	CanUndo       bool
-	CanRedo       bool
-	ResultShowing bool
+// run is one play from start to the hero's fall.
+type run struct {
+	world  *sim.World
+	view   sim.View
+	human  sim.PlayerID
+	pool   *bot.Pool
+	inputs []sim.PlayerInput
+	// overTicks counts the steps since the hero fell, 0 while they stand.
+	overTicks int
+	firstRun  bool
+	result    score
+	newBest   bool
 }
 
-// sparkGame is the whole game: the levels and the player's progress, the level being played with its undo history, and what the board draws between moves.
-type sparkGame struct {
-	levels   []Level
-	actions  *input.Actions
-	gestures *input.GestureRecognizer
-	tweens   tween.Group
-	store    *progressStore
-	progress Progress
-
-	level   int
-	history *undo.History[*Board, *slideMove]
-
-	// pending is a direction a tap or click on the board asked for, made on the next step.
-	pending Dir
-	// stickDir is the direction the left stick was last pushed in, so holding it makes one move.
-	stickDir Dir
-	// viewSize is the board view's size, which taps are mapped through.
-	viewSize core.Size
-
-	// The board as drawn: the spark's position in cells, its scale while it falls, a wall bump's offset and each lamp's glow.
-	sparkX, sparkY float32
-	sparkScale     float32
-	bumpX, bumpY   float32
-	glow           []float32
-	animating      bool
-
-	screen   *core.Signal[screen]
-	cursor   *core.Signal[int]
-	hud      *core.Signal[hudState]
-	saved    *core.Signal[int]
-	frame    *core.Signal[uint64]
-	saveFail *core.Signal[bool]
+// gameOptions start the game in a known state, as the tests need.
+type gameOptions struct {
+	// seed makes the first run's world; later runs follow from it.
+	seed uint64
 }
 
-// Root is the game's root NSGo component: the level select, or a level on a full-screen Canvas driven by a fixed-step game.Loop with native controls above it.
+// orbitGame is the whole game: its art, screens and controls, the current run and what the view draws over it.
+type orbitGame struct {
+	cx    *core.Scope
+	data  *sim.Data
+	art   *art
+	ui    *screens
+	store *profileStore
+	prof  profile
+
+	actions *input.Actions
+	touch   *input.TouchControls
+	haptics *input.Haptics
+	sounds  *sounds
+	loop    *game.Loop
+
+	screen       screenID
+	paused       bool
+	settingsOpen bool
+	musicOn      bool
+
+	seed  uint64
+	runs  uint64
+	run   *run
+	cam   camera
+	looks *looks
+	fx    fxState
+
+	// clock is the view's own time, which moves with the loop's steps.
+	clock time.Duration
+	alpha float64
+	// hitStop holds the world still for this many steps after a heavy hit or a clash.
+	hitStop int
+	shake   float64
+	shakeX  float64
+	shakeY  float64
+	// hurt is the red edge flash after the hero takes a hit, from 1 down to 0.
+	hurt float64
+	// banner is a line shown across the top for a moment, such as the boss arriving.
+	banner      string
+	bannerUntil float64
+
+	size  core.Size
+	class gameui.DeviceClass
+
+	mouse struct {
+		pos     core.Point
+		inside  bool
+		walking bool
+	}
+	boardExpanded bool
+	tooltipSlot   int
+	tooltipUntil  float64
+	slotPulse     [sim.MaxWeapons]float64
+
+	drawables   []drawable
+	leaderboard []sim.PlayerState
+
+	frame *core.Signal[uint64]
+}
+
+// Root is the game's root NSGo component: a full-screen Canvas driven by a fixed-step game.Loop, drawing the world, the HUD and the menus.
 func Root(cx *core.Scope) core.Node {
-	if _, err := mcp.Attach(cx, mcp.Config{}); err != nil {
+	return root(cx, gameOptions{seed: uint64(time.Now().UnixNano())}, nil)
+}
+
+// root builds the game under cx and hands it to ready, when not nil, as the tests take it.
+func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
+	desktop.SetTitle(cx, Project.Title())
+	// The world is wider than tall on every device: a phone turns sideways.
+	cx.RequestOrientation(core.OrientationLandscape)
+	g, err := newOrbitGame(cx, opts)
+	if err != nil {
+		return core.Text{
+			Content: fmt.Sprintf("The game failed to load: %v", err),
+			Style:   core.Style{Color: core.RGB(0xf87171), FontSize: 14, Padding: core.All(16)},
+		}
+	}
+	if _, err := mcp.Attach(cx, mcp.Config{Loop: g.loop}); err != nil {
 		panic(err)
 	}
-	g := newSparkGame(cx)
+	if ready != nil {
+		ready(g)
+	}
 	return g.view()
 }
 
-func newSparkGame(cx *core.Scope) *sparkGame {
-	desktop.SetTitle(cx, Project.Title())
-	// The HUD, board and bottom bar stack vertically: a phone stays upright while the game runs.
-	cx.RequestOrientation(core.OrientationPortrait)
-	g := &sparkGame{
-		levels:     Levels.Levels,
-		actions:    input.NewActions(),
-		store:      newProgressStore(cx.Storage()),
-		sparkScale: 1,
-		screen:     core.NewSignal(cx, screenLevels),
-		cursor:     core.NewSignal(cx, 0),
-		hud:        core.NewSignal(cx, hudState{}),
-		saved:      core.NewSignal(cx, 0),
-		frame:      core.NewSignal(cx, uint64(0)),
-		saveFail:   core.NewSignal(cx, false),
+// newOrbitGame loads the art, data, screens and controls and starts the loop on the title screen.
+func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
+	data := sim.DefaultData()
+	a, err := loadArt(data)
+	if err != nil {
+		return nil, err
 	}
-	var err error
-	g.progress, err = g.store.Load()
-	g.saveFail.Set(err != nil)
-	g.cursor.Set(g.firstUnwon())
+	g := &orbitGame{
+		cx:      cx,
+		data:    data,
+		art:     a,
+		store:   newProfileStore(cx.Storage()),
+		actions: input.NewActions(),
+		seed:    opts.seed,
+		looks:   newLooks(),
+		frame:   core.NewSignal(cx, uint64(0)),
+	}
+	g.prof, _ = g.store.load()
+	g.size = cx.Env().Window()
+	g.class = classify(cx.Env().Pointer(), g.size)
+	g.ui, err = buildScreens(g.class, g.clicks())
+	if err != nil {
+		return nil, err
+	}
+	g.cam.Height = heightFor(g.class)
 
 	Project.BindInput(g.actions)
-	g.gestures = input.NewGestureRecognizer(g.actions)
-	g.gestures.BindGesture(actionLeft, input.GestureSwipeLeft)
-	g.gestures.BindGesture(actionRight, input.GestureSwipeRight)
-	g.gestures.BindGesture(actionUp, input.GestureSwipeUp)
-	g.gestures.BindGesture(actionDown, input.GestureSwipeDown)
+	layout, err := input.ParseTouchLayout(touchYAML)
+	if err != nil {
+		return nil, err
+	}
+	g.touch, err = input.NewTouchControls(cx, layout)
+	if err != nil {
+		return nil, err
+	}
+	g.touch.BindActions(g.actions)
 	g.actions.WatchKeys(cx)
 	g.actions.WatchGamepads(cx)
+	g.actions.WatchLifecycle(cx)
 
-	loop := &game.Loop{
-		Rate:   stepRate,
-		Update: g.update,
-		Draw:   func(float64) { g.frame.Update(func(n uint64) uint64 { return n + 1 }) },
-	}
-	loop.Run(cx)
-	return g
-}
+	g.haptics = input.NewHaptics(cx)
+	g.sounds = newSounds(cx)
+	g.actions.Mixer = g.sounds.mixer
+	g.applySettings()
+	g.showTitle()
 
-// firstUnwon returns the index of the first level not yet won, or the last level when all are.
-func (g *sparkGame) firstUnwon() int {
-	for i, l := range g.levels {
-		if g.progress.Stars[l.ID] == 0 {
-			return i
+	// A run pauses as the app goes to the background, so the player comes back to the pause menu rather than into a swarm.
+	cx.Effect(func() {
+		if cx.Env().Lifecycle() == core.LifecycleBackground {
+			g.setPaused(true)
 		}
+	})
+	g.loop = &game.Loop{
+		Rate:      stepRate,
+		Immersive: true,
+		Update:    g.update,
+		Draw: func(alpha float64) {
+			g.alpha = alpha
+			g.frame.Update(func(n uint64) uint64 { return n + 1 })
+		},
 	}
-	return len(g.levels) - 1
+	g.loop.Run(cx)
+	return g, nil
 }
 
-// board returns the board being played.
-func (g *sparkGame) board() *Board { return g.history.State() }
+// classify returns the HUD layout for a pointer and a view size: phones and tablets by their short side, desktops by their shape, a window narrower than 4:3 taking the tablet layout and one of 21:9 or wider the ultrawide one.
+func classify(pointer core.Pointer, size core.Size) gameui.DeviceClass {
+	w, h := float64(size.Width), float64(size.Height)
+	if pointer == core.PointerCoarse {
+		if min(w, h) < 600 {
+			return gameui.DevicePhone
+		}
+		return gameui.DeviceTablet
+	}
+	switch {
+	case h > 0 && w/h < 4.0/3.0:
+		return gameui.DeviceTablet
+	case h > 0 && w/h >= 2.3:
+		return gameui.DeviceUltrawide
+	}
+	return gameui.DeviceDesktop
+}
 
-// update is one fixed step: read the input, act on it and advance the animations.
-func (g *sparkGame) update(dt time.Duration) {
-	g.gestures.Update(dt)
+// clicks are the actions of the screens' buttons, by node ID.
+func (g *orbitGame) clicks() map[string]func() {
+	pause := func() { g.setPaused(true) }
+	return map[string]func(){
+		"start":            g.startRun,
+		"title_settings":   g.openSettings,
+		"pause_phone":      pause,
+		"pause_tablet":     pause,
+		"pause_desktop":    pause,
+		"settings_desktop": func() { g.setPaused(true); g.openSettings() },
+		"resume":           func() { g.setPaused(false) },
+		"pause_settings":   g.openSettings,
+		"quit":             g.showTitle,
+		"sound":            g.toggleSound,
+		"haptics":          g.toggleHaptics,
+		"motion":           g.toggleMotion,
+		"settings_back":    g.closeSettings,
+		"retry":            g.startRun,
+		"home":             g.showTitle,
+	}
+}
+
+// viewSize is the size of the game view as last laid out, or the window's before the first layout.
+func (g *orbitGame) viewSize() core.Size {
+	if g.size.Width > 0 && g.size.Height > 0 {
+		return g.size
+	}
+	return g.cx.Env().Window()
+}
+
+// setSize follows the game view's size and the device class it gives.
+func (g *orbitGame) setSize(size core.Size) {
+	if size.Width <= 0 || size.Height <= 0 {
+		return
+	}
+	g.size = size
+	class := classify(g.cx.Env().Pointer(), size)
+	if class != g.class {
+		g.class = class
+		g.ui.setClass(class)
+		g.cam.Height = heightFor(class)
+	}
+}
+
+// reduceMotion reports whether hit-stop, screen shake and camera look-ahead are off: the player's choice, or the system's until they make one.
+func (g *orbitGame) reduceMotion() bool {
+	if g.prof.ReduceMotion != nil {
+		return *g.prof.ReduceMotion
+	}
+	return g.cx.Env().ReduceMotion()
+}
+
+// touchDevice reports whether the game runs on a touch screen, where haptics apply.
+func (g *orbitGame) touchDevice() bool { return g.cx.Env().Pointer() == core.PointerCoarse }
+
+// applySettings makes the sound and haptics follow the profile, and the settings menu show them.
+func (g *orbitGame) applySettings() {
+	g.sounds.setEnabled(!g.prof.SoundOff)
+	g.haptics.SetEnabled(!g.prof.HapticsOff && g.touchDevice())
+	state := func(on bool) l10n.Arg {
+		if on {
+			return l10n.Param("state", g.ui.t("settings.on"))
+		}
+		return l10n.Param("state", g.ui.t("settings.off"))
+	}
+	s := g.ui.settings
+	button(s, "sound").Text = g.ui.t("settings.sound", state(!g.prof.SoundOff))
+	button(s, "haptics").Text = g.ui.t("settings.haptics", state(!g.prof.HapticsOff))
+	button(s, "motion").Text = g.ui.t("settings.motion", state(g.reduceMotion()))
+}
+
+func (g *orbitGame) saveProfile() { _ = g.store.save(g.prof) }
+
+func (g *orbitGame) toggleSound() {
+	g.prof.SoundOff = !g.prof.SoundOff
+	g.saveProfile()
+	g.applySettings()
+}
+
+func (g *orbitGame) toggleHaptics() {
+	g.prof.HapticsOff = !g.prof.HapticsOff
+	g.saveProfile()
+	g.applySettings()
+	g.haptics.Selection()
+}
+
+func (g *orbitGame) toggleMotion() {
+	on := !g.reduceMotion()
+	g.prof.ReduceMotion = &on
+	g.saveProfile()
+	g.applySettings()
+}
+
+// openSettings shows the settings over the title or the pause menu, and closeSettings goes back.
+func (g *orbitGame) openSettings() {
+	g.applySettings()
+	g.settingsOpen = true
+	g.ui.settings.Root.ClearFocus()
+	g.clearInput()
+}
+
+func (g *orbitGame) closeSettings() {
+	g.settingsOpen = false
+	g.clearInput()
+}
+
+// clearInput lets go of every held key, button and pointer, so nothing held on one screen acts on the next.
+func (g *orbitGame) clearInput() {
+	g.actions.Reset()
+	g.touch.Reset()
+	g.mouse.walking = false
+}
+
+// showTitle shows the title screen with the best run.
+func (g *orbitGame) showTitle() {
+	g.screen = screenTitle
+	g.paused = false
+	g.settingsOpen = false
+	g.run = nil
+	g.fx.clear()
+	g.hitStop, g.shake, g.hurt = 0, 0, 0
+	g.sounds.pause(false)
+	g.haptics.SetPaused(false)
+	best := g.ui.t("title.none")
+	if len(g.prof.Best) > 0 {
+		b := g.prof.Best[0]
+		best = g.ui.t("title.best", l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)), l10n.Param("kills", b.Kills))
+	}
+	label(g.ui.title, "best").Text = best
+	g.ui.title.Root.ClearFocus()
+	g.clearInput()
+	g.startMusic()
+}
+
+func (g *orbitGame) startMusic() {
+	if !g.musicOn {
+		g.sounds.startMusic()
+		g.musicOn = true
+	}
+}
+
+func (g *orbitGame) stopMusic() {
+	if g.musicOn {
+		g.sounds.stopMusic()
+		g.musicOn = false
+	}
+}
+
+// startRun starts a new run from the title, the pause menu or the result.
+func (g *orbitGame) startRun() {
+	seed := g.seed + g.runs*0x9e3779b97f4a7c15
+	g.runs++
+	w, err := sim.New(sim.Config{Seed: seed, Data: g.data, AutoBots: true})
+	if err != nil {
+		return
+	}
+	human := w.AddPlayer(sim.HumanSpec(g.ui.t("you")))
+	g.run = &run{world: w, view: w.View(), human: human, pool: bot.NewPool(), firstRun: g.prof.Runs == 0}
+	g.prof.Runs++
+	g.saveProfile()
+	g.looks = newLooks()
+	g.fx.clear()
+	g.hitStop, g.shake, g.hurt, g.banner = 0, 0, 0, ""
+	g.slotPulse = [sim.MaxWeapons]float64{}
+	g.boardExpanded = false
+	g.cam.Height = heightFor(g.class)
+	g.cam.snap(sim.Vec{})
+	g.screen = screenPlay
+	g.paused = false
+	g.settingsOpen = false
+	g.sounds.pause(false)
+	g.haptics.SetPaused(false)
+	g.clearInput()
+	g.touch.Wake()
+	g.startMusic()
+	g.syncHUD()
+}
+
+// setPaused pauses or resumes a run. The world stops: its fixed step does not advance while paused.
+func (g *orbitGame) setPaused(paused bool) {
+	if g.screen != screenPlay || g.paused == paused {
+		return
+	}
+	g.paused = paused
+	if !paused {
+		g.settingsOpen = false
+		g.touch.Wake()
+	}
+	g.ui.pause.Root.ClearFocus()
+	g.sounds.pause(paused)
+	g.haptics.SetPaused(paused)
+	g.clearInput()
+}
+
+// activeMenu returns the menu that takes input now, or nil during play.
+func (g *orbitGame) activeMenu() *gameui.BuiltScreen {
+	switch {
+	case g.settingsOpen:
+		return g.ui.settings
+	case g.screen == screenTitle:
+		return g.ui.title
+	case g.screen == screenResult:
+		return g.ui.result
+	case g.paused:
+		return g.ui.pause
+	}
+	return nil
+}
+
+// update is one fixed step: read the input, move the menus or the run on, and age the effects.
+func (g *orbitGame) update(dt time.Duration) {
 	g.actions.Step()
-	switch g.screen.Get() {
-	case screenLevels:
-		g.levelsInput()
+	g.touch.Update(dt)
+	g.clock += dt
+	g.sounds.advance(dt)
+	if m := g.activeMenu(); m != nil {
+		g.navigate(m)
+	}
+	switch g.screen {
 	case screenPlay:
-		g.playInput()
-	}
-	g.tweens.Update(dt)
-}
-
-// direction returns the direction the step's input asks for: a direction action, else a tap on the board, else a fresh push of the left stick.
-func (g *sparkGame) direction() Dir {
-	a := g.actions
-	stick := DirNone
-	if x, y := a.Axis(axisMoveX), a.Axis(axisMoveY); x != 0 || y != 0 {
-		switch {
-		case abs(x) >= abs(y) && x < 0:
-			stick = DirLeft
-		case abs(x) >= abs(y):
-			stick = DirRight
-		case y < 0:
-			stick = DirUp
-		default:
-			stick = DirDown
-		}
-	}
-	fresh := stick != g.stickDir
-	g.stickDir = stick
-	pending := g.pending
-	g.pending = DirNone
-	switch {
-	case a.JustPressed(actionLeft):
-		return DirLeft
-	case a.JustPressed(actionRight):
-		return DirRight
-	case a.JustPressed(actionUp):
-		return DirUp
-	case a.JustPressed(actionDown):
-		return DirDown
-	case pending != DirNone:
-		return pending
-	case fresh:
-		return stick
-	}
-	return DirNone
-}
-
-// levelsInput moves the level select's highlight and starts the highlighted level.
-func (g *sparkGame) levelsInput() {
-	cur := g.cursor.Get()
-	switch g.direction() {
-	case DirLeft:
-		cur--
-	case DirRight:
-		cur++
-	case DirUp:
-		cur -= levelColumns
-	case DirDown:
-		cur += levelColumns
-	}
-	g.cursor.Set(min(max(cur, 0), len(g.levels)-1))
-	if g.actions.JustPressed(actionConfirm) {
-		g.startLevel(g.cursor.Get())
-	}
-}
-
-// playInput acts on the step's input while a level is played.
-func (g *sparkGame) playInput() {
-	a := g.actions
-	d := g.direction()
-	switch {
-	case a.JustPressed(actionBack):
-		g.showLevels()
-	case a.JustPressed(actionRestart):
-		g.restart()
-	case a.JustPressed(actionUndo):
-		g.undo()
-	case a.JustPressed(actionRedo):
-		g.redo()
-	case g.hud.Get().ResultShowing:
-		if a.JustPressed(actionConfirm) {
-			if g.board().Status() == Won {
-				g.next()
+		if g.actions.JustPressed(actionPause) {
+			if g.settingsOpen {
+				g.closeSettings()
 			} else {
-				g.restart()
+				g.setPaused(!g.paused)
 			}
 		}
-	case d != DirNone:
-		g.slide(d)
+		if !g.paused && g.screen == screenPlay {
+			g.stepPlay(dt)
+		}
+	case screenTitle:
+		if g.settingsOpen && g.actions.JustPressed(actionPause) {
+			g.closeSettings()
+		}
+	case screenResult:
+		g.fx.update(dt.Seconds())
 	}
 }
 
-// startLevel plays the level at index i from its start, if it is unlocked.
-func (g *sparkGame) startLevel(i int) {
-	if i < 0 || i >= len(g.levels) || !g.progress.Unlocked(g.levels, i) {
-		return
+// navigate moves a menu's focus with the direction actions, presses the focused button on confirm (or the menu's main button when none has the focus), and goes back on back.
+func (g *orbitGame) navigate(m *gameui.BuiltScreen) {
+	a := g.actions
+	nav := m.Navigator
+	for _, step := range [...]struct {
+		action string
+		nav    gameui.NavAction
+	}{{actionUp, gameui.NavUp}, {actionDown, gameui.NavDown}, {actionLeft, gameui.NavLeft}, {actionRight, gameui.NavRight}} {
+		if a.JustPressed(step.action) {
+			nav.HandleAction(step.nav)
+		}
 	}
-	g.level = i
-	g.cursor.Set(i)
-	g.history = undo.New[*Board, *slideMove](NewBoard(&g.levels[i]))
-	g.gestures.Reset()
-	g.pending = DirNone
-	g.settle()
-	g.screen.Set(screenPlay)
-}
-
-// restart plays the current level again from its start.
-func (g *sparkGame) restart() { g.startLevel(g.level) }
-
-// next plays the level after the current one, or shows the level select after the last.
-func (g *sparkGame) next() {
-	if g.level+1 < len(g.levels) {
-		g.startLevel(g.level + 1)
-		return
-	}
-	g.showLevels()
-}
-
-// showLevels shows the level select with the current level highlighted.
-func (g *sparkGame) showLevels() {
-	g.tweens.Clear()
-	g.animating = false
-	g.cursor.Set(g.level)
-	g.screen.Set(screenLevels)
-}
-
-// slide moves the spark in d, if it can move, and animates the move; a blocked move bumps the spark and costs nothing.
-func (g *sparkGame) slide(d Dir) {
-	b := g.board()
-	path := b.Path(d)
-	if len(path) == 0 {
-		if b.Status() == Playing {
-			g.bump(d)
+	if a.JustPressed(actionConfirm) {
+		if nav.Focused() != nil {
+			nav.HandleAction(gameui.NavConfirm)
+		} else {
+			g.primary(m)
 		}
 		return
 	}
-	g.settle()
-	m := &slideMove{Dir: d}
-	g.history.Do(m)
-	if b.Status() == Won && g.progress.Record(b.Level.ID, b.Stars()) {
-		g.saveFail.Set(g.store.Save(g.progress) != nil)
-		g.saved.Update(func(n int) int { return n + 1 })
+	if a.JustPressed(actionBack) {
+		g.back(m)
 	}
-	g.animate(path, m)
-	g.syncHUD()
 }
 
-// undo takes the last move back; a won level keeps its moves.
-func (g *sparkGame) undo() {
-	if g.board().Status() == Won || !g.history.Undo() {
-		return
+// primary presses a menu's main button.
+func (g *orbitGame) primary(m *gameui.BuiltScreen) {
+	switch m {
+	case g.ui.title, g.ui.result:
+		g.startRun()
+	case g.ui.pause:
+		g.setPaused(false)
+	case g.ui.settings:
+		g.closeSettings()
 	}
-	g.settle()
 }
 
-// redo makes the last move undone again.
-func (g *sparkGame) redo() {
-	if g.board().Status() != Playing || !g.history.Redo() {
-		return
+// back leaves a menu the way it came.
+func (g *orbitGame) back(m *gameui.BuiltScreen) {
+	switch m {
+	case g.ui.settings:
+		g.closeSettings()
+	case g.ui.pause:
+		g.setPaused(false)
+	case g.ui.result:
+		g.showTitle()
 	}
-	g.settle()
 }
 
-// animate slides the drawn spark along path, lights the lamps m lit as it passes them, and shrinks it into a void it fell into; the result shows once it ends.
-func (g *sparkGame) animate(path []Cell, m *slideMove) {
-	g.animating = true
-	b := g.board()
-	to := path[len(path)-1]
-	slide := slideCellTime * time.Duration(len(path))
-	x := tween.Float32(g.sparkX, float32(to.X), slide, core.EaseInOut, func(v float32) { g.sparkX = v })
-	y := tween.Float32(g.sparkY, float32(to.Y), slide, core.EaseInOut, func(v float32) { g.sparkY = v })
-	g.tweens.Add(x, y)
-	for _, i := range m.lit {
-		c := Cell{i % b.Width, i / b.Width}
-		at := slideCellTime * time.Duration(slices.Index(path, c)+1)
-		g.tweens.Add(tween.Float32(0, 1, glowTime, core.EaseOut, func(v float32) { g.glow[i] = v }).Delay(at))
-	}
-	x.OnComplete(func() {
-		if !m.fell {
-			g.finishAnimation()
-			return
+// humanInput reads the hero's move for this step from the keys, the left stick, the touch joystick and a held mouse button.
+func (g *orbitGame) humanInput(h sim.PlayerState) sim.Input {
+	a := g.actions
+	x := a.Axis(axisMoveX) + a.Axis(axisTouchX)
+	// The touch stick reads up as positive, the world's y grows downward.
+	y := a.Axis(axisMoveY) - a.Axis(axisTouchY)
+	if g.mouse.walking {
+		p := g.projection(g.viewSize(), 1)
+		hx, hy := p.toView(h.Pos.X, h.Pos.Y)
+		dx, dy := float64(g.mouse.pos.X)-float64(hx), float64(g.mouse.pos.Y)-float64(hy)
+		if l := math.Hypot(dx, dy); l > mouseDeadZone {
+			s := min((l-mouseDeadZone)/mouseFullSpeed, 1) / l
+			x += dx * s
+			y += dy * s
 		}
-		g.tweens.Add(tween.Float32(1, 0, fallTime, core.EaseIn, func(v float32) { g.sparkScale = v }).OnComplete(g.finishAnimation))
-	})
-}
-
-// bump shakes the spark toward d, against the wall that blocks it.
-func (g *sparkGame) bump(d Dir) {
-	dx, dy := float32(0), float32(0)
-	switch d {
-	case DirLeft:
-		dx = -1
-	case DirRight:
-		dx = 1
-	case DirUp:
-		dy = -1
-	case DirDown:
-		dy = 1
 	}
-	g.tweens.Add(tween.Float32(0.18, 0, bumpTime, core.EaseOut, func(v float32) { g.bumpX, g.bumpY = dx*v, dy*v }))
+	if l := math.Hypot(x, y); l > 1 {
+		x, y = x/l, y/l
+	}
+	return sim.Input{MoveX: x, MoveY: y}
 }
 
-// finishAnimation ends the move's animation and shows its result.
-func (g *sparkGame) finishAnimation() {
-	g.animating = false
+// stepPlay advances the run one fixed step: the camera follows the hero, the world learns what the camera shows, the bots and the hero decide, the world steps, and its events become effects, sounds and HUD numbers.
+func (g *orbitGame) stepPlay(dt time.Duration) {
+	r := g.run
+	sec := dt.Seconds()
+	g.decayShake()
+	g.hurt = max(0, g.hurt-sec*3)
+	if g.hitStop > 0 {
+		g.hitStop--
+		return
+	}
+	h, _ := r.view.Player(r.human)
+	g.cam.follow(h.Pos, h.Vel, sec, !g.reduceMotion() && h.Alive)
+	r.world.SetView(g.cam.rect(g.viewSize()))
+	r.inputs = r.pool.Inputs(r.view, r.inputs[:0])
+	if h.Alive {
+		r.inputs = append(r.inputs, sim.PlayerInput{Player: r.human, Input: g.humanInput(h)})
+	}
+	r.world.Step(r.inputs)
+	g.handleEvents(r.view.Events())
+	g.looks.update(r.view, dt)
+	g.fx.update(sec)
 	g.syncHUD()
+	if r.world.Over() {
+		r.overTicks++
+		if r.overTicks >= deathPause {
+			g.finishRun()
+		}
+	}
 }
 
-// settle stops every animation and draws the board as it is.
-func (g *sparkGame) settle() {
-	g.tweens.Clear()
-	b := g.board()
-	g.sparkX, g.sparkY = float32(b.Spark.X), float32(b.Spark.Y)
-	g.sparkScale = 1
-	if b.Fallen {
-		g.sparkScale = 0
+// finishRun records the run and shows the result.
+func (g *orbitGame) finishRun() {
+	r := g.run
+	h, _ := r.view.Player(r.human)
+	s := score{
+		Ticks:  h.SurvivalTicks(r.view.Tick()),
+		Kills:  h.Kills,
+		Tier:   h.FurthestTier,
+		Weapon: h.BestWeapon.Kind.String(),
+		Level:  h.BestWeapon.Level,
 	}
-	g.bumpX, g.bumpY = 0, 0
-	g.glow = make([]float32, b.Width*b.Height)
-	for y := range b.Height {
-		for x := range b.Width {
-			if b.Lit(Cell{x, y}) {
-				g.glow[y*b.Width+x] = 1
+	r.result = s
+	r.newBest = g.prof.record(s)
+	g.saveProfile()
+	g.fillResult()
+	g.screen = screenResult
+	g.ui.result.Root.ClearFocus()
+	g.clearInput()
+}
+
+// fillResult writes the finished run into the result screen.
+func (g *orbitGame) fillResult() {
+	r := g.run
+	s, ui := r.result, g.ui
+	weapon := g.data.Weapons[0].Name
+	if k, ok := sim.WeaponKindByID(s.Weapon); ok {
+		weapon = g.data.Weapons[k].Name
+	}
+	label(ui.result, "result_time").Text = ui.t("result.time", l10n.Param("time", formatClock(float64(s.Ticks)/stepRate)))
+	label(ui.result, "result_kills").Text = ui.t("result.kills", l10n.Param("kills", s.Kills))
+	label(ui.result, "result_weapon").Text = ui.t("result.weapon", l10n.Param("weapon", weapon), l10n.Param("level", max(s.Level, 1)))
+	label(ui.result, "result_tier").Text = ui.t("result.tier", l10n.Param("area", ui.t("area."+areas[areaOf(s.Tier)])), l10n.Param("tier", s.Tier))
+	best := g.prof.Best[0]
+	prefix := ui.t("result.old")
+	if r.newBest {
+		prefix = ui.t("result.new")
+	}
+	label(ui.result, "result_best").Text = ui.t("result.best", l10n.Param("prefix", prefix), l10n.Param("time", formatClock(float64(best.Ticks)/stepRate)), l10n.Param("kills", best.Kills))
+}
+
+// Screen shake, in view points.
+const (
+	shakeHeavy = 5
+	shakeClash = 4
+	shakeBoss  = 9
+)
+
+// kick shakes the screen by amount, unless motion is reduced.
+func (g *orbitGame) kick(amount float64) {
+	if !g.reduceMotion() {
+		g.shake = max(g.shake, amount)
+	}
+}
+
+// freeze holds the world still for steps, unless motion is reduced.
+func (g *orbitGame) freeze(steps int) {
+	if !g.reduceMotion() {
+		g.hitStop = max(g.hitStop, steps)
+	}
+}
+
+// decayShake settles the shake one step and picks this step's offset.
+func (g *orbitGame) decayShake() {
+	if g.shake < 0.2 {
+		g.shake, g.shakeX, g.shakeY = 0, 0, 0
+		return
+	}
+	g.shakeX = g.fx.spread() * g.shake
+	g.shakeY = g.fx.spread() * g.shake
+	g.shake *= 0.8
+}
+
+// handleEvents turns one step's events into effects, sounds, haptics and the HUD's glows.
+func (g *orbitGame) handleEvents(evs []sim.Event) {
+	r := g.run
+	view := g.cam.rect(g.viewSize())
+	for i := range evs {
+		e := &evs[i]
+		seen := contains(view, e.Pos.X, e.Pos.Y, 80)
+		byHero := e.Source == r.human
+		switch e.Kind {
+		case sim.EventHit:
+			toHero := e.Target.Kind == sim.RefPlayer && sim.PlayerID(e.Target.ID) == r.human
+			if seen {
+				c := colorCrimson
+				if e.Source != 0 {
+					c = weaponColors[e.Weapon]
+				}
+				n, size, burst := 3, 12.0, 14.0
+				if e.Heavy {
+					n, size, burst = 9, 18, 26
+				}
+				g.fx.sparks(e.Pos.X, e.Pos.Y, n, c, 130, size)
+				g.fx.burst(e.Pos.X, e.Pos.Y, burst, 0.16, c)
+				col, pt := colorWhite, float32(15)
+				if e.Heavy {
+					col, pt = colorGold, 22
+				}
+				if toHero {
+					col = core.RGB(0xff6b81)
+				}
+				g.fx.popup(popup{x: e.Pos.X, y: e.Pos.Y - 12, text: fmt.Sprint(max(1, int(math.Round(e.Amount)))), size: pt, color: col})
+			}
+			switch {
+			case toHero:
+				g.sounds.play(sfxHurt, 1)
+				g.haptics.Light()
+				g.hurt = 1
+			case byHero && e.Heavy:
+				g.sounds.play(sfxHeavy, 1)
+			case byHero:
+				g.sounds.play(sfxHit, float32(0.92+0.16*g.fx.rand()))
+			}
+			if e.Heavy && (byHero || toHero) {
+				g.freeze(3)
+				g.kick(shakeHeavy)
+			}
+		case sim.EventKill:
+			if e.Target.Kind == sim.RefMonster && seen {
+				md := &g.data.Monsters[e.Monster]
+				gh := ghost{monster: md.ID, x: e.Pos.X, y: e.Pos.Y + md.Radius*0.6, scale: 1}
+				if lk := g.looks.monsters[sim.MonsterID(e.Target.ID)]; lk != nil {
+					gh.flip, gh.t = lk.right, lk.t.Seconds()
+				}
+				g.fx.ghost(gh)
+				g.fx.motes(e.Pos.X, e.Pos.Y, 9, core.RGB(0x3a1450), md.Radius, 16, false)
+				g.fx.motes(e.Pos.X, e.Pos.Y, 4, colorViolet, md.Radius, 12, true)
+				g.fx.burst(e.Pos.X, e.Pos.Y, md.Radius*1.8, 0.3, colorWhite)
+				if e.Boss {
+					g.fx.sparks(e.Pos.X, e.Pos.Y, 24, colorGold, 220, 22)
+					g.kick(shakeBoss)
+				}
+			}
+			if byHero {
+				g.sounds.play(sfxSwish, float32(0.95+0.1*g.fx.rand()))
+			}
+		case sim.EventDeath:
+			if seen {
+				g.fx.confetti(e.Pos.X, e.Pos.Y, 42)
+				g.fx.burst(e.Pos.X, e.Pos.Y, 40, 0.4, colorGold)
+			}
+			if sim.PlayerID(e.Target.ID) == r.human {
+				g.sounds.play(sfxLose, 1)
+				g.stopMusic()
+				g.haptics.Heavy()
+			}
+		case sim.EventPickup:
+			if seen {
+				g.fx.burst(e.Pos.X, e.Pos.Y, 18, 0.25, pickupGlow[e.Pickup])
+				g.fx.sparks(e.Pos.X, e.Pos.Y, 4, pickupGlow[e.Pickup], 90, 10)
+			}
+			if byHero {
+				switch e.Pickup {
+				case sim.PickupBox:
+					g.sounds.play(sfxChest, 1)
+				case sim.PickupMagnet:
+					g.sounds.play(sfxPickup, 1.25)
+				default:
+					g.sounds.play(sfxPickup, float32(0.96+0.12*g.fx.rand()))
+				}
+				g.pickupPopup(e)
+			}
+		case sim.EventLevelUp, sim.EventNewWeapon:
+			c := colorCyan
+			if byHero {
+				c = colorGold
+			}
+			if p, ok := r.view.Player(e.Source); ok && contains(view, p.Pos.X, p.Pos.Y, 80) {
+				g.fx.rings = append(g.fx.rings, ring{player: e.Source, x: p.Pos.X, y: p.Pos.Y, color: c})
+				g.fx.motes(p.Pos.X, p.Pos.Y, 10, c, 24, 14, true)
+			}
+			if byHero {
+				g.sounds.play(sfxLevelUp, 1)
+				g.haptics.Success()
+				if h, ok := r.view.Player(r.human); ok {
+					for slot, w := range h.WeaponList() {
+						if w.Kind == e.Weapon {
+							g.slotPulse[slot] = g.clock.Seconds() + slotPulseTime
+						}
+					}
+					icon := g.art.weapons[e.Weapon]
+					g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: fmt.Sprintf("Lv%d", e.Level), size: 17, color: colorGold, icon: &icon, life: 1.1})
+				}
+			}
+		case sim.EventHeal:
+			if byHero {
+				if h, ok := r.view.Player(r.human); ok {
+					icon := g.art.pickups[sim.PickupHeart]
+					g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - 30, text: fmt.Sprintf("+%d", int(math.Round(e.Amount))), size: 16, color: colorHeal, icon: &icon})
+				}
+			}
+		case sim.EventMagnet:
+			if p, ok := r.view.Player(e.Source); ok && contains(view, p.Pos.X, p.Pos.Y, 80) {
+				g.fx.rings = append(g.fx.rings, ring{player: e.Source, x: p.Pos.X, y: p.Pos.Y, color: colorCyan})
+			}
+		case sim.EventClash:
+			hero := byHero || e.Other == r.human
+			if seen {
+				g.fx.sparks(e.Pos.X, e.Pos.Y, 14, colorWhite, 200, 20)
+				g.fx.sparks(e.Pos.X, e.Pos.Y, 6, colorGold, 140, 16)
+				g.fx.burst(e.Pos.X, e.Pos.Y, 34, 0.22, colorWhite)
+				g.sounds.play(sfxClang, float32(0.95+0.1*g.fx.rand()))
+			}
+			if hero {
+				g.freeze(2)
+				g.kick(shakeClash)
+				g.haptics.Medium()
+			}
+		case sim.EventZap:
+			if seen {
+				pts := make([]sim.Vec, 0, e.ChainN+1)
+				pts = append(pts, e.Pos)
+				pts = append(pts, e.Chain[:e.ChainN]...)
+				g.fx.bolts = append(g.fx.bolts, bolt{points: pts, seed: uint64(e.Tick)*2654435761 + uint64(i) + 1})
+				for _, c := range e.Chain[:e.ChainN] {
+					g.fx.sparks(c.X, c.Y, 3, weaponColors[sim.WeaponZap], 110, 12)
+				}
+				if byHero {
+					g.sounds.play(sfxZap, float32(0.95+0.1*g.fx.rand()))
+				}
+			}
+		case sim.EventSpawn:
+			if e.Boss {
+				g.banner = g.data.Monsters[e.Monster].Name
+				g.bannerUntil = g.clock.Seconds() + 3
+				g.sounds.play(sfxHeavy, 0.7)
+				g.kick(shakeBoss)
+			} else if e.Target.Kind == sim.RefPlayer && seen {
+				g.fx.motes(e.Pos.X, e.Pos.Y, 10, colorCyan, 20, 14, true)
 			}
 		}
 	}
-	g.animating = false
-	g.syncHUD()
 }
 
-// syncHUD updates what the native controls show from the board.
-func (g *sparkGame) syncHUD() {
-	b := g.board()
-	st := b.Status()
-	g.hud.Set(hudState{
-		Moves: b.Moves, Limit: b.Level.Moves,
-		Lit: b.LitCount, Lamps: b.Lamps(),
-		Status:        st,
-		Stars:         b.Stars(),
-		CanUndo:       st != Won && g.history.CanUndo(),
-		CanRedo:       st == Playing && g.history.CanRedo(),
-		ResultShowing: st != Playing && !g.animating,
-	})
-}
-
-// tap asks for a move toward the point p of the board view: along whichever axis p is farther from the spark.
-func (g *sparkGame) tap(p core.Point) {
-	if g.screen.Get() != screenPlay || g.history == nil {
-		return
-	}
-	b := g.board()
-	cx, cy, ok := layoutFor(g.viewSize, b).cellAt(p)
+// pickupPopup floats a pickup's icon and what it gave over the hero.
+func (g *orbitGame) pickupPopup(e *sim.Event) {
+	h, ok := g.run.view.Player(g.run.human)
 	if !ok {
 		return
 	}
-	dx, dy := cx-(float32(b.Spark.X)+0.5), cy-(float32(b.Spark.Y)+0.5)
-	switch {
-	case abs(dx) < 0.5 && abs(dy) < 0.5:
+	var icon imageRef
+	text := "+1"
+	switch e.Pickup {
+	case sim.PickupWeapon:
+		icon = g.art.weapons[e.Weapon]
+	case sim.PickupHeart:
+		// The heal that follows shows the amount.
 		return
-	case abs(dx) >= abs(dy) && dx < 0:
-		g.pending = DirLeft
-	case abs(dx) >= abs(dy):
-		g.pending = DirRight
-	case dy < 0:
-		g.pending = DirUp
+	case sim.PickupMagnet:
+		icon, text = g.art.pickups[e.Pickup], ""
 	default:
-		g.pending = DirDown
+		icon = g.art.pickups[e.Pickup]
 	}
+	g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - 34, text: text, size: 16, color: colorGold, icon: &icon})
 }
 
-func abs[T float32 | float64](v T) T {
-	if v < 0 {
-		return -v
-	}
-	return v
+// projection returns how a frame alpha of the way into the next step maps the world into a view of size.
+func (g *orbitGame) projection(size core.Size, alpha float64) projection {
+	x, y := g.cam.at(alpha)
+	return projection{camX: x, camY: y, zoom: g.cam.zoom(float64(size.Height)), w: float64(size.Width), h: float64(size.Height), shakeX: g.shakeX, shakeY: g.shakeY}
 }

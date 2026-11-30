@@ -1,0 +1,52 @@
+version: 1
+name: Pause
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: pause_panel
+    type: vbox
+    anchor: center
+    background: '#101a33f2'
+    cornerRadius: 16
+    padding: {top: 20, right: 22, bottom: 20, left: 22}
+    spacing: 12
+    children:
+      - id: pause_title
+        type: label
+        fontSize: 22
+        textColor: '#ffd76a'
+        textKey: pause.title
+        width: 220
+      - id: resume
+        type: button
+        background: '#f2c14e'
+        cornerRadius: 12
+        focusOrder: 1
+        fontSize: 17
+        textColor: '#14213d'
+        textKey: pause.resume
+        touchHitSize: 46
+        width: 220
+        height: 46
+      - id: pause_settings
+        type: button
+        background: '#22305a'
+        cornerRadius: 12
+        focusOrder: 2
+        fontSize: 16
+        textColor: '#ffffff'
+        textKey: pause.settings
+        touchHitSize: 46
+        width: 220
+        height: 46
+      - id: quit
+        type: button
+        background: '#22305a'
+        cornerRadius: 12
+        focusOrder: 3
+        fontSize: 16
+        textColor: '#ffffff'
+        textKey: pause.quit
+        touchHitSize: 46
+        width: 220
+        height: 46
