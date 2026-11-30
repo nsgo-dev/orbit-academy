@@ -135,7 +135,7 @@ Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n
 
 Each atlas is a PNG plus an Aseprite-style JSON (array of frames, `meta.frameTags`, per-frame `duration` in ms, no trimming, pivot at the bottom centre, x 0.5 and y 0.97 of the frame) that `sprite.LoadAtlas` reads; all clips of one atlas share one frame size so switching clips does not jump. Every tag is a forward loop of 16 frames played at the source video's real speed. Code may override durations.
 
-Characters (`resources/sprites/chars/`, original academy students, top-down three-quarter view facing the camera; frame height 180 px; tags `walk` frames 0-15 and `idle` frames 16-31; 8x4 grid; palette PNG with alpha). Each also has a 256x256 true-colour head-and-shoulders portrait with a transparent background.
+Characters (`resources/sprites/chars/`, original academy students, top-down three-quarter view facing the camera; frame height 180 px; tags `walk` frames 0-15 and `idle` frames 16-31; 8x4 grid; palette PNG with alpha). Each also has a 256x256 true-colour head-and-shoulders portrait with a transparent background. The hero's portrait leans in beside the result panel; the bots' portraits are reserved for later screens and are not drawn yet.
 
 | Character | Atlas | Frame | walk / idle ms | Portrait |
 |---|---|---|---|---|

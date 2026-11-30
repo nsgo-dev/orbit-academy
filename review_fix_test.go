@@ -1,0 +1,180 @@
+package main
+
+import (
+	"math"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/spinlings/sim"
+)
+
+// groundPixel returns the colour the ground shows at world pixel (x, y), read from the tile image the ground draws there.
+func groundPixel(gr *ground, x, y int) [3]uint8 {
+	tx, ty := int(math.Floor(float64(x)/groundTile)), int(math.Floor(float64(y)/groundTile))
+	px := gr.tile(tx, ty).Pixels
+	i := (y-ty*groundTile)*px.Stride + (x-tx*groundTile)*4
+	return [3]uint8{px.Pix[i], px.Pix[i+1], px.Pix[i+2]}
+}
+
+// TestGroundBlendIsSeamless walks across each area border along several lines and checks that every ground pixel is the mix its own distance from the origin asks for, whichever tile it lies in, so no tile edge shows as a seam.
+func TestGroundBlendIsSeamless(t *testing.T) {
+	gr, err := loadGround(sim.DefaultData().World.TierDistance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := gr.tile(0, 0); got.Pixels != gr.tex[0] {
+		t.Error("the tile at the origin is not plain courtyard")
+	}
+	for _, edge := range gr.edges {
+		for _, dir := range [][2]float64{{1, 0}, {0, -1}, {0.6, 0.8}, {-0.8, 0.6}} {
+			for s := edge - groundBlend; s <= edge+groundBlend; s++ {
+				x, y := int(math.Floor(s*dir[0])), int(math.Floor(s*dir[1]))
+				dist := math.Hypot(float64(x)+0.5, float64(y)+0.5)
+				a, w := gr.mix(dist)
+				ox, oy := x-int(math.Floor(float64(x)/groundTile))*groundTile, y-int(math.Floor(float64(y)/groundTile))*groundTile
+				i := oy*gr.tex[0].Stride + ox*4
+				got := groundPixel(gr, x, y)
+				for c := range 3 {
+					want := float64(gr.tex[a].Pix[i+c])
+					if a+1 < len(gr.tex) {
+						want = want*(1-w) + float64(gr.tex[a+1].Pix[i+c])*w
+					}
+					if math.Abs(float64(got[c])-want) > 1 {
+						t.Fatalf("at (%d, %d), %.0f from the origin, channel %d is %d, want %.1f", x, y, dist, c, got[c], want)
+					}
+				}
+			}
+			gr.evict()
+		}
+	}
+	if len(gr.blends) > maxGroundBlends+16 {
+		t.Errorf("the ground keeps %d baked tiles", len(gr.blends))
+	}
+}
+
+// TestPipsFitTheSlot checks that a slot's row of level pips lies inside its frame at every device class's slot size.
+func TestPipsFitTheSlot(t *testing.T) {
+	for _, sz := range []float32{40, 52, 56} {
+		first, r, step := pipRow(sz)
+		left, right := first-r, first+float32(sim.MaxLevel-1)*step+r
+		if left < pipInset-0.01 || right > sz-pipInset+0.01 || r < 1.2 || step <= 2*r {
+			t.Errorf("slot %v: pips from %.2f to %.2f, radius %.2f, step %.2f", sz, left, right, r, step)
+		}
+	}
+}
+
+// TestPauseFreezesPlayTimers pauses a run for longer than the boss banner shows and checks the banner, a slot's glow and a tooltip are still due when play resumes.
+func TestPauseFreezesPlayTimers(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(time.Second)
+	now := g.playClock.Seconds()
+	g.banner, g.bannerUntil = "boss", now+3
+	g.slotPulse[0] = now + slotPulseTime
+	g.tooltipSlot, g.tooltipUntil = 0, now+tooltipTime
+	g.setPaused(true)
+	app.Advance(5 * time.Second)
+	if g.playClock.Seconds() != now {
+		t.Fatalf("the play clock moved from %.2f to %.2f while paused", now, g.playClock.Seconds())
+	}
+	g.setPaused(false)
+	app.Advance(stepTime)
+	if p := g.playClock.Seconds(); p >= g.bannerUntil || p >= g.slotPulse[0] || p >= g.tooltipUntil {
+		t.Errorf("after the pause the play clock is %.2f, past the banner %.2f, glow %.2f or tooltip %.2f", p, g.bannerUntil, g.slotPulse[0], g.tooltipUntil)
+	}
+}
+
+// TestResizeWhilePausedFillsHUD pauses a run and narrows the window into the tablet layout, and checks the tablet HUD shows the run at once rather than its templates, and that the settings still hide the haptics switch on a mouse-driven machine.
+func TestResizeWhilePausedFillsHUD(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(3 * time.Second)
+	g.setPaused(true)
+	app.Resize(1000, 800)
+	app.Advance(500 * time.Millisecond)
+	if g.ui.class != gameui.DeviceTablet {
+		t.Fatalf("a 1000x800 window is %v", g.ui.class)
+	}
+	checkHUD(t, g)
+	for i := range boardRows {
+		l := label(g.ui.hud, g.ui.ids.rows[i])
+		if !l.Hidden && strings.Contains(l.Text, "{") {
+			t.Errorf("row %d reads %q", i+1, l.Text)
+		}
+	}
+	if l := label(g.ui.hud, g.ui.ids.rowYou); !l.Hidden && strings.Contains(l.Text, "{") {
+		t.Errorf("the hero's own row reads %q", l.Text)
+	}
+	g.openSettings()
+	if !button(g.ui.settings, "haptics").Hidden {
+		t.Error("a desktop window in the tablet layout shows the haptics switch")
+	}
+}
+
+// TestTitleListsSavedRuns checks that the title shows every saved run: the best in full and the others' times.
+func TestTitleListsSavedRuns(t *testing.T) {
+	_, g := startGame(t, desktopDev)
+	if !label(g.ui.title, "best_more").Hidden {
+		t.Error("the title lists other runs before any run")
+	}
+	g.prof.Best = []score{{Ticks: 200 * stepRate}, {Ticks: 130 * stepRate}, {Ticks: 75 * stepRate}}
+	g.fillBest()
+	more := label(g.ui.title, "best_more")
+	if more.Hidden || !strings.Contains(more.Text, "2:10") || !strings.Contains(more.Text, "1:15") {
+		t.Errorf("the other runs read %q (hidden %v)", more.Text, more.Hidden)
+	}
+}
+
+// TestLandmarksStaySparse thins many generated chunks and checks no chunk shows a landmark kind twice or two landmarks on top of each other, and that most chunks show no magic circle.
+func TestLandmarksStaySparse(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	kinds := g.data.Chunks.Kinds
+	index := map[string]int{}
+	for i, k := range kinds {
+		index[k.ID] = i
+	}
+	circles, chunks := 0, 0
+	for cy := int32(-20); cy < 20; cy++ {
+		for cx := int32(-20); cx < 20; cx++ {
+			// A crowded chunk: every landmark kind several times over, some close together.
+			c := sim.ChunkState{Key: sim.ChunkKey{X: cx, Y: cy}}
+			for j, id := range []string{"puddle", "rock", "flowers", "puddle", "mushroom", "rock", "mushroom", "tree", "puddle", "rock"} {
+				c.Decorations[j] = sim.Decoration{Kind: index[id], Pos: sim.Vec{X: float64(cx)*512 + float64(j%4)*120, Y: float64(cy)*512 + float64(j/4)*150}}
+				c.NumDecorations++
+			}
+			hidden := g.hiddenLandmarks(&c)
+			seen := map[string]bool{}
+			var kept []sim.Vec
+			for j, dec := range c.DecorationList() {
+				id := kinds[dec.Kind].ID
+				if hidden&(1<<j) != 0 || !landmarkKinds[id] {
+					if !landmarkKinds[id] && hidden&(1<<j) != 0 {
+						t.Fatalf("chunk %v hides filler %s", c.Key, id)
+					}
+					continue
+				}
+				if seen[id] {
+					t.Fatalf("chunk %v shows %s twice", c.Key, id)
+				}
+				seen[id] = true
+				for _, p := range kept {
+					if p.Sub(dec.Pos).LenSq() < landmarkGap*landmarkGap {
+						t.Fatalf("chunk %v shows two landmarks %.0f apart", c.Key, math.Sqrt(p.Sub(dec.Pos).LenSq()))
+					}
+				}
+				kept = append(kept, dec.Pos)
+				if id == "puddle" {
+					circles++
+				}
+			}
+			chunks++
+		}
+	}
+	if share := float64(circles) / float64(chunks); share > 0.5 || share < 0.1 {
+		t.Errorf("%.0f%% of chunks show a magic circle", share*100)
+	}
+}

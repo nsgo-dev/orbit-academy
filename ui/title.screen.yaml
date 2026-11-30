@@ -47,3 +47,16 @@ nodes:
         textColor: '#ffd76a'
         background: '#101a33e6'
         cornerRadius: 10
+      - id: best_more
+        type: label
+        width: 220
+        padding:
+          top: 4
+          right: 10
+          bottom: 4
+          left: 10
+        textKey: title.more
+        fontSize: 12
+        textColor: '#e8edf7'
+        background: '#101a33e6'
+        cornerRadius: 10

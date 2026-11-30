@@ -68,11 +68,58 @@ func loadScreenDoc(name string) (*gameui.ScreenDoc, error) {
 
 // screens are the built HUD and menus.
 type screens struct {
-	cat   *l10n.Catalog
-	theme gameui.Theme
-	byName map[string]*gameui.BuiltScreen
+	cat                                 *l10n.Catalog
+	theme                               gameui.Theme
+	byName                              map[string]*gameui.BuiltScreen
 	hud, title, pause, settings, result *gameui.BuiltScreen
-	class gameui.DeviceClass
+	class                               gameui.DeviceClass
+	// ids are the current class's HUD node ids, built once per class rather than on every step and frame.
+	ids hudIDs
+	// shown is what the HUD labels show now, so a step only formats the ones whose values changed.
+	shown hudShown
+}
+
+// hudIDs are the node ids of one device class's HUD.
+type hudIDs struct {
+	timer, kills, rowYou string
+	rows                 [boardRows]string
+	slots                [sim.MaxWeapons]string
+}
+
+// boardRows is how many leaderboard rows the HUD has.
+const boardRows = 5
+
+// hudRow is what one leaderboard row shows.
+type hudRow struct {
+	rank, power int
+	name        string
+}
+
+// hudShown is what the HUD labels were last given; a zero value forces every label to be filled in.
+type hudShown struct {
+	valid bool
+	ticks int64
+	kills int
+	rows  [boardRows]hudRow
+	you   hudRow
+}
+
+// slotActions are the actions of the weapon slot keys, and slotKeys the keys' labels.
+var (
+	slotActions = [sim.MaxWeapons]string{"slot1", "slot2", "slot3", "slot4", "slot5", "slot6"}
+	slotKeys    = [sim.MaxWeapons]string{"1", "2", "3", "4", "5", "6"}
+)
+
+// buildIDs fills in the HUD node ids of the current class and makes the HUD refill its labels.
+func (s *screens) buildIDs() {
+	s.ids = hudIDs{timer: s.hudID("timer"), kills: s.hudID("kills"), rowYou: s.hudID("row_you")}
+	for i := range s.ids.rows {
+		s.ids.rows[i] = s.hudID(fmt.Sprintf("row_%d", i+1))
+	}
+	for i := range s.ids.slots {
+		s.ids.slots[i] = s.hudID(fmt.Sprintf("slot_%d", i+1))
+	}
+	s.shown = hudShown{}
 }
 
 // t returns the string key names.
@@ -122,6 +169,7 @@ func buildScreens(class gameui.DeviceClass, onClick map[string]func()) (*screens
 	if b, ok := s.hud.Widget("settings_desktop").(*gameui.Button); ok {
 		b.TextDrawer = drawGearIcon
 	}
+	s.buildIDs()
 	return s, nil
 }
 
@@ -134,6 +182,7 @@ func (s *screens) setClass(class gameui.DeviceClass) {
 	for _, b := range s.byName {
 		b.SetDeviceClass(class)
 	}
+	s.buildIDs()
 }
 
 // hudID returns the id of a HUD node that exists once per device class, such as "timer" or "slot_3".
@@ -261,12 +310,18 @@ func (g *orbitGame) syncHUD() {
 	h, _ := r.view.Player(r.human)
 	ticks := h.SurvivalTicks(r.view.Tick())
 	setText := func(id, text string) {
-		if l := label(s.hud, s.hudID(id)); l != nil {
+		if l := label(s.hud, id); l != nil {
 			l.Text = text
 		}
 	}
-	setText("timer", formatClock(float64(ticks)/float64(r.view.TickRate())))
-	setText("kills", s.t("hud.kills", l10n.Param("kills", h.Kills)))
+	// The labels only change when their values do: the timer once a second, the rest on kills and power.
+	rate := int64(r.view.TickRate())
+	if !s.shown.valid || ticks/rate != s.shown.ticks/rate {
+		setText(s.ids.timer, formatClock(float64(ticks)/float64(rate)))
+	}
+	if !s.shown.valid || h.Kills != s.shown.kills {
+		setText(s.ids.kills, s.t("hud.kills", l10n.Param("kills", h.Kills)))
+	}
 
 	// The leaderboard ranks the living students by power, then kills.
 	board := g.leaderboard[:0]
@@ -288,8 +343,11 @@ func (g *orbitGame) syncHUD() {
 	if s.class == gameui.DevicePhone && !g.boardExpanded {
 		shown = 3
 	}
-	for i := range 5 {
-		l := label(s.hud, s.hudID(fmt.Sprintf("row_%d", i+1)))
+	rowText := func(row hudRow) string {
+		return s.t("hud.row", l10n.Param("rank", row.rank), l10n.Param("name", row.name), l10n.Param("power", row.power))
+	}
+	for i := range boardRows {
+		l := label(s.hud, s.ids.rows[i])
 		if l == nil {
 			continue
 		}
@@ -298,18 +356,25 @@ func (g *orbitGame) syncHUD() {
 			continue
 		}
 		p := board[i]
-		l.Text = s.t("hud.row", l10n.Param("rank", i+1), l10n.Param("name", p.Name), l10n.Param("power", p.Power))
+		row := hudRow{rank: i + 1, power: p.Power, name: p.Name}
+		if !s.shown.valid || row != s.shown.rows[i] {
+			l.Text = rowText(row)
+			s.shown.rows[i] = row
+		}
 		l.Color = colorWhite
 		if p.ID == r.human {
 			l.Color = colorGold
 		}
 	}
-	if l := label(s.hud, s.hudID("row_you")); l != nil {
+	if l := label(s.hud, s.ids.rowYou); l != nil {
 		l.Hidden = rank <= shown
-		if !l.Hidden {
-			l.Text = s.t("hud.row", l10n.Param("rank", rank), l10n.Param("name", h.Name), l10n.Param("power", h.Power))
+		you := hudRow{rank: rank, power: h.Power, name: h.Name}
+		if !l.Hidden && (!s.shown.valid || you != s.shown.you) {
+			l.Text = rowText(you)
+			s.shown.you = you
 		}
 	}
+	s.shown.valid, s.shown.ticks, s.shown.kills = true, ticks, h.Kills
 	if l := label(s.hud, "hint_desktop"); l != nil {
 		l.Hidden = s.class != gameui.DeviceDesktop && s.class != gameui.DeviceUltrawide || !r.firstRun || r.view.Seconds() > hintSeconds
 	}
@@ -347,7 +412,7 @@ func (g *orbitGame) drawSlots(d *core.Drawing) {
 	}
 	desktop := s.class == gameui.DeviceDesktop || s.class == gameui.DeviceUltrawide
 	for i := range sim.MaxWeapons {
-		w := s.hud.Widget(s.hudID(fmt.Sprintf("slot_%d", i+1)))
+		w := s.hud.Widget(s.ids.slots[i])
 		if w == nil {
 			continue
 		}
@@ -361,7 +426,7 @@ func (g *orbitGame) drawSlots(d *core.Drawing) {
 		if owned {
 			edge = colorGoldDeep
 		}
-		if pulse := g.slotPulse[i] - g.clock.Seconds(); pulse > 0 {
+		if pulse := g.slotPulse[i] - g.playClock.Seconds(); pulse > 0 {
 			k := float32(pulse / slotPulseTime)
 			d.Save()
 			d.SetComposite(core.CompositeLighter)
@@ -380,17 +445,14 @@ func (g *orbitGame) drawSlots(d *core.Drawing) {
 				wdt = icon * img.w / img.h
 			}
 			drawImage(d, img, x+sz/2, y+sz*0.43, wdt, 0, false)
-			pip := max(2.2, sz/18)
-			gap := pip * 0.8
-			total := float32(sim.MaxLevel)*pip*2 + float32(sim.MaxLevel-1)*gap
-			px := x + (sz-total)/2 + pip
-			py := y + sz - pip - 4
+			first, pip, step := pipRow(sz)
+			py := y + sz - pip - pipInset
 			for lv := range sim.MaxLevel {
 				c := core.RGBA(0xffffff, 0.22)
 				if lv < wp.Level {
 					c = colorGold
 				}
-				d.SetFillColor(c).BeginPath().Ellipse(px+float32(lv)*(2*pip+gap), py, pip, pip).Fill()
+				d.SetFillColor(c).BeginPath().Ellipse(x+first+float32(lv)*step, py, pip, pip).Fill()
 			}
 		}
 		if desktop {
@@ -399,9 +461,22 @@ func (g *orbitGame) drawSlots(d *core.Drawing) {
 			d.SetStrokeColor(colorGoldDeep).SetLineWidth(1).Stroke()
 			d.SetTextAlign(core.TextAlignCenter)
 			d.SetTextBaseline(core.BaselineMiddle)
-			d.SetFillColor(colorWhite).FillText(fmt.Sprint(i+1), kx+7.5, ky+8, core.Font{Size: 10, Weight: core.FontWeightBold})
+			d.SetFillColor(colorWhite).FillText(slotKeys[i], kx+7.5, ky+8, core.Font{Size: 10, Weight: core.FontWeightBold})
 		}
 	}
+}
+
+// pipInset is the least space, in points, between a slot's level pips and its frame.
+const pipInset = 4
+
+// pipRow lays a row of sim.MaxLevel level pips across the bottom of a slot sz points wide, inside its frame: the first pip's centre from the slot's left edge, the pips' radius and the distance from one pip's centre to the next.
+func pipRow(sz float32) (first, radius, step float32) {
+	const gapRatio = 0.5 // the gap between two pips, as a share of a pip's radius
+	n := float32(sim.MaxLevel)
+	radius = min(sz/18, (sz-2*pipInset)/(2*n+(n-1)*gapRatio))
+	step = radius * (2 + gapRatio)
+	first = (sz - (n-1)*step) / 2
+	return first, radius, step
 }
 
 // slotPulseTime is how long a slot glows after its weapon levels up, in seconds.
@@ -419,12 +494,12 @@ func (g *orbitGame) drawTooltip(d *core.Drawing) {
 		return
 	}
 	slot := -1
-	if g.clock.Seconds() < g.tooltipUntil {
+	if g.playClock.Seconds() < g.tooltipUntil {
 		slot = g.tooltipSlot
 	}
 	if g.mouse.inside {
 		for i := range sim.MaxWeapons {
-			if w := s.hud.Widget(s.hudID(fmt.Sprintf("slot_%d", i+1))); w != nil && w.Bounds().Contains(g.mouse.pos) {
+			if w := s.hud.Widget(s.ids.slots[i]); w != nil && w.Bounds().Contains(g.mouse.pos) {
 				slot = i
 			}
 		}
@@ -444,7 +519,7 @@ func (g *orbitGame) drawTooltip(d *core.Drawing) {
 	} else {
 		lines = append(lines, fmt.Sprintf("轨道 %.0f · 击退 %.0f", lv.Radius, lv.Knockback))
 	}
-	b := s.hud.Widget(s.hudID(fmt.Sprintf("slot_%d", slot+1))).Bounds()
+	b := s.hud.Widget(s.ids.slots[slot]).Bounds()
 	font := core.Font{Size: 13, Weight: core.FontWeightSemibold}
 	var tw float32
 	for _, l := range lines {

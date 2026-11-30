@@ -136,8 +136,27 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		d.SetFillColor(colorScrim).FillRect(0, 0, float32(size.Width), float32(size.Height))
 		m.SetSafeArea(safe)
 		m.Draw(d, bounds)
+		if m == g.ui.result {
+			g.drawResultPortrait(d)
+		}
 		screenNodes(d, m)
 	}
+}
+
+// drawResultPortrait draws the hero's portrait leaning in from the result panel's left edge.
+func (g *orbitGame) drawResultPortrait(d *core.Drawing) {
+	panel := g.ui.result.Widget("result_panel")
+	if panel == nil {
+		return
+	}
+	b := panel.Bounds()
+	x, y, h := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Height)
+	size := min(h*0.9, 150, x-float32(g.cx.Env().SafeArea().Left))
+	if size < 48 {
+		return
+	}
+	// The portrait overlaps the panel by a fifth and stands on its bottom edge.
+	d.DrawImageIn(g.art.portrait.src, x-size*0.8, y+h-size, size, size)
 }
 
 // drawPlay draws the world, the labels over it and the HUD.
@@ -166,8 +185,8 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 		return
 	}
 	g.drawBoxArrow(d, p, safe)
-	if g.banner != "" && g.clock.Seconds() < g.bannerUntil {
-		k := float32(min(1, (g.bannerUntil-g.clock.Seconds())*2))
+	if g.banner != "" && g.playClock.Seconds() < g.bannerUntil {
+		k := float32(min(1, (g.bannerUntil-g.playClock.Seconds())*2))
 		d.Save()
 		d.SetAlpha(k)
 		d.SetTextAlign(core.TextAlignCenter)
@@ -272,7 +291,8 @@ func (g *orbitGame) drawLogo(d *core.Drawing, cx, cy, size float32) {
 	d.SetTextBaseline(core.BaselineMiddle)
 	font := core.Font{Size: core.Points(size), Weight: core.FontWeightBold}
 	textOutlined(d, Project.Name, cx, cy, font, colorGold, colorNavy, max(4, size/9))
+	drawBlades(true)
+	// The subtitle sits on the ring's front arc, so it goes over the front blades: a blade passing under it must not hide its letters.
 	sub := core.Font{Size: core.Points(max(11, size*0.24)), Weight: core.FontWeightSemibold}
 	textOutlined(d, g.ui.t("title.subtitle"), cx, cy+size*0.86, sub, colorWhite, colorNavy, 3)
-	drawBlades(true)
 }

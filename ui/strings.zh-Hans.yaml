@@ -33,6 +33,7 @@ strings:
   settings.sound: 音效：{state}
   settings.title: 设置
   title.best: 最佳 {time} · 击败 {kills}
+  title.more: 其后 {times}
   title.none: 还没有记录
   title.settings: 设置
   title.start: 开始冒险

@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/nsgo-dev/game"
@@ -106,16 +107,18 @@ type orbitGame struct {
 	looks *looks
 	fx    fxState
 
-	// clock is the view's own time, which moves with the loop's steps.
+	// clock is the view's own time, which moves with the loop's steps, paused or not; menus animate on it.
 	clock time.Duration
-	alpha float64
+	// playClock moves only while a run plays, hit-stops included, and stands still while it is paused, so what is timed in play (banners, glows, tooltips, bobbing pickups) waits for the player.
+	playClock time.Duration
+	alpha     float64
 	// hitStop holds the world still for this many steps after a heavy hit or a clash.
 	hitStop int
-	// lastFreeze is when the last hit-stop began, on the view's clock, so a crowd of hits does not hold the world still for long.
+	// lastFreeze is when the last hit-stop began, on the play clock, so a crowd of hits does not hold the world still for long.
 	lastFreeze float64
 	shake      float64
-	shakeX  float64
-	shakeY  float64
+	shakeX     float64
+	shakeY     float64
 	// hurt is the red edge flash after the hero takes a hit, from 1 down to 0.
 	hurt float64
 	// banner is a line shown across the top for a moment, such as the boss arriving.
@@ -291,6 +294,10 @@ func (g *orbitGame) setSize(size core.Size) {
 		g.class = class
 		g.ui.setClass(class)
 		g.cam.Height = heightFor(class)
+		// The new class shows its own copies of the HUD and the settings buttons, which have to be filled in now: the HUD otherwise waits for the next world step, which never comes while the run is paused.
+		g.applySettings()
+		g.fillBest()
+		g.syncHUD()
 	}
 }
 
@@ -317,7 +324,10 @@ func (g *orbitGame) applySettings() {
 	}
 	s := g.ui.settings
 	button(s, "sound").Text = g.ui.t("settings.sound", state(!g.prof.SoundOff))
-	button(s, "haptics").Text = g.ui.t("settings.haptics", state(!g.prof.HapticsOff))
+	// Haptics follow the pointer, not the layout: a desktop window narrow enough for the tablet layout still has no touch screen to buzz.
+	hap := button(s, "haptics")
+	hap.Text = g.ui.t("settings.haptics", state(!g.prof.HapticsOff))
+	hap.Hidden = !g.touchDevice()
 	button(s, "motion").Text = g.ui.t("settings.motion", state(g.reduceMotion()))
 }
 
@@ -373,15 +383,30 @@ func (g *orbitGame) showTitle() {
 	g.hitStop, g.shake, g.hurt = 0, 0, 0
 	g.sounds.pause(false)
 	g.haptics.SetPaused(false)
+	g.fillBest()
+	g.ui.title.Root.ClearFocus()
+	g.clearInput()
+	g.startMusic()
+}
+
+// fillBest shows the saved best runs on the title: the best with its kills, and the others' survival times.
+func (g *orbitGame) fillBest() {
 	best := g.ui.t("title.none")
 	if len(g.prof.Best) > 0 {
 		b := g.prof.Best[0]
 		best = g.ui.t("title.best", l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)), l10n.Param("kills", b.Kills))
 	}
 	label(g.ui.title, "best").Text = best
-	g.ui.title.Root.ClearFocus()
-	g.clearInput()
-	g.startMusic()
+	// The other saved runs, best first, as their survival times.
+	more := label(g.ui.title, "best_more")
+	more.Hidden = len(g.prof.Best) < 2
+	if !more.Hidden {
+		times := make([]string, 0, len(g.prof.Best)-1)
+		for _, b := range g.prof.Best[1:] {
+			times = append(times, formatClock(float64(b.Ticks)/stepRate))
+		}
+		more.Text = g.ui.t("title.more", l10n.Param("times", strings.Join(times, " · ")))
+	}
 }
 
 func (g *orbitGame) startMusic() {
@@ -478,8 +503,8 @@ func (g *orbitGame) update(dt time.Duration) {
 			}
 		}
 		for i := range sim.MaxWeapons {
-			if g.actions.JustPressed(fmt.Sprintf("slot%d", i+1)) {
-				g.tooltipSlot, g.tooltipUntil = i, g.clock.Seconds()+tooltipTime
+			if g.actions.JustPressed(slotActions[i]) {
+				g.tooltipSlot, g.tooltipUntil = i, g.playClock.Seconds()+tooltipTime
 			}
 		}
 		if !g.paused && g.screen == screenPlay {
@@ -569,6 +594,7 @@ func (g *orbitGame) humanInput(h sim.PlayerState) sim.Input {
 func (g *orbitGame) stepPlay(dt time.Duration) {
 	r := g.run
 	sec := dt.Seconds()
+	g.playClock += dt
 	g.decayShake()
 	g.hurt = max(0, g.hurt-sec*3)
 	if g.hitStop > 0 {
@@ -654,7 +680,7 @@ const freezeGap = 0.4
 
 // freeze holds the world still for steps, unless motion is reduced or the last hit-stop was a moment ago.
 func (g *orbitGame) freeze(steps int) {
-	now := g.clock.Seconds()
+	now := g.playClock.Seconds()
 	if g.reduceMotion() || g.lastFreeze != 0 && now-g.lastFreeze < freezeGap {
 		return
 	}
@@ -778,7 +804,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				if h, ok := r.view.Player(r.human); ok {
 					for slot, w := range h.WeaponList() {
 						if w.Kind == e.Weapon {
-							g.slotPulse[slot] = g.clock.Seconds() + slotPulseTime
+							g.slotPulse[slot] = g.playClock.Seconds() + slotPulseTime
 						}
 					}
 					icon := g.art.weapons[e.Weapon]
@@ -825,7 +851,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 		case sim.EventSpawn:
 			if e.Boss {
 				g.banner = g.data.Monsters[e.Monster].Name
-				g.bannerUntil = g.clock.Seconds() + 3
+				g.bannerUntil = g.playClock.Seconds() + 3
 				g.sounds.play(sfxHeavy, 0.7)
 				g.kick(shakeBoss)
 			} else if e.Target.Kind == sim.RefPlayer && seen {

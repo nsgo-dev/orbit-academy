@@ -12,9 +12,6 @@ import (
 	"github.com/nsgo-dev/spinlings/sim"
 )
 
-// groundTile is the size of a ground texture tile in world units: one texture pixel per unit, the same as a chunk.
-const groundTile = 512
-
 // weaponArt is how a weapon kind's item is drawn: its largest side as a multiple of the item's hit radius, and how it turns.
 var weaponArt = [sim.NumWeaponKinds]struct {
 	size float64
@@ -126,10 +123,11 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	for i := range v.ChunkCount() {
 		c := v.ChunkAt(i)
 		area := areaOf(c.Tier)
-		for _, dec := range c.DecorationList() {
+		hidden := g.hiddenLandmarks(&c)
+		for j, dec := range c.DecorationList() {
 			id := g.data.Chunks.Kinds[dec.Kind].ID
 			look := decorKinds[id]
-			if !look.flat || !contains(view, dec.Pos.X, dec.Pos.Y, 120) {
+			if !look.flat || hidden&(1<<j) != 0 || !contains(view, dec.Pos.X, dec.Pos.Y, 120) {
 				continue
 			}
 			img := g.art.decor[id][area]
@@ -171,8 +169,9 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	list := g.drawables[:0]
 	for i := range v.ChunkCount() {
 		c := v.ChunkAt(i)
+		hidden := g.hiddenLandmarks(&c)
 		for j, dec := range c.DecorationList() {
-			if decorKinds[g.data.Chunks.Kinds[dec.Kind].ID].flat || !contains(view, dec.Pos.X, dec.Pos.Y, 220) {
+			if decorKinds[g.data.Chunks.Kinds[dec.Kind].ID].flat || hidden&(1<<j) != 0 || !contains(view, dec.Pos.X, dec.Pos.Y, 220) {
 				continue
 			}
 			list = append(list, drawable{y: dec.Pos.Y, kind: drawDecor, i: int32(i), j: int32(j)})
@@ -239,66 +238,72 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		size := float32(b.radius*(0.6+0.9*t)) * z * 2
 		d.SetAlpha(float32(1-t) * 0.75)
 		drawTinted(d, g.art.mote, b.color, x, y, size, 0)
-		d.SetStrokeColor(b.color).SetLineWidth(2.5 * z * float32(1-t)).BeginPath().Ellipse(x, y, size*0.42, size*0.42).Stroke()
+		d.SetStrokeColor(b.color).SetLineWidth(2.5*z*float32(1-t)).BeginPath().Ellipse(x, y, size*0.42, size*0.42).Stroke()
 	}
 	d.SetAlpha(1)
 	g.drawParticles(d, p)
 }
 
-// groundBlend is how wide, in world units, the band is where one area's ground fades into the next.
-const groundBlend = 640
-
-// groundCell is the side of the squares a tile near an area's edge is drawn in, so the fade steps finely.
-const groundCell = groundTile / 16
-
-// areaWeight returns how much of the area after area a shows at distance dist from the origin: 0 inside a, 1 past the band around their border.
-func (g *orbitGame) areaWeight(a int, dist float64) float64 {
-	if a >= len(areas)-1 {
-		return 0
-	}
-	edge := float64(2*(a+1)) * g.data.World.TierDistance
-	t := min(max((dist-edge+groundBlend/2)/groundBlend, 0), 1)
-	return t * t * (3 - 2*t)
-}
-
 // drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border.
 func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
 	z := float32(p.zoom)
-	x0, y0 := math.Floor(view.Min.X/groundTile), math.Floor(view.Min.Y/groundTile)
-	for ty := y0; ty*groundTile < view.Max.Y; ty++ {
-		for tx := x0; tx*groundTile < view.Max.X; tx++ {
-			wx, wy := tx*groundTile, ty*groundTile
-			// The nearest and farthest points of the tile from the origin tell whether an area border crosses it.
-			near := math.Hypot(max(0, max(wx, -(wx+groundTile))), max(0, max(wy, -(wy+groundTile))))
-			far := math.Hypot(max(math.Abs(wx), math.Abs(wx+groundTile)), max(math.Abs(wy), math.Abs(wy+groundTile)))
-			a := areaOf(g.run.view.TierAt(sim.Vec{X: near, Y: 0}))
-			vx, vy := p.toView(wx, wy)
-			size := groundTile*z + 0.75
-			d.DrawImageIn(g.art.ground[a].src, vx, vy, size, size)
-			if g.areaWeight(a, far) <= 0 {
-				continue
-			}
-			next := g.art.ground[a+1].src
-			if g.areaWeight(a, near) >= 0.99 {
-				d.DrawImageIn(next, vx, vy, size, size)
-				continue
-			}
-			cell := float32(groundCell) * z
-			for cy := range groundTile / groundCell {
-				for cx := range groundTile / groundCell {
-					mx, my := wx+(float64(cx)+0.5)*groundCell, wy+(float64(cy)+0.5)*groundCell
-					w := g.areaWeight(a, math.Hypot(mx, my))
-					if w <= 0.01 {
-						continue
-					}
-					d.SetAlpha(float32(w))
-					sx, sy := float32(cx*groundCell), float32(cy*groundCell)
-					d.DrawImageFrom(next, sx, sy, groundCell, groundCell, vx+float32(cx)*cell, vy+float32(cy)*cell, cell+0.75, cell+0.75)
-				}
-			}
-			d.SetAlpha(1)
+	// Tiles overlap by a fraction of a point so no background shows between them.
+	size := groundTile*z + 0.75
+	x0, y0 := int(math.Floor(view.Min.X/groundTile)), int(math.Floor(view.Min.Y/groundTile))
+	for ty := y0; float64(ty*groundTile) < view.Max.Y; ty++ {
+		for tx := x0; float64(tx*groundTile) < view.Max.X; tx++ {
+			vx, vy := p.toView(float64(tx*groundTile), float64(ty*groundTile))
+			d.DrawImageIn(g.art.ground.tile(tx, ty), vx, vy, size, size)
 		}
 	}
+	g.art.ground.evict()
+}
+
+// landmarkKinds are the decorations that read as landmarks (magic circles and ponds, rune stones and statues, lantern posts) rather than filler like flowers and trees.
+var landmarkKinds = map[string]bool{"puddle": true, "rock": true, "mushroom": true}
+
+// circleChance is the share of chunks, out of 100, that show their first magic circle or pond.
+const circleChance = 35
+
+// landmarkGap is the least distance, in world units, between two landmarks the view shows in a chunk.
+const landmarkGap = 200
+
+// hiddenLandmarks returns a bit per decoration of chunk c that the view leaves out, so landmarks stay sparse as DESIGN.md asks: each landmark kind shows at most once in a chunk, a magic circle only in some chunks, and no landmark stands on another. The world generates more; decorations are visual only, so thinning them here changes no rule.
+func (g *orbitGame) hiddenLandmarks(c *sim.ChunkState) uint32 {
+	var hidden uint32
+	var seen [8]string
+	var kept [sim.MaxDecorations]sim.Vec
+	nSeen, nKept := 0, 0
+	// A fixed hash of the chunk's key, so a chunk shows the same landmarks every time it is drawn.
+	h := uint32(c.Key.X)*0x9e3779b1 ^ uint32(c.Key.Y)*0x85ebca77
+	h ^= h >> 15
+	h *= 0x2c1b3c6d
+	h ^= h >> 13
+	list := c.DecorationList()
+	for j, dec := range list {
+		id := g.data.Chunks.Kinds[dec.Kind].ID
+		if !landmarkKinds[id] {
+			continue
+		}
+		hide := slices.Contains(seen[:nSeen], id) || id == "puddle" && h%100 >= circleChance
+		for _, p := range kept[:nKept] {
+			if hide {
+				break
+			}
+			hide = p.Sub(dec.Pos).LenSq() < landmarkGap*landmarkGap
+		}
+		if hide {
+			hidden |= 1 << j
+			continue
+		}
+		if nSeen < len(seen) {
+			seen[nSeen] = id
+			nSeen++
+		}
+		kept[nKept] = dec.Pos
+		nKept++
+	}
+	return hidden
 }
 
 // drawDecor draws one upright decoration standing on its position.
@@ -442,7 +447,7 @@ func (g *orbitGame) drawPickup(d *core.Drawing, p projection, pk sim.PickupState
 		}
 	}
 	z := float32(p.zoom)
-	clock := g.clock.Seconds()
+	clock := g.playClock.Seconds()
 	phase := float64(pk.ID%97) * 0.37
 	float := math.Sin(clock*3.2+phase) * 3
 	scale := float32(1)
@@ -489,15 +494,16 @@ func (g *orbitGame) drawItem(d *core.Drawing, p projection, it sim.ItemState, al
 		w = size * img.w / img.h
 	}
 	if it.Kind == sim.WeaponLolly {
-		vy += float32(math.Sin(g.clock.Seconds()*4+float64(it.Index))) * 2 * z
+		vy += float32(math.Sin(g.playClock.Seconds()*4+float64(it.Index))) * 2 * z
 	}
-	drawImage(d, img, vx, vy, w, float32(look.turn(it.Angle, g.clock.Seconds())), false)
+	drawImage(d, img, vx, vy, w, float32(look.turn(it.Angle, g.playClock.Seconds())), false)
 }
 
 // drawTrails draws each orbiting item's light trail: a fading ribbon along its recent orbit.
 func (g *orbitGame) drawTrails(d *core.Drawing, p projection, alpha float64) {
 	v := g.run.view
 	z := float32(p.zoom)
+	d.SetLineCap(core.CapRound).SetLineJoin(core.JoinRound)
 	for k, tr := range g.looks.trails {
 		if tr.n < 2 {
 			continue
@@ -515,23 +521,42 @@ func (g *orbitGame) drawTrails(d *core.Drawing, p projection, alpha float64) {
 		if tr.kind == sim.WeaponBubble || tr.kind == sim.WeaponLolly {
 			width = 7 * z
 		}
-		for i := 0; i+1 < tr.n; i++ {
-			a := tr.off[i]
-			b := tr.off[i+1]
-			// A jump between two steps (an orbit change after a level-up) is no trail.
-			if a.Sub(b).LenSq() > 60*60 {
-				break
+		// A jump between two steps (an orbit change after a level-up) is no trail: it ends before the jump.
+		n := 1
+		for n < tr.n && tr.off[n-1].Sub(tr.off[n]).LenSq() <= 60*60 {
+			n++
+		}
+		if n < 2 {
+			continue
+		}
+		d.SetStrokeColor(c)
+		// The trail fades and thins towards its tail in a few bands, each one stroked path, rather than one stroke per step.
+		segs := n - 1
+		for band := range trailBands {
+			from, to := band*segs/trailBands, (band+1)*segs/trailBands
+			if from >= to {
+				continue
 			}
-			ax, ay := p.toView(ox+a.X, oy+a.Y)
-			bx, by := p.toView(ox+b.X, oy+b.Y)
-			fade := 1 - float32(i)/float32(tr.n-1)
+			fade := 1 - (float32(from+to)/2)/float32(segs)
 			d.SetAlpha(0.55 * fade)
-			d.SetStrokeColor(c).SetLineWidth(width*fade + 1).SetLineCap(core.CapRound)
-			d.BeginPath().MoveTo(ax, ay).LineTo(bx, by).Stroke()
+			d.SetLineWidth(width*fade + 1)
+			d.BeginPath()
+			for i := from; i <= to; i++ {
+				x, y := p.toView(ox+tr.off[i].X, oy+tr.off[i].Y)
+				if i == from {
+					d.MoveTo(x, y)
+				} else {
+					d.LineTo(x, y)
+				}
+			}
+			d.Stroke()
 		}
 	}
 	d.SetAlpha(1)
 }
+
+// trailBands is how many fading bands a weapon trail is drawn in.
+const trailBands = 3
 
 // drawRing draws a level-up's radial glow and turning rune circle under its player.
 func (g *orbitGame) drawRing(d *core.Drawing, p projection, rg ring) {
@@ -731,7 +756,7 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 		s = min(s, (top-cy)/dy)
 	}
 	ax, ay := cx+dx*s, cy+dy*s
-	pulse := float32(1 + 0.08*math.Sin(g.clock.Seconds()*6))
+	pulse := float32(1 + 0.08*math.Sin(g.playClock.Seconds()*6))
 	d.Save()
 	d.Translate(ax, ay)
 	d.SetFillColor(colorNavyPanel).BeginPath().Ellipse(0, 0, 19*pulse, 19*pulse).Fill()

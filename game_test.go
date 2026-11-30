@@ -30,10 +30,10 @@ type device struct {
 
 // The devices of DESIGN.md's Tests: phone landscape with a 47 pt notch on the left, tablet and desktop.
 var (
-	phone   = device{"phone", 844, 390, core.IdiomPhone, core.Edges{Left: 47, Bottom: 21}}
-	tablet  = device{"tablet", 1180, 820, core.IdiomTablet, core.Edges{Top: 24, Bottom: 20}}
+	phone      = device{"phone", 844, 390, core.IdiomPhone, core.Edges{Left: 47, Bottom: 21}}
+	tablet     = device{"tablet", 1180, 820, core.IdiomTablet, core.Edges{Top: 24, Bottom: 20}}
 	desktopDev = device{"desktop", 1440, 900, core.IdiomDesktop, core.Edges{}}
-	devices = []device{phone, tablet, desktopDev}
+	devices    = []device{phone, tablet, desktopDev}
 )
 
 // startWith starts a headless app of root.

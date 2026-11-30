@@ -75,37 +75,38 @@ type imageRef struct {
 
 // staticSizes are the pixel sizes of the single-image sprites, ground tiles and key art DESIGN.md lists, keyed by their path under resources/. TestStaticSizesMatchFiles checks them against the files.
 var staticSizes = map[string][2]float32{
-	"sprites/weapons/star.png":            {189, 192},
-	"sprites/weapons/bubble.png":          {163, 192},
-	"sprites/weapons/yoyo.png":            {191, 192},
-	"sprites/weapons/lolly.png":           {192, 157},
-	"sprites/weapons/zap.png":             {106, 192},
-	"sprites/pickups/candy.png":           {97, 160},
-	"sprites/pickups/box.png":             {160, 132},
-	"sprites/pickups/heart.png":           {121, 160},
-	"sprites/pickups/magnet.png":          {121, 160},
-	"sprites/fx/spark.png":                {81, 96},
-	"sprites/fx/mote.png":                 {61, 64},
-	"sprites/fx/ring.png":                 {128, 128},
-	"sprites/decor/flowers_courtyard.png": {384, 331},
-	"sprites/decor/flowers_forest.png":    {384, 207},
-	"sprites/decor/flowers_ruins.png":     {384, 230},
-	"sprites/decor/rock_courtyard.png":    {375, 384},
-	"sprites/decor/rock_forest.png":       {384, 319},
-	"sprites/decor/rock_ruins.png":        {315, 384},
+	"sprites/weapons/star.png":             {189, 192},
+	"sprites/weapons/bubble.png":           {163, 192},
+	"sprites/weapons/yoyo.png":             {191, 192},
+	"sprites/weapons/lolly.png":            {192, 157},
+	"sprites/weapons/zap.png":              {106, 192},
+	"sprites/pickups/candy.png":            {97, 160},
+	"sprites/pickups/box.png":              {160, 132},
+	"sprites/pickups/heart.png":            {121, 160},
+	"sprites/pickups/magnet.png":           {121, 160},
+	"sprites/fx/spark.png":                 {81, 96},
+	"sprites/fx/mote.png":                  {61, 64},
+	"sprites/fx/ring.png":                  {128, 128},
+	"sprites/decor/flowers_courtyard.png":  {384, 331},
+	"sprites/decor/flowers_forest.png":     {384, 207},
+	"sprites/decor/flowers_ruins.png":      {384, 230},
+	"sprites/decor/rock_courtyard.png":     {375, 384},
+	"sprites/decor/rock_forest.png":        {384, 319},
+	"sprites/decor/rock_ruins.png":         {315, 384},
 	"sprites/decor/mushroom_courtyard.png": {109, 384},
-	"sprites/decor/mushroom_forest.png":   {384, 352},
-	"sprites/decor/mushroom_ruins.png":    {178, 384},
-	"sprites/decor/puddle_courtyard.png":  {384, 364},
-	"sprites/decor/puddle_forest.png":     {384, 264},
-	"sprites/decor/puddle_ruins.png":      {383, 384},
-	"sprites/decor/tree_courtyard.png":    {325, 384},
-	"sprites/decor/tree_forest.png":       {344, 384},
-	"sprites/decor/tree_ruins.png":        {283, 384},
-	"ground/courtyard.jpg":                {512, 512},
-	"ground/forest.jpg":                   {512, 512},
-	"ground/ruins.jpg":                    {512, 512},
-	"ui/title.jpg":                        {1920, 1080},
+	"sprites/decor/mushroom_forest.png":    {384, 352},
+	"sprites/decor/mushroom_ruins.png":     {178, 384},
+	"sprites/decor/puddle_courtyard.png":   {384, 364},
+	"sprites/decor/puddle_forest.png":      {384, 264},
+	"sprites/decor/puddle_ruins.png":       {383, 384},
+	"sprites/decor/tree_courtyard.png":     {325, 384},
+	"sprites/decor/tree_forest.png":        {344, 384},
+	"sprites/decor/tree_ruins.png":         {283, 384},
+	"ground/courtyard.jpg":                 {512, 512},
+	"sprites/chars/hero_portrait.png":      {256, 256},
+	"ground/forest.jpg":                    {512, 512},
+	"ground/ruins.jpg":                     {512, 512},
+	"ui/title.jpg":                         {1920, 1080},
 }
 
 // areas are the three map areas, in the order of danger tiers: tiers 0-1 are the academy courtyard, 2-3 the enchanted forest, 4-5 the crystal ruins.
@@ -158,8 +159,9 @@ type art struct {
 	mote     *fxImage
 	ring     *fxImage
 	decor    map[string][3]imageRef
-	ground   [3]imageRef
+	ground   *ground
 	title    imageRef
+	portrait imageRef
 }
 
 // Frame pacing. The source videos play at their own speeds, and two walks (bot_frog and bot_bunny) step every 81 ms, which reads as frantic next to the others; every clip plays at a pace inside these bounds.
@@ -290,9 +292,12 @@ func loadArt(d *sim.Data) (*art, error) {
 		}
 		a.decor[k.ID] = set
 	}
-	for i, area := range areas {
-		a.ground[i] = loadImage("ground/" + area + ".jpg")
+	gr, err := loadGround(d.World.TierDistance)
+	if err != nil {
+		return nil, err
 	}
+	a.ground = gr
 	a.title = loadImage("ui/title.jpg")
+	a.portrait = loadImage("sprites/chars/hero_portrait.png")
 	return a, nil
 }
