@@ -1,4 +1,4 @@
-package main
+package view
 
 import (
 	"image"
@@ -24,7 +24,7 @@ func floorDiv(a, b int) int { return int(math.Floor(float64(a) / float64(b))) }
 
 // TestGroundBlendIsSeamless walks across each area border along several lines and checks that every ground texel is the mix the distance of its centre from the origin asks for, whichever tile it lies in, so no tile edge shows as a seam.
 func TestGroundBlendIsSeamless(t *testing.T) {
-	gr, err := loadGround(sim.DefaultData().World.TierDistance)
+	gr, err := loadGround(projectFS(t), sim.DefaultData().World.TierDistance)
 	if err != nil {
 		t.Fatal(err)
 	}

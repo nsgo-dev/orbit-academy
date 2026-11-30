@@ -1,12 +1,12 @@
-package main
+package view
 
 import (
 	"bytes"
-	"embed"
 	"fmt"
 	"image"
 	"image/draw"
 	_ "image/png"
+	"io/fs"
 	"math"
 	"time"
 
@@ -14,11 +14,6 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
-
-// atlasFS holds the Aseprite JSON of every animated atlas; the images themselves stay in resources/ and load as "asset:" URIs, so the binary does not carry them twice.
-//
-//go:embed resources/sprites/chars/*.json resources/sprites/monsters/*.json
-var atlasFS embed.FS
 
 // imageRef is one image in resources/ with its size in pixels.
 type imageRef struct {
@@ -174,9 +169,9 @@ func loadClip(a *sprite.Atlas, tag string, lo, hi time.Duration) (clip, error) {
 	return c, nil
 }
 
-// loadAnimated reads the atlas at path (under resources/, without its extension).
-func loadAnimated(path string) (*sprite.Atlas, core.ImageSource, error) {
-	data, err := atlasFS.ReadFile("resources/" + path + ".json")
+// loadAnimated reads the atlas at path (under resources/, without its extension) from files, which hold its Aseprite JSON; the image itself loads as an "asset:" URI.
+func loadAnimated(files fs.FS, path string) (*sprite.Atlas, core.ImageSource, error) {
+	data, err := fs.ReadFile(files, "resources/"+path+".json")
 	if err != nil {
 		return nil, core.ImageSource{}, err
 	}
@@ -189,7 +184,7 @@ func loadAnimated(path string) (*sprite.Atlas, core.ImageSource, error) {
 }
 
 // loadArt loads every atlas and names every image the game draws, checking that each monster and decoration the data defines has art.
-func loadArt(d *sim.Data) (*art, error) {
+func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 	a := &art{chars: map[string]*animated{}, monsters: map[string]*animated{}, decor: map[string][3]imageRef{}}
 	skins := append([]string{"hero"}, d.Bots.Skins...)
 	for _, skin := range skins {
@@ -197,7 +192,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		if skin != "hero" {
 			file = "sprites/chars/bot_" + skin
 		}
-		atlas, src, err := loadAnimated(file)
+		atlas, src, err := loadAnimated(files, file)
 		if err != nil {
 			return nil, err
 		}
@@ -212,7 +207,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		a.chars[skin] = &animated{src: src, uri: "asset:" + file + ".png", walk: walk, idle: idle, height: charHeight}
 	}
 	for _, m := range d.Monsters {
-		atlas, src, err := loadAnimated("sprites/monsters/" + m.ID)
+		atlas, src, err := loadAnimated(files, "sprites/monsters/"+m.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -248,7 +243,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		}
 		a.decor[k.ID] = set
 	}
-	gr, err := loadGround(d.World.TierDistance)
+	gr, err := loadGround(files, d.World.TierDistance)
 	if err != nil {
 		return nil, err
 	}

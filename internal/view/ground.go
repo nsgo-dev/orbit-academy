@@ -1,21 +1,16 @@
-package main
+package view
 
 import (
 	"bytes"
-	"embed"
 	"fmt"
 	"image"
 	"image/draw"
 	_ "image/jpeg"
+	"io/fs"
 	"math"
 
 	"github.com/nsgo-dev/nsgo/core"
 )
-
-// groundFS holds the three ground textures. The game decodes them itself so it can bake the tiles where one area fades into the next: the drawing API has no masks or image patterns, and a fade drawn as many translucent sub-rectangles leaves a visible grid.
-//
-//go:embed resources/ground/*.jpg
-var groundFS embed.FS
 
 // groundTexels is the side of a ground texture, in pixels.
 const groundTexels = 512
@@ -48,12 +43,12 @@ type groundBlendTile struct {
 	drawn uint64
 }
 
-// loadGround decodes the ground textures; tierDistance places the area borders, every second tier.
-func loadGround(tierDistance float64) (*ground, error) {
+// loadGround decodes the three ground textures from files; tierDistance places the area borders, every second tier. The game decodes them itself so it can bake the tiles where one area fades into the next: the drawing API has no masks or image patterns, and a fade drawn as many translucent sub-rectangles leaves a visible grid.
+func loadGround(files fs.FS, tierDistance float64) (*ground, error) {
 	gr := &ground{blends: map[[2]int]*groundBlendTile{}}
 	for i, area := range areas {
 		name := "resources/ground/" + area + ".jpg"
-		data, err := groundFS.ReadFile(name)
+		data, err := fs.ReadFile(files, name)
 		if err != nil {
 			return nil, err
 		}

@@ -1,4 +1,4 @@
-package main
+package view
 
 import (
 	"bytes"
@@ -22,8 +22,8 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// shotsDir is where the review renders go; .game/ is ignored by Git.
-const shotsDir = ".game/shots"
+// shotsDir is where the review renders go, .game/shots under the project root; .game/ is ignored by Git.
+const shotsDir = projectDir + "/.game/shots"
 
 var (
 	resourcesOnce   sync.Once

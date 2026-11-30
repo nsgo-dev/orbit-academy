@@ -1,8 +1,8 @@
-package main
+package view
 
 import (
-	_ "embed"
 	"fmt"
+	"io/fs"
 	"math"
 	"strings"
 	"time"
@@ -12,13 +12,14 @@ import (
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/game/pkg/mcp"
+	"github.com/nsgo-dev/game/pkg/project"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/orbit-academy/bot"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// The actions and axes game.yaml binds; touchX and touchY are the floating joystick's, which ui/controls.touch.yaml binds.
+// The actions and axes game.yaml binds; touchX and touchY are the floating joystick's, which touchFile binds.
 const (
 	actionLeft    = "left"
 	actionRight   = "right"
@@ -33,10 +34,8 @@ const (
 	axisTouchY    = "touchY"
 )
 
-// touchYAML is the on-screen joystick: it floats to where the left thumb lands in the left part of the screen.
-//
-//go:embed ui/controls.touch.yaml
-var touchYAML []byte
+// touchFile is the on-screen joystick: it floats to where the left thumb lands in the left part of the screen.
+const touchFile = "ui/controls.touch.yaml"
 
 const (
 	// stepRate is the game loop's fixed rate, which is the simulation's.
@@ -78,16 +77,21 @@ type run struct {
 type gameOptions struct {
 	// seed makes the first run's world; later runs follow from it.
 	seed uint64
+	// project is the parsed game.yaml: the window title, the input map and the sound buses.
+	project *project.File
+	// files hold the project's ui/ screens, strings and touch layout, the atlases' JSON and the ground textures, at their paths from the project root.
+	files fs.FS
 }
 
 // orbitGame is the whole game: its art, screens and controls, the current run and what the view draws over it.
 type orbitGame struct {
-	cx    *core.Scope
-	data  *sim.Data
-	art   *art
-	ui    *screens
-	store *profileStore
-	prof  profile
+	cx      *core.Scope
+	project *project.File
+	data    *sim.Data
+	art     *art
+	ui      *screens
+	store   *profileStore
+	prof    profile
 
 	actions *input.Actions
 	touch   *input.TouchControls
@@ -144,14 +148,14 @@ type orbitGame struct {
 	frame *core.Signal[uint64]
 }
 
-// Root is the game's root NSGo component: a full-screen Canvas driven by a fixed-step game.Loop, drawing the world, the HUD and the menus.
-func Root(cx *core.Scope) core.Node {
-	return root(cx, gameOptions{seed: uint64(time.Now().UnixNano())}, nil)
+// Root is the game's root NSGo component: a full-screen Canvas driven by a fixed-step game.Loop, drawing the world, the HUD and the menus. proj is the parsed game.yaml; files hold the data the view reads as it starts, at their paths from the project root: ui/*.screen.yaml, ui/strings.zh-Hans.yaml, ui/controls.touch.yaml, the JSON of the atlases under resources/sprites/chars and resources/sprites/monsters, and resources/ground/*.jpg.
+func Root(cx *core.Scope, proj *project.File, files fs.FS) core.Node {
+	return root(cx, gameOptions{seed: uint64(time.Now().UnixNano()), project: proj, files: files}, nil)
 }
 
 // root builds the game under cx and hands it to ready, when not nil, as the tests take it.
 func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
-	desktop.SetTitle(cx, Project.Title())
+	desktop.SetTitle(cx, opts.project.Title())
 	// The world is wider than tall on every device: a phone turns sideways.
 	cx.RequestOrientation(core.OrientationLandscape)
 	g, err := newOrbitGame(cx, opts)
@@ -173,13 +177,14 @@ func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 // newOrbitGame loads the art, data, screens and controls and starts the loop on the title screen.
 func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	data := sim.DefaultData()
-	a, err := loadArt(data)
+	a, err := loadArt(opts.files, data)
 	if err != nil {
 		return nil, err
 	}
 	a.bake(cx)
 	g := &orbitGame{
 		cx:      cx,
+		project: opts.project,
 		data:    data,
 		art:     a,
 		store:   newProfileStore(cx.Storage()),
@@ -191,13 +196,17 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.prof, _ = g.store.load()
 	g.size = cx.Env().Window()
 	g.class = classify(cx.Env().Pointer(), g.size)
-	g.ui, err = buildScreens(g.class, g.clicks())
+	g.ui, err = buildScreens(opts.files, g.class, g.clicks())
 	if err != nil {
 		return nil, err
 	}
 	g.cam.Height = heightFor(g.class)
 
-	Project.BindInput(g.actions)
+	opts.project.BindInput(g.actions)
+	touchYAML, err := fs.ReadFile(opts.files, touchFile)
+	if err != nil {
+		return nil, err
+	}
 	layout, err := input.ParseTouchLayout(touchYAML)
 	if err != nil {
 		return nil, err
@@ -212,7 +221,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.actions.WatchLifecycle(cx)
 
 	g.haptics = input.NewHaptics(cx)
-	g.sounds = newSounds(cx)
+	g.sounds = newSounds(cx, opts.project)
 	g.actions.Mixer = g.sounds.mixer
 	g.applySettings()
 	g.showTitle()
