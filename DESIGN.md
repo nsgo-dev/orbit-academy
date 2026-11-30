@@ -127,28 +127,58 @@ Common to all:
 
 ## Resources (`resources/`, `assets/`)
 
-Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n4_academy.png` as a style reference through `/v1/images/edits` so every asset shares its look; ElevenLabs `music_v2_5` for music and `eleven_text_to_sound_v2` for effects. Post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Sprites have transparent backgrounds, no text, no cast shadows (the game draws soft contact shadows itself).
+Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n4_academy.png` as a style reference through `/v1/images/edits` so every asset shares its look (characters, the title and the icon also use the approved heroine sheet as a second reference); `doubao-seedance-2.0` image-to-video for the animated characters and monsters, looped and keyed from a flat green background; ElevenLabs `music_v2_5` for music and `eleven_text_to_sound_v2` for effects. Post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Sprites have transparent backgrounds, no text, no cast shadows (the game draws soft contact shadows itself).
 
-Ground and map (three areas by danger tier: tiers 0-1 academy courtyard, 2-3 enchanted forest, 4-5 crystal ruins):
+`resources/CREDITS.md` records the model, exact prompt, references and post-processing of every file. `resources_test.go` loads every atlas through `sprite.LoadAtlas` and checks that this section names every file in `resources/` and `assets/` and nothing else. Budget: `resources/` under 20 MB; it is 10.9 MB now (sprites 8.3 MB, of which monsters 4.0 MB, decorations 2.4 MB and characters 1.5 MB; audio 1.9 MB; title 0.4 MB; ground 0.1 MB).
 
-- `resources/ground/courtyard.jpg`, `forest.jpg`, `ruins.jpg` — 512x512 seamless tileable top-down ground, light and low contrast.
-- `resources/sprites/d_*.png` — decorations, transparent, max 384 px. Internal ids map to art: `flowers` → blue hydrangea bush, `rock` → rune-carved stone, `mushroom` → iron lantern post, `puddle` → faint glowing magic circle (drawn flat on the ground), `tree` → round-canopy tree (courtyard and forest) or crystal cluster (ruins). Each area may have its own variant: `d_<id>_<area>.png`, falling back to `d_<id>.png`.
+### Animated atlases
 
-Characters (top-down three-quarter view, facing the camera, standing in a light action pose, about 384 px tall):
+Each atlas is a PNG plus an Aseprite-style JSON (array of frames, `meta.frameTags`, per-frame `duration` in ms, no trimming, pivot at the bottom centre, x 0.5 and y 0.97 of the frame) that `sprite.LoadAtlas` reads; all clips of one atlas share one frame size so switching clips does not jump. Every tag is a forward loop of 16 frames played at the source video's real speed. Code may override durations.
 
-- `resources/sprites/hero.png` — the player: silver-white long hair, navy-and-white academy coat with gold trim.
-- `resources/sprites/bot_frog.png` (red-scarfed swordsman), `bot_bear.png` (blonde knight girl), `bot_cat.png` (dark-haired warlock), `bot_bunny.png` (green-cloaked archer girl).
+Characters (`resources/sprites/chars/`, original academy students, top-down three-quarter view facing the camera; frame height 180 px; tags `walk` frames 0-15 and `idle` frames 16-31; 8x4 grid; palette PNG with alpha). Each also has a 256x256 true-colour head-and-shoulders portrait with a transparent background.
 
-Monsters (crimson-to-violet family, max 384 px, `bigblob` 512 px): `blob.png` shadow slime, `jelly.png` winged imp, `shroom.png` rune golem, `puff.png` wraith, `bigblob.png` great shadow slime.
+| Character | Atlas | Frame | walk / idle ms | Portrait |
+|---|---|---|---|---|
+| player: silver-white long hair, navy-and-white academy coat with gold trim | `resources/sprites/chars/hero.png`, `resources/sprites/chars/hero.json` | 130x180 | 125 / 146 | `resources/sprites/chars/hero_portrait.png` |
+| red-scarfed swordsman | `resources/sprites/chars/bot_frog.png`, `resources/sprites/chars/bot_frog.json` | 132x180 | 81 / 125 | `resources/sprites/chars/bot_frog_portrait.png` |
+| blonde knight girl (walks in a slight three-quarter turn) | `resources/sprites/chars/bot_bear.png`, `resources/sprites/chars/bot_bear.json` | 101x180 | 130 / 154 | `resources/sprites/chars/bot_bear_portrait.png` |
+| dark-haired warlock in a violet cloak | `resources/sprites/chars/bot_cat.png`, `resources/sprites/chars/bot_cat.json` | 94x180 | 143 / 102 | `resources/sprites/chars/bot_cat_portrait.png` |
+| green-cloaked archer girl | `resources/sprites/chars/bot_bunny.png`, `resources/sprites/chars/bot_bunny.json` | 72x180 | 81 / 102 | `resources/sprites/chars/bot_bunny_portrait.png` |
 
-Weapons (single orbiting item, max 192 px): `w_star.png` cyan magic blade, `w_bubble.png` arcane orb, `w_yoyo.png` golden chakram, `w_lolly.png` floating grimoire, `w_zap.png` storm crystal. The same images serve as hotbar icons.
+Monsters (`resources/sprites/monsters/`, crimson-to-violet family with magenta glows; tag `move` frames 0-15; 8x2 grid; RGBA PNG):
 
-Pickups (max 160 px): `p_candy.png` rune shard, `p_box.png` treasure chest, `p_heart.png` healing potion, `p_magnet.png` lodestone charm.
+| Monster | Atlas | Frame | move ms | Motion |
+|---|---|---|---|---|
+| `blob` shadow slime | `resources/sprites/monsters/blob.png`, `resources/sprites/monsters/blob.json` | 150x160 | 146 | bounces and squishes |
+| `jelly` winged imp | `resources/sprites/monsters/jelly.png`, `resources/sprites/monsters/jelly.json` | 243x160 | 104 | hovers, flaps |
+| `shroom` rune golem | `resources/sprites/monsters/shroom.png`, `resources/sprites/monsters/shroom.json` | 191x160 | 182 | stomps, runes pulse |
+| `puff` wraith | `resources/sprites/monsters/puff.png`, `resources/sprites/monsters/puff.json` | 185x160 | 156 | floats, cloak tails ripple |
+| `bigblob` great shadow slime (boss) | `resources/sprites/monsters/bigblob.png`, `resources/sprites/monsters/bigblob.json` | 244x240 | 148 | wobbles and pulses, crystal crown |
 
-Effects (small, additive, tinted in code): `fx_spark.png`, `fx_mote.png`, `fx_ring.png` (rune circle for level-ups).
+### Static sprites
 
-UI: panels and slots are drawn in code (navy with gold trim). `resources/ui/title.jpg` — key art background for the title screen (the hero with orbiting blades in a courtyard, wide 16:9, space for the logo on the left).
+Weapons (`resources/sprites/weapons/`, single orbiting item, max 192 px; the same images serve as hotbar icons): `resources/sprites/weapons/star.png` cyan magic blade (189x192), `resources/sprites/weapons/bubble.png` arcane orb (163x192), `resources/sprites/weapons/yoyo.png` golden chakram (191x192), `resources/sprites/weapons/lolly.png` floating grimoire (192x157), `resources/sprites/weapons/zap.png` storm crystal (106x192).
 
-Audio: `resources/audio/theme.m4a` (light adventurous fantasy orchestral loop, 60-90 s, ≤ 1.5 MB, seamless) and short wavs: `hit.wav`, `heavy.wav`, `clang.wav`, `pickup.wav`, `levelup.wav`, `hurt.wav`, `zap.wav`, `swish.wav`, `chest.wav`, `lose.wav` (16-bit mono, ≤ 1.5 s, normalized).
+Pickups (`resources/sprites/pickups/`, max 160 px): `resources/sprites/pickups/candy.png` rune shard (97x160), `resources/sprites/pickups/box.png` treasure chest (160x132), `resources/sprites/pickups/heart.png` healing potion (121x160), `resources/sprites/pickups/magnet.png` lodestone charm (121x160).
 
-`assets/Icon.png` — 1024x1024 opaque app icon: the hero's face with a ring of cyan blades. `resources/CREDITS.md` — model, prompt, reference and post-processing per file. Budget: `resources/` under 12 MB.
+Effects (`resources/sprites/fx/`, pure white with the shape in alpha, additive, tinted in code): `resources/sprites/fx/spark.png` four-point sparkle (81x96), `resources/sprites/fx/mote.png` soft glow dot (61x64), `resources/sprites/fx/ring.png` rune circle for level-ups (128x128).
+
+Decorations (`resources/sprites/decor/<id>_<area>.png`, max 384 px; every id has a variant for each of the three areas, so there is no area-less fallback):
+
+| id | courtyard | forest | ruins |
+|---|---|---|---|
+| `flowers` | `resources/sprites/decor/flowers_courtyard.png` blue hydrangea bush (384x331) | `resources/sprites/decor/flowers_forest.png` wildflower and fern patch (384x207) | `resources/sprites/decor/flowers_ruins.png` pale crystal lilies (384x230) |
+| `rock` | `resources/sprites/decor/rock_courtyard.png` rune stone with a star emblem (375x384) | `resources/sprites/decor/rock_forest.png` mossy boulder (384x319) | `resources/sprites/decor/rock_ruins.png` broken pillar with crystals (315x384) |
+| `mushroom` | `resources/sprites/decor/mushroom_courtyard.png` iron lantern post (109x384) | `resources/sprites/decor/mushroom_forest.png` glowing mushroom cluster (384x352) | `resources/sprites/decor/mushroom_ruins.png` crystal on a stone pedestal (178x384) |
+| `puddle` (drawn flat on the ground) | `resources/sprites/decor/puddle_courtyard.png` faint glowing magic circle (384x364) | `resources/sprites/decor/puddle_forest.png` lily pond (384x264) | `resources/sprites/decor/puddle_ruins.png` cracked rune floor disc (383x384) |
+| `tree` | `resources/sprites/decor/tree_courtyard.png` round-canopy tree in a stone planter (325x384) | `resources/sprites/decor/tree_forest.png` twisted forest tree (344x384) | `resources/sprites/decor/tree_ruins.png` crystal cluster (283x384) |
+
+### Ground, UI, audio, icon
+
+Ground and map (three areas by danger tier: tiers 0-1 academy courtyard, 2-3 enchanted forest, 4-5 crystal ruins), 512x512 seamless tileable top-down JPEG, light and low contrast: `resources/ground/courtyard.jpg` cream flagstones, `resources/ground/forest.jpg` soft grass with tiny flowers, `resources/ground/ruins.jpg` pale crystal-blue stone blocks.
+
+UI: panels and slots are drawn in code (navy with gold trim). `resources/ui/title.jpg` — 1920x1080 key art background for the title screen (the hero with orbiting blades in a sunny courtyard, open sky on the left for the logo).
+
+Audio: `resources/audio/theme.m4a` (light adventurous fantasy orchestral loop, AAC-LC 128 kb/s stereo, 72.0 s, 1.17 MB, seamless when the player honours the m4a edit list) and short 16-bit mono 44.1 kHz wavs, peak-normalised to -1 dBFS (loudness varies from -11 to -21 LUFS, so set per-effect volume in code): `resources/audio/hit.wav`, `resources/audio/heavy.wav`, `resources/audio/clang.wav`, `resources/audio/pickup.wav`, `resources/audio/levelup.wav`, `resources/audio/hurt.wav`, `resources/audio/zap.wav`, `resources/audio/swish.wav`, `resources/audio/chest.wav`, `resources/audio/lose.wav` (0.5-1.48 s).
+
+`assets/Icon.png` — 1024x1024 opaque app icon: the hero's face with a ring of cyan blades. `resources/CREDITS.md` — the credits above.
