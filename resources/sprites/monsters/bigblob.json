@@ -418,7 +418,7 @@
   }
  ],
  "meta": {
-  "app": "spinlings asset pipeline",
+  "app": "orbit-academy asset pipeline",
   "image": "bigblob.png",
   "format": "RGBA8888",
   "size": {

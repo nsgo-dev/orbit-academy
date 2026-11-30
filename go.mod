@@ -1,4 +1,4 @@
-module github.com/nsgo-dev/spinlings
+module github.com/nsgo-dev/orbit-academy
 
 go 1.27.4
 

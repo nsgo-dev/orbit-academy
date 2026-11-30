@@ -3,7 +3,7 @@ package main
 import (
 	"time"
 
-	"github.com/nsgo-dev/spinlings/sim"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // trailLen is how many past steps an orbiting weapon's light trail spans.

@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/spinlings/sim"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // Effect colours. The player side is blue, white and gold; enemies are crimson to violet; pickups are gold or cyan.

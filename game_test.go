@@ -11,7 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/gamepad"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/nsgo-dev/spinlings/sim"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // TestMain gives the platform the main thread under nsgo test -target.

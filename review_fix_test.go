@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
-	"github.com/nsgo-dev/spinlings/sim"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // groundPixel returns the colour the ground shows at world pixel (x, y), read from the tile image the ground draws there.

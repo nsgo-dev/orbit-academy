@@ -14,8 +14,8 @@ import (
 	"github.com/nsgo-dev/game/pkg/mcp"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
-	"github.com/nsgo-dev/spinlings/bot"
-	"github.com/nsgo-dev/spinlings/sim"
+	"github.com/nsgo-dev/orbit-academy/bot"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // The actions and axes game.yaml binds; touchX and touchY are the floating joystick's, which ui/controls.touch.yaml binds.

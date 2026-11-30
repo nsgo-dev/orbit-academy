@@ -5,7 +5,7 @@ import (
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/spinlings/sim"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // Camera heights in world units: DESIGN.md's World section shows about 420 units of height on phones and 520 on tablets and desktops.

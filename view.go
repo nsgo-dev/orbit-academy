@@ -6,7 +6,7 @@ import (
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/spinlings/sim"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // colorScrim dims the world under a menu.

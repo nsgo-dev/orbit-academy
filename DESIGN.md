@@ -1,6 +1,6 @@
 # 星环学院 Orbit Academy — design contract
 
-The display name is 星环学院 / Orbit Academy; the repository, module and code keep the working name `spinlings`.
+The display name is 星环学院 / Orbit Academy; the repository and module are `nsgo-dev/orbit-academy`.
 
 An original top-down 2D arena survival game on an endless map, in a bright anime fantasy style. You walk an academy mage through sunlit courtyards, enchanted woods and crystal ruins; enchanted weapons orbit you on their own. Monsters swarm in and other students (AI-controlled for now, playing by exactly the same rules) roam the same map. Weapons hit whatever they touch. Pickups lying around and dropped by the defeated make your weapons stronger or give you new kinds. Stay alive, grow your orbiting arsenal, knock out rivals.
 
