@@ -395,14 +395,14 @@ func (g *orbitGame) stopMusic() {
 }
 
 // startRun starts a new run from the title, the pause menu or the result.
-func (g *orbitGame) startRun() {
+func (g *orbitGame) startRun() { g.beginRun(sim.HumanSpec(g.ui.t("you"))) }
+
+// beginRun starts a run whose hero is spec.
+func (g *orbitGame) beginRun(spec sim.PlayerSpec) {
 	seed := g.seed + g.runs*0x9e3779b97f4a7c15
 	g.runs++
-	w, err := sim.New(sim.Config{Seed: seed, Data: g.data, AutoBots: true})
-	if err != nil {
-		return
-	}
-	human := w.AddPlayer(sim.HumanSpec(g.ui.t("you")))
+	w := sim.MustNew(sim.Config{Seed: seed, Data: g.data, AutoBots: true})
+	human := w.AddPlayer(spec)
 	g.run = &run{world: w, view: w.View(), human: human, pool: bot.NewPool(), firstRun: g.prof.Runs == 0}
 	g.prof.Runs++
 	g.saveProfile()

@@ -1,10 +1,439 @@
 package main
 
 import (
+	"fmt"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/game/pkg/l10n"
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/gamepad"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+	"github.com/nsgo-dev/spinlings/sim"
 )
 
 // TestMain gives the platform the main thread under nsgo test -target.
 func TestMain(m *testing.M) { nsgotest.Main(m) }
+
+// stepTime is one fixed step of the game loop.
+const stepTime = time.Second / stepRate
+
+// device is a screen the tests play on.
+type device struct {
+	name  string
+	w, h  core.Points
+	idiom core.Idiom
+	safe  core.Edges
+}
+
+// The devices of DESIGN.md's Tests: phone landscape with a 47 pt notch on the left, tablet and desktop.
+var (
+	phone   = device{"phone", 844, 390, core.IdiomPhone, core.Edges{Left: 47, Bottom: 21}}
+	tablet  = device{"tablet", 1180, 820, core.IdiomTablet, core.Edges{Top: 24, Bottom: 20}}
+	desktopDev = device{"desktop", 1440, 900, core.IdiomDesktop, core.Edges{}}
+	devices = []device{phone, tablet, desktopDev}
+)
+
+// startWith starts a headless app of root.
+func startWith(t *testing.T, root func(*core.Scope) core.Node, opts ...nsgotest.Option) *nsgotest.App {
+	t.Helper()
+	return nsgotest.Start(t, root, opts...)
+}
+
+// startGame starts the game on dev with a fixed seed and returns it on the title screen.
+func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App, *orbitGame) {
+	t.Helper()
+	var g *orbitGame
+	all := append([]nsgotest.Option{
+		nsgotest.Size(dev.w, dev.h),
+		nsgotest.Idiom(dev.idiom),
+		nsgotest.Environment(core.Environment{SafeArea: dev.safe}),
+	}, opts...)
+	app := startWith(t, func(cx *core.Scope) core.Node {
+		return root(cx, gameOptions{seed: 20261130}, func(gg *orbitGame) { g = gg })
+	}, all...)
+	if g == nil {
+		t.Fatal("the game did not start")
+	}
+	app.Advance(stepTime)
+	return app, g
+}
+
+// centre returns the middle of a built screen's node.
+func centre(t *testing.T, s *gameui.BuiltScreen, id string) core.Point {
+	t.Helper()
+	w := s.Widget(id)
+	if w == nil {
+		t.Fatalf("no node %s", id)
+	}
+	b := w.Bounds()
+	if b.Size.Width <= 0 {
+		t.Fatalf("node %s is not laid out", id)
+	}
+	return core.Point{X: b.Origin.X + b.Size.Width/2, Y: b.Origin.Y + b.Size.Height/2}
+}
+
+// tap presses a node of a built screen as a finger or the mouse does.
+func tap(t *testing.T, app *nsgotest.App, s *gameui.BuiltScreen, id string) {
+	t.Helper()
+	app.PressAt("game-view", centre(t, s, id))
+	app.Advance(stepTime)
+}
+
+// hero returns the human player.
+func hero(t *testing.T, g *orbitGame) sim.PlayerState {
+	t.Helper()
+	if g.run == nil {
+		t.Fatal("no run")
+	}
+	h, ok := g.run.view.Player(g.run.human)
+	if !ok {
+		t.Fatal("the hero is not in the world")
+	}
+	return h
+}
+
+// labelText returns the text of a HUD label for the device class shown.
+func labelText(g *orbitGame, base string) string {
+	if l := label(g.ui.hud, g.ui.hudID(base)); l != nil && !l.Hidden {
+		return l.Text
+	}
+	return ""
+}
+
+// checkHUD checks that the HUD shows the world: the hero's survival time and kills, and the leaderboard's leader.
+func checkHUD(t *testing.T, g *orbitGame) {
+	t.Helper()
+	h := hero(t, g)
+	v := g.run.view
+	if got, want := labelText(g, "timer"), formatClock(float64(h.SurvivalTicks(v.Tick()))/stepRate); got != want {
+		t.Errorf("timer shows %q, want %q", got, want)
+	}
+	if got, want := labelText(g, "kills"), g.ui.t("hud.kills", l10n.Param("kills", h.Kills)); got != want {
+		t.Errorf("kills shows %q, want %q", got, want)
+	}
+	best := h
+	for i := range v.PlayerCount() {
+		p := v.PlayerAt(i)
+		if p.Alive && boardBefore(p, best) {
+			best = p
+		}
+	}
+	if got := labelText(g, "row_1"); !strings.Contains(got, best.Name) || !strings.Contains(got, fmt.Sprint(best.Power)) {
+		t.Errorf("the leaderboard's first row is %q, want %s with power %d", got, best.Name, best.Power)
+	}
+}
+
+// TestKeyboardPlaysAndTheHUDFollowsTheWorld starts a run with Enter on a desktop, walks right with the arrow key, and checks the HUD against the world as time passes and the hero fights.
+func TestKeyboardPlaysAndTheHUDFollowsTheWorld(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	if g.class != gameui.DeviceDesktop {
+		t.Fatalf("a 1440x900 desktop window uses the %s layout", g.class)
+	}
+	app.Key("enter")
+	app.Advance(stepTime)
+	if g.screen != screenPlay {
+		t.Fatal("Enter did not start a run")
+	}
+	start := hero(t, g).Pos
+	app.KeyDown("right")
+	app.Advance(time.Second)
+	app.KeyUp("right")
+	if moved := hero(t, g).Pos.X - start.X; moved < 80 {
+		t.Fatalf("holding right moved the hero %v units", moved)
+	}
+	checkHUD(t, g)
+	for range 6 {
+		app.Advance(5 * time.Second)
+		checkHUD(t, g)
+	}
+	if g.cam.Height != wideCameraHeight {
+		t.Errorf("the desktop camera shows %v units of height", g.cam.Height)
+	}
+	if !g.run.firstRun || label(g.ui.hud, "hint_desktop").Hidden {
+		t.Error("the movement hint does not show on the first run")
+	}
+}
+
+// TestTouchJoystickPauseAndLeaderboard plays on a phone: the start button by touch, the floating joystick under the left thumb, the pause button, which stops the world, and the collapsed leaderboard, which a tap opens.
+func TestTouchJoystickPauseAndLeaderboard(t *testing.T) {
+	app, g := startGame(t, phone)
+	if g.class != gameui.DevicePhone || g.cam.Height != phoneCameraHeight {
+		t.Fatalf("a phone uses the %s layout and a %v-unit camera", g.class, g.cam.Height)
+	}
+	tap(t, app, g.ui.title, "start")
+	if g.screen != screenPlay {
+		t.Fatal("the start button did not start a run")
+	}
+	start := hero(t, g).Pos
+	at := core.Point{X: 220, Y: 260}
+	finger := app.Touch("game-view", at)
+	app.Advance(stepTime)
+	finger.Move(core.Point{X: at.X, Y: at.Y - 90})
+	app.Advance(time.Second)
+	if s := g.touch.Stick("move"); !s.Active() || s.BasePosition() != at {
+		t.Errorf("the joystick did not float to the thumb: active %v, base %v", s.Active(), s.BasePosition())
+	}
+	finger.Lift()
+	app.Advance(stepTime)
+	if moved := start.Y - hero(t, g).Pos.Y; moved < 80 {
+		t.Fatalf("pushing the joystick up moved the hero %v units up", moved)
+	}
+	checkHUD(t, g)
+
+	tap(t, app, g.ui.hud, "pause_phone")
+	if !g.paused {
+		t.Fatal("the pause button did not pause")
+	}
+	tick := g.run.view.Tick()
+	app.Advance(time.Second)
+	if g.run.view.Tick() != tick {
+		t.Fatal("the world stepped while paused")
+	}
+	tap(t, app, g.ui.pause, "resume")
+	app.Advance(time.Second)
+	if g.paused || g.run.view.Tick() <= tick {
+		t.Fatal("resume did not start the world again")
+	}
+
+	if !label(g.ui.hud, "row_phone_4").Hidden {
+		t.Error("the collapsed phone leaderboard shows a fourth row")
+	}
+	app.PressAt("game-view", centre(t, g.ui.hud, "row_phone_1"))
+	app.Advance(stepTime)
+	if !g.boardExpanded || g.run.view.PlayerCount() >= 4 && label(g.ui.hud, "row_phone_4").Hidden {
+		t.Error("a tap on the leaderboard did not open it")
+	}
+}
+
+// TestGamepadPlaysAndPauses starts a run with the South button on a tablet, walks with the left stick and pauses with Start.
+func TestGamepadPlaysAndPauses(t *testing.T) {
+	app, g := startGame(t, tablet)
+	if g.class != gameui.DeviceTablet || g.cam.Height != wideCameraHeight {
+		t.Fatalf("a tablet uses the %s layout and a %v-unit camera", g.class, g.cam.Height)
+	}
+	app.ConnectGamepad(1, "Xbox Wireless Controller")
+	app.Advance(stepTime)
+	press := func(b gamepad.Button) {
+		app.SetGamepadButton(1, b, 1)
+		app.Advance(2 * stepTime)
+		app.SetGamepadButton(1, b, 0)
+		app.Advance(2 * stepTime)
+	}
+	press(gamepad.ButtonSouth)
+	if g.screen != screenPlay {
+		t.Fatal("South did not start a run")
+	}
+	start := hero(t, g).Pos
+	app.SetGamepadAxis(1, gamepad.AxisLeftX, -1)
+	app.Advance(time.Second)
+	app.SetGamepadAxis(1, gamepad.AxisLeftX, 0)
+	if moved := start.X - hero(t, g).Pos.X; moved < 80 {
+		t.Fatalf("the left stick moved the hero %v units left", moved)
+	}
+	press(gamepad.ButtonStart)
+	if !g.paused {
+		t.Fatal("Start did not pause")
+	}
+	press(gamepad.ButtonSouth)
+	if g.paused {
+		t.Fatal("South did not resume from the pause menu")
+	}
+	checkHUD(t, g)
+}
+
+// TestMouseHoldWalksTowardTheCursor holds the left button right of the hero on a desktop.
+func TestMouseHoldWalksTowardTheCursor(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	tap(t, app, g.ui.title, "start")
+	start := hero(t, g).Pos
+	at := core.Point{X: desktopDev.w/2 + 300, Y: desktopDev.h / 2}
+	app.MouseDownAt("game-view", at, core.MouseButtonLeft)
+	app.Advance(time.Second)
+	app.MouseUpAt("game-view", at, core.MouseButtonLeft)
+	if moved := hero(t, g).Pos.X - start.X; moved < 80 {
+		t.Fatalf("holding the mouse right of the hero moved them %v units", moved)
+	}
+	stop := hero(t, g).Pos
+	app.Advance(time.Second)
+	if drift := hero(t, g).Pos.Dist(stop); drift > 40 {
+		t.Errorf("the hero walked on %v units after the button came up", drift)
+	}
+}
+
+// TestEscapePausesTheWorld pauses with Escape on a desktop and opens the settings from the HUD's button.
+func TestEscapePausesTheWorld(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(time.Second)
+	app.Key("escape")
+	app.Advance(stepTime)
+	if !g.paused {
+		t.Fatal("Escape did not pause")
+	}
+	tick := g.run.view.Tick()
+	app.Advance(time.Second)
+	if g.run.view.Tick() != tick {
+		t.Fatal("the world stepped while paused")
+	}
+	app.Key("escape")
+	app.Advance(stepTime)
+	if g.paused {
+		t.Fatal("Escape did not resume")
+	}
+	tap(t, app, g.ui.hud, "settings_desktop")
+	if !g.paused || !g.settingsOpen {
+		t.Fatal("the settings button did not open the settings over a paused game")
+	}
+	app.Key("escape")
+	app.Advance(stepTime)
+	if g.settingsOpen || !g.paused {
+		t.Fatal("Escape did not close the settings back to the pause menu")
+	}
+}
+
+// keep returns the app's storage as a map, to start another app with it.
+func keep(app *nsgotest.App) map[string]string {
+	kept := map[string]string{}
+	st := app.Storage()
+	for _, k := range st.Keys() {
+		kept[k], _ = st.GetItem(k)
+	}
+	return kept
+}
+
+// overwhelm adds a maxed-out student right beside the hero, whose weapons end the run quickly.
+func overwhelm(g *orbitGame) {
+	h, _ := g.run.view.Player(g.run.human)
+	g.run.world.AddPlayer(sim.PlayerSpec{
+		Name: "测试", Skin: "cat", Bot: true, Personality: 0,
+		Pos: h.Pos.Add(sim.Vec{X: 36}),
+		Weapons: []sim.WeaponState{
+			{Kind: sim.WeaponLolly, Level: sim.MaxLevel},
+			{Kind: sim.WeaponStar, Level: sim.MaxLevel},
+			{Kind: sim.WeaponYoyo, Level: sim.MaxLevel},
+			{Kind: sim.WeaponZap, Level: sim.MaxLevel},
+		},
+	})
+}
+
+// playToTheEnd advances until the result shows.
+func playToTheEnd(t *testing.T, app *nsgotest.App, g *orbitGame) {
+	t.Helper()
+	for range 120 {
+		if g.screen == screenResult {
+			return
+		}
+		app.Advance(500 * time.Millisecond)
+	}
+	t.Fatal("the run did not end")
+}
+
+// TestTheRunEndsWithAResultAndKeepsTheBest ends a run, checks the result against the hero's last state, and that the best run outlives the app; Enter then plays again.
+func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(2 * time.Second)
+	overwhelm(g)
+	playToTheEnd(t, app, g)
+	h := hero(t, g)
+	res := g.run.result
+	if res.Ticks != h.SurvivalTicks(g.run.view.Tick()) || res.Kills != h.Kills || res.Tier != h.FurthestTier {
+		t.Fatalf("the result %+v does not match the hero %+v", res, h)
+	}
+	if got, want := label(g.ui.result, "result_time").Text, g.ui.t("result.time", l10n.Param("time", formatClock(float64(res.Ticks)/stepRate))); got != want {
+		t.Errorf("the result's time is %q, want %q", got, want)
+	}
+	if !g.run.newBest || len(g.prof.Best) != 1 || g.prof.Best[0] != res {
+		t.Errorf("the first run is not the best: %+v", g.prof.Best)
+	}
+	if !strings.HasPrefix(label(g.ui.result, "result_best").Text, g.ui.t("result.new")) {
+		t.Errorf("the result does not call the run a new best: %q", label(g.ui.result, "result_best").Text)
+	}
+
+	again, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
+	want := g2.ui.t("title.best", l10n.Param("time", formatClock(float64(res.Ticks)/stepRate)), l10n.Param("kills", res.Kills))
+	if got := label(g2.ui.title, "best").Text; got != want {
+		t.Errorf("the title shows %q, want %q", got, want)
+	}
+	if g2.prof.Runs != 1 {
+		t.Errorf("the profile counts %d runs", g2.prof.Runs)
+	}
+	again.Key("enter")
+	again.Advance(stepTime)
+	if g2.run == nil || g2.run.firstRun {
+		t.Error("the second run counts as the first")
+	}
+
+	app.Key("enter")
+	app.Advance(stepTime)
+	if g.screen != screenPlay {
+		t.Error("Enter on the result did not play again")
+	}
+}
+
+// TestSettingsAreSaved turns reduced motion on from the title's settings and sound off, and checks they outlive the app and that reduced motion stops hit-stop and shake.
+func TestSettingsAreSaved(t *testing.T) {
+	app, g := startGame(t, phone)
+	tap(t, app, g.ui.title, "title_settings")
+	if !g.settingsOpen {
+		t.Fatal("the settings did not open")
+	}
+	if b := button(g.ui.settings, "haptics"); b.Hidden {
+		t.Error("a phone's settings hide the haptics switch")
+	}
+	tap(t, app, g.ui.settings, "motion")
+	tap(t, app, g.ui.settings, "sound")
+	tap(t, app, g.ui.settings, "settings_back")
+	if g.settingsOpen || !g.reduceMotion() || !g.prof.SoundOff {
+		t.Fatalf("settings open %v, reduce motion %v, sound off %v", g.settingsOpen, g.reduceMotion(), g.prof.SoundOff)
+	}
+	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
+	if !g2.reduceMotion() || !g2.prof.SoundOff {
+		t.Fatal("the settings did not outlive the app")
+	}
+	if b := button(g2.ui.settings, "haptics"); !b.Hidden {
+		t.Error("a desktop's settings show the haptics switch")
+	}
+	g2.freeze(3)
+	g2.kick(shakeHeavy)
+	if g2.hitStop != 0 || g2.shake != 0 {
+		t.Error("reduced motion still freezes and shakes")
+	}
+	if want := g2.ui.t("settings.motion", l10n.Param("state", g2.ui.t("settings.on"))); button(g2.ui.settings, "motion").Text != want {
+		t.Errorf("the motion switch reads %q", button(g2.ui.settings, "motion").Text)
+	}
+}
+
+// TestFightingMakesFeedback plays a stretch of a run and checks that the world's events turned into the view's feedback: damage numbers, sparks and level-up rings, with the hit-stop and shake heavy hits ask for.
+func TestFightingMakesFeedback(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	var popups, sparks, rings, hits int
+	for range 60 * 40 {
+		app.Advance(stepTime)
+		popups = max(popups, len(g.fx.popups))
+		sparks = max(sparks, len(g.fx.particles))
+		rings = max(rings, len(g.fx.rings))
+		for _, e := range g.run.view.Events() {
+			if e.Kind == sim.EventHit {
+				hits++
+			}
+		}
+		if g.screen != screenPlay {
+			break
+		}
+	}
+	if hits == 0 {
+		t.Fatal("nothing was hit in 40 seconds")
+	}
+	if popups == 0 || sparks == 0 {
+		t.Errorf("%d hits gave at most %d damage numbers and %d particles", hits, popups, sparks)
+	}
+	if hero(t, g).Power > 1 && rings == 0 {
+		t.Error("the hero levelled up without a rune circle")
+	}
+}
