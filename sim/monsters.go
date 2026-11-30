@@ -294,7 +294,7 @@ func spawnGroups(doc *spawn.Document) []spawnGroup {
 	return gs
 }
 
-// enterTier makes tier t's director the active one. Only the active director is stepped, and its waves follow match time, so on entry its clock jumps to the current time and every spawn that came due while the human was elsewhere is skipped instead of arriving all at once.
+// enterTier makes tier t's director the active one. Only the active director is stepped, and its waves follow match time, so on entry its clock jumps to the current time and every spawn that came due while the human was elsewhere is skipped instead of arriving all at once. Works around spawn.Director having no way to drop due spawns: https://github.com/nsgo-dev/game/issues/2638
 func (w *World) enterTier(t int) {
 	w.spawnTier = t
 	e := float64(w.tick-1) * w.t.dt
@@ -329,7 +329,7 @@ func (w *World) spawnMonsters() {
 		view := w.viewRect(centre)
 		target := spawn.Vec2{X: centre.X, Y: centre.Y}
 		dir := w.directors[tier]
-		// spawn.Director has a fixed maxLive; reporting the live count as maxLive minus the room left makes the cap rise with time, and limiting that room to MaxPerTick spreads a refill over several ticks while the rest stays due in the director.
+		// spawn.Director has a fixed maxLive; reporting the live count as maxLive minus the room left makes the cap rise with time, and limiting that room to MaxPerTick spreads a refill over several ticks while the rest stays due in the director. Works around a fixed MaxLive (https://github.com/nsgo-dev/game/issues/1516) and no per-step limit (https://github.com/nsgo-dev/game/issues/2638).
 		room := min(w.liveCap()-w.aliveMonsters(), w.data.Spawning.MaxPerTick)
 		dir.SetLive(w.data.Tiers[tier].Spawn.MaxLive - room)
 		for _, s := range dir.Step(w.t.dt, view, target) {
