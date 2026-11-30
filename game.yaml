@@ -70,26 +70,38 @@ input:
           button: start
     - name: slot1
       bindings:
+        - kind: key
+          key: "1"
         - kind: keyCode
           code: Digit1
     - name: slot2
       bindings:
+        - kind: key
+          key: "2"
         - kind: keyCode
           code: Digit2
     - name: slot3
       bindings:
+        - kind: key
+          key: "3"
         - kind: keyCode
           code: Digit3
     - name: slot4
       bindings:
+        - kind: key
+          key: "4"
         - kind: keyCode
           code: Digit4
     - name: slot5
       bindings:
+        - kind: key
+          key: "5"
         - kind: keyCode
           code: Digit5
     - name: slot6
       bindings:
+        - kind: key
+          key: "6"
         - kind: keyCode
           code: Digit6
   axes:

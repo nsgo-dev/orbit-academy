@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"math"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
@@ -10,6 +11,18 @@ import (
 
 // colorScrim dims the world under a menu.
 var colorScrim = core.RGBA(0x070b1a, 0.5)
+
+// titleShade is a navy shade fading out to the right, stretched over the left of the title's key art.
+var titleShade = func() *image.RGBA {
+	const w = 128
+	img := image.NewRGBA(image.Rect(0, 0, w, 1))
+	for x := range w {
+		k := 1 - float64(x)/(w-1)
+		a := 0.5 * k * k
+		img.Pix[4*x], img.Pix[4*x+1], img.Pix[4*x+2], img.Pix[4*x+3] = uint8(0x0b*a+0.5), uint8(0x14*a+0.5), uint8(0x30*a+0.5), uint8(255*a+0.5)
+	}
+	return img
+}()
 
 // view is the game's view tree: one full-screen canvas that hears touches, the mouse and keys.
 func (g *orbitGame) view() core.Node {
@@ -197,12 +210,7 @@ func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) 
 	d.SetFillColor(colorNavy).FillRect(0, 0, w, h)
 	d.DrawImageIn(art.src, w-iw, (h-ih)/2, iw, ih)
 	// Deepen the sky on the left so the name and the menu read.
-	const strips = 48
-	sw := w * 0.6 / strips
-	for i := range strips {
-		k := 1 - float32(i)/strips
-		d.SetFillColor(core.RGBA(0x0b1430, 0.45*k*k)).FillRect(float32(i)*sw, 0, sw+0.5, h)
-	}
+	d.DrawImageIn(core.ImageSource{Pixels: titleShade}, 0, 0, w*0.62, h)
 
 	menu := g.ui.title
 	menu.SetSafeArea(safe)
@@ -213,8 +221,8 @@ func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) 
 	}
 	left := float32(safe.Left) + 36
 	areaTop := float32(safe.Top) + 14
-	logoSize := min(max((top-areaTop)*0.42, 34), 88, w*0.085)
-	cx := left + logoSize*2.05
+	logoSize := min(max((top-areaTop)*0.42, 34), 112, w*0.09)
+	cx := left + logoSize*2.45
 	cy := areaTop + (top-areaTop)*0.46
 	g.drawLogo(d, cx, cy, logoSize)
 	menu.Draw(d, core.Bounds{Size: size})

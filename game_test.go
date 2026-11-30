@@ -157,6 +157,11 @@ func TestKeyboardPlaysAndTheHUDFollowsTheWorld(t *testing.T) {
 			t.Errorf("the world stepped %d times in 5 seconds", steps)
 		}
 	}
+	app.Key("1")
+	app.Advance(stepTime)
+	if g.tooltipSlot != 0 || g.clock.Seconds() >= g.tooltipUntil {
+		t.Error("the 1 key did not show the first weapon's stats")
+	}
 	if g.cam.Height != wideCameraHeight {
 		t.Errorf("the desktop camera shows %v units of height", g.cam.Height)
 	}

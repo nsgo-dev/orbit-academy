@@ -46,6 +46,8 @@ const (
 	mouseDeadZone = 14
 	// mouseFullSpeed is how far past the dead zone the cursor must be for full speed.
 	mouseFullSpeed = 70
+	// tooltipTime is how long a weapon's stats show after its key is pressed, in seconds.
+	tooltipTime = 2.5
 )
 
 // screenID is which screen shows.
@@ -475,6 +477,11 @@ func (g *orbitGame) update(dt time.Duration) {
 				g.setPaused(!g.paused)
 			}
 		}
+		for i := range sim.MaxWeapons {
+			if g.actions.JustPressed(fmt.Sprintf("slot%d", i+1)) {
+				g.tooltipSlot, g.tooltipUntil = i, g.clock.Seconds()+tooltipTime
+			}
+		}
 		if !g.paused && g.screen == screenPlay {
 			g.stepPlay(dt)
 		}
@@ -619,7 +626,7 @@ func (g *orbitGame) fillResult() {
 	label(ui.result, "result_time").Text = ui.t("result.time", l10n.Param("time", formatClock(float64(s.Ticks)/stepRate)))
 	label(ui.result, "result_kills").Text = ui.t("result.kills", l10n.Param("kills", s.Kills))
 	label(ui.result, "result_weapon").Text = ui.t("result.weapon", l10n.Param("weapon", weapon), l10n.Param("level", max(s.Level, 1)))
-	label(ui.result, "result_tier").Text = ui.t("result.tier", l10n.Param("area", ui.t("area."+areas[areaOf(s.Tier)])), l10n.Param("tier", s.Tier))
+	label(ui.result, "result_tier").Text = ui.t("result.tier", l10n.Param("area", ui.t("area."+areas[areaOf(s.Tier)])), l10n.Param("tier", s.Tier+1))
 	best := g.prof.Best[0]
 	prefix := ui.t("result.old")
 	if r.newBest {
@@ -792,9 +799,9 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 		case sim.EventClash:
 			hero := byHero || e.Other == r.human
 			if seen {
-				g.fx.sparks(e.Pos.X, e.Pos.Y, 14, colorWhite, 200, 20)
-				g.fx.sparks(e.Pos.X, e.Pos.Y, 6, colorGold, 140, 16)
-				g.fx.burst(e.Pos.X, e.Pos.Y, 34, 0.22, colorWhite)
+				g.fx.sparks(e.Pos.X, e.Pos.Y, 12, colorGold, 210, 24)
+				g.fx.sparks(e.Pos.X, e.Pos.Y, 8, colorCyan, 160, 18)
+				g.fx.burst(e.Pos.X, e.Pos.Y, 42, 0.3, colorGold)
 				g.sounds.play(sfxClang, float32(0.95+0.1*g.fx.rand()))
 			}
 			if hero {

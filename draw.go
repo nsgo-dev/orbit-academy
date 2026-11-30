@@ -119,20 +119,7 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	view := p.worldRect()
 	z := float32(p.zoom)
 
-	// Ground: the area texture of each tile's tier, then a faint wash of the tier's own tint.
-	x0, y0 := math.Floor(view.Min.X/groundTile), math.Floor(view.Min.Y/groundTile)
-	for ty := y0; ty*groundTile < view.Max.Y; ty++ {
-		for tx := x0; tx*groundTile < view.Max.X; tx++ {
-			cx, cy := (tx+0.5)*groundTile, (ty+0.5)*groundTile
-			tier := v.TierAt(sim.Vec{X: cx, Y: cy})
-			vx, vy := p.toView(tx*groundTile, ty*groundTile)
-			size := groundTile*z + 0.75
-			d.DrawImageIn(g.art.ground[areaOf(tier)].src, vx, vy, size, size)
-			if tint, err := core.ParseColor(g.data.Tiers[tier].Tint); err == nil && tier%2 == 1 {
-				d.SetFillColor(tint.Faded(0.12)).FillRect(vx, vy, size, size)
-			}
-		}
-	}
+	g.drawGround(d, p, view)
 
 	// Flat decorations lie on the ground under everything.
 	for i := range v.ChunkCount() {
@@ -255,6 +242,62 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	}
 	d.SetAlpha(1)
 	g.drawParticles(d, p)
+}
+
+// groundBlend is how wide, in world units, the band is where one area's ground fades into the next.
+const groundBlend = 640
+
+// groundCell is the side of the squares a tile near an area's edge is drawn in, so the fade steps finely.
+const groundCell = groundTile / 16
+
+// areaWeight returns how much of the area after area a shows at distance dist from the origin: 0 inside a, 1 past the band around their border.
+func (g *orbitGame) areaWeight(a int, dist float64) float64 {
+	if a >= len(areas)-1 {
+		return 0
+	}
+	edge := float64(2*(a+1)) * g.data.World.TierDistance
+	t := min(max((dist-edge+groundBlend/2)/groundBlend, 0), 1)
+	return t * t * (3 - 2*t)
+}
+
+// drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border.
+func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
+	z := float32(p.zoom)
+	x0, y0 := math.Floor(view.Min.X/groundTile), math.Floor(view.Min.Y/groundTile)
+	for ty := y0; ty*groundTile < view.Max.Y; ty++ {
+		for tx := x0; tx*groundTile < view.Max.X; tx++ {
+			wx, wy := tx*groundTile, ty*groundTile
+			// The nearest and farthest points of the tile from the origin tell whether an area border crosses it.
+			near := math.Hypot(max(0, max(wx, -(wx+groundTile))), max(0, max(wy, -(wy+groundTile))))
+			far := math.Hypot(max(math.Abs(wx), math.Abs(wx+groundTile)), max(math.Abs(wy), math.Abs(wy+groundTile)))
+			a := areaOf(g.run.view.TierAt(sim.Vec{X: near, Y: 0}))
+			vx, vy := p.toView(wx, wy)
+			size := groundTile*z + 0.75
+			d.DrawImageIn(g.art.ground[a].src, vx, vy, size, size)
+			if g.areaWeight(a, far) <= 0 {
+				continue
+			}
+			next := g.art.ground[a+1].src
+			if g.areaWeight(a, near) >= 0.99 {
+				d.DrawImageIn(next, vx, vy, size, size)
+				continue
+			}
+			cell := float32(groundCell) * z
+			for cy := range groundTile / groundCell {
+				for cx := range groundTile / groundCell {
+					mx, my := wx+(float64(cx)+0.5)*groundCell, wy+(float64(cy)+0.5)*groundCell
+					w := g.areaWeight(a, math.Hypot(mx, my))
+					if w <= 0.01 {
+						continue
+					}
+					d.SetAlpha(float32(w))
+					sx, sy := float32(cx*groundCell), float32(cy*groundCell)
+					d.DrawImageFrom(next, sx, sy, groundCell, groundCell, vx+float32(cx)*cell, vy+float32(cy)*cell, cell+0.75, cell+0.75)
+				}
+			}
+			d.SetAlpha(1)
+		}
+	}
 }
 
 // drawDecor draws one upright decoration standing on its position.

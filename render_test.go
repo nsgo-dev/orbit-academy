@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -68,18 +69,20 @@ func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name strin
 	t.Helper()
 	imgs, raw := loadResourceImages(t)
 	size := core.Size{Width: dev.w, Height: dev.h}
-	d := &core.Drawing{}
-	app.Post(func() { g.draw(d, size) })
-	app.Settle()
-	if len(d.Ops) == 0 {
+	app.Advance(stepTime)
+	canvas := app.Find("game-canvas")
+	if canvas.Drawing == nil || len(canvas.Drawing.Ops) == 0 {
 		t.Fatalf("%s on %s drew nothing", name, dev.name)
 	}
+	// The canvas's own drawing, measured with the app's text engine; a copy, as the images are swapped below.
+	d := *canvas.Drawing
+	d.Images = slices.Clone(d.Images)
 	for _, src := range d.Images {
 		if src.URI != "" && imgs[src.URI] == nil {
 			t.Errorf("%s on %s draws %s, which is not in resources/", name, dev.name, src.URI)
 		}
 	}
-	img := gametest.RenderOps(int(dev.w), int(dev.h), d, gametest.RenderOptions{Images: imgs, Background: color.RGBA{0x10, 0x1a, 0x33, 0xff}})
+	img := gametest.RenderOps(int(dev.w), int(dev.h), &d, gametest.RenderOptions{Images: imgs, Background: color.RGBA{0x10, 0x1a, 0x33, 0xff}})
 	if colors := distinctColors(img); colors < 64 {
 		t.Errorf("%s on %s renders only %d colours", name, dev.name, colors)
 	}
@@ -107,7 +110,7 @@ func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name strin
 	}
 	var text *image.RGBA
 	var err error
-	app.Post(func() { text, err = nsgotest.Render(d, size, 1) })
+	app.Post(func() { text, err = nsgotest.Render(&d, size, 1) })
 	app.Settle()
 	if errors.Is(err, nsgotest.ErrNoPlayer) {
 		return
@@ -177,7 +180,8 @@ func monstersInView(g *orbitGame) int {
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
-			app, g := startGame(t, dev)
+			// The platform's text engine, where there is one, measures the text as the app would, so centred labels sit where they will on screen.
+			app, g := startGame(t, dev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
 			app.Advance(700 * time.Millisecond)
 			shoot(t, app, g, dev, "title")
 
