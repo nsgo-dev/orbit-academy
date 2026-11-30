@@ -143,10 +143,10 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 	}
 }
 
-// drawResultPortrait draws the hero's portrait leaning in from the result panel's left edge.
+// drawResultPortrait draws the hero's portrait, faded at its cut edges, leaning in from the result panel's left edge.
 func (g *orbitGame) drawResultPortrait(d *core.Drawing) {
 	panel := g.ui.result.Widget("result_panel")
-	if panel == nil {
+	if panel == nil || g.art.portraitFaded.Pixels == nil {
 		return
 	}
 	b := panel.Bounds()
@@ -156,7 +156,7 @@ func (g *orbitGame) drawResultPortrait(d *core.Drawing) {
 		return
 	}
 	// The portrait stands on the panel's bottom edge and just touches its frame, short of the panel's padding so it covers no text or button.
-	d.DrawImageIn(g.art.portrait.src, x-size+12, y+h-size, size, size)
+	d.DrawImageIn(g.art.portraitFaded, x-size+12, y+h-size, size, size)
 }
 
 // drawPlay draws the world, the labels over it and the HUD.

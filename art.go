@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/draw"
 	_ "image/png"
+	"math"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/sprite"
@@ -143,7 +144,11 @@ func (c *clip) at(t time.Duration) sprite.Frame {
 
 // animated is an atlas with the clips the game plays from it.
 type animated struct {
-	src        core.ImageSource
+	src core.ImageSource
+	// uri is the atlas image's "asset:" URI, which bake reads the pixels from.
+	uri string
+	// white is the atlas as a white silhouette, silhouetteDiv times smaller, for the hit flash; empty until bake has made it.
+	white      core.ImageSource
 	walk, idle clip
 	// height is how tall the art is drawn, in world units, at the size the data gives the body.
 	height float32
@@ -162,6 +167,11 @@ type art struct {
 	ground   *ground
 	title    imageRef
 	portrait imageRef
+	// portraitFaded is the portrait fading out towards its left and bottom edges, where the picture cuts through the hair and coat; empty until bake has made it.
+	portraitFaded core.ImageSource
+	// baking counts the images bake is still making; bakeErr is the first one that failed.
+	baking  int
+	bakeErr error
 }
 
 // Frame pacing. The source videos play at their own speeds, and two walks (bot_frog and bot_bunny) step every 81 ms, which reads as frantic next to the others; every clip plays at a pace inside these bounds.
@@ -246,7 +256,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		a.chars[skin] = &animated{src: src, walk: walk, idle: idle, height: charHeight}
+		a.chars[skin] = &animated{src: src, uri: "asset:" + file + ".png", walk: walk, idle: idle, height: charHeight}
 	}
 	for _, m := range d.Monsters {
 		atlas, src, err := loadAnimated("sprites/monsters/" + m.ID)
@@ -261,7 +271,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		if !ok {
 			return nil, fmt.Errorf("monster %s has no drawn height", m.ID)
 		}
-		a.monsters[m.ID] = &animated{src: src, walk: move, idle: move, height: h}
+		a.monsters[m.ID] = &animated{src: src, uri: "asset:sprites/monsters/" + m.ID + ".png", walk: move, idle: move, height: h}
 	}
 	for k := range sim.NumWeaponKinds {
 		a.weapons[k] = loadImage("sprites/weapons/" + k.String() + ".png")
@@ -300,4 +310,98 @@ func loadArt(d *sim.Data) (*art, error) {
 	a.title = loadImage("ui/title.jpg")
 	a.portrait = loadImage("sprites/chars/hero_portrait.png")
 	return a, nil
+}
+
+// silhouetteDiv is how many times smaller than its atlas a hit-flash silhouette is baked: a flash shows for a tenth of a second, where half the resolution reads the same and holds a quarter of the memory (about 6 MB for every atlas).
+const silhouetteDiv = 2
+
+// bake reads every atlas and the hero's portrait once and, off the engine's goroutine, makes the hit-flash silhouettes and the faded portrait from their pixels. The drawing API cannot tint an image it does not hold the pixels of, and adding copies of a sprite over itself turns a dark crimson monster pink rather than white. Until an image is baked it is drawn without: a hit in the first moments after launch shows no flash.
+func (a *art) bake(cx *core.Scope) {
+	for _, set := range [...]map[string]*animated{a.chars, a.monsters} {
+		for _, an := range set {
+			a.bakeAsset(cx, an.uri, silhouette, func(img *image.RGBA) { an.white = core.ImageSource{Pixels: img} })
+		}
+	}
+	a.bakeAsset(cx, a.portrait.src.URI, fadePortrait, func(img *image.RGBA) { a.portraitFaded = core.ImageSource{Pixels: img} })
+}
+
+// bakeAsset reads the image at uri, turns it into pixels with bake on another goroutine, and hands them to done on the engine's.
+func (a *art) bakeAsset(cx *core.Scope, uri string, bake func(*image.RGBA) *image.RGBA, done func(*image.RGBA)) {
+	a.baking++
+	fail := func(err error) {
+		a.baking--
+		if a.bakeErr == nil {
+			a.bakeErr = fmt.Errorf("%s: %w", uri, err)
+		}
+	}
+	cx.ReadAsset(uri, func(data []byte, err error) {
+		if err != nil {
+			fail(err)
+			return
+		}
+		go func() {
+			img, _, err := image.Decode(bytes.NewReader(data))
+			if err != nil {
+				cx.Post(func() { fail(err) })
+				return
+			}
+			b := img.Bounds()
+			rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+			draw.Draw(rgba, rgba.Bounds(), img, b.Min, draw.Src)
+			out := bake(rgba)
+			cx.Post(func() {
+				a.baking--
+				done(out)
+			})
+		}()
+	})
+}
+
+// silhouette returns img as a white silhouette silhouetteDiv times smaller: each pixel is white at the mean coverage of the block of img it stands for.
+func silhouette(img *image.RGBA) *image.RGBA {
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	out := image.NewRGBA(image.Rect(0, 0, (w+silhouetteDiv-1)/silhouetteDiv, (h+silhouetteDiv-1)/silhouetteDiv))
+	for y := range out.Rect.Dy() {
+		for x := range out.Rect.Dx() {
+			sum, n := 0, 0
+			for sy := y * silhouetteDiv; sy < min(h, (y+1)*silhouetteDiv); sy++ {
+				for sx := x * silhouetteDiv; sx < min(w, (x+1)*silhouetteDiv); sx++ {
+					sum += int(img.Pix[sy*img.Stride+sx*4+3])
+					n++
+				}
+			}
+			// Premultiplied white: every channel is the coverage.
+			c := uint8((sum + n/2) / n)
+			i := y*out.Stride + x*4
+			out.Pix[i], out.Pix[i+1], out.Pix[i+2], out.Pix[i+3] = c, c, c, c
+		}
+	}
+	return out
+}
+
+// Portrait fades, as shares of the portrait's side: how far in from the left edge and up from the bottom edge the picture fades in.
+const (
+	portraitFadeLeft   = 0.38
+	portraitFadeBottom = 0.22
+)
+
+// fadePortrait fades img out towards its left and bottom edges with a smooth ramp, so the hair and coat the square picture cuts through end softly beside the result panel.
+func fadePortrait(img *image.RGBA) *image.RGBA {
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	ramp := func(t float64) float64 {
+		t = min(max(t, 0), 1)
+		return t * t * (3 - 2*t)
+	}
+	for y := range h {
+		fy := ramp((float64(h-y) - 0.5) / (portraitFadeBottom * float64(h)))
+		for x := range w {
+			f := fy * ramp((float64(x)+0.5)/(portraitFadeLeft*float64(w)))
+			i := y*img.Stride + x*4
+			// The pixels are premultiplied, so every channel fades with the alpha.
+			for c := range 4 {
+				img.Pix[i+c] = uint8(math.Round(float64(img.Pix[i+c]) * f))
+			}
+		}
+	}
+	return img
 }

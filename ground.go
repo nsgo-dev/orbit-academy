@@ -17,14 +17,20 @@ import (
 //go:embed resources/ground/*.jpg
 var groundFS embed.FS
 
-// groundTile is the size of a ground texture tile in world units: one texture pixel per unit, the same as a chunk.
-const groundTile = 512
+// groundTexels is the side of a ground texture, in pixels.
+const groundTexels = 512
+
+// groundTile is the side of a ground texture tile in world units. A texture spread over a whole 512-unit chunk drew flagstones taller than a student; at this size a stone, a grass tuft or a ruin brick sits at a believable scale beside a 74-unit character.
+const groundTile = 256
+
+// groundTexel is the side of one ground texture pixel in world units.
+const groundTexel = float64(groundTile) / groundTexels
 
 // groundBlend is how wide, in world units, the band is where one area's ground fades into the next.
 const groundBlend = 640
 
 // maxGroundBlends is how many baked border tiles the ground keeps; more than a screen's worth, so walking along a border does not bake the same tiles twice.
-const maxGroundBlends = 24
+const maxGroundBlends = 48
 
 // ground draws the tiled ground of the three areas, with the tiles that an area border crosses baked once into pixels that fade from one area into the next.
 type ground struct {
@@ -55,10 +61,10 @@ func loadGround(tierDistance float64) (*ground, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
-		if b := img.Bounds(); b.Dx() != groundTile || b.Dy() != groundTile {
-			return nil, fmt.Errorf("%s is %dx%d, not %dx%d", name, b.Dx(), b.Dy(), groundTile, groundTile)
+		if b := img.Bounds(); b.Dx() != groundTexels || b.Dy() != groundTexels {
+			return nil, fmt.Errorf("%s is %dx%d, not %dx%d", name, b.Dx(), b.Dy(), groundTexels, groundTexels)
 		}
-		rgba := image.NewRGBA(image.Rect(0, 0, groundTile, groundTile))
+		rgba := image.NewRGBA(image.Rect(0, 0, groundTexels, groundTexels))
 		draw.Draw(rgba, rgba.Bounds(), img, img.Bounds().Min, draw.Src)
 		gr.tex[i] = rgba
 		gr.src[i] = core.ImageSource{Pixels: rgba}
@@ -103,15 +109,15 @@ func (gr *ground) tile(tx, ty int) core.ImageSource {
 	return bt.src
 }
 
-// bake mixes area a's texture with the next area's for the tile at world (wx, wy), pixel by pixel by each pixel's own distance from the origin, so neighbouring tiles meet without a seam.
+// bake mixes area a's texture with the next area's for the tile at world (wx, wy), pixel by pixel by the distance of each pixel's centre from the origin, so neighbouring tiles meet without a seam.
 func (gr *ground) bake(a int, wx, wy float64) *image.RGBA {
-	out := image.NewRGBA(image.Rect(0, 0, groundTile, groundTile))
+	out := image.NewRGBA(image.Rect(0, 0, groundTexels, groundTexels))
 	from, to := gr.tex[a].Pix, gr.tex[a+1].Pix
 	lo, hi := gr.edges[a]-groundBlend/2, gr.edges[a]+groundBlend/2
-	for y := range groundTile {
-		py := wy + float64(y) + 0.5
-		for x := range groundTile {
-			px := wx + float64(x) + 0.5
+	for y := range groundTexels {
+		py := wy + (float64(y)+0.5)*groundTexel
+		for x := range groundTexels {
+			px := wx + (float64(x)+0.5)*groundTexel
 			i := y*out.Stride + x*4
 			d2 := px*px + py*py
 			switch {

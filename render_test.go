@@ -177,7 +177,7 @@ func TestRenderScreens(t *testing.T) {
 			app.Advance(1500 * time.Millisecond)
 			shoot(t, app, g, dev, "play")
 
-			// A busy fight: a hero holding their ground while the swarm closes in, drawn once it fills the screen. In a run with bots they farm most monsters before these reach the hero, so this one has none.
+			// A busy fight: a hero holding their ground while the swarm closes in, drawn once it fills the screen. It has no bots, so the render is the same from run to run whatever the bots decide.
 			spec := sim.HumanSpec(g.ui.t("you"))
 			spec.Weapons = []sim.WeaponState{{Kind: sim.WeaponStar, Level: 3}, {Kind: sim.WeaponBubble, Level: 3}}
 			g.beginRun(spec, false)

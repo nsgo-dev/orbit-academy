@@ -92,18 +92,27 @@ func drawFrame(d *core.Drawing, src core.ImageSource, f sprite.Frame, x, y, sx, 
 	d.Restore()
 }
 
-// flash brightens what draw draws toward white by adding it over itself three times, for the white hit flash: an added copy is the only brightening a canvas offers for an image it does not hold the pixels of, and three take even the dark crimson of a monster close to white.
-func flash(d *core.Drawing, strength float32, draw func()) {
-	if strength <= 0 {
+// drawFlash draws frame f of a's white silhouette where drawFrame draws the frame, at alpha: the white hit flash. It draws nothing until the silhouette is baked.
+func drawFlash(d *core.Drawing, a *animated, f sprite.Frame, x, y, sx, sy, rot, alpha float32) {
+	if alpha <= 0 || a.white.Pixels == nil {
 		return
 	}
+	const k = 1.0 / silhouetteDiv
 	d.Save()
-	d.SetComposite(core.CompositeLighter)
-	d.SetAlpha(min(1, strength))
-	draw()
-	draw()
-	draw()
+	d.SetAlpha(min(1, alpha))
+	d.Translate(x, y)
+	if rot != 0 {
+		d.Rotate(rot)
+	}
+	d.Scale(sx, sy)
+	d.DrawImageFrom(a.white, f.X*k, f.Y*k, f.W*k, f.H*k, f.OffsetX-f.PivotX, f.OffsetY-f.PivotY, f.W, f.H)
 	d.Restore()
+}
+
+// flashAlpha is how strongly a body flashes white with ticks of its hit flash left: full on the hit, fading out over the flash.
+func (g *orbitGame) flashAlpha(ticks int) float32 {
+	total := max(1, math.Round(g.data.Player.HitFlashSeconds*float64(g.data.World.TickRate)))
+	return 0.9 * float32(min(1, float64(ticks)/total))
 }
 
 func lerp(a, b sim.Vec, t float64) (float64, float64) {
@@ -362,12 +371,9 @@ func (g *orbitGame) drawPlayer(d *core.Drawing, p projection, pl sim.PlayerState
 	if pl.InvulnTicks > 0 && (pl.InvulnTicks/5)%2 == 0 {
 		d.SetAlpha(0.45)
 	}
-	draw := func() { drawFrame(d, a.src, f, vx, vy-bob, sx, scale*sqy, lean) }
-	draw()
-	if pl.HitFlashTicks > 0 {
-		flash(d, 0.85, draw)
-	}
+	drawFrame(d, a.src, f, vx, vy-bob, sx, scale*sqy, lean)
 	d.Restore()
+	drawFlash(d, a, f, vx, vy-bob, sx, scale*sqy, lean, g.flashAlpha(pl.HitFlashTicks))
 }
 
 // drawMonster draws a monster's move clip, shaking through a wind-up, stretched in a charge, flashing white when hit.
@@ -400,11 +406,8 @@ func (g *orbitGame) drawMonster(d *core.Drawing, p projection, m sim.MonsterStat
 	if right {
 		sx = -sx
 	}
-	draw := func() { drawFrame(d, a.src, f, vx, vy, sx, scale*sqy, 0) }
-	draw()
-	if m.HitFlashTicks > 0 {
-		flash(d, 0.9, draw)
-	}
+	drawFrame(d, a.src, f, vx, vy, sx, scale*sqy, 0)
+	drawFlash(d, a, f, vx, vy, sx, scale*sqy, 0, g.flashAlpha(m.HitFlashTicks))
 }
 
 // drawGhost draws a defeated monster shrinking and fading as it dissolves.
@@ -422,11 +425,35 @@ func (g *orbitGame) drawGhost(d *core.Drawing, p projection, gh ghost) {
 	if gh.flip {
 		sx = -sx
 	}
+	sy := scale * float32(1+0.15*k)
 	d.Save()
 	d.SetAlpha(float32(1 - k))
-	draw := func() { drawFrame(d, a.src, f, x, y, sx, scale*float32(1+0.15*k), 0) }
-	draw()
-	flash(d, float32(1-k)*0.8, draw)
+	drawFrame(d, a.src, f, x, y, sx, sy, 0)
+	d.Restore()
+	drawFlash(d, a, f, x, y, sx, sy, 0, float32(1-k)*0.8)
+}
+
+// glowLight is how a glow under a pickup or weapon is drawn on each area's ground, as the alpha it is laid over the ground with and the alpha it is added as light with. Added light turns into a white halo on the light courtyard and ruins, so there a glow is mostly coloured light laid over the ground; on the darker forest more of it is added and it shines.
+var glowLight = [len(areas)]struct{ over, add float32 }{
+	{0.32, 0.1},
+	{0.18, 0.4},
+	{0.28, 0.14},
+}
+
+// drawGlow draws a soft glow of colour c centred at (vx, vy) in the view, size points wide, at strength, mixed for the ground under world point (wx, wy) as glowLight says, across area borders as the ground blends.
+func (g *orbitGame) drawGlow(d *core.Drawing, c core.Color, wx, wy float64, vx, vy, size, strength float32) {
+	a, t := g.art.ground.mix(math.Hypot(wx, wy))
+	over, add := glowLight[a].over, glowLight[a].add
+	if a+1 < len(glowLight) {
+		over += (glowLight[a+1].over - over) * float32(t)
+		add += (glowLight[a+1].add - add) * float32(t)
+	}
+	d.Save()
+	d.SetAlpha(over * strength)
+	drawTinted(d, g.art.mote, c, vx, vy, size, 0)
+	d.SetComposite(core.CompositeLighter)
+	d.SetAlpha(add * strength)
+	drawTinted(d, g.art.mote, c, vx, vy, size, 0)
 	d.Restore()
 }
 
@@ -457,11 +484,7 @@ func (g *orbitGame) drawPickup(d *core.Drawing, p projection, pk sim.PickupState
 	vx, vy := p.toView(x, y)
 	gx, gy := p.toView(x, y+4)
 	pulse := float32(0.8 + 0.2*math.Sin(clock*4+phase))
-	d.Save()
-	d.SetComposite(core.CompositeLighter)
-	d.SetAlpha(0.55 * pulse)
-	drawTinted(d, g.art.mote, pickupGlow[pk.Kind], gx, gy, float32(pickupHeights[pk.Kind])*1.8*z*scale, 0)
-	d.Restore()
+	g.drawGlow(d, pickupGlow[pk.Kind], x, y, gx, gy, float32(pickupHeights[pk.Kind])*1.8*z*scale, pulse)
 	img := g.art.pickups[pk.Kind]
 	if pk.Kind == sim.PickupWeapon {
 		img = g.art.weapons[pk.Weapon]
@@ -484,11 +507,7 @@ func (g *orbitGame) drawItem(d *core.Drawing, p projection, it sim.ItemState, al
 	look := weaponArt[it.Kind]
 	img := g.art.weapons[it.Kind]
 	size := float32(it.Radius*look.size) * z
-	d.Save()
-	d.SetComposite(core.CompositeLighter)
-	d.SetAlpha(0.5)
-	drawTinted(d, g.art.mote, weaponColors[it.Kind], vx, vy, size*1.3, 0)
-	d.Restore()
+	g.drawGlow(d, weaponColors[it.Kind], x, y, vx, vy, size*1.3, 1)
 	w := size
 	if img.h > img.w {
 		w = size * img.w / img.h
@@ -675,7 +694,7 @@ func (g *orbitGame) drawLabels(d *core.Drawing, p projection, alpha float64) {
 		d.SetFillColor(hp).BeginPath().RoundRect(vx-barW/2, top, barW*frac, barH, 2).Fill()
 		name := pl.Name
 		col := colorWhite
-		if !pl.Bot {
+		if pl.ID == g.run.human {
 			col = colorGold
 		}
 		textOutlined(d, name, vx, top-8, nameFont, col, colorNavy, 3)

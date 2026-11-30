@@ -58,7 +58,33 @@ func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App
 		t.Fatal("the game did not start")
 	}
 	app.Advance(stepTime)
+	waitBaked(t, app, g)
 	return app, g
+}
+
+// waitBaked waits, for a few real seconds at most, until the art has baked its hit-flash silhouettes and faded portrait, which it does on another goroutine, so renders show them.
+func waitBaked(t *testing.T, app *nsgotest.App, g *orbitGame) {
+	t.Helper()
+	// The art belongs to the app's graph; read it there.
+	state := func() (n int, err error) {
+		app.Post(func() { n, err = g.art.baking, g.art.bakeErr })
+		app.Settle()
+		return n, err
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		n, err := state()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d images still baking", n)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 // centre returns the middle of a built screen's node.
@@ -317,11 +343,11 @@ func keep(app *nsgotest.App) map[string]string {
 	return kept
 }
 
-// overwhelm adds a maxed-out student right beside the hero, whose weapons end the run quickly, and returns its id.
+// overwhelm adds a maxed-out student right beside the hero, whose weapons end the run quickly, and returns its id. It is not a bot, so it stands where it is: a bot politely keeps out of a weaker player's way and leaves the monsters coming for the hero alone, so the hero could not catch it.
 func overwhelm(g *orbitGame) sim.PlayerID {
 	h, _ := g.run.view.Player(g.run.human)
 	return g.run.world.AddPlayer(sim.PlayerSpec{
-		Name: "测试", Skin: "cat", Bot: true, Personality: 0,
+		Name: "测试", Skin: "cat", Personality: 0,
 		Pos: h.Pos.Add(sim.Vec{X: 36}),
 		Weapons: []sim.WeaponState{
 			{Kind: sim.WeaponLolly, Level: sim.MaxLevel},

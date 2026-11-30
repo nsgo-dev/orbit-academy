@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"math"
 	"strings"
 	"testing"
@@ -10,15 +11,18 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// groundPixel returns the colour the ground shows at world pixel (x, y), read from the tile image the ground draws there.
+// groundPixel returns the colour the ground shows at ground texel (x, y), counted from the origin, read from the tile image the ground draws there.
 func groundPixel(gr *ground, x, y int) [3]uint8 {
-	tx, ty := int(math.Floor(float64(x)/groundTile)), int(math.Floor(float64(y)/groundTile))
+	tx, ty := floorDiv(x, groundTexels), floorDiv(y, groundTexels)
 	px := gr.tile(tx, ty).Pixels
-	i := (y-ty*groundTile)*px.Stride + (x-tx*groundTile)*4
+	i := (y-ty*groundTexels)*px.Stride + (x-tx*groundTexels)*4
 	return [3]uint8{px.Pix[i], px.Pix[i+1], px.Pix[i+2]}
 }
 
-// TestGroundBlendIsSeamless walks across each area border along several lines and checks that every ground pixel is the mix its own distance from the origin asks for, whichever tile it lies in, so no tile edge shows as a seam.
+// floorDiv divides a by b, rounding down.
+func floorDiv(a, b int) int { return int(math.Floor(float64(a) / float64(b))) }
+
+// TestGroundBlendIsSeamless walks across each area border along several lines and checks that every ground texel is the mix the distance of its centre from the origin asks for, whichever tile it lies in, so no tile edge shows as a seam.
 func TestGroundBlendIsSeamless(t *testing.T) {
 	gr, err := loadGround(sim.DefaultData().World.TierDistance)
 	if err != nil {
@@ -29,11 +33,11 @@ func TestGroundBlendIsSeamless(t *testing.T) {
 	}
 	for _, edge := range gr.edges {
 		for _, dir := range [][2]float64{{1, 0}, {0, -1}, {0.6, 0.8}, {-0.8, 0.6}} {
-			for s := edge - groundBlend; s <= edge+groundBlend; s++ {
-				x, y := int(math.Floor(s*dir[0])), int(math.Floor(s*dir[1]))
-				dist := math.Hypot(float64(x)+0.5, float64(y)+0.5)
+			for s := edge - groundBlend; s <= edge+groundBlend; s += groundTexel {
+				x, y := int(math.Floor(s*dir[0]/groundTexel)), int(math.Floor(s*dir[1]/groundTexel))
+				dist := math.Hypot((float64(x)+0.5)*groundTexel, (float64(y)+0.5)*groundTexel)
 				a, w := gr.mix(dist)
-				ox, oy := x-int(math.Floor(float64(x)/groundTile))*groundTile, y-int(math.Floor(float64(y)/groundTile))*groundTile
+				ox, oy := x-floorDiv(x, groundTexels)*groundTexels, y-floorDiv(y, groundTexels)*groundTexels
 				i := oy*gr.tex[0].Stride + ox*4
 				got := groundPixel(gr, x, y)
 				for c := range 3 {
@@ -42,15 +46,22 @@ func TestGroundBlendIsSeamless(t *testing.T) {
 						want = want*(1-w) + float64(gr.tex[a+1].Pix[i+c])*w
 					}
 					if math.Abs(float64(got[c])-want) > 1 {
-						t.Fatalf("at (%d, %d), %.0f from the origin, channel %d is %d, want %.1f", x, y, dist, c, got[c], want)
+						t.Fatalf("at texel (%d, %d), %.0f from the origin, channel %d is %d, want %.1f", x, y, dist, c, got[c], want)
 					}
 				}
 			}
 			gr.evict()
 		}
 	}
-	if len(gr.blends) > maxGroundBlends+16 {
+	if len(gr.blends) > maxGroundBlends+32 {
 		t.Errorf("the ground keeps %d baked tiles", len(gr.blends))
+	}
+}
+
+// TestGroundTileScale checks that a ground tile is drawn at a scale where its texture's details read smaller than a student: a tile spans well under four student heights.
+func TestGroundTileScale(t *testing.T) {
+	if groundTile > 4*charHeight {
+		t.Errorf("a ground tile spans %d world units, %.1f student heights", groundTile, float64(groundTile)/charHeight)
 	}
 }
 
@@ -176,5 +187,100 @@ func TestLandmarksStaySparse(t *testing.T) {
 	}
 	if share := float64(circles) / float64(chunks); share > 0.5 || share < 0.1 {
 		t.Errorf("%.0f%% of chunks show a magic circle", share*100)
+	}
+}
+
+// TestHitFlashIsWhite checks that every student and monster has a baked white silhouette for its hit flash, white where the atlas is covered and clear where it is not, and that the flash fades over the hit-flash time.
+func TestHitFlashIsWhite(t *testing.T) {
+	app, g := startGame(t, devices[0])
+	imgs, _ := loadResourceImages(t)
+	// The art belongs to the app's graph: take the baked images there and check them here.
+	type baked struct {
+		uri   string
+		white *image.RGBA
+	}
+	all := map[string]baked{}
+	app.Post(func() {
+		for _, set := range []map[string]*animated{g.art.chars, g.art.monsters} {
+			for id, a := range set {
+				all[id] = baked{a.uri, a.white.Pixels}
+			}
+		}
+	})
+	app.Settle()
+	for id, a := range all {
+		white := a.white
+		if white == nil {
+			t.Errorf("%s has no hit-flash silhouette", id)
+			continue
+		}
+		src := imgs[a.uri]
+		b := src.Bounds()
+		if white.Rect.Dx() != (b.Dx()+silhouetteDiv-1)/silhouetteDiv || white.Rect.Dy() != (b.Dy()+silhouetteDiv-1)/silhouetteDiv {
+			t.Errorf("%s: silhouette is %v for a %v atlas", id, white.Rect, b)
+		}
+		covered := 0
+		for i := 0; i < len(white.Pix); i += 4 {
+			p := white.Pix[i : i+4]
+			if p[0] != p[3] || p[1] != p[3] || p[2] != p[3] {
+				t.Fatalf("%s: silhouette pixel %v is not white", id, p)
+			}
+			if p[3] == 0xff {
+				covered++
+			}
+		}
+		if covered == 0 {
+			t.Errorf("%s: silhouette is empty", id)
+		}
+		// A covered pixel of the atlas is covered in the silhouette too.
+		x, y := b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2
+		for ; y < b.Max.Y; y++ {
+			if _, _, _, a := src.At(x, y).RGBA(); a == 0xffff {
+				break
+			}
+		}
+		if y < b.Max.Y && white.Pix[(y/silhouetteDiv)*white.Stride+(x/silhouetteDiv)*4+3] == 0 {
+			t.Errorf("%s: silhouette is clear at (%d, %d) where the atlas is covered", id, x, y)
+		}
+	}
+	total := int(math.Round(g.data.Player.HitFlashSeconds * float64(g.data.World.TickRate)))
+	if ms := float64(total) * 1000 / float64(g.data.World.TickRate); ms < 80 || ms > 120 {
+		t.Errorf("the hit flash lasts %.0f ms", ms)
+	}
+	if g.flashAlpha(total) < 0.85 || g.flashAlpha(total/2) >= g.flashAlpha(total) || g.flashAlpha(0) != 0 {
+		t.Errorf("the flash does not fade: %v, %v, %v", g.flashAlpha(total), g.flashAlpha(total/2), g.flashAlpha(0))
+	}
+}
+
+// TestResultPortraitFadesAtItsCutEdges checks that the result screen's portrait is clear along its left and bottom edges, where the square picture cuts through the hair and coat, and keeps the face untouched.
+func TestResultPortraitFadesAtItsCutEdges(t *testing.T) {
+	app, g := startGame(t, devices[0])
+	var px *image.RGBA
+	app.Post(func() { px = g.art.portraitFaded.Pixels })
+	app.Settle()
+	if px == nil {
+		t.Fatal("the faded portrait was not baked")
+	}
+	w, h := px.Rect.Dx(), px.Rect.Dy()
+	alpha := func(x, y int) uint8 { return px.Pix[y*px.Stride+x*4+3] }
+	for y := range h {
+		if a := alpha(0, y); a > 8 {
+			t.Fatalf("the left edge shows at row %d (alpha %d)", y, a)
+		}
+	}
+	for x := range w {
+		if a := alpha(x, h-1); a > 8 {
+			t.Fatalf("the bottom edge shows at column %d (alpha %d)", x, a)
+		}
+	}
+	// The face, in the upper middle of the picture, is as opaque as in the source.
+	maxA := uint8(0)
+	for y := h / 4; y < h/2; y++ {
+		for x := w / 2; x < 3*w/4; x++ {
+			maxA = max(maxA, alpha(x, y))
+		}
+	}
+	if maxA < 0xf0 {
+		t.Errorf("the face is faded too: alpha at most %d", maxA)
 	}
 }
