@@ -124,6 +124,31 @@ func TestResizeWhilePausedFillsHUD(t *testing.T) {
 	}
 }
 
+// TestClassChangeKeepsHiddenNodes opens the settings on a mouse-driven machine and narrows the window into the tablet layout and back, and checks that a device-class change keeps what the game hid or showed: the haptics switch stays hidden and the title's list of other runs stays shown.
+func TestClassChangeKeepsHiddenNodes(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	g.prof.Best = []score{{Ticks: 200 * stepRate}, {Ticks: 130 * stepRate}}
+	g.fillBest()
+	g.openSettings()
+	for _, want := range []gameui.DeviceClass{gameui.DeviceTablet, gameui.DeviceDesktop} {
+		if want == gameui.DeviceTablet {
+			app.Resize(1000, 800)
+		} else {
+			app.Resize(desktopDev.w, desktopDev.h)
+		}
+		app.Advance(stepTime)
+		if g.ui.class != want {
+			t.Fatalf("the window is %v, not %v", g.ui.class, want)
+		}
+		if !button(g.ui.settings, "haptics").Hidden {
+			t.Errorf("the %v layout shows the haptics switch", want)
+		}
+		if label(g.ui.title, "best_more").Hidden {
+			t.Errorf("the %v layout hides the other runs", want)
+		}
+	}
+}
+
 // TestTitleListsSavedRuns checks that the title shows every saved run: the best in full and the others' times.
 func TestTitleListsSavedRuns(t *testing.T) {
 	_, g := startGame(t, desktopDev)

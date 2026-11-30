@@ -295,9 +295,7 @@ func (g *orbitGame) setSize(size core.Size) {
 		g.class = class
 		g.ui.setClass(class)
 		g.cam.Height = heightFor(class)
-		// The new class shows its own copies of the HUD and the settings buttons, which have to be filled in now: the HUD otherwise waits for the next world step, which never comes while the run is paused.
-		g.applySettings()
-		g.fillBest()
+		// The new class shows its own copies of the HUD's labels, which have to be filled in now: they otherwise wait for the next world step, which never comes while the run is paused.
 		g.syncHUD()
 	}
 }
