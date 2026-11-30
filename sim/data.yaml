@@ -1,0 +1,634 @@
+version: 1
+world:
+  tickRate: 60
+  chunkSize: 512
+  loadRadius: 1
+  keepRadius: 3
+  tierDistance: 1500
+  maxTier: 5
+  cameraWidth: 400
+  cameraHeight: 866
+  maxPlayers: 16
+  maxMonsters: 200
+  maxPickups: 600
+player:
+  radius: 14
+  maxHP: 100
+  speed: 130
+  accel: 900
+  friction: 1200
+  invulnSeconds: 2
+  hitFlashSeconds: 0.12
+  maxWeapons: 6
+  startWeapon: star
+  startLevel: 1
+  pickupRadius: 22
+  magnetRadius: 200
+  magnetSeconds: 10
+  bodyPush: 0.5
+combat:
+  hitCooldown: 0.35
+  pvpDamageScale: 0.35
+  pvpKnockbackScale: 0.6
+  clashReverseSeconds: 0.25
+  clashKnockback: 150
+  contactCooldown: 0.5
+  contactKnockback: 80
+  monsterAccel: 600
+  monsterFriction: 700
+  chaseRadius: 520
+  wanderSpeed: 0.45
+  separation: 0.3
+  maxNeighbours: 6
+  despawnDistance: 1400
+weapons:
+  - id: star
+    name: 星星镖
+    levels:
+      - {count: 2, damage: 9, radius: 40, speed: 4.2, size: 9, knockback: 90}
+      - {count: 2, damage: 12, radius: 42, speed: 4.4, size: 9, knockback: 95}
+      - {count: 3, damage: 12, radius: 44, speed: 4.6, size: 10, knockback: 100}
+      - {count: 3, damage: 15, radius: 46, speed: 4.8, size: 10, knockback: 105}
+      - {count: 4, damage: 16, radius: 48, speed: 5, size: 11, knockback: 110}
+      - {count: 4, damage: 19, radius: 50, speed: 5.2, size: 11, knockback: 115}
+      - {count: 5, damage: 20, radius: 52, speed: 5.4, size: 12, knockback: 120}
+      - {count: 6, damage: 23, radius: 54, speed: 5.6, size: 12, knockback: 125}
+  - id: bubble
+    name: 泡泡圈
+    levels:
+      - {count: 1, damage: 6, radius: 80, speed: 1.6, size: 20, knockback: 260}
+      - {count: 2, damage: 6, radius: 82, speed: 1.7, size: 20, knockback: 270}
+      - {count: 2, damage: 8, radius: 84, speed: 1.8, size: 22, knockback: 280}
+      - {count: 3, damage: 8, radius: 86, speed: 1.9, size: 22, knockback: 290}
+      - {count: 3, damage: 10, radius: 88, speed: 2, size: 24, knockback: 300}
+      - {count: 3, damage: 12, radius: 90, speed: 2.1, size: 24, knockback: 315}
+      - {count: 4, damage: 12, radius: 93, speed: 2.2, size: 26, knockback: 330}
+      - {count: 4, damage: 15, radius: 96, speed: 2.3, size: 26, knockback: 345}
+  - id: yoyo
+    name: 溜溜球
+    levels:
+      - {count: 1, damage: 11, radius: 58, speed: 3, size: 12, knockback: 120, pulse: 30, pulseSpeed: 3}
+      - {count: 1, damage: 14, radius: 60, speed: 3.1, size: 12, knockback: 125, pulse: 32, pulseSpeed: 3.1}
+      - {count: 2, damage: 14, radius: 62, speed: 3.2, size: 13, knockback: 130, pulse: 34, pulseSpeed: 3.2}
+      - {count: 2, damage: 17, radius: 64, speed: 3.3, size: 13, knockback: 135, pulse: 36, pulseSpeed: 3.3}
+      - {count: 3, damage: 18, radius: 66, speed: 3.4, size: 14, knockback: 140, pulse: 38, pulseSpeed: 3.4}
+      - {count: 3, damage: 21, radius: 68, speed: 3.5, size: 14, knockback: 145, pulse: 40, pulseSpeed: 3.5}
+      - {count: 4, damage: 22, radius: 70, speed: 3.6, size: 15, knockback: 150, pulse: 42, pulseSpeed: 3.6}
+      - {count: 4, damage: 26, radius: 72, speed: 3.7, size: 15, knockback: 155, pulse: 45, pulseSpeed: 3.7}
+  - id: lolly
+    name: 棒棒糖锤
+    levels:
+      - {count: 1, damage: 26, radius: 64, speed: 2, size: 16, knockback: 220, shake: true}
+      - {count: 1, damage: 32, radius: 65, speed: 2.1, size: 16, knockback: 230, shake: true}
+      - {count: 1, damage: 38, radius: 66, speed: 2.2, size: 17, knockback: 240, shake: true}
+      - {count: 2, damage: 38, radius: 67, speed: 2.2, size: 17, knockback: 250, shake: true}
+      - {count: 2, damage: 44, radius: 68, speed: 2.3, size: 18, knockback: 260, shake: true}
+      - {count: 2, damage: 50, radius: 69, speed: 2.4, size: 19, knockback: 270, shake: true}
+      - {count: 2, damage: 56, radius: 70, speed: 2.5, size: 20, knockback: 280, shake: true}
+      - {count: 2, damage: 64, radius: 72, speed: 2.6, size: 22, knockback: 300, shake: true}
+  - id: zap
+    name: 雷雷云
+    levels:
+      - {count: 1, damage: 6, radius: 52, speed: 1.2, size: 12, knockback: 40, zapInterval: 1.4, zapRange: 170, zapDamage: 10, zapChain: 1, chainRange: 120}
+      - {count: 1, damage: 7, radius: 54, speed: 1.25, size: 12, knockback: 45, zapInterval: 1.3, zapRange: 175, zapDamage: 12, zapChain: 1, chainRange: 125}
+      - {count: 2, damage: 7, radius: 56, speed: 1.3, size: 13, knockback: 45, zapInterval: 1.3, zapRange: 180, zapDamage: 13, zapChain: 2, chainRange: 130}
+      - {count: 2, damage: 8, radius: 58, speed: 1.35, size: 13, knockback: 50, zapInterval: 1.2, zapRange: 185, zapDamage: 15, zapChain: 2, chainRange: 135}
+      - {count: 2, damage: 9, radius: 60, speed: 1.4, size: 14, knockback: 50, zapInterval: 1.1, zapRange: 190, zapDamage: 17, zapChain: 2, chainRange: 140}
+      - {count: 3, damage: 9, radius: 62, speed: 1.45, size: 14, knockback: 55, zapInterval: 1.1, zapRange: 195, zapDamage: 19, zapChain: 3, chainRange: 145}
+      - {count: 3, damage: 10, radius: 64, speed: 1.5, size: 15, knockback: 55, zapInterval: 1, zapRange: 200, zapDamage: 22, zapChain: 3, chainRange: 150}
+      - {count: 3, damage: 11, radius: 66, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.9, zapRange: 210, zapDamage: 26, zapChain: 3, chainRange: 160}
+monsters:
+  - id: blob
+    name: 涂涂团
+    behavior: chase
+    radius: 18
+    hp: 22
+    speed: 42
+    damage: 4
+    mass: 1
+    loot: m_small
+  - id: jelly
+    name: 弹弹冻
+    behavior: hop
+    radius: 12
+    hp: 10
+    speed: 80
+    damage: 3
+    mass: 0.6
+    loot: m_small
+    hopInterval: 0.7
+    hopSpeed: 190
+  - id: shroom
+    name: 冲冲菇
+    behavior: charge
+    radius: 16
+    hp: 30
+    speed: 34
+    damage: 7
+    mass: 1.2
+    loot: m_tough
+    chargeRange: 160
+    windup: 0.7
+    chargeSpeed: 300
+    chargeSeconds: 0.45
+    chargeCooldown: 2.2
+  - id: puff
+    name: 飘飘棉
+    behavior: drift
+    radius: 15
+    hp: 16
+    speed: 55
+    damage: 4
+    mass: 0.5
+    loot: m_small
+    ghost: true
+    wobble: 40
+    wobbleSpeed: 3
+  - id: bigblob
+    name: 大涂涂
+    behavior: chase
+    radius: 46
+    hp: 500
+    speed: 36
+    damage: 14
+    mass: 6
+    loot: m_boss
+    splitInto: blob
+    splitCount: 2
+boss:
+  monster: bigblob
+  intervalSeconds: 180
+  ringMargin: 60
+spawning:
+  capStart: 30
+  capMax: 160
+  capPerMinute: 26
+  hpPerMinute: 0.3
+  damagePerMinute: 0.12
+  local:
+    distance: 1200
+    intervalSeconds: 2.5
+    radius: 600
+    cap: 12
+    ringMargin: 40
+  splitScatter: 30
+  despawnCheckTicks: 30
+pickups:
+  radius: 10
+  readySeconds: 0.35
+  dropLifetime: 40
+  dropScatter: 10
+  dropPopSpeed: 120
+  dropFriction: 360
+  magnetSpeed: 480
+  candyHeal: 10
+  heartHeal: 30
+  boxNewChance: 0.6
+  weaponDropDown: 2
+  playerWeapon: p_weapon
+  playerCandy: p_candy
+chunks:
+  decorations:
+    min: 6
+    max: 12
+  margin: 16
+  kinds:
+    - id: flowers
+      weight: 5
+      scaleMin: 0.8
+      scaleMax: 1.2
+    - id: rock
+      weight: 2
+      scaleMin: 0.7
+      scaleMax: 1.3
+    - id: mushroom
+      weight: 2
+      scaleMin: 0.8
+      scaleMax: 1.1
+    - id: puddle
+      weight: 1.5
+      scaleMin: 0.8
+      scaleMax: 1.4
+    - id: tree
+      weight: 1.2
+      scaleMin: 0.9
+      scaleMax: 1.2
+  pickupMargin: 48
+tiers:
+  - tint: '#c9f2d8'
+    hpScale: 1
+    damageScale: 1
+    speedScale: 1
+    chunkLoot: chunk0
+    local: [blob, jelly]
+    spawn:
+      version: 1
+      maxLive: 160
+      waves:
+        - at: 0
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 1.5
+              ringRadius: 40
+        - at: 30
+          groups:
+            - enemy: jelly
+              count: 1000000
+              interval: 3.5
+              ringRadius: 40
+        - at: 60
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 6
+              ringRadius: 40
+        - at: 120
+          groups:
+            - enemy: jelly
+              count: 1000000
+              interval: 1.6
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 4
+              ringRadius: 40
+        - at: 180
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.7
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 3
+              ringRadius: 40
+        - at: 270
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.45
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 0.8
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 2
+              ringRadius: 40
+  - tint: '#dcf0c0'
+    hpScale: 1.6
+    damageScale: 1.3
+    speedScale: 1.05
+    chunkLoot: chunk1
+    local: [blob, jelly, shroom]
+    spawn:
+      version: 1
+      maxLive: 160
+      waves:
+        - at: 0
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2.5
+              ringRadius: 40
+        - at: 60
+          groups:
+            - enemy: shroom
+              count: 1000000
+              interval: 3
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 4
+              ringRadius: 40
+        - at: 180
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.6
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+        - at: 270
+          groups:
+            - enemy: shroom
+              count: 1000000
+              interval: 1.5
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.5
+              ringRadius: 40
+  - tint: '#fde3c8'
+    hpScale: 2.4
+    damageScale: 1.6
+    speedScale: 1.1
+    chunkLoot: chunk2
+    local: [blob, shroom, puff]
+    spawn:
+      version: 1
+      maxLive: 160
+      waves:
+        - at: 0
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 3
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 3
+              ringRadius: 40
+        - at: 120
+          groups:
+            - enemy: jelly
+              count: 1000000
+              interval: 0.8
+              ringRadius: 40
+            - enemy: blob
+              count: 1000000
+              interval: 0.8
+              ringRadius: 40
+        - at: 240
+          groups:
+            - enemy: shroom
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+  - tint: '#f9d3dc'
+    hpScale: 3.4
+    damageScale: 2
+    speedScale: 1.15
+    chunkLoot: chunk3
+    local: [jelly, shroom, puff]
+    spawn:
+      version: 1
+      maxLive: 160
+      waves:
+        - at: 0
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.8
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 2
+              ringRadius: 40
+        - at: 120
+          groups:
+            - enemy: puff
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+            - enemy: blob
+              count: 1000000
+              interval: 0.6
+              ringRadius: 40
+  - tint: '#e4d6f6'
+    hpScale: 4.6
+    damageScale: 2.4
+    speedScale: 1.2
+    chunkLoot: chunk4
+    local: [shroom, puff]
+    spawn:
+      version: 1
+      maxLive: 160
+      waves:
+        - at: 0
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.6
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+        - at: 120
+          groups:
+            - enemy: jelly
+              count: 1000000
+              interval: 0.6
+              ringRadius: 40
+  - tint: '#cbbfee'
+    hpScale: 6
+    damageScale: 2.8
+    speedScale: 1.25
+    chunkLoot: chunk5
+    local: [shroom, puff, jelly]
+    spawn:
+      version: 1
+      maxLive: 160
+      waves:
+        - at: 0
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.45
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 0.7
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 0.9
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 0.9
+              ringRadius: 40
+bots:
+  target: 8
+  keepRadius: 2500
+  spawnMin: 900
+  spawnMax: 1400
+  replaceSeconds: 3
+  initialSeconds: 6
+  staggerSeconds: 2
+  powerJitter: 0.3
+  tierPower: 3
+  powerPerWeapon: 5
+  visionRadius: 600
+  reactionSeconds: 0.25
+  noise: 0.25
+  names: [团子, 布丁, 麻薯, 豆包, 奶糖, 果冻, 汤圆, 米糕, 芝麻, 栗子, 年糕, 可可, 棉花, 小葵, 波波, 啵啵]
+  syllables: [糖, 啾, 咪, 噗, 豆, 圆, 喵, 嘟, 乐, 萌, 甜, 软, 球, 朵]
+  skins: [frog, bear, cat, bunny]
+  tints: 6
+  personalities:
+    - id: sweet
+      farmer: 0.7
+      hunter: 0.1
+      coward: 0.2
+    - id: bold
+      farmer: 0.35
+      hunter: 0.5
+      coward: 0.15
+    - id: shy
+      farmer: 0.5
+      hunter: 0.05
+      coward: 0.45
+    - id: greedy
+      farmer: 0.85
+      hunter: 0.1
+      coward: 0.05
+loot:
+  version: 1
+  tables:
+    - name: m_small
+      entries:
+        - item: candy
+          weight: 6
+        - item: heart
+          weight: 3
+        - item: box
+          weight: 1.2
+        - item: magnet
+          weight: 0.6
+        - nothing: true
+          weight: 89.2
+      pity:
+        - name: candy
+          item: candy
+          guaranteeAt: 14
+    - name: m_tough
+      entries:
+        - item: candy
+          weight: 14
+        - item: heart
+          weight: 4
+        - item: box
+          weight: 3
+        - item: magnet
+          weight: 1
+        - nothing: true
+          weight: 78
+    - name: m_boss
+      guaranteed:
+        - item: box
+          count: 2
+        - item: candy
+          count:
+            min: 3
+            max: 5
+        - item: heart
+    - name: p_weapon
+      entries:
+        - item: drop
+          weight: 55
+        - nothing: true
+          weight: 45
+    - name: p_candy
+      guaranteed:
+        - item: candy
+          count:
+            min: 2
+            max: 4
+    - name: chunk0
+      rolls:
+        min: 1
+        max: 2
+      entries:
+        - item: candy
+          weight: 24
+        - item: heart
+          weight: 20
+        - item: box
+          weight: 6
+        - item: magnet
+          weight: 6
+    - name: chunk1
+      rolls:
+        min: 1
+        max: 2
+      entries:
+        - item: candy
+          weight: 23
+        - item: heart
+          weight: 20
+        - item: box
+          weight: 8
+        - item: magnet
+          weight: 6
+    - name: chunk2
+      rolls:
+        min: 1
+        max: 2
+      entries:
+        - item: candy
+          weight: 22
+        - item: heart
+          weight: 22
+        - item: box
+          weight: 10
+        - item: magnet
+          weight: 7
+    - name: chunk3
+      rolls:
+        min: 1
+        max: 2
+      entries:
+        - item: candy
+          weight: 21
+        - item: heart
+          weight: 22
+        - item: box
+          weight: 12
+        - item: magnet
+          weight: 7
+    - name: chunk4
+      rolls:
+        min: 1
+        max: 2
+      entries:
+        - item: candy
+          weight: 20
+        - item: heart
+          weight: 24
+        - item: box
+          weight: 14
+        - item: magnet
+          weight: 8
+    - name: chunk5
+      rolls:
+        min: 1
+        max: 2
+      entries:
+        - item: candy
+          weight: 19
+        - item: heart
+          weight: 24
+        - item: box
+          weight: 16
+        - item: magnet
+          weight: 8
