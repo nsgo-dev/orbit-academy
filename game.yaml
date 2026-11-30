@@ -1,6 +1,6 @@
 version: 1
-name: Moling
-id: dev.nsgo.moling
+name: Doodlings
+id: dev.nsgo.doodlings
 appVersion: 0.1.0
 origin:
   kind: template

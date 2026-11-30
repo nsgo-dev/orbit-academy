@@ -1,4 +1,4 @@
-module github.com/houko/moling
+module github.com/nsgo-dev/doodlings
 
 go 1.27.4
 
