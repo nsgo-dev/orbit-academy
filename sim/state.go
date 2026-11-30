@@ -1,0 +1,203 @@
+package sim
+
+// PlayerState is the plain-data state of one player. Prev is the position before the last Step, for interpolation.
+type PlayerState struct {
+	ID          PlayerID
+	Name        string
+	Skin        string
+	Tint        int
+	Bot         bool
+	Personality int // index into Data.Bots.Personalities, -1 for humans
+	Pos         Vec
+	Prev        Vec
+	Vel         Vec
+	Facing      Vec
+	Radius      float64
+	HP          float64
+	MaxHP       float64
+	Alive       bool
+	// InvulnTicks counts down the spawn protection; the view draws the player blinking while it is positive.
+	InvulnTicks   int
+	HitFlashTicks int
+	MagnetTicks   int
+	Kills         int
+	Power         int
+	Weapons       [MaxWeapons]WeaponState
+	NumWeapons    int
+	SpawnTick     int64
+	DeathTick     int64
+	Tier          int
+	FurthestTier  int
+	BestWeapon    WeaponState
+}
+
+// WeaponState is one owned weapon. ReverseTicks is positive while a clash makes the weapon spin backwards.
+type WeaponState struct {
+	Kind         WeaponKind
+	Level        int
+	ReverseTicks int
+}
+
+// WeaponList returns the owned weapons.
+func (p *PlayerState) WeaponList() []WeaponState { return p.Weapons[:p.NumWeapons] }
+
+// Level returns the level of the given weapon kind, or 0 when the player does not own it.
+func (p *PlayerState) Level(k WeaponKind) int {
+	for _, w := range p.Weapons[:p.NumWeapons] {
+		if w.Kind == k {
+			return w.Level
+		}
+	}
+	return 0
+}
+
+// SurvivalTicks returns how long the player has lived, up to its death.
+func (p *PlayerState) SurvivalTicks(now int64) int64 {
+	if !p.Alive {
+		return p.DeathTick - p.SpawnTick
+	}
+	return now - p.SpawnTick
+}
+
+// MonsterMode is what a monster is doing, for the view's poses.
+type MonsterMode uint8
+
+// Monster modes.
+const (
+	ModeWalk MonsterMode = iota
+	ModeWindup
+	ModeCharge
+)
+
+// MonsterState is the plain-data state of one monster.
+type MonsterState struct {
+	ID            MonsterID
+	Kind          MonsterKind
+	Tier          int
+	Boss          bool
+	Pos           Vec
+	Prev          Vec
+	Vel           Vec
+	Radius        float64
+	HP            float64
+	MaxHP         float64
+	Damage        float64
+	Speed         float64
+	Mode          MonsterMode
+	HitFlashTicks int
+	SpawnTick     int64
+	// Owner is the player the monster was spawned for: the human for the spawns around the camera and the boss, a bot for its local spawns, inherited by a boss's split. Zero for none.
+	Owner PlayerID
+	// Target is the player the monster is going for this tick, or zero while it wanders.
+	Target PlayerID
+}
+
+// PickupState is the plain-data state of one pickup lying on the ground.
+type PickupState struct {
+	ID PickupID
+	// Kind is what the pickup does; Weapon and Level are set for PickupWeapon.
+	Kind   PickupKind
+	Weapon WeaponKind
+	Level  int
+	Pos    Vec
+	Prev   Vec
+	Radius float64
+	// Dropped is true for pickups dropped by the defeated, false for pickups generated with a chunk.
+	Dropped bool
+	// Ready is false during the short pop after a drop, while the pickup cannot be collected.
+	Ready bool
+	// Attractor is the player whose magnet pulls this pickup, or zero.
+	Attractor PlayerID
+	SpawnTick int64
+}
+
+// ItemState is one orbiting weapon item.
+type ItemState struct {
+	Owner  PlayerID
+	Slot   int
+	Index  int
+	Kind   WeaponKind
+	Level  int
+	Pos    Vec
+	Prev   Vec
+	Radius float64
+	// Angle is the item's orbit angle in radians, for rotating its sprite.
+	Angle float64
+}
+
+// ChunkKey is a chunk's grid coordinate.
+type ChunkKey struct {
+	X, Y int32
+}
+
+// Decoration is one visual-only decoration. Kind indexes Data.Chunks.Kinds.
+type Decoration struct {
+	Kind  int
+	Pos   Vec
+	Scale float64
+	Flip  bool
+}
+
+// ChunkState is one loaded chunk: its tier (for the ground tint) and its decorations.
+type ChunkState struct {
+	Key            ChunkKey
+	Tier           int
+	NumDecorations int
+	Decorations    [MaxDecorations]Decoration
+}
+
+// DecorationList returns the chunk's decorations.
+func (c *ChunkState) DecorationList() []Decoration { return c.Decorations[:c.NumDecorations] }
+
+// EventKind says what happened.
+type EventKind uint8
+
+// Event kinds.
+const (
+	// EventHit: Target took Amount damage at Pos from player Source's Weapon, or from monster Attacker when Source is zero.
+	EventHit EventKind = iota + 1
+	// EventKill: Source defeated Target at Pos.
+	EventKill
+	// EventDeath: player Target died at Pos; Source is the killer player or zero.
+	EventDeath
+	// EventPickup: player Source collected a pickup of kind Pickup (Weapon, Level for weapon pickups) at Pos.
+	EventPickup
+	// EventLevelUp: player Source's Weapon reached Level.
+	EventLevelUp
+	// EventNewWeapon: player Source gained Weapon at Level.
+	EventNewWeapon
+	// EventHeal: player Source healed Amount.
+	EventHeal
+	// EventMagnet: player Source's magnet turned on.
+	EventMagnet
+	// EventClash: weapons of Source and Other bounced off each other at Pos.
+	EventClash
+	// EventZap: Source's cloud at Pos zapped Chain[:ChainN] (positions) and ChainRefs[:ChainN] (targets).
+	EventZap
+	// EventSpawn: Target (a monster or a player) appeared at Pos; Boss marks the boss.
+	EventSpawn
+)
+
+// Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.
+type Event struct {
+	Kind EventKind
+	Tick int64
+	// Source is the acting player: the attacker, the collector, the one levelling up. Zero when a monster attacked.
+	Source PlayerID
+	// Attacker is the monster that dealt a hit, when Source is zero.
+	Attacker MonsterID
+	Target   Ref
+	Other    PlayerID
+	Pos      Vec
+	Amount   float64
+	Weapon   WeaponKind
+	Level    int
+	Pickup   PickupKind
+	Monster  MonsterKind
+	// Heavy marks hits that shake the screen.
+	Heavy     bool
+	Boss      bool
+	ChainN    int
+	Chain     [MaxZapTargets]Vec
+	ChainRefs [MaxZapTargets]Ref
+}

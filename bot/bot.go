@@ -1,0 +1,551 @@
+// Package bot drives AI players. A bot decides one sim.Input per tick from what its player could see within Data.Bots.VisionRadius, with a reaction delay, personality drives from sim/data.yaml and its own deterministic random stream. It reads the world only through sim.View.
+package bot
+
+import (
+	"math"
+
+	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/nsgo-dev/orbit-academy/sim"
+)
+
+// Memory is one bot's state between ticks: its random stream, pending decisions, committed target and steering. The zero value is ready to use; a Memory belongs to one player and resets itself when used for another.
+type Memory struct {
+	id     sim.PlayerID
+	rng    *random.Stream
+	rate   float64
+	delay  int64
+	every  int64
+	commit int64
+
+	nextThink int64
+	pending   []plan
+	cur       plan
+
+	target      targetKey
+	commitUntil int64
+
+	wander      sim.Vec
+	wanderUntil int64
+	strafe      float64
+	strafeUntil int64
+	dir         sim.Vec
+
+	mons    []sim.MonsterState
+	players []sim.PlayerState
+	pickups []sim.PickupState
+	threats []threat
+	cands   []candidate
+	seen    int64
+}
+
+type mode uint8
+
+const (
+	modeIdle mode = iota
+	modeWander
+	modeSeek
+	modeFight
+)
+
+// plan is one decision. It is made from a snapshot of the view and becomes active after the reaction delay; until the next plan replaces it, the bot steers towards the snapshot's target extrapolated with its velocity.
+type plan struct {
+	at    int64
+	seen  int64
+	mode  mode
+	pos   sim.Vec
+	vel   sim.Vec
+	inner float64
+	outer float64
+	push  sim.Vec
+	noise float64
+}
+
+type targetKind uint8
+
+const (
+	targetNone targetKind = iota
+	targetPickup
+	targetMonster
+	targetPlayer
+)
+
+type targetKey struct {
+	kind targetKind
+	id   uint64
+}
+
+type candidate struct {
+	key    targetKey
+	score  float64
+	pos    sim.Vec
+	vel    sim.Vec
+	radius float64
+}
+
+// threat is a player or monster the bot keeps clear of; targets inside its safe circle lose most of their appeal. Soft threats are other players' orbits the bot politely stays out of.
+type threat struct {
+	pos  sim.Vec
+	safe float64
+	soft bool
+}
+
+// maxPending bounds the decisions waiting out the reaction delay; with three decisions per delay only four are ever pending.
+const maxPending = 8
+
+// maxExtrapolate caps how far ahead, in seconds, a plan's target is extrapolated.
+const maxExtrapolate = 0.5
+
+// Think returns the input for player id this tick. Call it once per tick before World.Step with the same Memory for the same player. A dead or missing player stands still.
+func Think(v sim.View, id sim.PlayerID, mem *Memory) sim.Input {
+	me, ok := v.Player(id)
+	if !ok || !me.Alive {
+		return sim.Input{}
+	}
+	d := v.Data()
+	tick := v.Tick()
+	if mem.rng == nil || mem.id != id {
+		mem.init(v, d, id)
+	}
+	mem.seen = tick
+	if tick >= mem.nextThink {
+		mem.queue(mem.decide(v, d, &me, tick))
+		mem.nextThink = tick + mem.every
+	}
+	mem.activate(tick)
+	dir := mem.steer(d, &me, tick)
+	return sim.Input{MoveX: dir.X, MoveY: dir.Y}
+}
+
+// init resets the memory for player id. The stream is seeded from the id alone, so a bot's choices depend only on what it sees.
+func (m *Memory) init(v sim.View, d *sim.Data, id sim.PlayerID) {
+	b := &d.Bots
+	*m = Memory{
+		id:      id,
+		rng:     random.New(uint64(id)).Fork("bot"),
+		rate:    float64(v.TickRate()),
+		mons:    m.mons[:0],
+		players: m.players[:0],
+		pickups: m.pickups[:0],
+		threats: m.threats[:0],
+		cands:   m.cands[:0],
+		pending: m.pending[:0],
+	}
+	m.delay = int64(math.Round(float64(b.ReactionSeconds * m.rate)))
+	m.every = max(1, m.delay/3)
+	m.commit = max(1, int64(math.Round(float64(b.CommitSeconds*m.rate))))
+	m.nextThink = v.Tick() + int64(m.rng.Intn(int(m.every)))
+	if m.rng.Bool() {
+		m.strafe = 1
+	} else {
+		m.strafe = -1
+	}
+}
+
+func (m *Memory) queue(p plan) {
+	if len(m.pending) >= maxPending {
+		copy(m.pending, m.pending[1:])
+		m.pending = m.pending[:len(m.pending)-1]
+	}
+	m.pending = append(m.pending, p)
+}
+
+// activate makes the newest plan whose reaction delay has passed the current one.
+func (m *Memory) activate(tick int64) {
+	n := 0
+	for n < len(m.pending) && m.pending[n].at <= tick {
+		m.cur = m.pending[n]
+		n++
+	}
+	if n > 0 {
+		copy(m.pending, m.pending[n:])
+		m.pending = m.pending[:len(m.pending)-n]
+	}
+}
+
+// decide scores what the bot sees and returns a plan that becomes active after the reaction delay.
+func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64) plan {
+	b := &d.Bots
+	pe := personality(b, me.Personality)
+	hpFrac := me.HP / me.MaxHP
+	low := hpFrac < b.LowHP
+	myPow := Strength(d, me)
+	myReach := Reach(d, me)
+	dps := DamageRate(d, me)
+	hunt := float64(pe.Hunter * ramp(v.Seconds(), b.HuntStartSeconds, b.HuntFullSeconds))
+	if low {
+		hunt = 0
+	}
+	farm, coward := pe.Farmer, pe.Coward
+	vision := b.VisionRadius
+
+	m.refreshWander(tick)
+	if tick >= m.strafeUntil {
+		if m.rng.Bool() {
+			m.strafe = -m.strafe
+		}
+		m.strafeUntil = tick + int64(float64(m.rng.Range(1.5, 4)*m.rate))
+	}
+
+	var push sim.Vec
+	m.cands = m.cands[:0]
+	consider := func(c candidate) { m.cands = append(m.cands, c) }
+
+	// Players: keep clear of stronger ones, hunt clearly weaker ones, and politely stay out of everyone else's orbit.
+	m.threats = m.threats[:0]
+	m.players = v.PlayersNear(me.Pos, vision, m.players[:0])
+	for i := range m.players {
+		o := &m.players[i]
+		if o.ID == me.ID {
+			continue
+		}
+		off := me.Pos.Sub(o.Pos)
+		dist := off.Len()
+		away := awayFrom(off, me.ID, o.ID)
+		theirs := Strength(d, o)
+		theirReach := Reach(d, o)
+		switch {
+		case theirs > float64(myPow*b.FleeRatio) || (low && float64(theirs*b.HuntRatio) >= myPow):
+			safe := theirReach + me.Radius + 40 + float64(coward*160)
+			w := 0.6 + float64(2*coward)
+			if low {
+				safe += 160
+				w += 2.5
+			}
+			m.threats = append(m.threats, threat{pos: o.Pos, safe: safe})
+			push = push.AddScaled(away, float64(w*falloff(dist, safe)))
+		case hunt > 0 && o.InvulnTicks == 0 && myPow > float64(theirs*b.HuntRatio):
+			score := float64(hunt*2.5) * (1 - theirs/myPow) / (1 + dist/300)
+			consider(candidate{key: targetKey{targetPlayer, uint64(o.ID)}, score: score, pos: o.Pos, vel: o.Vel, radius: o.Radius})
+		default:
+			sep := max(theirReach, myReach) + o.Radius + 30
+			m.threats = append(m.threats, threat{pos: o.Pos, safe: sep, soft: true})
+			push = push.AddScaled(away, float64(3*math.Sqrt(falloff(dist, sep))))
+		}
+	}
+
+	// Monsters: farm the ones the orbit kills quickly, keep away from bosses that would take too long, and back off crowds when hurt.
+	m.mons = v.MonstersNear(me.Pos, vision, m.mons[:0])
+	for i := range m.mons {
+		mo := &m.mons[i]
+		off := me.Pos.Sub(mo.Pos)
+		dist := off.Len()
+		away := awayFrom(off, me.ID, sim.PlayerID(mo.ID))
+		ttk := mo.HP / max(dps, 1e-6)
+		if mo.Boss && ttk > 6 {
+			safe := mo.Radius + me.Radius + 140
+			m.threats = append(m.threats, threat{pos: mo.Pos, safe: safe})
+			push = push.AddScaled(away, float64(1.5*falloff(dist, safe)))
+			continue
+		}
+		if low {
+			safe := mo.Radius + me.Radius + 160
+			push = push.AddScaled(away, float64((1+coward)*falloff(dist, safe)))
+		} else if touch := mo.Radius + me.Radius + 30; ttk > 1 {
+			push = push.AddScaled(away, float64(float64((0.3+coward)*(1-hpFrac))*falloff(dist, touch)))
+		}
+		// A monster going for another player is that player's fight: the bot leaves it to them rather than steal it, so everyone, the human included, faces the swarm that comes for them. Its orbit still hits whatever walks into it.
+		if mo.Target != 0 && mo.Target != me.ID {
+			continue
+		}
+		score := float64((farm+0.2)*1.5) / (1 + ttk/2) / (1 + dist/250)
+		if low && ttk > 0.5 {
+			score = float64(score * 0.3)
+		}
+		consider(candidate{key: targetKey{targetMonster, uint64(mo.ID)}, score: score, pos: mo.Pos, vel: mo.Vel, radius: mo.Radius})
+	}
+
+	// Pickups: everyone wants them; farmers most, hearts more the lower the HP.
+	m.pickups = v.PickupsNear(me.Pos, vision, m.pickups[:0])
+	for i := range m.pickups {
+		pk := &m.pickups[i]
+		if pk.Attractor != 0 && pk.Attractor != me.ID {
+			continue
+		}
+		val := pickupValue(d, me, pk, hpFrac)
+		if low && pk.Kind != sim.PickupHeart {
+			val = float64(val * 0.5)
+		}
+		dist := me.Pos.Dist(pk.Pos)
+		score := float64((farm+0.35)*val) / (1 + dist/200)
+		consider(candidate{key: targetKey{targetPickup, uint64(pk.ID)}, score: score, pos: pk.Pos})
+	}
+
+	// Targets inside a threat's safe circle or another player's orbit are mostly ignored; scores get a little noise so equal choices vary.
+	var best, kept candidate
+	keptFound := false
+	for _, c := range m.cands {
+		c.score = float64(float64(c.score*m.danger(c.pos)) * (1 + m.rng.Range(-b.Noise, b.Noise)))
+		if c.key == m.target {
+			kept, keptFound = c, true
+		}
+		if c.score > best.score {
+			best = c
+		}
+	}
+
+	// Commit to the current target for a while unless something much better shows up.
+	choice := best
+	if keptFound && tick < m.commitUntil && best.score < float64(kept.score*1.5) {
+		choice = kept
+	}
+	if choice.key != m.target {
+		m.commitUntil = tick + m.commit
+	}
+	m.target = choice.key
+
+	p := plan{at: tick + m.delay, seen: tick, push: push, noise: m.rng.Range(-b.Noise, b.Noise)}
+	switch choice.key.kind {
+	case targetPickup:
+		p.mode, p.pos = modeSeek, choice.pos
+	case targetMonster, targetPlayer:
+		p.mode, p.pos, p.vel = modeFight, choice.pos, choice.vel
+		p.inner, p.outer = fightBand(d, me, choice.radius)
+	default:
+		if push.LenSq() > 0.01 {
+			p.mode = modeIdle
+		} else {
+			p.mode = modeWander
+		}
+	}
+	return p
+}
+
+// danger returns the factor a target at pos keeps of its score: low inside a threat's safe circle, reduced inside another player's orbit.
+func (m *Memory) danger(pos sim.Vec) float64 {
+	f := 1.0
+	for _, t := range m.threats {
+		if pos.DistSq(t.pos) < float64(t.safe*t.safe) {
+			if t.soft {
+				f = min(f, 0.15)
+			} else {
+				f = min(f, 0.2)
+			}
+		}
+	}
+	return f
+}
+
+// refreshWander picks a new wander heading every few seconds, turning gradually from the old one.
+func (m *Memory) refreshWander(tick int64) {
+	if tick < m.wanderUntil && m.wander.LenSq() > 0 {
+		return
+	}
+	x, y := m.rng.OnCircle()
+	m.wander = m.wander.Scale(0.6).Add(sim.Vec{X: x, Y: y}).Normalize()
+	if m.wander.LenSq() == 0 {
+		m.wander = sim.Vec{X: x, Y: y}
+	}
+	m.wanderUntil = tick + int64(float64(m.rng.Range(2, 5)*m.rate))
+}
+
+// steer turns the active plan into a smoothed direction using the bot's current position.
+func (m *Memory) steer(d *sim.Data, me *sim.PlayerState, tick int64) sim.Vec {
+	p := &m.cur
+	var want sim.Vec
+	switch p.mode {
+	case modeSeek, modeFight:
+		age := min(float64(tick-p.seen)/m.rate, maxExtrapolate)
+		aim := p.pos.AddScaled(p.vel, age)
+		to := aim.Sub(me.Pos)
+		dist := to.Len()
+		n := to.Normalize()
+		if p.mode == modeSeek {
+			want = n
+			break
+		}
+		side := n.Perp().Scale(m.strafe)
+		switch {
+		case dist > p.outer:
+			want = n.AddScaled(side, 0.25)
+		case dist < p.inner:
+			want = n.Scale(-1).AddScaled(side, 0.5)
+		default:
+			mid := float64(0.5 * (p.inner + p.outer))
+			half := max(float64(0.5*(p.outer-p.inner)), 1)
+			want = side.AddScaled(n, float64(0.5*(dist-mid)/half))
+		}
+	case modeWander:
+		want = m.wander
+	}
+	want = want.Add(p.push)
+	if want.LenSq() < 0.0225 {
+		if p.mode == modeIdle || p.mode == modeWander {
+			want = m.wander
+		} else {
+			want = sim.Vec{}
+		}
+	}
+	want = want.Normalize()
+	want = want.AddScaled(want.Perp(), p.noise).Normalize()
+	m.dir = m.dir.Lerp(want, d.Bots.Smoothing)
+	if l := m.dir.LenSq(); l > 1 {
+		m.dir = m.dir.Normalize()
+	}
+	return m.dir
+}
+
+// awayFrom returns the unit direction off, or a fixed per-pair direction when the two bodies sit on the same spot.
+func awayFrom(off sim.Vec, a, b sim.PlayerID) sim.Vec {
+	if off.LenSq() > 0 {
+		return off.Normalize()
+	}
+	if a < b {
+		return sim.Vec{X: 1}
+	}
+	return sim.Vec{X: -1}
+}
+
+// falloff is 1 at distance 0, falling linearly to 0 at r.
+func falloff(dist, r float64) float64 {
+	if r <= 0 || dist >= r {
+		return 0
+	}
+	return (r - dist) / r
+}
+
+// ramp rises linearly from 0 at start to 1 at full.
+func ramp(t, start, full float64) float64 {
+	switch {
+	case t >= full:
+		return 1
+	case t <= start:
+		return 0
+	}
+	return (t - start) / (full - start)
+}
+
+func personality(b *sim.BotData, i int) sim.Personality {
+	if i < 0 || i >= len(b.Personalities) {
+		return sim.Personality{Farmer: 1}
+	}
+	return b.Personalities[i]
+}
+
+// fightBand returns the distance range from the bot at which a target of the given radius sits in the sweep of its strongest orbiting weapon.
+func fightBand(d *sim.Data, me *sim.PlayerState, targetRadius float64) (inner, outer float64) {
+	var best *sim.WeaponLevel
+	bestRate := -1.0
+	for _, w := range me.WeaponList() {
+		lv := d.Level(w.Kind, w.Level)
+		if r := orbitRate(d, lv); r > bestRate {
+			best, bestRate = lv, r
+		}
+	}
+	minDist := me.Radius + targetRadius + 4
+	if best == nil {
+		return minDist, minDist + 40
+	}
+	half := best.Size + float64(0.5*targetRadius) + float64(0.5*best.Pulse)
+	inner = max(best.Radius-half, minDist)
+	outer = max(best.Radius+half, inner+8)
+	return inner, outer
+}
+
+// orbitRate is the damage per second one weapon's orbiting items deal to a single target: each item passes the target speed/2π times a second, at most once per hit cooldown.
+func orbitRate(d *sim.Data, lv *sim.WeaponLevel) float64 {
+	passes := min(lv.Speed/(2*math.Pi), 1/d.Combat.HitCooldown)
+	return float64(float64(float64(lv.Count)*passes) * lv.Damage)
+}
+
+// DamageRate estimates the damage per second a player deals to one target in reach: every orbit plus zap strikes.
+func DamageRate(d *sim.Data, p *sim.PlayerState) float64 {
+	total := 0.0
+	for _, w := range p.WeaponList() {
+		lv := d.Level(w.Kind, w.Level)
+		total += orbitRate(d, lv)
+		if lv.ZapInterval > 0 {
+			total += float64(float64(lv.Count)*lv.ZapDamage) / lv.ZapInterval
+		}
+	}
+	return total
+}
+
+// Strength compares players: damage rate weighted by remaining health, so a hurt player counts for less.
+func Strength(d *sim.Data, p *sim.PlayerState) float64 {
+	frac := 0.0
+	if p.MaxHP > 0 {
+		frac = p.HP / p.MaxHP
+	}
+	return float64(DamageRate(d, p) * (0.5 + float64(0.5*frac)))
+}
+
+// Reach returns how far from a player's centre its weapons can hit: the outermost orbit edge, or a zap cloud's strike range.
+func Reach(d *sim.Data, p *sim.PlayerState) float64 {
+	r := p.Radius
+	for _, w := range p.WeaponList() {
+		lv := d.Level(w.Kind, w.Level)
+		r = max(r, lv.Radius+lv.Pulse+lv.Size)
+		if lv.ZapInterval > 0 {
+			r = max(r, lv.Radius+lv.ZapRange)
+		}
+	}
+	return r
+}
+
+// pickupValue rates a pickup for this player: new weapon kinds and upgrades are worth most, hearts and candy-as-healing by missing HP.
+func pickupValue(d *sim.Data, me *sim.PlayerState, pk *sim.PickupState, hpFrac float64) float64 {
+	missing := 1 - hpFrac
+	maxed := true
+	for _, w := range me.WeaponList() {
+		if w.Level < sim.MaxLevel {
+			maxed = false
+		}
+	}
+	free := me.NumWeapons < min(d.Player.MaxWeapons, int(sim.NumWeaponKinds))
+	switch pk.Kind {
+	case sim.PickupCandy:
+		if maxed {
+			return 0.2 + float64(1.5*missing)
+		}
+		return 1
+	case sim.PickupBox:
+		if free {
+			return 1.4
+		}
+		return 1
+	case sim.PickupWeapon:
+		if me.Level(pk.Weapon) > 0 || free {
+			return 1.4
+		}
+		return 1
+	case sim.PickupHeart:
+		return 0.15 + float64(2.5*missing)
+	case sim.PickupMagnet:
+		return 0.8
+	}
+	return 0.5
+}
+
+// Pool keeps one Memory per living bot of a world and thinks for all of them.
+type Pool struct {
+	mems map[sim.PlayerID]*Memory
+}
+
+// NewPool returns an empty pool.
+func NewPool() *Pool { return &Pool{mems: map[sim.PlayerID]*Memory{}} }
+
+// Inputs appends one input per living bot player to dst, in the view's player order, and forgets bots that are gone.
+func (p *Pool) Inputs(v sim.View, dst []sim.PlayerInput) []sim.PlayerInput {
+	tick := v.Tick()
+	for i := 0; i < v.PlayerCount(); i++ {
+		ps := v.PlayerAt(i)
+		if !ps.Bot || !ps.Alive {
+			continue
+		}
+		mem := p.mems[ps.ID]
+		if mem == nil {
+			mem = &Memory{}
+			p.mems[ps.ID] = mem
+		}
+		dst = append(dst, sim.PlayerInput{Player: ps.ID, Input: Think(v, ps.ID, mem)})
+	}
+	for id, mem := range p.mems {
+		if mem.seen != tick {
+			delete(p.mems, id)
+		}
+	}
+	return dst
+}
+
+// Len returns the number of bots the pool remembers.
+func (p *Pool) Len() int { return len(p.mems) }

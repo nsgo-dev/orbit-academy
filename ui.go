@@ -1,295 +1,557 @@
 package main
 
 import (
+	"embed"
 	"fmt"
+	"io/fs"
+	"math"
 	"strings"
 
-	"github.com/nsgo-dev/nsgo/base"
+	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// The native controls' colors.
+// uiFS holds the HUD and menu screens and their strings, which game check also lays out at its reference sizes.
+//
+//go:embed ui/*.screen.yaml ui/strings.zh-Hans.yaml
+var uiFS embed.FS
+
+// uiLocale is the locale of the game's strings.
+const uiLocale = "zh-Hans"
+
+// screenFiles are the screens the game builds, by name.
+var screenFiles = []string{"hud", "title", "pause", "settings", "result"}
+
+// uiTheme is the look of the HUD and menus: dark navy panels with thin gold trim and rounded corners, white text, gold highlights.
+func uiTheme() gameui.Theme {
+	th := gameui.DefaultTheme()
+	th.Font = core.Font{Size: core.Points(gameui.DefaultScreenFontSize), Weight: core.FontWeightSemibold}
+	th.PanelBackground = colorNavyPanel
+	th.PanelBorder = colorGoldDeep
+	th.Background = core.RGB(0x22305a)
+	th.Hover = core.RGB(0x2e3f73)
+	th.Active = core.RGB(0x18234a)
+	th.Border = colorGoldDeep
+	th.FocusedBorder = colorGold
+	th.Text = colorWhite
+	th.MutedText = core.RGB(0xc7d0e8)
+	th.Accent = colorGold
+	th.CornerRadius = 12
+	th.BorderWidth = 1.5
+	th.FocusWidth = 2.5
+	return th
+}
+
+// loadCatalog reads the game's string table.
+func loadCatalog() (*l10n.Catalog, error) {
+	data, err := uiFS.ReadFile("ui/strings." + uiLocale + ".yaml")
+	if err != nil {
+		return nil, err
+	}
+	cat := l10n.NewCatalog(uiLocale)
+	if err := cat.LoadYAML(data); err != nil {
+		return nil, err
+	}
+	return cat, nil
+}
+
+// loadScreenDoc reads one screen file.
+func loadScreenDoc(name string) (*gameui.ScreenDoc, error) {
+	sub, err := fs.Sub(uiFS, "ui")
+	if err != nil {
+		return nil, err
+	}
+	return gameui.LoadScreenFS(sub, name+".screen.yaml")
+}
+
+// screens are the built HUD and menus.
+type screens struct {
+	cat                                 *l10n.Catalog
+	theme                               gameui.Theme
+	byName                              map[string]*gameui.BuiltScreen
+	hud, title, pause, settings, result *gameui.BuiltScreen
+	class                               gameui.DeviceClass
+	// ids are the current class's HUD node ids, built once per class rather than on every step and frame.
+	ids hudIDs
+	// shown is what the HUD labels show now, so a step only formats the ones whose values changed.
+	shown hudShown
+}
+
+// hudIDs are the node ids of one device class's HUD.
+type hudIDs struct {
+	timer, kills, rowYou string
+	rows                 [boardRows]string
+	slots                [sim.MaxWeapons]string
+}
+
+// boardRows is how many leaderboard rows the HUD has.
+const boardRows = 5
+
+// hudRow is what one leaderboard row shows.
+type hudRow struct {
+	rank, power int
+	name        string
+}
+
+// hudShown is what the HUD labels were last given; a zero value forces every label to be filled in.
+type hudShown struct {
+	valid bool
+	ticks int64
+	kills int
+	rows  [boardRows]hudRow
+	you   hudRow
+}
+
+// slotActions are the actions of the weapon slot keys, and slotKeys the keys' labels.
 var (
-	colorPanel     = core.RGBA(0x111a2e, 0.92)
-	colorText      = core.RGB(0xf8fafc)
-	colorTextDim   = core.RGB(0x94a3b8)
-	colorButton    = core.RGB(0x1e3a5f)
-	colorPrimary   = core.RGB(0x0891b2)
-	colorHighlight = core.RGB(0x67e8f9)
-	colorStar      = core.RGB(0xfde047)
+	slotActions = [sim.MaxWeapons]string{"slot1", "slot2", "slot3", "slot4", "slot5", "slot6"}
+	slotKeys    = [sim.MaxWeapons]string{"1", "2", "3", "4", "5", "6"}
 )
 
-// view is the game's whole tree: the level select or the level being played.
-func (g *sparkGame) view() core.Node {
-	return core.View{
-		Style: core.Style{FlexGrow: 1, FlexShrink: 1, Background: colorBackground},
-		Children: []core.Node{
-			core.Show{
-				When: func() bool { return g.screen.Get() == screenPlay },
-				Then: func(*core.Scope) core.Node { return g.playView() },
-				Else: func(*core.Scope) core.Node { return g.levelsView() },
-			},
-		},
+// buildIDs fills in the HUD node ids of the current class and makes the HUD refill its labels.
+func (s *screens) buildIDs() {
+	s.ids = hudIDs{timer: s.hudID("timer"), kills: s.hudID("kills"), rowYou: s.hudID("row_you")}
+	for i := range s.ids.rows {
+		s.ids.rows[i] = s.hudID(fmt.Sprintf("row_%d", i+1))
 	}
+	for i := range s.ids.slots {
+		s.ids.slots[i] = s.hudID(fmt.Sprintf("slot_%d", i+1))
+	}
+	s.shown = hudShown{}
 }
 
-// starText returns n of three stars as filled and empty star characters.
-func starText(n int) string {
-	n = min(max(n, 0), 3)
-	return strings.Repeat("★", n) + strings.Repeat("☆", 3-n)
-}
+// t returns the string key names.
+func (s *screens) t(key string, args ...l10n.Arg) string { return s.cat.T(uiLocale, key, args...) }
 
-// levelsView is the level select: a grid of the levels, each with the stars it has earned, the locked ones disabled.
-func (g *sparkGame) levelsView() core.Node {
-	var rows []core.Node
-	for start := 0; start < len(g.levels); start += levelColumns {
-		var cells []core.Node
-		for i := start; i < min(start+levelColumns, len(g.levels)); i++ {
-			cells = append(cells, g.levelButton(i))
+// buildScreens builds every screen for a device class, calling the actions onClick names by node ID.
+func buildScreens(class gameui.DeviceClass, onClick map[string]func()) (*screens, error) {
+	cat, err := loadCatalog()
+	if err != nil {
+		return nil, err
+	}
+	s := &screens{cat: cat, theme: uiTheme(), byName: map[string]*gameui.BuiltScreen{}, class: class}
+	for _, name := range screenFiles {
+		doc, err := loadScreenDoc(name)
+		if err != nil {
+			return nil, fmt.Errorf("screen %s: %w", name, err)
 		}
-		rows = append(rows, core.View{Style: core.Style{Direction: core.Row, Gap: 12, JustifyContent: core.JustifyCenter}, Children: cells})
-	}
-	return core.View{
-		Style: core.Style{
-			FlexGrow:       1,
-			AlignItems:     core.AlignCenter,
-			JustifyContent: core.JustifyCenter,
-			Gap:            12,
-			Padding:        core.All(24),
-			PaddingEnv:     core.EnvAll(core.EnvSafeArea),
-		},
-		Children: append([]core.Node{
-			core.Text{
-				Content: Project.Title(),
-				Role:    core.RoleHeader,
-				Style:   core.Style{Color: colorText, FontSize: 32, FontWeight: core.FontWeightBold, Margin: core.Edges{Bottom: 12}},
-			},
-		}, append(rows, core.Show{
-			When: g.saveFail.Get,
-			Then: func(*core.Scope) core.Node {
-				return core.Text{Content: "Progress could not be saved", Style: core.Style{Color: colorTextDim, FontSize: 13}}
-			},
-		})...),
-	}
-}
-
-// levelButton is the level select's button for the level at index i.
-func (g *sparkGame) levelButton(i int) core.Node {
-	l := g.levels[i]
-	stars := func() int { _ = g.saved.Get(); return g.progress.Stars[l.ID] }
-	locked := func() bool { _ = g.saved.Get(); return !g.progress.Unlocked(g.levels, i) }
-	return base.Button{
-		TestID: fmt.Sprintf("level-%d", i+1),
-		LabelFunc: func() string {
-			if locked() {
-				return fmt.Sprintf("Level %d, %s, locked", i+1, l.Name)
-			}
-			return fmt.Sprintf("Level %d, %s, %d of 3 stars", i+1, l.Name, stars())
-		},
-		Disabled: locked,
-		Selected: func() bool { return g.cursor.Get() == i },
-		OnPress:  func(core.PressEvent) { g.startLevel(i) },
-		Style: core.Style{
-			Width:        core.Pt(120),
-			Padding:      core.Symmetric(12, 8),
-			Gap:          4,
-			AlignItems:   core.AlignCenter,
-			Background:   colorButton,
-			CornerRadius: 12,
-			BorderWidth:  2,
-			BorderColor:  colorButton,
-			Selected:     &core.Style{BorderColor: colorHighlight},
-			Disabled:     &core.Style{Opacity: core.Alpha(0.45)},
-			Active:       &core.Style{Opacity: core.Alpha(0.8)},
-		},
-		Children: []core.Node{
-			core.Text{Content: fmt.Sprint(i + 1), Style: core.Style{Color: colorText, FontSize: 24, FontWeight: core.FontWeightBold}},
-			core.Text{Content: l.Name, Style: core.Style{Color: colorTextDim, FontSize: 12, NumberOfLines: 1}},
-			core.Text{
-				TestID: fmt.Sprintf("level-%d-stars", i+1),
-				ContentFunc: func() string {
-					if locked() {
-						return "Locked"
-					}
-					return starText(stars())
-				},
-				Style: core.Style{Color: colorStar, FontSize: 16},
-			},
-		},
-	}
-}
-
-// playView is a level being played: the board on a Canvas that hears taps and swipes, the level's counters above it, and its controls below, which the result replaces once the level ends.
-func (g *sparkGame) playView() core.Node {
-	surface := core.View{
-		TestID: "board",
-		Style:  core.Style{Position: core.Absolute, Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0)},
-		OnLayout: func(b core.Bounds) {
-			g.viewSize = b.Size
-		},
-		// The board is no Tab stop: keys and controllers play through the actions. Keyboard and assistive presses land at the view's origin, which is not a place the player chose, so tap ignores them.
-		NoFocus: true,
-		OnPress: func(ev core.PressEvent) {
-			if !ev.Keyboard {
-				g.tap(ev.Position)
-			}
-		},
-		Children: []core.Node{
-			core.Canvas{
-				TestID: "board-canvas",
-				LabelFunc: func() string {
-					h := g.hud.Get()
-					return fmt.Sprintf("Board: %d of %d lamps lit, %d moves left", h.Lit, h.Lamps, h.Limit-h.Moves)
-				},
-				Style: core.Style{Width: core.Pct(100), Height: core.Pct(100)},
-				Draw:  g.draw,
-			},
-		},
-	}
-	g.gestures.Attach(&surface)
-	return core.View{
-		Style: core.Style{FlexGrow: 1},
-		Children: []core.Node{
-			surface,
-			g.hudView(),
-			// The result replaces the controls, so its buttons are the only ones to reach.
-			core.Show{
-				When: func() bool { return g.hud.Get().ResultShowing },
-				Then: func(*core.Scope) core.Node { return g.resultView() },
-				Else: func(*core.Scope) core.Node { return g.controlsView() },
-			},
-		},
-	}
-}
-
-// hudView shows the level's name, the moves used of those allowed and the lamps lit.
-func (g *sparkGame) hudView() core.Node {
-	counter := func(id string, text func() string) core.Node {
-		return core.Text{TestID: id, ContentFunc: text, Style: core.Style{Color: colorText, FontSize: 16, FontWeight: core.FontWeightSemibold}}
-	}
-	return core.View{
-		PointerEvents: core.PointerEventsBoxNone,
-		Style: core.Style{
-			Position:   core.Absolute,
-			Top:        core.Pt(0),
-			Left:       core.Pt(0),
-			Right:      core.Pt(0),
-			Padding:    core.All(16),
-			PaddingEnv: core.EnvAll(core.EnvSafeArea),
-			Gap:        6,
-			AlignItems: core.AlignCenter,
-		},
-		Children: []core.Node{
-			core.Text{
-				TestID:      "level-name",
-				ContentFunc: func() string { _ = g.hud.Get(); return fmt.Sprintf("%d. %s", g.level+1, g.levels[g.level].Name) },
-				Style:       core.Style{Color: colorText, FontSize: 20, FontWeight: core.FontWeightBold},
-			},
-			core.View{
-				Style: core.Style{Direction: core.Row, Gap: 20},
-				Children: []core.Node{
-					counter("moves", func() string { h := g.hud.Get(); return fmt.Sprintf("Moves %d/%d", h.Moves, h.Limit) }),
-					counter("lamps", func() string { h := g.hud.Get(); return fmt.Sprintf("Lamps %d/%d", h.Lit, h.Lamps) }),
-				},
-			},
-		},
-	}
-}
-
-// button is one of the game's native buttons.
-func button(label string, primary bool, disabled func() bool, onPress func()) core.Node {
-	bg := colorButton
-	if primary {
-		bg = colorPrimary
-	}
-	return base.Button{
-		Label:    label,
-		Disabled: disabled,
-		OnPress:  func(core.PressEvent) { onPress() },
-		Style: core.Style{
-			Background:   bg,
-			CornerRadius: 10,
-			Padding:      core.Symmetric(10, 16),
-			Active:       &core.Style{Opacity: core.Alpha(0.8)},
-			Disabled:     &core.Style{Opacity: core.Alpha(0.4)},
-		},
-		Children: []core.Node{
-			core.Text{Content: label, Style: core.Style{Color: colorText, FontSize: 15, FontWeight: core.FontWeightBold}},
-		},
-	}
-}
-
-// controlsView is the row of buttons under the board.
-func (g *sparkGame) controlsView() core.Node {
-	return core.View{
-		PointerEvents: core.PointerEventsBoxNone,
-		Style: core.Style{
-			Position:       core.Absolute,
-			Left:           core.Pt(0),
-			Right:          core.Pt(0),
-			Bottom:         core.Pt(0),
-			Direction:      core.Row,
-			JustifyContent: core.JustifyCenter,
-			Gap:            10,
-			Padding:        core.All(16),
-			PaddingEnv:     core.EnvAll(core.EnvSafeArea),
-		},
-		Children: []core.Node{
-			button("Undo", false, func() bool { return !g.hud.Get().CanUndo }, g.undo),
-			button("Redo", false, func() bool { return !g.hud.Get().CanRedo }, g.redo),
-			button("Restart", false, nil, g.restart),
-			button("Levels", false, nil, g.showLevels),
-		},
-	}
-}
-
-// resultView is the card over the board once the level is won or lost, with what to do next.
-func (g *sparkGame) resultView() core.Node {
-	h := g.hud.Get()
-	title, detail := "Level clear", fmt.Sprintf("%d moves", h.Moves)
-	var actions []core.Node
-	switch {
-	case h.Status == Won:
-		next := "Next"
-		if g.level+1 >= len(g.levels) {
-			next = "Levels"
+		th := s.theme
+		b, err := gameui.BuildScreen(doc, gameui.ScreenBuildOptions{
+			DeviceClass: class,
+			Catalog:     cat,
+			Locale:      uiLocale,
+			Theme:       &th,
+			OnClick:     onClick,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("screen %s: %w", name, err)
 		}
-		actions = []core.Node{button("Replay", false, nil, g.restart), button(next, true, nil, g.next)}
-	case g.board().Fallen:
-		title, detail = "Lost in the void", "The spark slid off into the dark"
-		actions = []core.Node{button("Undo", false, nil, g.undo), button("Retry", true, nil, g.restart)}
-	default:
-		title, detail = "Out of moves", fmt.Sprintf("%d of %d lamps lit", h.Lit, h.Lamps)
-		actions = []core.Node{button("Undo", false, nil, g.undo), button("Retry", true, nil, g.restart)}
+		// The game lays every screen out in view points, so a HUD keeps its sizes on any window and its anchors follow the safe area.
+		b.Root.Viewport = nil
+		styleScreen(b)
+		s.byName[name] = b
 	}
-	children := []core.Node{
-		core.Text{TestID: "result-title", Content: title, Role: core.RoleHeader, Style: core.Style{Color: colorText, FontSize: 26, FontWeight: core.FontWeightBold}},
+	s.hud, s.title, s.pause, s.settings, s.result = s.byName["hud"], s.byName["title"], s.byName["pause"], s.byName["settings"], s.byName["result"]
+	for _, id := range []string{"pause_title", "settings_title", "result_title"} {
+		for _, b := range s.byName {
+			if l, ok := b.Widget(id).(*gameui.Label); ok {
+				l.TextAlign = core.TextAlignCenter
+			}
+		}
 	}
-	if h.Status == Won {
-		children = append(children, core.Text{TestID: "result-stars", Content: starText(h.Stars), Label: fmt.Sprintf("%d of 3 stars", h.Stars), Style: core.Style{Color: colorStar, FontSize: 34}})
+	for _, id := range []string{"pause_phone", "pause_tablet", "pause_desktop"} {
+		if b, ok := s.hud.Widget(id).(*gameui.Button); ok {
+			b.TextDrawer = drawPauseIcon
+		}
 	}
-	children = append(children,
-		core.Text{Content: detail, Style: core.Style{Color: colorTextDim, FontSize: 14}},
-		core.View{Style: core.Style{Direction: core.Row, Gap: 12, Margin: core.Edges{Top: 8}}, Children: actions},
-	)
-	return core.View{
-		Style: core.Style{
-			Position:       core.Absolute,
-			Top:            core.Pt(0),
-			Right:          core.Pt(0),
-			Bottom:         core.Pt(0),
-			Left:           core.Pt(0),
-			AlignItems:     core.AlignCenter,
-			JustifyContent: core.JustifyCenter,
-			Background:     core.RGBA(0x000000, 0.45),
-		},
-		Children: []core.Node{
-			core.View{
-				Role:     core.RoleDialog,
-				Label:    title,
-				Style:    core.Style{Background: colorPanel, CornerRadius: 16, Padding: core.All(24), Gap: 8, AlignItems: core.AlignCenter},
-				Children: children,
-			},
-		},
+	if b, ok := s.hud.Widget("settings_desktop").(*gameui.Button); ok {
+		b.TextDrawer = drawGearIcon
+	}
+	s.buildIDs()
+	return s, nil
+}
+
+// setClass shows the nodes of a device class on every screen.
+func (s *screens) setClass(class gameui.DeviceClass) {
+	if s.class == class {
+		return
+	}
+	s.class = class
+	for _, b := range s.byName {
+		b.SetDeviceClass(class)
+	}
+	s.buildIDs()
+}
+
+// hudID returns the id of a HUD node that exists once per device class, such as "timer" or "slot_3".
+func (s *screens) hudID(base string) string {
+	suffix := "desktop"
+	switch s.class {
+	case gameui.DevicePhone:
+		suffix = "phone"
+	case gameui.DeviceTablet:
+		suffix = "tablet"
+	}
+	if i := strings.IndexByte(base, '_'); i >= 0 {
+		return base[:i] + "_" + suffix + base[i:]
+	}
+	return base + "_" + suffix
+}
+
+// label returns the label with id on b, or nil.
+func label(b *gameui.BuiltScreen, id string) *gameui.Label {
+	l, _ := b.Widget(id).(*gameui.Label)
+	return l
+}
+
+// button returns the button with id on b, or nil.
+func button(b *gameui.BuiltScreen, id string) *gameui.Button {
+	w, _ := b.Widget(id).(*gameui.Button)
+	return w
+}
+
+// styleScreen gives a built screen's panels and buttons the gold trim.
+func styleScreen(b *gameui.BuiltScreen) {
+	for _, w := range b.Nodes {
+		switch w := w.(type) {
+		case *gameui.VBox:
+			if w.DrawBackground != nil {
+				w.DrawBackground = trimmedPanel(16)
+			}
+		case *gameui.HBox:
+			if w.DrawBackground != nil {
+				w.DrawBackground = trimmedPanel(12)
+			}
+		case *gameui.Label:
+			if w.Background != 0 {
+				bg, r := w.Background, w.CornerRadius
+				w.DrawBackground = func(d *core.Drawing, bounds core.Bounds) {
+					drawPanel(d, bounds, bg, r)
+				}
+			}
+		case *gameui.Button:
+			bg, r := w.Background, w.CornerRadius
+			w.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
+				fill := bg
+				switch {
+				case st.Pressed:
+					fill = mix(bg, colorNavy, 0.3)
+				case st.Hovered:
+					fill = mix(bg, colorWhite, 0.14)
+				}
+				drawPanel(d, bounds, fill, r)
+			}
+		}
+	}
+}
+
+// trimmedPanel returns a background drawer of a navy panel with a gold edge.
+func trimmedPanel(radius float32) func(*core.Drawing, core.Bounds) {
+	return func(d *core.Drawing, b core.Bounds) { drawPanel(d, b, colorNavyPanel, radius) }
+}
+
+// drawPanel fills b with fill and traces it with a thin gold line.
+func drawPanel(d *core.Drawing, b core.Bounds, fill core.Color, radius float32) {
+	x, y, w, h := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width), float32(b.Size.Height)
+	if w <= 0 || h <= 0 {
+		return
+	}
+	r := min(radius, w/2, h/2)
+	d.SetFillColor(fill).BeginPath().RoundRect(x, y, w, h, r).Fill()
+	d.SetStrokeColor(colorGoldDeep.Faded(0.85)).SetLineWidth(1.25).BeginPath().RoundRect(x+0.75, y+0.75, w-1.5, h-1.5, max(0, r-0.75)).Stroke()
+}
+
+// mix returns a blended a fraction t of the way to b.
+func mix(a, b core.Color, t float64) core.Color {
+	ar, ag, ab, aa := a.Components()
+	br, bg, bb, _ := b.Components()
+	m := func(x, y float64) float64 { return x + (y-x)*t }
+	return core.RGBA(uint32(m(ar, br)*255)<<16|uint32(m(ag, bg)*255)<<8|uint32(m(ab, bb)*255), float32(aa))
+}
+
+// drawPauseIcon draws two bars in place of a pause button's label, which stays its accessible name.
+func drawPauseIcon(d *core.Drawing, p gameui.TextDrawParams) {
+	b := p.Bounds
+	cx, cy := float32(b.Origin.X)+float32(b.Size.Width)/2, float32(b.Origin.Y)+float32(b.Size.Height)/2
+	s := min(float32(b.Size.Width), float32(b.Size.Height)) * 0.36
+	d.SetFillColor(p.Color)
+	d.BeginPath().RoundRect(cx-s*0.55, cy-s/2, s*0.36, s, 2).Fill()
+	d.BeginPath().RoundRect(cx+s*0.19, cy-s/2, s*0.36, s, 2).Fill()
+}
+
+// drawGearIcon draws a gear in place of the settings button's label.
+func drawGearIcon(d *core.Drawing, p gameui.TextDrawParams) {
+	b := p.Bounds
+	cx, cy := float32(b.Origin.X)+float32(b.Size.Width)/2, float32(b.Origin.Y)+float32(b.Size.Height)/2
+	r := min(float32(b.Size.Width), float32(b.Size.Height)) * 0.2
+	d.SetFillColor(p.Color)
+	d.Save()
+	d.Translate(cx, cy)
+	for i := range 8 {
+		d.Save()
+		d.Rotate(float32(i) * math.Pi / 4)
+		d.FillRect(-r*0.28, -r*1.45, r*0.56, r*0.6)
+		d.Restore()
+	}
+	d.BeginPath().Ellipse(0, 0, r*1.05, r*1.05).Fill()
+	d.SetFillColor(colorNavy).BeginPath().Ellipse(0, 0, r*0.45, r*0.45).Fill()
+	d.Restore()
+}
+
+// syncHUD copies the world's numbers into the HUD's labels.
+func (g *orbitGame) syncHUD() {
+	r := g.run
+	if r == nil {
+		return
+	}
+	s := g.ui
+	h, _ := r.view.Player(r.human)
+	ticks := h.SurvivalTicks(r.view.Tick())
+	setText := func(id, text string) {
+		if l := label(s.hud, id); l != nil {
+			l.Text = text
+		}
+	}
+	// The labels only change when their values do: the timer once a second, the rest on kills and power.
+	rate := int64(r.view.TickRate())
+	if !s.shown.valid || ticks/rate != s.shown.ticks/rate {
+		setText(s.ids.timer, formatClock(float64(ticks)/float64(rate)))
+	}
+	if !s.shown.valid || h.Kills != s.shown.kills {
+		setText(s.ids.kills, s.t("hud.kills", l10n.Param("kills", h.Kills)))
+	}
+
+	// The leaderboard ranks the living students by power, then kills.
+	board := g.leaderboard[:0]
+	for i := range r.view.PlayerCount() {
+		p := r.view.PlayerAt(i)
+		if p.Alive || p.ID == r.human {
+			board = append(board, p)
+		}
+	}
+	sortBoard(board)
+	g.leaderboard = board
+	rank := 0
+	for i, p := range board {
+		if p.ID == r.human {
+			rank = i + 1
+		}
+	}
+	shown := 5
+	if s.class == gameui.DevicePhone && !g.boardExpanded {
+		shown = 3
+	}
+	rowText := func(row hudRow) string {
+		return s.t("hud.row", l10n.Param("rank", row.rank), l10n.Param("name", row.name), l10n.Param("power", row.power))
+	}
+	for i := range boardRows {
+		l := label(s.hud, s.ids.rows[i])
+		if l == nil {
+			continue
+		}
+		l.Hidden = i >= shown || i >= len(board)
+		if l.Hidden {
+			continue
+		}
+		p := board[i]
+		row := hudRow{rank: i + 1, power: p.Power, name: p.Name}
+		if !s.shown.valid || row != s.shown.rows[i] {
+			l.Text = rowText(row)
+			s.shown.rows[i] = row
+		}
+		l.Color = colorWhite
+		if p.ID == r.human {
+			l.Color = colorGold
+		}
+	}
+	if l := label(s.hud, s.ids.rowYou); l != nil {
+		l.Hidden = rank <= shown
+		you := hudRow{rank: rank, power: h.Power, name: h.Name}
+		if !l.Hidden && (!s.shown.valid || you != s.shown.you) {
+			l.Text = rowText(you)
+			s.shown.you = you
+		}
+	}
+	s.shown.valid, s.shown.ticks, s.shown.kills = true, ticks, h.Kills
+	if l := label(s.hud, "hint_desktop"); l != nil {
+		l.Hidden = s.class != gameui.DeviceDesktop && s.class != gameui.DeviceUltrawide || !r.firstRun || r.view.Seconds() > hintSeconds
+	}
+}
+
+// hintSeconds is how long the desktop movement hint shows in the first run.
+const hintSeconds = 20
+
+// sortBoard orders players by power, then kills, then id.
+func sortBoard(b []sim.PlayerState) {
+	for i := 1; i < len(b); i++ {
+		for j := i; j > 0 && boardBefore(b[j], b[j-1]); j-- {
+			b[j], b[j-1] = b[j-1], b[j]
+		}
+	}
+}
+
+func boardBefore(a, b sim.PlayerState) bool {
+	if a.Power != b.Power {
+		return a.Power > b.Power
+	}
+	if a.Kills != b.Kills {
+		return a.Kills > b.Kills
+	}
+	return a.ID < b.ID
+}
+
+// drawSlots draws the hero's weapons into the HUD's slots: the weapon's picture, a pip per level, on desktop the slot's key, and a glow on a slot that just levelled up.
+func (g *orbitGame) drawSlots(d *core.Drawing) {
+	r := g.run
+	s := g.ui
+	h, ok := r.view.Player(r.human)
+	if !ok {
+		return
+	}
+	desktop := s.class == gameui.DeviceDesktop || s.class == gameui.DeviceUltrawide
+	for i := range sim.MaxWeapons {
+		w := s.hud.Widget(s.ids.slots[i])
+		if w == nil {
+			continue
+		}
+		b := w.Bounds()
+		x, y, sz := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width)
+		if sz <= 0 {
+			continue
+		}
+		owned := i < h.NumWeapons
+		edge := colorGoldDeep.Faded(0.45)
+		if owned {
+			edge = colorGoldDeep
+		}
+		if pulse := g.slotPulse[i] - g.playClock.Seconds(); pulse > 0 {
+			k := float32(pulse / slotPulseTime)
+			d.Save()
+			d.SetComposite(core.CompositeLighter)
+			d.SetAlpha(k)
+			drawTinted(d, g.art.mote, colorGold, x+sz/2, y+sz/2, sz*2.1, 0)
+			d.Restore()
+			edge = colorGold
+		}
+		d.SetStrokeColor(edge).SetLineWidth(1.5).BeginPath().RoundRect(x+0.75, y+0.75, sz-1.5, sz-1.5, 9).Stroke()
+		if owned {
+			wp := h.Weapons[i]
+			img := g.art.weapons[wp.Kind]
+			icon := sz * 0.62
+			wdt := icon
+			if img.h > img.w {
+				wdt = icon * img.w / img.h
+			}
+			drawImage(d, img, x+sz/2, y+sz*0.43, wdt, 0, false)
+			first, pip, step := pipRow(sz)
+			py := y + sz - pip - pipInset
+			for lv := range sim.MaxLevel {
+				c := core.RGBA(0xffffff, 0.22)
+				if lv < wp.Level {
+					c = colorGold
+				}
+				d.SetFillColor(c).BeginPath().Ellipse(x+first+float32(lv)*step, py, pip, pip).Fill()
+			}
+		}
+		if desktop {
+			kx, ky := x+3, y+3
+			d.SetFillColor(core.RGBA(0x0b1226, 0.9)).BeginPath().RoundRect(kx, ky, 15, 15, 4).Fill()
+			d.SetStrokeColor(colorGoldDeep).SetLineWidth(1).Stroke()
+			d.SetTextAlign(core.TextAlignCenter)
+			d.SetTextBaseline(core.BaselineMiddle)
+			d.SetFillColor(colorWhite).FillText(slotKeys[i], kx+7.5, ky+8, core.Font{Size: 10, Weight: core.FontWeightBold})
+		}
+	}
+}
+
+// pipInset is the least space, in points, between a slot's level pips and its frame.
+const pipInset = 4
+
+// pipRow lays a row of sim.MaxLevel level pips across the bottom of a slot sz points wide, inside its frame: the first pip's centre from the slot's left edge, the pips' radius and the distance from one pip's centre to the next.
+func pipRow(sz float32) (first, radius, step float32) {
+	const gapRatio = 0.5 // the gap between two pips, as a share of a pip's radius
+	n := float32(sim.MaxLevel)
+	radius = min(sz/18, (sz-2*pipInset)/(2*n+(n-1)*gapRatio))
+	step = radius * (2 + gapRatio)
+	first = (sz - (n-1)*step) / 2
+	return first, radius, step
+}
+
+// slotPulseTime is how long a slot glows after its weapon levels up, in seconds.
+const slotPulseTime = 0.6
+
+// drawTooltip draws a desktop weapon's stats over its slot: when its key was pressed, or while the mouse is over it.
+func (g *orbitGame) drawTooltip(d *core.Drawing) {
+	s := g.ui
+	if s.class != gameui.DeviceDesktop && s.class != gameui.DeviceUltrawide {
+		return
+	}
+	r := g.run
+	h, ok := r.view.Player(r.human)
+	if !ok {
+		return
+	}
+	slot := -1
+	if g.playClock.Seconds() < g.tooltipUntil {
+		slot = g.tooltipSlot
+	}
+	if g.mouse.inside {
+		for i := range sim.MaxWeapons {
+			if w := s.hud.Widget(s.ids.slots[i]); w != nil && w.Bounds().Contains(g.mouse.pos) {
+				slot = i
+			}
+		}
+	}
+	if slot < 0 || slot >= h.NumWeapons {
+		return
+	}
+	wp := h.Weapons[slot]
+	wd := &g.data.Weapons[wp.Kind]
+	lv := &wd.Levels[wp.Level-1]
+	lines := []string{
+		fmt.Sprintf("%s  Lv%d", wd.Name, wp.Level),
+		fmt.Sprintf("伤害 %.0f · 数量 %d", lv.Damage, lv.Count),
+	}
+	if wp.Kind == sim.WeaponZap {
+		lines = append(lines, fmt.Sprintf("雷击 %.0f · 射程 %.0f", lv.ZapDamage, lv.ZapRange))
+	} else {
+		lines = append(lines, fmt.Sprintf("轨道 %.0f · 击退 %.0f", lv.Radius, lv.Knockback))
+	}
+	b := s.hud.Widget(s.ids.slots[slot]).Bounds()
+	font := core.Font{Size: 13, Weight: core.FontWeightSemibold}
+	var tw float32
+	for _, l := range lines {
+		tw = max(tw, d.MeasureText(l, font))
+	}
+	w, hgt := tw+24, float32(len(lines))*19+14
+	x := float32(b.Origin.X) + float32(b.Size.Width)/2 - w/2
+	x = min(max(x, 8), float32(g.size.Width)-w-8)
+	y := float32(b.Origin.Y) - hgt - 10
+	drawPanel(d, core.Bounds{Origin: core.Point{X: core.Points(x), Y: core.Points(y)}, Size: core.Size{Width: core.Points(w), Height: core.Points(hgt)}}, colorNavyPanel, 10)
+	d.SetTextAlign(core.TextAlignStart)
+	d.SetTextBaseline(core.BaselineMiddle)
+	for i, l := range lines {
+		c := colorWhite
+		if i == 0 {
+			c = colorGold
+		}
+		d.SetFillColor(c).FillText(l, x+12, y+7+float32(i)*19+9.5, font)
+	}
+}
+
+// screenNodes names every visible button of b as a canvas node, so screen readers and tests find them.
+func screenNodes(d *core.Drawing, b *gameui.BuiltScreen) {
+	for id, w := range b.Nodes {
+		btn, ok := w.(*gameui.Button)
+		if !ok || btn.Hidden {
+			continue
+		}
+		bounds := btn.Bounds()
+		if bounds.Size.Width <= 0 {
+			continue
+		}
+		d.Node(core.CanvasNode{ID: id, TestID: id, Bounds: bounds, Role: core.RoleButton, Label: btn.Text})
 	}
 }

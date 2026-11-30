@@ -1,14 +1,17 @@
 version: 1
-name: Moling
-id: dev.nsgo.moling
+name: 星环学院
+id: dev.nsgo.orbitacademy
 appVersion: 0.1.0
 origin:
   kind: template
   source: github.com/nsgo-dev/game/template/puzzle2d
   path: puzzle2d
 window:
-  width: 480
+  title: 星环学院 · Orbit Academy
+  width: 1280
   height: 720
+  minWidth: 640
+  minHeight: 360
 input:
   actions:
     - name: left
@@ -43,28 +46,6 @@ input:
           code: KeyS
         - kind: gamepadButton
           button: dpadDown
-    - name: undo
-      bindings:
-        - kind: key
-          key: z
-        - kind: key
-          key: backspace
-        - kind: gamepadButton
-          button: west
-        - kind: gamepadButton
-          button: leftShoulder
-    - name: redo
-      bindings:
-        - kind: key
-          key: "y"
-        - kind: gamepadButton
-          button: rightShoulder
-    - name: restart
-      bindings:
-        - kind: key
-          key: r
-        - kind: gamepadButton
-          button: north
     - name: confirm
       bindings:
         - kind: key
@@ -76,18 +57,73 @@ input:
     - name: back
       bindings:
         - kind: key
-          key: escape
+          key: backspace
         - kind: gamepadButton
           button: east
+    - name: pause
+      bindings:
+        - kind: key
+          key: escape
+        - kind: keyCode
+          code: KeyP
+        - kind: gamepadButton
+          button: start
+    - name: slot1
+      bindings:
+        - kind: key
+          key: "1"
+        - kind: keyCode
+          code: Digit1
+    - name: slot2
+      bindings:
+        - kind: key
+          key: "2"
+        - kind: keyCode
+          code: Digit2
+    - name: slot3
+      bindings:
+        - kind: key
+          key: "3"
+        - kind: keyCode
+          code: Digit3
+    - name: slot4
+      bindings:
+        - kind: key
+          key: "4"
+        - kind: keyCode
+          code: Digit4
+    - name: slot5
+      bindings:
+        - kind: key
+          key: "5"
+        - kind: keyCode
+          code: Digit5
+    - name: slot6
+      bindings:
+        - kind: key
+          key: "6"
+        - kind: keyCode
+          code: Digit6
+  axes:
+    - name: moveX
+      negative: left
+      positive: right
+    - name: moveY
+      negative: up
+      positive: down
   gamepadAxes:
     - name: moveX
       axis: leftX
-      deadZone: 0.5
-      axial: true
+      deadZone: 0.2
     - name: moveY
       axis: leftY
-      deadZone: 0.5
-      axial: true
+      deadZone: 0.2
+audio:
+  buses:
+    - name: music
+      volume: 0.55
+    - name: sfx
+      volume: 0.9
 export:
   output: dist
   presets:

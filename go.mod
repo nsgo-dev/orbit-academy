@@ -1,4 +1,4 @@
-module github.com/houko/moling
+module github.com/nsgo-dev/orbit-academy
 
 go 1.27.4
 
@@ -8,7 +8,7 @@ tool (
 )
 
 require (
-	github.com/nsgo-dev/game v0.3.0
+	github.com/nsgo-dev/game v0.3.1-0.20261130224050-d33432fbcc1e
 	github.com/nsgo-dev/nsgo v0.4.0
 	go.yaml.in/yaml/v3 v3.0.6
 )

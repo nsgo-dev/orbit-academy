@@ -11,5 +11,5 @@ import (
 //go:embed game.yaml
 var gameYAML []byte
 
-// Project is the game's parsed project file.
+// Project is 星环学院's parsed project file: its name and window, the input map the keyboard, controllers and keycaps play through, and the sound buses.
 var Project = project.MustParse(gameYAML)

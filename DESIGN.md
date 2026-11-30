@@ -1,0 +1,184 @@
+# 星环学院 Orbit Academy — design contract
+
+The display name is 星环学院 / Orbit Academy; the repository and module are `nsgo-dev/orbit-academy`.
+
+An original top-down 2D arena survival game on an endless map, in a bright anime fantasy style. You walk an academy mage through sunlit courtyards, enchanted woods and crystal ruins; enchanted weapons orbit you on their own. Monsters swarm in and other students (AI-controlled for now, playing by exactly the same rules) roam the same map. Weapons hit whatever they touch. Pickups lying around and dropped by the defeated make your weapons stronger or give you new kinds. Stay alive, grow your orbiting arsenal, knock out rivals.
+
+Original names, characters and art; nothing from any existing game or franchise.
+
+## Art direction
+
+The approved target is concept `n4_academy` ("magic academy fantasy"): bright western-fantasy anime, sunny castle courtyards, magic circles, crystals, vivid blue-gold. In production it is executed as clean anime cel shading so it stays readable and consistent:
+
+- Characters: original anime students with normal anime proportions (about 5-6 heads tall, never chibi, never childish), clean confident line art, flat cel shadows with one soft gradient, a crisp rim light. Drawn in a top-down three-quarter view (seen from slightly above, facing the camera), so they sit on the ground plane.
+- Palette discipline, which is what keeps a 160-monster screen readable: the ground is light and neutral (cream stone, soft green grass, pale crystal-blue ruins); the player side is blue, white and gold; all monsters share one hue family (deep crimson to violet) so they read as "enemy" at a glance; pickups are gold or bright cyan; damage numbers are white/gold with a dark outline.
+- Decoration is sparse: magic circles, crystals and statues appear as landmarks, not as wallpaper, so they never compete with weapon effects.
+- Weapons and effects glow (additive light trails, sparks) and are the brightest things on screen after pickups.
+- UI: dark navy panels with thin gold trim and rounded corners, white text, gold highlights, matching the concept.
+- No text inside any generated image.
+
+## Architecture
+
+Three layers, so the rules can later run on a server with `netplay` + `gameserver` by only changing where inputs come from:
+
+- `sim/` — the whole game rules, pure and deterministic. It may import the game layer's headless packages (`spawn`, `spatial`, `loot`, `random`, `math2d`) and `go.yaml.in/yaml/v3`; it must not import NSGo UI packages, sound, input or the view. `World.Step(inputs)` advances one fixed 1/60 s tick given one `Input` per player. Same seed + same inputs = same world, bit for bit.
+- `bot/` — AI players. `bot.Think(view sim.View, id sim.PlayerID, mem *bot.Memory) sim.Input` decides an input from what that player could see (a radius around them), never from hidden state. Deterministic (its own `random.Stream` seeded from the player id).
+- `main` package — the view: camera, rendering, juice, joystick and keyboard input, HUD, screens, sound, saves.
+
+Tunables live in `sim/data.yaml` (embedded, `version: 1`, unknown fields refused, canonical round trip): weapons and their level tables, monsters, pickups and drop tables, danger tiers, bot settings. Code never hard-codes a balance number that belongs there.
+
+## World
+
+- Units: world units, 1 unit = 1 point at zoom 1. The game is landscape on every device. The camera shows about 420 world units of height on phones and 520 on tablets and desktops (zoom chosen from the view's height; the width follows the aspect ratio, so wider screens see more to the sides), centred on the human player with a little smoothing and look-ahead. The sim never assumes a screen: the view calls `World.SetView(rect)` before every `Step` with the human's visible world rectangle; the sim keeps that rectangle's size and its offset from the human (so camera look-ahead is respected and a missed call never leaves a stale absolute position), and spawning outside the camera uses it. Read `Events()` only after `Step`.
+- Endless map: the world is divided into 512 x 512 chunks generated on demand from `hash(seed, cx, cy)`: ground tint, decorations (flower bushes, rocks, mushrooms, puddles, small trees — decorations are visual only, nothing blocks movement), and 0–2 pickups per chunk. Chunks far from every player (> 3 chunks) are dropped from memory and regenerated identically when revisited, except that pickups already taken stay taken (track taken pickup ids per chunk).
+- Danger tier = `floor(distance from origin / 1500)`, capped at 5. Higher tiers spawn tougher monsters, more of them, and better pickups. The ground tint shifts with tier (mint meadow → peach sand → lilac twilight) so players feel they are going somewhere.
+- Bodies are circles. Player radius 14, monster radius by type. Use `spatial.Hash` for every proximity query (weapon hits, contacts, pickups, bot vision); no O(n²) loops over all entities.
+
+## Players
+
+- Every player (the human and each bot) has: position, velocity, HP (100, max 100), facing, up to 6 weapons, kills, a power score (sum of weapon levels), alive/dead, invulnerability ticks after spawning (2 s, drawn blinking), and a hit-flash timer.
+- Movement: `Input{MoveX, MoveY}` in [-1, 1] (length clamped to 1), speed 130 u/s with acceleration 900 u/s² and friction 1200 u/s² for a soft, bouncy start/stop. Knockback adds to velocity.
+- The human starts at the origin with one level-1 `star` weapon.
+- Death: HP 0. The player bursts (confetti), drops a `loot` roll from its weapons (each owned weapon has a chance to drop as a weapon pickup of its type at level max(1, level-2), plus some candy), and is removed. A human's death ends the run (result screen: survival time, kills, best weapon, furthest tier). Dead bots are replaced (see Bots).
+
+## Weapons
+
+Weapons orbit their owner and deal damage on contact; they need no input. Each kind has levels 1–8 defined in `sim/data.yaml` (count, damage, orbit radius, angular speed, size, special fields). Hitting the same target again needs a per-weapon-item cooldown of 0.35 s for that target. Damage also applies knockback away from the owner.
+
+| id | Name | Behaviour |
+|---|---|---|
+| `star` | 星刃 | N small glowing cyan magic blades evenly spaced on a close orbit, fast spin. The starter weapon. |
+| `bubble` | 奥术法球 | Few big arcane orbs on a wide, slow orbit; low damage, strong knockback. |
+| `yoyo` | 回旋轮 | Golden chakrams whose orbit radius pulses in and out (sine), sweeping a ring band. |
+| `lolly` | 魔导书 | One or two heavy floating grimoires on a mid orbit, slow, high damage, small screen shake on hit. |
+| `zap` | 雷晶 | Storm crystals orbiting slowly; every interval each crystal zaps the nearest enemy within range (chains to 1 + level/3 more targets). The only weapon that reaches beyond its orbit. |
+
+Player versus player: weapons damage other players too. When a weapon item of one player touches a weapon item of another, both bounce: each weapon set reverses its spin for 0.25 s, both owners get a small knockback apart, a `Clash` event fires (a bright clang and sparks in the view). A player's own weapons never hit themselves.
+
+## Monsters
+
+Defined in `sim/data.yaml`: `blob` (shadow slime, slow, tanky), `jelly` (small fast winged imp), `shroom` (rune golem that charges after a wind-up), `puff` (wraith that drifts through others), and a `bigblob` boss (great shadow slime) that appears every 3 minutes near the human player and splits into two blobs on death. Stats scale with the danger tier where they spawn.
+
+- Spawning uses the game layer's `spawn.Director` with a document per tier: monsters appear just outside the human's camera (`RingPosition`), live count capped (start 30, up to 160), rate rising with time. Bots far from the human get a lighter local spawn so their part of the world is not empty.
+- Every monster has an owner, the player it was spawned for: the human for the spawns around its camera and the boss, a bot for that bot's local spawns; a boss's split inherits it. A monster chases its owner while the owner is alive within max(520, the distance at which they spawn: view half-diagonal + ring margin + view offset + monster radius) units, so monsters spawned just outside a wide landscape camera still come for the player and the human's swarm reaches the human even past bots roaming nearby; otherwise it chases the nearest player within that radius; otherwise it wanders. Contact deals their damage every 0.5 s. They separate softly from each other (spatial hash) so swarms look like a crowd, not a single dot.
+- On death: a burst of light and dark motes and a `loot` roll from its table (mostly rune shards, sometimes a potion, rarely a chest). Monsters far from every player (> 1400 units) despawn silently.
+
+## Pickups
+
+Lying on the ground (bobbing), collected by touching (radius 22; a `magnet` widens it). Rolled with the game layer's `loot` package and seeded `random.Stream`s.
+
+| id | Name | Effect |
+|---|---|---|
+| `candy` | 符文碎片 | +1 level to a random owned weapon that is below 8 (if all are 8: +10 HP). |
+| `box` | 宝箱 | 60%: a weapon kind you do not own at level 1 (if you have a free slot); otherwise +1 level to a random owned weapon. |
+| `weapon:<id>` | dropped weapon | That kind at its level: if you own it, keep the higher level +1; else add it if a slot is free, otherwise +1 level to your lowest weapon. |
+| `heart` | 治愈药水 | +30 HP. |
+| `magnet` | 引力护符 | For 10 s, pickups within 200 units fly to you. |
+
+Every pickup emits an event the view turns into a pop, a floating label (icon and "+1", never long text) and a sound.
+
+## Bots (other players)
+
+- Keep about 8 bots alive within 2500 units of the human. A bot that dies or is left far behind is replaced after 3 s by a new bot spawned 900–1400 units from the human, outside the camera, with a weapon set scaled to the human's power ±30% and the local tier.
+- Each bot has a name from a generated list of fantasy given names (e.g. 莉娅, 凯恩, 赛琳, 诺克斯), a skin (four original classmates: a red-scarfed swordsman, a blonde knight, a dark-haired warlock, a green-cloaked archer; the internal skin ids frog, bear, cat and bunny map to them in that order), and a personality mixing three drives: `farmer` (kills monsters, collects pickups), `hunter` (chases players weaker than itself), `coward` (flees players stronger than itself and low HP). Weights per personality in `sim/data.yaml`.
+- Bots steer with simple scored targets (pickups, weak monsters, prey, threats) and some noise; a monster going for another player is that player's fight, and a bot does not seek it out (its orbit still hits whatever walks into it), so bots do not clear the human's swarm before it arrives; they never see beyond 600 units and react with a delay (0.25 s) so they feel human, not perfect. They must be beatable early and dangerous only when much stronger.
+
+## Feel
+
+Anime action-game impact, not toy bounciness:
+
+- Hits: a white hit flash on the target, a short knockback, sparks, and stylish damage numbers that pop up and fade (bigger and gold for heavy hits). Heavy hits and clashes add a 2-3 frame hit-stop and a tiny screen shake (both off with "reduce motion").
+- Weapons leave additive light trails along their orbit; level-ups play a brief radial glow and a rune circle under the owner.
+- Movement: students play their `walk` clip while moving and `idle` while standing, flip to face where they walk, and add a light step bob and a lean into the walking direction in code; monsters play `move`. The view evens out clip paces (the two 81 ms walks play slower). Squash on hit, the hit flash and the dissolve come from code.
+- Kills: monsters dissolve into dark motes with a burst of light; pickups spring out and drift to the player under a magnet with an arc.
+- Sound: crisp magical impacts, sword swishes, crystal chimes, a level-up fanfare, and an adventurous, light fantasy orchestral loop.
+- Light haptics on mobile for hits taken, clashes and level-ups if NSGo offers them; settings for sound, haptics and reduced motion are saved.
+
+## Screens, layouts and devices
+
+Landscape everywhere: the root scope requests `core.OrientationLandscape` on phones; tablets and desktop windows are landscape by layout (a desktop window can be resized to any aspect; below 4:3 the HUD uses the tablet layout, a portrait-shaped window still works and just shows more world vertically). Concept art for each layout is in the human's review folder; the rules below are the contract.
+
+HUD is built with the game layer's `gameui` (anchors, safe area, `deviceClasses`) and checked by its reference-size layout check (phone 19.5:9 with notch, tablet 4:3, desktop 16:9, ultrawide 21:9). Every touch target is at least 44 pt. Text never overlaps the safe-area insets (camera notch on either long edge in phone landscape).
+
+| | Phone (landscape) | Tablet | Desktop |
+|---|---|---|---|
+| Device class | coarse pointer, short side < 600 pt | coarse pointer, short side ≥ 600 pt | fine pointer |
+| Camera height | 420 units | 520 units | 520 units |
+| Timer and kills | top left, compact single row | top left, two badges | top left, two badges |
+| Leaderboard | top right, collapsed: top 3 plus your rank; tap to expand to 5 | top right, 5 rows | right edge, slim 5-row column |
+| Movement | floating joystick appearing where the left thumb lands in the left 45% of the screen | same, larger | WASD / arrows; gamepad left stick; optional hold left mouse button to walk toward the cursor |
+| Weapon slots | compact row bottom centre-right, small icons with level pips, clear of the joystick | row bottom centre, larger | hotbar bottom centre with keycaps 1–6 (pressing shows that weapon's stats tooltip) and hover tooltips |
+| Pause / settings | pause top right | pause top right | pause and settings top right; Esc pauses |
+| Hints | none | none | a small WASD chip bottom left for the first run only |
+
+Common to all:
+
+- Title: the name 星环学院 rendered with a font over a key art background, a ring of orbiting blades around the logo, a start button, settings (sound, haptics on touch devices, reduce motion), best scores.
+- Play: name tag and HP bar above every player; damage numbers; an arrow at the screen edge pointing to the nearest weapon box off screen.
+- Pause: resume, settings, quit to title; the world stops (fixed step not advanced).
+- Result: survival time, kills, best weapon, furthest tier, best scores saved; retry and title buttons.
+- Touch controls hide when a keyboard or gamepad is used and come back on the next touch (the game layer's `input` touch controls already do this).
+
+## Tests
+
+- `sim`: data round trip and unknown fields refused; each weapon's orbit positions and hit cooldown; PvP damage and clash; pickup effects for every case in the table; loot drops on death; chunk generation is deterministic and taken pickups stay taken; danger tiers; monster chase and contact; spawn caps; determinism (two runs of 3 minutes with the same seed and inputs are equal); a 10-minute soak with 160 monsters and 8 bots stays under a time budget per tick.
+- `bot`: bots collect a nearby pickup, flee a much stronger player at low HP, chase a weaker one; a match of 8 bots runs 5 minutes without anyone stuck in place; with the 8 bots about, an idle human still has a swarm around it in minute two (on average at least 5 monsters within 300 units, at times 10 or more).
+- View: headless tests drive the human with scripted inputs and check that HUD values follow the world; `gametest.RenderOps` renders the title, play at the start, a busy fight, a clash, pause and the result screen at phone landscape 844x390 (with a 47 pt notch inset on the left), tablet 1180x820 and desktop 1440x900 into PNGs for review, and the gameui layout check passes for every HUD.
+
+## Resources (`resources/`, `assets/`)
+
+Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n4_academy.png` as a style reference through `/v1/images/edits` so every asset shares its look (characters, the title and the icon also use the approved heroine sheet as a second reference); `doubao-seedance-2.0` image-to-video for the animated characters and monsters, looped and keyed from a flat green background; ElevenLabs `music_v2_5` for music and `eleven_text_to_sound_v2` for effects. Post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Sprites have transparent backgrounds, no text, no cast shadows (the game draws soft contact shadows itself).
+
+`resources/CREDITS.md` records the model, exact prompt, references and post-processing of every file. `resources_test.go` loads every atlas through `sprite.LoadAtlas` and checks that this section names every file in `resources/` and `assets/` and nothing else. Budget: `resources/` under 20 MB; it is 10.9 MB now (sprites 8.3 MB, of which monsters 4.0 MB, decorations 2.4 MB and characters 1.5 MB; audio 1.9 MB; title 0.4 MB; ground 0.1 MB).
+
+### Animated atlases
+
+Each atlas is a PNG plus an Aseprite-style JSON (array of frames, `meta.frameTags`, per-frame `duration` in ms, no trimming, pivot at the bottom centre, x 0.5 and y 0.97 of the frame) that `sprite.LoadAtlas` reads; all clips of one atlas share one frame size so switching clips does not jump. Every tag is a forward loop of 16 frames played at the source video's real speed. Code may override durations.
+
+Characters (`resources/sprites/chars/`, original academy students, top-down three-quarter view facing the camera; frame height 180 px; tags `walk` frames 0-15 and `idle` frames 16-31; 8x4 grid; palette PNG with alpha). Each also has a 256x256 true-colour head-and-shoulders portrait with a transparent background. The hero's portrait leans in beside the result panel; the bots' portraits are reserved for later screens and are not drawn yet.
+
+| Character | Atlas | Frame | walk / idle ms | Portrait |
+|---|---|---|---|---|
+| player: silver-white long hair, navy-and-white academy coat with gold trim | `resources/sprites/chars/hero.png`, `resources/sprites/chars/hero.json` | 130x180 | 125 / 146 | `resources/sprites/chars/hero_portrait.png` |
+| red-scarfed swordsman | `resources/sprites/chars/bot_frog.png`, `resources/sprites/chars/bot_frog.json` | 132x180 | 81 / 125 | `resources/sprites/chars/bot_frog_portrait.png` |
+| blonde knight girl (walks in a slight three-quarter turn) | `resources/sprites/chars/bot_bear.png`, `resources/sprites/chars/bot_bear.json` | 101x180 | 130 / 154 | `resources/sprites/chars/bot_bear_portrait.png` |
+| dark-haired warlock in a deep teal cloak | `resources/sprites/chars/bot_cat.png`, `resources/sprites/chars/bot_cat.json` | 94x180 | 143 / 102 | `resources/sprites/chars/bot_cat_portrait.png` |
+| green-cloaked archer girl | `resources/sprites/chars/bot_bunny.png`, `resources/sprites/chars/bot_bunny.json` | 72x180 | 81 / 102 | `resources/sprites/chars/bot_bunny_portrait.png` |
+
+Monsters (`resources/sprites/monsters/`, crimson-to-violet family with magenta glows; tag `move` frames 0-15; 8x2 grid; RGBA PNG):
+
+| Monster | Atlas | Frame | move ms | Motion |
+|---|---|---|---|---|
+| `blob` shadow slime | `resources/sprites/monsters/blob.png`, `resources/sprites/monsters/blob.json` | 150x160 | 146 | bounces and squishes |
+| `jelly` winged imp | `resources/sprites/monsters/jelly.png`, `resources/sprites/monsters/jelly.json` | 243x160 | 104 | hovers, flaps |
+| `shroom` rune golem | `resources/sprites/monsters/shroom.png`, `resources/sprites/monsters/shroom.json` | 191x160 | 182 | stomps, runes pulse |
+| `puff` wraith | `resources/sprites/monsters/puff.png`, `resources/sprites/monsters/puff.json` | 185x160 | 156 | floats, cloak tails ripple |
+| `bigblob` great shadow slime (boss) | `resources/sprites/monsters/bigblob.png`, `resources/sprites/monsters/bigblob.json` | 244x240 | 148 | wobbles and pulses, crystal crown |
+
+### Static sprites
+
+Weapons (`resources/sprites/weapons/`, single orbiting item, max 192 px; the same images serve as hotbar icons): `resources/sprites/weapons/star.png` cyan magic blade (189x192), `resources/sprites/weapons/bubble.png` arcane orb (163x192), `resources/sprites/weapons/yoyo.png` golden chakram (191x192), `resources/sprites/weapons/lolly.png` floating grimoire (192x157), `resources/sprites/weapons/zap.png` storm crystal (106x192).
+
+Pickups (`resources/sprites/pickups/`, max 160 px): `resources/sprites/pickups/candy.png` rune shard (97x160), `resources/sprites/pickups/box.png` treasure chest (160x132), `resources/sprites/pickups/heart.png` healing potion (121x160), `resources/sprites/pickups/magnet.png` lodestone charm (121x160).
+
+Effects (`resources/sprites/fx/`, pure white with the shape in alpha, additive, tinted in code): `resources/sprites/fx/spark.png` four-point sparkle (81x96), `resources/sprites/fx/mote.png` soft glow dot (61x64), `resources/sprites/fx/ring.png` rune circle for level-ups (128x128).
+
+Decorations (`resources/sprites/decor/<id>_<area>.png`, max 384 px; every id has a variant for each of the three areas, so there is no area-less fallback):
+
+| id | courtyard | forest | ruins |
+|---|---|---|---|
+| `flowers` | `resources/sprites/decor/flowers_courtyard.png` blue hydrangea bush (384x331) | `resources/sprites/decor/flowers_forest.png` wildflower and fern patch (384x207) | `resources/sprites/decor/flowers_ruins.png` pale crystal lilies (384x230) |
+| `rock` | `resources/sprites/decor/rock_courtyard.png` rune stone with a star emblem (375x384) | `resources/sprites/decor/rock_forest.png` mossy boulder (384x319) | `resources/sprites/decor/rock_ruins.png` broken pillar with crystals (315x384) |
+| `mushroom` | `resources/sprites/decor/mushroom_courtyard.png` iron lantern post (109x384) | `resources/sprites/decor/mushroom_forest.png` glowing mushroom cluster (384x352) | `resources/sprites/decor/mushroom_ruins.png` crystal on a stone pedestal (178x384) |
+| `puddle` (drawn flat on the ground) | `resources/sprites/decor/puddle_courtyard.png` faint glowing magic circle (384x364) | `resources/sprites/decor/puddle_forest.png` lily pond (384x264) | `resources/sprites/decor/puddle_ruins.png` cracked rune floor disc (383x384) |
+| `tree` | `resources/sprites/decor/tree_courtyard.png` round-canopy tree in a stone planter (325x384) | `resources/sprites/decor/tree_forest.png` twisted forest tree (344x384) | `resources/sprites/decor/tree_ruins.png` crystal cluster (283x384) |
+
+### Ground, UI, audio, icon
+
+Ground and map (three areas by danger tier: tiers 0-1 academy courtyard, 2-3 enchanted forest, 4-5 crystal ruins), 512x512 seamless tileable top-down JPEG, light and low contrast: `resources/ground/courtyard.jpg` cream flagstones, `resources/ground/forest.jpg` soft grass with tiny flowers, `resources/ground/ruins.jpg` pale crystal-blue stone blocks.
+
+UI: panels and slots are drawn in code (navy with gold trim). `resources/ui/title.jpg` — 1920x1080 key art background for the title screen (the hero with orbiting blades in a sunny courtyard, open sky on the left for the logo).
+
+Audio: `resources/audio/theme.m4a` (light adventurous fantasy orchestral loop, AAC-LC 128 kb/s stereo, 72.0 s, 1.17 MB, seamless when the player honours the m4a edit list) and short 16-bit mono 44.1 kHz wavs, peak-normalised to -1 dBFS (loudness varies from -11 to -21 LUFS, so set per-effect volume in code): `resources/audio/hit.wav`, `resources/audio/heavy.wav`, `resources/audio/clang.wav`, `resources/audio/pickup.wav`, `resources/audio/levelup.wav`, `resources/audio/hurt.wav`, `resources/audio/zap.wav`, `resources/audio/swish.wav`, `resources/audio/chest.wav`, `resources/audio/lose.wav` (0.5-1.48 s).
+
+`assets/Icon.png` — 1024x1024 opaque app icon: the hero's face with a ring of cyan blades. `resources/CREDITS.md` — the credits above.

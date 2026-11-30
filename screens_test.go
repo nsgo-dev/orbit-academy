@@ -1,0 +1,186 @@
+package main
+
+import (
+	"bytes"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
+	"os"
+	"path"
+	"strings"
+	"testing"
+
+	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/game/pkg/input"
+	"github.com/nsgo-dev/game/pkg/l10n"
+	"github.com/nsgo-dev/nsgo/core"
+)
+
+// TestScreensAreCanonical checks that every screen file is in the form gameui.EncodeScreen writes, as game check expects; with UPDATE_SCREENS=1 it rewrites them so.
+func TestScreensAreCanonical(t *testing.T) {
+	for _, name := range screenFiles {
+		file := "ui/" + name + ".screen.yaml"
+		data, err := uiFS.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, err := gameui.ParseScreen(data)
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		canonical, err := gameui.EncodeScreen(doc)
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		if bytes.Equal(canonical, data) {
+			continue
+		}
+		if os.Getenv("UPDATE_SCREENS") != "" {
+			if err := os.WriteFile(file, canonical, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		t.Errorf("%s is not canonical; run the test with UPDATE_SCREENS=1", file)
+	}
+	data, err := uiFS.ReadFile("ui/strings." + uiLocale + ".yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err := l10n.ParseYAML(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if canonical, err := l10n.EncodeYAML(table); err != nil || !bytes.Equal(canonical, data) {
+		t.Errorf("the string table is not canonical (%v):\n%s", err, canonical)
+	}
+}
+
+// TestScreensPassTheLayoutCheck runs gameui's reference-size layout check on the HUD and every menu, with the game's strings and theme: touch targets of at least 44 pt, no text overflowing its box or the safe area at the phone (with notch), tablet, desktop and ultrawide reference sizes, no missing strings, and readable contrast.
+func TestScreensPassTheLayoutCheck(t *testing.T) {
+	cat, err := loadCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, _ := cat.StringTable(uiLocale)
+	th := uiTheme()
+	for _, name := range screenFiles {
+		doc, err := loadScreenDoc(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		issues := gameui.CheckScreen(doc, gameui.ScreenCheckOptions{
+			Locales: map[string]map[string]string{uiLocale: table.Strings},
+			Theme:   &th,
+		})
+		for _, is := range issues {
+			t.Errorf("%s: %s", name, is.Message)
+		}
+	}
+}
+
+// TestScreensBuildForEveryDevice builds every screen for each device class and checks that the HUD shows one set of its per-device nodes, inside the safe area of the reference devices.
+func TestScreensBuildForEveryDevice(t *testing.T) {
+	for _, dev := range gameui.ReferenceDevices() {
+		s, err := buildScreens(dev.Class, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bounds := core.Bounds{Size: core.Size{Width: core.Points(dev.Width), Height: core.Points(dev.Height)}}
+		s.hud.SetSafeArea(dev.SafeArea)
+		s.hud.Layout(bounds)
+		safe := core.Bounds{
+			Origin: core.Point{X: dev.SafeArea.Left, Y: dev.SafeArea.Top},
+			Size:   core.Size{Width: core.Points(dev.Width) - dev.SafeArea.Left - dev.SafeArea.Right, Height: core.Points(dev.Height) - dev.SafeArea.Top - dev.SafeArea.Bottom},
+		}
+		for _, id := range []string{"timer", "kills", "slot_1", "slot_6", "row_1"} {
+			w := s.hud.Widget(s.hudID(id))
+			if w == nil {
+				t.Fatalf("%s: no HUD node %s", dev.Name, s.hudID(id))
+			}
+			b := w.Bounds()
+			if b.Size.Width <= 0 || !contains2(safe, b) {
+				t.Errorf("%s: %s at %v is not inside the safe area %v", dev.Name, s.hudID(id), b, safe)
+			}
+		}
+		for id, w := range s.hud.Nodes {
+			b := w.Bounds()
+			if b.Size.Width > 0 && !strings.Contains(id, string(s.hudID(""))[1:]) && !strings.HasPrefix(id, "hint") {
+				t.Errorf("%s: node %s of another device shows at %v", dev.Name, id, b)
+			}
+		}
+	}
+}
+
+// contains2 reports whether b lies inside a.
+func contains2(a, b core.Bounds) bool {
+	return b.Origin.X >= a.Origin.X-0.5 && b.Origin.Y >= a.Origin.Y-0.5 &&
+		b.Origin.X+b.Size.Width <= a.Origin.X+a.Size.Width+0.5 && b.Origin.Y+b.Size.Height <= a.Origin.Y+a.Size.Height+0.5
+}
+
+// TestJoystickCoversTheLeftOfTheScreen checks that the floating joystick takes thumbs over about the left 45% of a phone and a tablet, inside the safe area.
+func TestJoystickCoversTheLeftOfTheScreen(t *testing.T) {
+	layout, err := input.ParseTouchLayout(touchYAML)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dev := range []struct {
+		name string
+		size core.Size
+		safe core.Edges
+	}{
+		{"phone", core.Size{Width: 844, Height: 390}, core.Edges{Left: 47, Bottom: 21}},
+		{"tablet", core.Size{Width: 1180, Height: 820}, core.Edges{Top: 24, Bottom: 20}},
+	} {
+		frame := touchFrame(t, layout, dev.size, dev.safe)
+		right := float64(frame.Origin.X + frame.Size.Width)
+		share := right / float64(dev.size.Width)
+		if share < 0.40 || share > 0.52 || frame.Origin.X < dev.safe.Left {
+			t.Errorf("%s: the joystick takes thumbs from x %v to %v (%.0f%% of the width)", dev.name, frame.Origin.X, right, share*100)
+		}
+		if frame.Size.Height < dev.size.Height*0.6 {
+			t.Errorf("%s: the joystick zone is only %v points tall", dev.name, frame.Size.Height)
+		}
+	}
+}
+
+// touchFrame places the layout's stick as TouchControls would, through a headless app.
+func touchFrame(t *testing.T, layout input.TouchLayout, size core.Size, safe core.Edges) core.Bounds {
+	t.Helper()
+	var frame core.Bounds
+	startWith(t, func(cx *core.Scope) core.Node {
+		tc, err := input.NewTouchControls(cx, layout)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tc.Resize(size, safe)
+		for _, c := range tc.Controls() {
+			if c.ID == "move" {
+				frame = c.Frame
+			}
+		}
+		return core.View{}
+	})
+	return frame
+}
+
+// TestStaticSizesMatchFiles checks staticSizes against the images in resources/.
+func TestStaticSizesMatchFiles(t *testing.T) {
+	fsys := projectFS(t)
+	for p, size := range staticSizes {
+		f, err := fsys.Open(path.Join("resources", p))
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		cfg, _, err := image.DecodeConfig(f)
+		f.Close()
+		if err != nil {
+			t.Errorf("%s: %v", p, err)
+			continue
+		}
+		if float32(cfg.Width) != size[0] || float32(cfg.Height) != size[1] {
+			t.Errorf("%s is %dx%d, staticSizes says %vx%v", p, cfg.Width, cfg.Height, size[0], size[1])
+		}
+	}
+}

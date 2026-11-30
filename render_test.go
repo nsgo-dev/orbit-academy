@@ -1,0 +1,236 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"image"
+	"image/color"
+	"io/fs"
+	"math"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/gametest"
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/nsgotest"
+	"github.com/nsgo-dev/orbit-academy/sim"
+)
+
+// shotsDir is where the review renders go; .game/ is ignored by Git.
+const shotsDir = ".game/shots"
+
+var (
+	resourcesOnce   sync.Once
+	resourceImages  map[string]image.Image
+	resourceBytes   map[string][]byte
+	resourceLoadErr error
+)
+
+// loadResourceImages decodes every image in resources/, keyed by its "asset:" URI, for the software renderer.
+func loadResourceImages(t *testing.T) (map[string]image.Image, map[string][]byte) {
+	t.Helper()
+	fsys := projectFS(t)
+	resourcesOnce.Do(func() {
+		resourceImages, resourceBytes = map[string]image.Image{}, map[string][]byte{}
+		resourceLoadErr = fs.WalkDir(fsys, "resources", func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			if ext := path.Ext(p); ext != ".png" && ext != ".jpg" {
+				return nil
+			}
+			data, err := fs.ReadFile(fsys, p)
+			if err != nil {
+				return err
+			}
+			img, _, err := image.Decode(bytes.NewReader(data))
+			if err != nil {
+				return err
+			}
+			uri := "asset:" + strings.TrimPrefix(p, "resources/")
+			resourceImages[uri], resourceBytes[uri] = img, data
+			return nil
+		})
+	})
+	if resourceLoadErr != nil {
+		t.Fatal(resourceLoadErr)
+	}
+	return resourceImages, resourceBytes
+}
+
+// shoot draws the game's current frame on dev and writes it as <name>_<device>.png with the software renderer gametest.RenderOps, and, with SHOTS_TEXT=1 where the platform has a windowless renderer with its fonts, as <name>_<device>_text.png too, which shows the Chinese text RenderOps's bitmap font leaves out. It fails on a frame that is one flat colour.
+func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name string) {
+	t.Helper()
+	imgs, raw := loadResourceImages(t)
+	size := core.Size{Width: dev.w, Height: dev.h}
+	app.Advance(stepTime)
+	canvas := app.Find("game-canvas")
+	if canvas.Drawing == nil || len(canvas.Drawing.Ops) == 0 {
+		t.Fatalf("%s on %s drew nothing", name, dev.name)
+	}
+	// The canvas's own drawing, measured with the app's text engine; a copy, as the images are swapped below.
+	d := *canvas.Drawing
+	d.Images = slices.Clone(d.Images)
+	for _, src := range d.Images {
+		if src.URI != "" && imgs[src.URI] == nil {
+			t.Errorf("%s on %s draws %s, which is not in resources/", name, dev.name, src.URI)
+		}
+	}
+	img := gametest.RenderOps(int(dev.w), int(dev.h), &d, gametest.RenderOptions{Images: imgs, Background: color.RGBA{0x10, 0x1a, 0x33, 0xff}})
+	if colors := distinctColors(img); colors < 64 {
+		t.Errorf("%s on %s renders only %d colours", name, dev.name, colors)
+	}
+	if err := os.MkdirAll(shotsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(shotsDir, name+"_"+dev.name+".png")
+	if err := gametest.WritePNG(file, img); err != nil {
+		t.Fatal(err)
+	}
+	for i, op := range d.Ops {
+		for _, v := range [...]float32{op.X, op.Y, op.X1, op.Y1, op.X2, op.Y2, op.W, op.H, op.R, op.A, op.A0, op.A1, op.RY} {
+			if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+				t.Fatalf("%s on %s: op %d (%v) has a non-finite argument: %+v", name, dev.name, i, op.Kind, op)
+			}
+		}
+	}
+	for i, src := range d.Images {
+		if data := raw[src.URI]; data != nil {
+			d.Images[i] = core.ImageSource{Data: data}
+		}
+	}
+	if os.Getenv("SHOTS_TEXT") == "" {
+		return
+	}
+	var text *image.RGBA
+	var err error
+	app.Post(func() { text, err = nsgotest.Render(&d, size, 1) })
+	app.Settle()
+	if errors.Is(err, nsgotest.ErrNoPlayer) {
+		return
+	}
+	if err != nil {
+		t.Logf("%s on %s: the platform renderer failed: %v", name, dev.name, err)
+		return
+	}
+	if err := gametest.WritePNG(filepath.Join(shotsDir, name+"_"+dev.name+"_text.png"), text); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// distinctColors counts the colours of a sample of img's pixels.
+func distinctColors(img *image.RGBA) int {
+	seen := map[[3]uint8]bool{}
+	b := img.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y += 7 {
+		for x := b.Min.X; x < b.Max.X; x += 7 {
+			c := img.RGBAAt(x, y)
+			seen[[3]uint8{c.R, c.G, c.B}] = true
+		}
+	}
+	return len(seen)
+}
+
+// midRunHero is a hero some minutes into a run, with several kinds of weapons, so the renders show the HUD's slots and every orbit.
+func midRunHero(g *orbitGame) sim.PlayerSpec {
+	spec := sim.HumanSpec(g.ui.t("you"))
+	spec.Weapons = []sim.WeaponState{
+		{Kind: sim.WeaponStar, Level: 3},
+		{Kind: sim.WeaponBubble, Level: 2},
+		{Kind: sim.WeaponYoyo, Level: 2},
+		{Kind: sim.WeaponZap, Level: 1},
+	}
+	return spec
+}
+
+// busyFight is how many monsters on screen make a busy fight.
+const busyFight = 15
+
+// monstersInView counts the monsters the camera shows.
+func monstersInView(g *orbitGame) int {
+	view := g.cam.rect(g.viewSize())
+	n := 0
+	for i := range g.run.view.MonsterCount() {
+		if m := g.run.view.MonsterAt(i); contains(view, m.Pos.X, m.Pos.Y, 0) {
+			n++
+		}
+	}
+	return n
+}
+
+// TestRenderScreens renders the title, play at the start, a busy fight, a clash, the pause menu and the result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+func TestRenderScreens(t *testing.T) {
+	for _, dev := range devices {
+		t.Run(dev.name, func(t *testing.T) {
+			// The platform's text engine, where there is one, measures the text as the app would, so centred labels sit where they will on screen.
+			app, g := startGame(t, dev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+			app.Advance(700 * time.Millisecond)
+			shoot(t, app, g, dev, "title")
+
+			g.startRun()
+			app.Advance(1500 * time.Millisecond)
+			shoot(t, app, g, dev, "play")
+
+			// A busy fight: a hero holding their ground while the swarm closes in, drawn once it fills the screen. It has no bots, so the render is the same from run to run whatever the bots decide.
+			spec := sim.HumanSpec(g.ui.t("you"))
+			spec.Weapons = []sim.WeaponState{{Kind: sim.WeaponStar, Level: 3}, {Kind: sim.WeaponBubble, Level: 3}}
+			g.beginRun(spec, false)
+			for range 200 {
+				app.Advance(time.Second)
+				if g.screen != screenPlay || g.run.overTicks > 0 || monstersInView(g) >= busyFight {
+					break
+				}
+			}
+			if g.screen != screenPlay || g.run.overTicks > 0 {
+				t.Fatal("the hero fell before the fight could be drawn")
+			}
+			if n := monstersInView(g); n < busyFight {
+				t.Errorf("the fight shows only %d monsters", n)
+			}
+			shoot(t, app, g, dev, "fight")
+
+			// Pause over the fight.
+			g.setPaused(true)
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "pause")
+			g.setPaused(false)
+
+			// A clash: a rival student right beside the hero, until their weapons meet.
+			g.beginRun(midRunHero(g), true)
+			app.Advance(500 * time.Millisecond)
+			h := hero(t, g)
+			g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Bot: true, Personality: 1, Pos: h.Pos.Add(sim.Vec{X: 70, Y: 10}),
+				Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 6}, {Kind: sim.WeaponLolly, Level: 3}}})
+			clashed := false
+			for range 600 {
+				app.Advance(stepTime)
+				for _, e := range g.run.view.Events() {
+					if e.Kind == sim.EventClash && (e.Source == g.run.human || e.Other == g.run.human) {
+						clashed = true
+					}
+				}
+				if clashed {
+					break
+				}
+			}
+			if !clashed {
+				t.Fatal("no clash in ten seconds")
+			}
+			app.Advance(3 * stepTime)
+			shoot(t, app, g, dev, "clash")
+
+			// The result after a fall.
+			g.startRun()
+			app.Advance(3 * time.Second)
+			playToTheEnd(t, app, g, overwhelm(g))
+			app.Advance(300 * time.Millisecond)
+			shoot(t, app, g, dev, "result")
+		})
+	}
+}

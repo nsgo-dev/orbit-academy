@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/touchlayout.v1.json
+version: 1
+reference: {width: 844, height: 390}
+maxScale: 1.4
+controls:
+  - id: move
+    kind: stick
+    anchor: bottomLeft
+    size: {width: 380, height: 600}
+    label: 移动摇杆
+    axisX: touchX
+    axisY: touchY
+    deadZone: 0.12
+    floating: true
+    radius: 52

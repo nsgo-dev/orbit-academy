@@ -1,0 +1,693 @@
+package sim
+
+import (
+	"bytes"
+	_ "embed"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"strings"
+
+	"github.com/nsgo-dev/game/pkg/loot"
+	"github.com/nsgo-dev/game/pkg/spawn"
+	"go.yaml.in/yaml/v3"
+)
+
+// DataVersion is the only accepted version of sim/data.yaml.
+const DataVersion = 1
+
+// Fixed array sizes. Data values are validated against them so the world can keep every entity in flat, pre-sized storage.
+const (
+	// MaxWeapons is the number of weapon slots a player has storage for.
+	MaxWeapons = 6
+	// MaxLevel is the highest weapon level.
+	MaxLevel = 8
+	// MaxItems is the most orbiting items one weapon can have.
+	MaxItems = 8
+	// MaxZapTargets is the most targets one zap can hit, the first target included.
+	MaxZapTargets = 5
+	// MaxDecorations is the most decorations one chunk can hold.
+	MaxDecorations = 16
+	// MaxChunkPickups is the most pickups one chunk can generate.
+	MaxChunkPickups = 8
+	// MaxTiers is the number of danger tiers the world can have storage for.
+	MaxTiers = 8
+)
+
+//go:embed data.yaml
+var embeddedData []byte
+
+// EmbeddedData returns the raw bytes of the embedded sim/data.yaml.
+func EmbeddedData() []byte { return bytes.Clone(embeddedData) }
+
+// DefaultData parses the embedded sim/data.yaml. Each call returns a fresh copy the caller may modify before passing it to New.
+func DefaultData() *Data {
+	d, err := ParseData(embeddedData)
+	if err != nil {
+		panic(fmt.Sprintf("sim: embedded data.yaml is invalid: %v", err))
+	}
+	return d
+}
+
+// Data holds every tunable of the game rules. It is read-only once a World uses it.
+type Data struct {
+	Version  int           `yaml:"version"`
+	World    WorldData     `yaml:"world"`
+	Player   PlayerData    `yaml:"player"`
+	Combat   CombatData    `yaml:"combat"`
+	Weapons  []WeaponData  `yaml:"weapons"`
+	Monsters []MonsterData `yaml:"monsters"`
+	Boss     BossData      `yaml:"boss"`
+	Spawning SpawnData     `yaml:"spawning"`
+	Pickups  PickupData    `yaml:"pickups"`
+	Chunks   ChunkData     `yaml:"chunks"`
+	Tiers    []TierData    `yaml:"tiers"`
+	Bots     BotData       `yaml:"bots"`
+	Loot     loot.Document `yaml:"loot"`
+
+	c *compiled
+}
+
+// WorldData sizes the endless map and the camera the spawner places monsters around.
+type WorldData struct {
+	TickRate     int     `yaml:"tickRate"`
+	ChunkSize    float64 `yaml:"chunkSize"`
+	LoadRadius   int     `yaml:"loadRadius"`
+	KeepRadius   int     `yaml:"keepRadius"`
+	TierDistance float64 `yaml:"tierDistance"`
+	MaxTier      int     `yaml:"maxTier"`
+	CameraWidth  float64 `yaml:"cameraWidth"`
+	CameraHeight float64 `yaml:"cameraHeight"`
+	MaxPlayers   int     `yaml:"maxPlayers"`
+	MaxMonsters  int     `yaml:"maxMonsters"`
+	MaxPickups   int     `yaml:"maxPickups"`
+}
+
+// PlayerData tunes every player's body and movement.
+type PlayerData struct {
+	Radius          float64 `yaml:"radius"`
+	MaxHP           float64 `yaml:"maxHP"`
+	Speed           float64 `yaml:"speed"`
+	Accel           float64 `yaml:"accel"`
+	Friction        float64 `yaml:"friction"`
+	InvulnSeconds   float64 `yaml:"invulnSeconds"`
+	HitFlashSeconds float64 `yaml:"hitFlashSeconds"`
+	MaxWeapons      int     `yaml:"maxWeapons"`
+	StartWeapon     string  `yaml:"startWeapon"`
+	StartLevel      int     `yaml:"startLevel"`
+	PickupRadius    float64 `yaml:"pickupRadius"`
+	MagnetRadius    float64 `yaml:"magnetRadius"`
+	MagnetSeconds   float64 `yaml:"magnetSeconds"`
+	BodyPush        float64 `yaml:"bodyPush"`
+}
+
+// CombatData tunes hits, clashes and monster contact.
+type CombatData struct {
+	HitCooldown         float64 `yaml:"hitCooldown"`
+	PvPDamageScale      float64 `yaml:"pvpDamageScale"`
+	PvPKnockbackScale   float64 `yaml:"pvpKnockbackScale"`
+	ClashReverseSeconds float64 `yaml:"clashReverseSeconds"`
+	ClashKnockback      float64 `yaml:"clashKnockback"`
+	ContactCooldown     float64 `yaml:"contactCooldown"`
+	ContactKnockback    float64 `yaml:"contactKnockback"`
+	MonsterAccel        float64 `yaml:"monsterAccel"`
+	MonsterFriction     float64 `yaml:"monsterFriction"`
+	// ChaseRadius is how far monsters notice players. The world widens it to just beyond the spawn ring of the current camera, so monsters spawned outside the camera always come in.
+	ChaseRadius     float64 `yaml:"chaseRadius"`
+	WanderSpeed     float64 `yaml:"wanderSpeed"`
+	Separation      float64 `yaml:"separation"`
+	MaxNeighbours   int     `yaml:"maxNeighbours"`
+	DespawnDistance float64 `yaml:"despawnDistance"`
+}
+
+// WeaponData is one weapon kind with its level table, level 1 first.
+type WeaponData struct {
+	ID     string        `yaml:"id"`
+	Name   string        `yaml:"name"`
+	Levels []WeaponLevel `yaml:"levels"`
+}
+
+// WeaponLevel is one row of a weapon's level table. Pulse fields drive the yoyo's in-and-out orbit; zap fields drive the cloud's lightning; Shake marks heavy hits.
+type WeaponLevel struct {
+	Count       int     `yaml:"count"`
+	Damage      float64 `yaml:"damage"`
+	Radius      float64 `yaml:"radius"`
+	Speed       float64 `yaml:"speed"`
+	Size        float64 `yaml:"size"`
+	Knockback   float64 `yaml:"knockback"`
+	Pulse       float64 `yaml:"pulse,omitempty"`
+	PulseSpeed  float64 `yaml:"pulseSpeed,omitempty"`
+	ZapInterval float64 `yaml:"zapInterval,omitempty"`
+	ZapRange    float64 `yaml:"zapRange,omitempty"`
+	ZapDamage   float64 `yaml:"zapDamage,omitempty"`
+	ZapChain    int     `yaml:"zapChain,omitempty"`
+	ChainRange  float64 `yaml:"chainRange,omitempty"`
+	Shake       bool    `yaml:"shake,omitempty"`
+}
+
+type weaponLevelYAML WeaponLevel
+
+// MarshalYAML writes a level row in flow style so a level table reads as one line per level.
+func (l WeaponLevel) MarshalYAML() (any, error) {
+	var n yaml.Node
+	if err := n.Encode(weaponLevelYAML(l)); err != nil {
+		return nil, err
+	}
+	n.Style = yaml.FlowStyle
+	return &n, nil
+}
+
+// Monster behaviours.
+const (
+	BehaviorChase  = "chase"
+	BehaviorHop    = "hop"
+	BehaviorCharge = "charge"
+	BehaviorDrift  = "drift"
+)
+
+// MonsterData is one monster kind at danger tier 0.
+type MonsterData struct {
+	ID             string  `yaml:"id"`
+	Name           string  `yaml:"name"`
+	Behavior       string  `yaml:"behavior"`
+	Radius         float64 `yaml:"radius"`
+	HP             float64 `yaml:"hp"`
+	Speed          float64 `yaml:"speed"`
+	Damage         float64 `yaml:"damage"`
+	Mass           float64 `yaml:"mass"`
+	Loot           string  `yaml:"loot"`
+	Ghost          bool    `yaml:"ghost,omitempty"`
+	HopInterval    float64 `yaml:"hopInterval,omitempty"`
+	HopSpeed       float64 `yaml:"hopSpeed,omitempty"`
+	ChargeRange    float64 `yaml:"chargeRange,omitempty"`
+	Windup         float64 `yaml:"windup,omitempty"`
+	ChargeSpeed    float64 `yaml:"chargeSpeed,omitempty"`
+	ChargeSeconds  float64 `yaml:"chargeSeconds,omitempty"`
+	ChargeCooldown float64 `yaml:"chargeCooldown,omitempty"`
+	Wobble         float64 `yaml:"wobble,omitempty"`
+	WobbleSpeed    float64 `yaml:"wobbleSpeed,omitempty"`
+	SplitInto      string  `yaml:"splitInto,omitempty"`
+	SplitCount     int     `yaml:"splitCount,omitempty"`
+}
+
+// BossData schedules the boss near the human player.
+type BossData struct {
+	Monster         string  `yaml:"monster"`
+	IntervalSeconds float64 `yaml:"intervalSeconds"`
+	RingMargin      float64 `yaml:"ringMargin"`
+}
+
+// SpawnData tunes the live monster cap, growth over time and the light local spawns around far bots.
+type SpawnData struct {
+	CapStart     int     `yaml:"capStart"`
+	CapMax       int     `yaml:"capMax"`
+	CapPerMinute float64 `yaml:"capPerMinute"`
+	// MaxPerTick is the most monsters the tier director may add in one tick, so a cap that opens up all at once refills over several ticks.
+	MaxPerTick        int       `yaml:"maxPerTick"`
+	HPPerMinute       float64   `yaml:"hpPerMinute"`
+	DamagePerMinute   float64   `yaml:"damagePerMinute"`
+	Local             LocalData `yaml:"local"`
+	SplitScatter      float64   `yaml:"splitScatter"`
+	DespawnCheckTicks int       `yaml:"despawnCheckTicks"`
+}
+
+// LocalData is the light spawn that keeps the world around a far bot alive.
+type LocalData struct {
+	Distance        float64 `yaml:"distance"`
+	IntervalSeconds float64 `yaml:"intervalSeconds"`
+	Radius          float64 `yaml:"radius"`
+	Cap             int     `yaml:"cap"`
+	RingMargin      float64 `yaml:"ringMargin"`
+}
+
+// PickupData tunes pickups lying on the ground and their effects.
+type PickupData struct {
+	Radius         float64 `yaml:"radius"`
+	ReadySeconds   float64 `yaml:"readySeconds"`
+	DropLifetime   float64 `yaml:"dropLifetime"`
+	DropScatter    float64 `yaml:"dropScatter"`
+	DropPopSpeed   float64 `yaml:"dropPopSpeed"`
+	DropFriction   float64 `yaml:"dropFriction"`
+	MagnetSpeed    float64 `yaml:"magnetSpeed"`
+	CandyHeal      float64 `yaml:"candyHeal"`
+	HeartHeal      float64 `yaml:"heartHeal"`
+	BoxNewChance   float64 `yaml:"boxNewChance"`
+	WeaponDropDown int     `yaml:"weaponDropDown"`
+	PlayerWeapon   string  `yaml:"playerWeapon"`
+	PlayerCandy    string  `yaml:"playerCandy"`
+}
+
+// ChunkData tunes chunk generation.
+type ChunkData struct {
+	Decorations  RangeInt         `yaml:"decorations"`
+	Margin       float64          `yaml:"margin"`
+	Kinds        []DecorationKind `yaml:"kinds"`
+	PickupMargin float64          `yaml:"pickupMargin"`
+}
+
+// RangeInt is an inclusive integer range.
+type RangeInt struct {
+	Min int `yaml:"min"`
+	Max int `yaml:"max"`
+}
+
+// DecorationKind is one visual-only decoration kind.
+type DecorationKind struct {
+	ID       string  `yaml:"id"`
+	Weight   float64 `yaml:"weight"`
+	ScaleMin float64 `yaml:"scaleMin"`
+	ScaleMax float64 `yaml:"scaleMax"`
+}
+
+// TierData is one danger tier: ground tint, monster scaling, chunk pickups and the spawn document the director plays while the human stands in it.
+type TierData struct {
+	Tint        string         `yaml:"tint"`
+	HPScale     float64        `yaml:"hpScale"`
+	DamageScale float64        `yaml:"damageScale"`
+	SpeedScale  float64        `yaml:"speedScale"`
+	ChunkLoot   string         `yaml:"chunkLoot"`
+	Local       []string       `yaml:"local,flow"`
+	Spawn       spawn.Document `yaml:"spawn"`
+}
+
+// BotData tunes how bots are kept around the human, how they are generated and how they perceive the world.
+type BotData struct {
+	Target          int     `yaml:"target"`
+	KeepRadius      float64 `yaml:"keepRadius"`
+	SpawnMin        float64 `yaml:"spawnMin"`
+	SpawnMax        float64 `yaml:"spawnMax"`
+	ReplaceSeconds  float64 `yaml:"replaceSeconds"`
+	InitialSeconds  float64 `yaml:"initialSeconds"`
+	StaggerSeconds  float64 `yaml:"staggerSeconds"`
+	PowerJitter     float64 `yaml:"powerJitter"`
+	TierPower       int     `yaml:"tierPower"`
+	PowerPerWeapon  int     `yaml:"powerPerWeapon"`
+	VisionRadius    float64 `yaml:"visionRadius"`
+	ReactionSeconds float64 `yaml:"reactionSeconds"`
+	Noise           float64 `yaml:"noise"`
+	// CommitSeconds is how long a bot sticks with a chosen target unless a much better one appears.
+	CommitSeconds float64 `yaml:"commitSeconds"`
+	// Smoothing is the per-tick blend from a bot's current steering towards its wanted direction, in (0, 1].
+	Smoothing float64 `yaml:"smoothing"`
+	// LowHP is the HP fraction below which a bot stops hunting and flees threats and crowds.
+	LowHP float64 `yaml:"lowHP"`
+	// HuntRatio is how much stronger than a player a bot must be to hunt it; FleeRatio is how much stronger a player must be for a bot to keep away from it.
+	HuntRatio float64 `yaml:"huntRatio"`
+	FleeRatio float64 `yaml:"fleeRatio"`
+	// HuntStartSeconds and HuntFullSeconds ramp the hunter drive from zero to full over match time, so bots are beatable early.
+	HuntStartSeconds float64       `yaml:"huntStartSeconds"`
+	HuntFullSeconds  float64       `yaml:"huntFullSeconds"`
+	Names            []string      `yaml:"names,flow"`
+	Syllables        []string      `yaml:"syllables,flow"`
+	Skins            []string      `yaml:"skins,flow"`
+	Tints            int           `yaml:"tints"`
+	Personalities    []Personality `yaml:"personalities"`
+}
+
+// Personality mixes the three bot drives.
+type Personality struct {
+	ID     string  `yaml:"id"`
+	Farmer float64 `yaml:"farmer"`
+	Hunter float64 `yaml:"hunter"`
+	Coward float64 `yaml:"coward"`
+}
+
+// compiled holds lookups derived from Data once it validates.
+type compiled struct {
+	monsterIndex map[string]MonsterKind
+	behaviors    []behavior
+	pickupItems  map[string]pickupItem
+	decorWeights []float64
+	names        []string
+	bossKind     MonsterKind
+	splitKinds   []int
+	tierLocal    [MaxTiers][]MonsterKind
+	maxMonsterR  float64
+	// maxRingMargin is the widest margin any spawn ring adds beyond the camera.
+	maxRingMargin float64
+}
+
+type behavior uint8
+
+const (
+	behaviorChase behavior = iota
+	behaviorHop
+	behaviorCharge
+	behaviorDrift
+)
+
+// pickupItem is what a loot item name means.
+type pickupItem struct {
+	kind   PickupKind
+	weapon WeaponKind
+	drop   bool
+}
+
+// ParseData decodes a data document, refusing unknown fields, any version but DataVersion and invalid values.
+func ParseData(b []byte) (*Data, error) {
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	var d Data
+	if err := dec.Decode(&d); err != nil {
+		return nil, fmt.Errorf("sim: data: %w", err)
+	}
+	var extra any
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return nil, errors.New("sim: data: keep one YAML document")
+	}
+	if err := d.Validate(); err != nil {
+		return nil, err
+	}
+	return &d, nil
+}
+
+// Encode validates d and writes it as canonical YAML: parsing the output and encoding again gives the same bytes.
+func (d *Data) Encode() ([]byte, error) {
+	if err := d.Validate(); err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(d); err != nil {
+		return nil, fmt.Errorf("sim: data: encode: %w", err)
+	}
+	if err := enc.Close(); err != nil {
+		return nil, fmt.Errorf("sim: data: encode: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+// Validate checks every value and rebuilds the derived lookups. Call it again after changing a parsed Data.
+func (d *Data) Validate() error {
+	c, err := d.compile()
+	if err != nil {
+		return fmt.Errorf("sim: data: %w", err)
+	}
+	d.c = c
+	return nil
+}
+
+func positive(vals ...float64) bool {
+	for _, v := range vals {
+		if !(v > 0) || math.IsInf(v, 0) {
+			return false
+		}
+	}
+	return true
+}
+
+func nonNegative(vals ...float64) bool {
+	for _, v := range vals {
+		if !(v >= 0) || math.IsInf(v, 0) {
+			return false
+		}
+	}
+	return true
+}
+
+func (d *Data) compile() (*compiled, error) {
+	if d.Version != DataVersion {
+		return nil, fmt.Errorf("version must be %d, got %d", DataVersion, d.Version)
+	}
+	w := d.World
+	if w.TickRate < 10 || w.TickRate > 240 {
+		return nil, errors.New("world.tickRate must be in [10, 240]")
+	}
+	if !positive(w.ChunkSize, w.TierDistance, w.CameraWidth, w.CameraHeight) {
+		return nil, errors.New("world sizes must be positive")
+	}
+	if w.LoadRadius < 0 || w.KeepRadius < w.LoadRadius {
+		return nil, errors.New("world.keepRadius must be >= loadRadius >= 0")
+	}
+	if w.MaxTier < 0 || w.MaxTier >= MaxTiers {
+		return nil, fmt.Errorf("world.maxTier must be in [0, %d]", MaxTiers-1)
+	}
+	if w.MaxPlayers < 1 || w.MaxMonsters < 1 || w.MaxPickups < 1 {
+		return nil, errors.New("world capacities must be positive")
+	}
+	p := d.Player
+	if !positive(p.Radius, p.MaxHP, p.Speed, p.Accel, p.Friction, p.PickupRadius, p.MagnetRadius, p.MagnetSeconds) || !nonNegative(p.InvulnSeconds, p.HitFlashSeconds, p.BodyPush) {
+		return nil, errors.New("player values must be positive")
+	}
+	if p.MaxWeapons < 1 || p.MaxWeapons > MaxWeapons {
+		return nil, fmt.Errorf("player.maxWeapons must be in [1, %d]", MaxWeapons)
+	}
+	if p.StartLevel < 1 || p.StartLevel > MaxLevel {
+		return nil, fmt.Errorf("player.startLevel must be in [1, %d]", MaxLevel)
+	}
+	if _, ok := WeaponKindByID(p.StartWeapon); !ok {
+		return nil, fmt.Errorf("player.startWeapon %q is not a weapon", p.StartWeapon)
+	}
+	cb := d.Combat
+	if !positive(cb.HitCooldown, cb.ClashReverseSeconds, cb.ContactCooldown, cb.MonsterAccel, cb.MonsterFriction, cb.ChaseRadius, cb.DespawnDistance) || !nonNegative(cb.PvPDamageScale, cb.PvPKnockbackScale, cb.ClashKnockback, cb.ContactKnockback, cb.WanderSpeed, cb.Separation) {
+		return nil, errors.New("combat values must be positive")
+	}
+	if cb.MaxNeighbours < 1 {
+		return nil, errors.New("combat.maxNeighbours must be positive")
+	}
+	if len(d.Weapons) != int(NumWeaponKinds) {
+		return nil, fmt.Errorf("weapons must list exactly %d kinds", NumWeaponKinds)
+	}
+	for i, wd := range d.Weapons {
+		if wd.ID != weaponIDs[i] {
+			return nil, fmt.Errorf("weapons[%d] must be %q, got %q", i, weaponIDs[i], wd.ID)
+		}
+		if len(wd.Levels) != MaxLevel {
+			return nil, fmt.Errorf("weapon %s must have %d levels", wd.ID, MaxLevel)
+		}
+		for li, l := range wd.Levels {
+			if l.Count < 1 || l.Count > MaxItems {
+				return nil, fmt.Errorf("weapon %s level %d: count must be in [1, %d]", wd.ID, li+1, MaxItems)
+			}
+			if !positive(l.Damage, l.Radius, l.Speed, l.Size) || !nonNegative(l.Knockback, l.Pulse, l.PulseSpeed, l.ZapInterval, l.ZapRange, l.ZapDamage, l.ChainRange) {
+				return nil, fmt.Errorf("weapon %s level %d: values must be positive", wd.ID, li+1)
+			}
+			if l.ZapChain < 0 || l.ZapChain >= MaxZapTargets {
+				return nil, fmt.Errorf("weapon %s level %d: zapChain must be in [0, %d]", wd.ID, li+1, MaxZapTargets-1)
+			}
+			if l.ZapInterval > 0 && !positive(l.ZapRange, l.ZapDamage) {
+				return nil, fmt.Errorf("weapon %s level %d: a zapping weapon needs zapRange and zapDamage", wd.ID, li+1)
+			}
+		}
+	}
+	lib, err := loot.New(&d.Loot)
+	if err != nil {
+		return nil, err
+	}
+	c := &compiled{monsterIndex: map[string]MonsterKind{}, pickupItems: map[string]pickupItem{}}
+	if len(d.Monsters) == 0 || len(d.Monsters) > 255 {
+		return nil, errors.New("monsters must list 1 to 255 kinds")
+	}
+	for i, m := range d.Monsters {
+		if m.ID == "" {
+			return nil, fmt.Errorf("monsters[%d] needs an id", i)
+		}
+		if _, dup := c.monsterIndex[m.ID]; dup {
+			return nil, fmt.Errorf("monster %s is listed twice", m.ID)
+		}
+		c.monsterIndex[m.ID] = MonsterKind(i)
+		if !positive(m.Radius, m.HP, m.Speed, m.Mass) || !nonNegative(m.Damage) {
+			return nil, fmt.Errorf("monster %s: values must be positive", m.ID)
+		}
+		if !lib.Has(m.Loot) {
+			return nil, fmt.Errorf("monster %s: loot table %q does not exist", m.ID, m.Loot)
+		}
+		var b behavior
+		switch m.Behavior {
+		case BehaviorChase:
+			b = behaviorChase
+		case BehaviorHop:
+			b = behaviorHop
+			if !positive(m.HopInterval, m.HopSpeed) {
+				return nil, fmt.Errorf("monster %s: hop needs hopInterval and hopSpeed", m.ID)
+			}
+		case BehaviorCharge:
+			b = behaviorCharge
+			if !positive(m.ChargeRange, m.Windup, m.ChargeSpeed, m.ChargeSeconds, m.ChargeCooldown) {
+				return nil, fmt.Errorf("monster %s: charge needs chargeRange, windup, chargeSpeed, chargeSeconds and chargeCooldown", m.ID)
+			}
+		case BehaviorDrift:
+			b = behaviorDrift
+		default:
+			return nil, fmt.Errorf("monster %s: unknown behavior %q", m.ID, m.Behavior)
+		}
+		c.behaviors = append(c.behaviors, b)
+		if m.Radius > c.maxMonsterR {
+			c.maxMonsterR = m.Radius
+		}
+	}
+	c.splitKinds = make([]int, len(d.Monsters))
+	for i, m := range d.Monsters {
+		c.splitKinds[i] = -1
+		if m.SplitInto == "" {
+			continue
+		}
+		k, ok := c.monsterIndex[m.SplitInto]
+		if !ok || m.SplitCount < 1 {
+			return nil, fmt.Errorf("monster %s: splitInto needs a known monster and a positive splitCount", m.ID)
+		}
+		if d.Monsters[k].SplitInto != "" {
+			return nil, fmt.Errorf("monster %s: splits into %s, which splits again", m.ID, m.SplitInto)
+		}
+		c.splitKinds[i] = int(k)
+	}
+	bk, ok := c.monsterIndex[d.Boss.Monster]
+	if !ok || !positive(d.Boss.IntervalSeconds) || !nonNegative(d.Boss.RingMargin) {
+		return nil, errors.New("boss needs a known monster and a positive interval")
+	}
+	c.bossKind = bk
+	s := d.Spawning
+	if s.CapStart < 0 || s.CapMax < s.CapStart || s.CapMax > w.MaxMonsters || !nonNegative(s.CapPerMinute, s.HPPerMinute, s.DamagePerMinute, s.SplitScatter) {
+		return nil, errors.New("spawning: need 0 <= capStart <= capMax <= world.maxMonsters and non-negative growth")
+	}
+	if s.MaxPerTick < 1 {
+		return nil, errors.New("spawning.maxPerTick must be positive")
+	}
+	c.maxRingMargin = max(d.Boss.RingMargin, s.Local.RingMargin)
+	if s.DespawnCheckTicks < 1 {
+		return nil, errors.New("spawning.despawnCheckTicks must be positive")
+	}
+	if !positive(s.Local.Distance, s.Local.IntervalSeconds, s.Local.Radius) || s.Local.Cap < 0 || !nonNegative(s.Local.RingMargin) {
+		return nil, errors.New("spawning.local values must be positive")
+	}
+	pk := d.Pickups
+	if !positive(pk.Radius, pk.DropLifetime, pk.MagnetSpeed, pk.DropFriction) || !nonNegative(pk.ReadySeconds, pk.DropScatter, pk.DropPopSpeed, pk.CandyHeal, pk.HeartHeal) || pk.BoxNewChance < 0 || pk.BoxNewChance > 1 || pk.WeaponDropDown < 0 {
+		return nil, errors.New("pickups values must be positive")
+	}
+	if !lib.Has(pk.PlayerWeapon) || !lib.Has(pk.PlayerCandy) {
+		return nil, errors.New("pickups.playerWeapon and pickups.playerCandy must name loot tables")
+	}
+	for _, name := range []string{"candy", "box", "heart", "magnet"} {
+		k, _ := PickupKindByID(name)
+		c.pickupItems[name] = pickupItem{kind: k}
+	}
+	c.pickupItems["drop"] = pickupItem{kind: PickupWeapon, drop: true}
+	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
+		c.pickupItems["weapon:"+k.String()] = pickupItem{kind: PickupWeapon, weapon: k}
+	}
+	for _, t := range d.Loot.Tables {
+		for _, e := range append(append([]loot.Entry(nil), t.Guaranteed...), t.Entries...) {
+			if e.Item == "" {
+				continue
+			}
+			it, ok := c.pickupItems[e.Item]
+			if !ok {
+				return nil, fmt.Errorf("loot table %s: unknown item %q (use candy, box, heart, magnet, drop or weapon:<id>)", t.Name, e.Item)
+			}
+			if it.drop && t.Name != pk.PlayerWeapon {
+				return nil, fmt.Errorf("loot table %s: item drop only belongs in %s", t.Name, pk.PlayerWeapon)
+			}
+		}
+	}
+	ch := d.Chunks
+	if ch.Decorations.Min < 0 || ch.Decorations.Max < ch.Decorations.Min || ch.Decorations.Max > MaxDecorations {
+		return nil, fmt.Errorf("chunks.decorations must satisfy 0 <= min <= max <= %d", MaxDecorations)
+	}
+	if len(ch.Kinds) == 0 || !nonNegative(ch.Margin, ch.PickupMargin) || 2*ch.Margin >= w.ChunkSize || 2*ch.PickupMargin >= w.ChunkSize {
+		return nil, errors.New("chunks need decoration kinds and margins below half a chunk")
+	}
+	for _, k := range ch.Kinds {
+		if k.ID == "" || !positive(k.Weight, k.ScaleMin) || k.ScaleMax < k.ScaleMin {
+			return nil, fmt.Errorf("chunks: decoration %q needs a positive weight and scale range", k.ID)
+		}
+		c.decorWeights = append(c.decorWeights, k.Weight)
+	}
+	if len(d.Tiers) != w.MaxTier+1 {
+		return nil, fmt.Errorf("tiers must list %d entries (maxTier + 1)", w.MaxTier+1)
+	}
+	for ti := range d.Tiers {
+		t := &d.Tiers[ti]
+		if !positive(t.HPScale, t.DamageScale, t.SpeedScale) {
+			return nil, fmt.Errorf("tier %d: scales must be positive", ti)
+		}
+		if !lib.Has(t.ChunkLoot) {
+			return nil, fmt.Errorf("tier %d: chunk loot table %q does not exist", ti, t.ChunkLoot)
+		}
+		for _, tb := range d.Loot.Tables {
+			if tb.Name == t.ChunkLoot && len(tb.Pity) > 0 {
+				return nil, fmt.Errorf("tier %d: chunk loot table %q must not use pity, chunks regenerate", ti, t.ChunkLoot)
+			}
+		}
+		if len(t.Local) == 0 {
+			return nil, fmt.Errorf("tier %d: local must list monsters", ti)
+		}
+		for _, id := range t.Local {
+			k, ok := c.monsterIndex[id]
+			if !ok {
+				return nil, fmt.Errorf("tier %d: local monster %q does not exist", ti, id)
+			}
+			c.tierLocal[ti] = append(c.tierLocal[ti], k)
+		}
+		if err := spawn.Validate(&t.Spawn); err != nil {
+			return nil, fmt.Errorf("tier %d: %w", ti, err)
+		}
+		if t.Spawn.MaxLive < s.CapMax {
+			return nil, fmt.Errorf("tier %d: spawn.maxLive must be at least spawning.capMax", ti)
+		}
+		for _, wv := range t.Spawn.Waves {
+			for _, g := range wv.Groups {
+				if _, ok := c.monsterIndex[g.Enemy]; !ok {
+					return nil, fmt.Errorf("tier %d: spawn enemy %q does not exist", ti, g.Enemy)
+				}
+				c.maxRingMargin = max(c.maxRingMargin, g.RingRadius)
+			}
+		}
+	}
+	b := d.Bots
+	if b.Target < 0 || b.Target >= w.MaxPlayers || !positive(b.KeepRadius, b.SpawnMin, b.VisionRadius) || b.SpawnMax < b.SpawnMin || !nonNegative(b.ReplaceSeconds, b.InitialSeconds, b.StaggerSeconds, b.PowerJitter, b.ReactionSeconds, b.Noise) || b.PowerJitter >= 1 || b.TierPower < 0 || b.PowerPerWeapon < 1 {
+		return nil, errors.New("bots values must be positive and target below world.maxPlayers")
+	}
+	if !positive(b.CommitSeconds, b.Smoothing, b.LowHP, b.HuntRatio, b.FleeRatio) || b.Smoothing > 1 || b.LowHP >= 1 || b.HuntRatio < 1 || b.FleeRatio < 1 || !nonNegative(b.HuntStartSeconds) || b.HuntFullSeconds < b.HuntStartSeconds {
+		return nil, errors.New("bots: commitSeconds, smoothing (at most 1), lowHP (below 1), huntRatio and fleeRatio (at least 1) must be positive and huntFullSeconds must not precede huntStartSeconds")
+	}
+	if len(b.Skins) == 0 || b.Tints < 1 || len(b.Personalities) == 0 {
+		return nil, errors.New("bots need skins, tints and personalities")
+	}
+	for _, pe := range b.Personalities {
+		if pe.ID == "" || !nonNegative(pe.Farmer, pe.Hunter, pe.Coward) || pe.Farmer+pe.Hunter+pe.Coward <= 0 {
+			return nil, fmt.Errorf("bots: personality %q needs non-negative drives with a positive sum", pe.ID)
+		}
+	}
+	seen := map[string]bool{}
+	for _, n := range b.Names {
+		if n = strings.TrimSpace(n); n != "" && !seen[n] {
+			seen[n] = true
+			c.names = append(c.names, n)
+		}
+	}
+	for _, sy := range b.Syllables {
+		if n := strings.TrimSpace(sy) + strings.TrimSpace(sy); sy != "" && !seen[n] {
+			seen[n] = true
+			c.names = append(c.names, n)
+		}
+	}
+	if len(c.names) < w.MaxPlayers {
+		return nil, fmt.Errorf("bots: names and syllables must give at least %d distinct names", w.MaxPlayers)
+	}
+	return c, nil
+}
+
+// MonsterKindByID returns the monster kind with the given id.
+func (d *Data) MonsterKindByID(id string) (MonsterKind, bool) {
+	k, ok := d.c.monsterIndex[id]
+	return k, ok
+}
+
+// Monster returns the data of a monster kind.
+func (d *Data) Monster(k MonsterKind) *MonsterData { return &d.Monsters[k] }
+
+// Weapon returns the data of a weapon kind.
+func (d *Data) Weapon(k WeaponKind) *WeaponData { return &d.Weapons[k] }
+
+// Level returns the level row of a weapon kind at level (1-based, clamped to [1, MaxLevel]).
+func (d *Data) Level(k WeaponKind, level int) *WeaponLevel {
+	if level < 1 {
+		level = 1
+	}
+	if level > MaxLevel {
+		level = MaxLevel
+	}
+	return &d.Weapons[k].Levels[level-1]
+}

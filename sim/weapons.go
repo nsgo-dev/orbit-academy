@@ -1,0 +1,366 @@
+package sim
+
+// grantWeapon adds a weapon kind to p at level (clamped to [1, MaxLevel]) and lays out its items. It returns the slot, or -1 when p has no free slot or already owns the kind.
+func (w *World) grantWeapon(p *player, k WeaponKind, level int) int {
+	if p.NumWeapons >= w.data.Player.MaxWeapons || p.Level(k) > 0 {
+		return -1
+	}
+	level = min(max(level, 1), MaxLevel)
+	s := p.NumWeapons
+	p.Weapons[s] = WeaponState{Kind: k, Level: level}
+	rt := &p.rt[s]
+	*rt = weaponRuntime{}
+	// Spread the starting phases so a new weapon does not line up with the others.
+	rt.phase = wrapAngle(float64(s) * 1.9)
+	lv := w.data.Level(k, level)
+	rt.zapTicks = int(lv.ZapInterval * w.t.rate)
+	p.NumWeapons++
+	w.layoutWeapon(p, s)
+	w.updatePower(p)
+	return s
+}
+
+// setLevel changes a weapon's level and lays out its items again; new items appear without a trail.
+func (w *World) setLevel(p *player, slot, level int) {
+	p.Weapons[slot].Level = min(max(level, 1), MaxLevel)
+	w.layoutWeapon(p, slot)
+	w.updatePower(p)
+}
+
+func (w *World) updatePower(p *player) {
+	power := 0
+	for _, ws := range p.Weapons[:p.NumWeapons] {
+		power += ws.Level
+		if ws.Level > p.BestWeapon.Level {
+			p.BestWeapon = WeaponState{Kind: ws.Kind, Level: ws.Level}
+		}
+	}
+	p.Power = power
+}
+
+// itemOffset returns the offset of item i of n from the owner at the given phase and radius, and its angle.
+func itemOffset(phase float64, i, n int, radius float64) (Vec, float64) {
+	a := phase + float64(i)*twoPi/float64(n)
+	s, c := sincos(a)
+	return Vec{float64(c * radius), float64(s * radius)}, a
+}
+
+// orbitRadius returns the current orbit radius of a weapon, pulsing for the yoyo.
+func orbitRadius(lv *WeaponLevel, rt *weaponRuntime) float64 {
+	r := lv.Radius
+	if lv.Pulse > 0 {
+		s, _ := sincos(rt.pulse)
+		r += float64(lv.Pulse * s)
+	}
+	return r
+}
+
+// layoutWeapon places a weapon's items at its current phase without moving the old positions into prev, except for items that did not exist before.
+func (w *World) layoutWeapon(p *player, slot int) {
+	ws := &p.Weapons[slot]
+	rt := &p.rt[slot]
+	lv := w.data.Level(ws.Kind, ws.Level)
+	r := orbitRadius(lv, rt)
+	for i := 0; i < lv.Count; i++ {
+		off, _ := itemOffset(rt.phase, i, lv.Count, r)
+		rt.pos[i] = p.Pos.Add(off)
+		if i >= rt.items {
+			rt.prev[i] = rt.pos[i]
+			rt.cool[i] = [hitSlots]hitMark{}
+		}
+	}
+	rt.items = lv.Count
+}
+
+// advanceWeapons spins every weapon one tick and moves its items.
+func (w *World) advanceWeapons() {
+	dt := w.t.dt
+	for pi := range w.players {
+		p := &w.players[pi]
+		if !p.Alive {
+			continue
+		}
+		for s := 0; s < p.NumWeapons; s++ {
+			ws := &p.Weapons[s]
+			rt := &p.rt[s]
+			lv := w.data.Level(ws.Kind, ws.Level)
+			dir := 1.0
+			if ws.ReverseTicks > 0 {
+				dir = -1
+				ws.ReverseTicks--
+			}
+			rt.phase = wrapAngle(rt.phase + float64(dir*lv.Speed)*dt)
+			if lv.Pulse > 0 {
+				rt.pulse = wrapAngle(rt.pulse + float64(lv.PulseSpeed*dt))
+			}
+			r := orbitRadius(lv, rt)
+			for i := 0; i < lv.Count; i++ {
+				off, _ := itemOffset(rt.phase, i, lv.Count, r)
+				if i < rt.items {
+					rt.prev[i] = rt.pos[i]
+				}
+				rt.pos[i] = p.Pos.Add(off)
+				if i >= rt.items {
+					rt.prev[i] = rt.pos[i]
+				}
+			}
+			rt.items = lv.Count
+		}
+	}
+}
+
+// collectItems lists every alive player's items in player and slot order.
+func (w *World) collectItems() {
+	w.items = w.items[:0]
+	for pi := range w.players {
+		p := &w.players[pi]
+		if !p.Alive {
+			continue
+		}
+		for s := 0; s < p.NumWeapons; s++ {
+			ws := &p.Weapons[s]
+			rt := &p.rt[s]
+			lv := w.data.Level(ws.Kind, ws.Level)
+			for i := 0; i < rt.items; i++ {
+				_, a := itemOffset(rt.phase, i, rt.items, 1)
+				w.items = append(w.items, item{owner: pi, ItemState: ItemState{
+					Owner: p.ID, Slot: s, Index: i, Kind: ws.Kind, Level: ws.Level,
+					Pos: rt.pos[i], Prev: rt.prev[i], Radius: lv.Size, Angle: a,
+				}})
+			}
+		}
+	}
+}
+
+// cooling reports whether item i of rt hit key less than the hit cooldown ago, and if not, records a hit now.
+func (rt *weaponRuntime) cooling(i int, key uint32, now, cooldown int64) bool {
+	marks := &rt.cool[i]
+	oldest := 0
+	for j := range marks {
+		if marks[j].key == key && marks[j].until > now {
+			return true
+		}
+		if marks[j].until < marks[oldest].until {
+			oldest = j
+		}
+	}
+	marks[oldest] = hitMark{key: key, until: now + cooldown}
+	return false
+}
+
+// weaponHits applies contact damage from every item to monsters and other players.
+func (w *World) weaponHits() {
+	for ii := range w.items {
+		it := &w.items[ii]
+		owner := &w.players[it.owner]
+		if !owner.Alive {
+			continue
+		}
+		rt := &owner.rt[it.Slot]
+		lv := w.data.Level(it.Kind, it.Level)
+		w.buf = w.monsterHash.QueryCircle(point(it.Pos), float32(it.Radius), w.buf[:0])
+		for _, mi := range w.buf {
+			m := &w.monsters[mi]
+			if !m.alive {
+				continue
+			}
+			rr := it.Radius + m.Radius
+			if it.Pos.DistSq(m.Pos) >= rr*rr {
+				continue
+			}
+			if rt.cooling(it.Index, uint32(m.ID), w.tick, w.t.hitCooldown) {
+				continue
+			}
+			w.hitMonster(int(mi), lv.Damage, owner, it.Kind, lv.Knockback, lv.Shake, owner.Pos)
+		}
+		w.buf = w.playerHash.QueryCircle(point(it.Pos), float32(it.Radius), w.buf[:0])
+		for _, pj := range w.buf {
+			if int(pj) == it.owner {
+				continue
+			}
+			t := &w.players[pj]
+			if !t.Alive || t.InvulnTicks > 0 {
+				continue
+			}
+			rr := it.Radius + t.Radius
+			if it.Pos.DistSq(t.Pos) >= rr*rr {
+				continue
+			}
+			if rt.cooling(it.Index, uint32(t.ID)|playerKeyBit, w.tick, w.t.hitCooldown) {
+				continue
+			}
+			c := &w.data.Combat
+			w.hitPlayer(int(pj), float64(lv.Damage*c.PvPDamageScale), owner, it.Kind, float64(lv.Knockback*c.PvPKnockbackScale), lv.Shake, owner.Pos, 0)
+		}
+	}
+}
+
+// clashes bounces weapon items of different players off each other.
+func (w *World) clashes() {
+	c := &w.data.Combat
+	for ii := range w.items {
+		a := &w.items[ii]
+		w.buf = w.itemHash.QueryCircle(point(a.Pos), float32(a.Radius), w.buf[:0])
+		for _, jj := range w.buf {
+			if int(jj) <= ii {
+				continue
+			}
+			b := &w.items[jj]
+			if b.owner == a.owner {
+				continue
+			}
+			rr := a.Radius + b.Radius
+			if a.Pos.DistSq(b.Pos) >= rr*rr {
+				continue
+			}
+			pa, pb := &w.players[a.owner], &w.players[b.owner]
+			wa, wb := &pa.Weapons[a.Slot], &pb.Weapons[b.Slot]
+			if !pa.Alive || !pb.Alive || wa.ReverseTicks > 0 || wb.ReverseTicks > 0 {
+				continue
+			}
+			// The whole weapon set of both players reverses, not only the two weapons that touched.
+			for s := 0; s < pa.NumWeapons; s++ {
+				pa.Weapons[s].ReverseTicks = w.t.clash
+			}
+			for s := 0; s < pb.NumWeapons; s++ {
+				pb.Weapons[s].ReverseTicks = w.t.clash
+			}
+			n := pb.Pos.Sub(pa.Pos).Normalize()
+			if n == (Vec{}) {
+				n = Vec{1, 0}
+			}
+			pa.Vel = pa.Vel.AddScaled(n, -c.ClashKnockback)
+			pb.Vel = pb.Vel.AddScaled(n, c.ClashKnockback)
+			w.emit(Event{Kind: EventClash, Source: pa.ID, Other: pb.ID, Pos: a.Pos.Lerp(b.Pos, 0.5), Weapon: a.Kind, Level: a.Level})
+		}
+	}
+}
+
+// zaps lets every zapping weapon strike when its interval comes round.
+func (w *World) zaps() {
+	for pi := range w.players {
+		p := &w.players[pi]
+		if !p.Alive {
+			continue
+		}
+		for s := 0; s < p.NumWeapons; s++ {
+			ws := &p.Weapons[s]
+			lv := w.data.Level(ws.Kind, ws.Level)
+			if lv.ZapInterval <= 0 {
+				continue
+			}
+			rt := &p.rt[s]
+			rt.zapTicks--
+			if rt.zapTicks > 0 {
+				continue
+			}
+			rt.zapTicks = max(1, int(lv.ZapInterval*w.t.rate))
+			for i := 0; i < rt.items; i++ {
+				w.zap(pi, rt.pos[i], ws.Kind, lv)
+			}
+		}
+	}
+}
+
+// zap strikes the enemy nearest to from within the zap range, then chains to the nearest enemies not yet struck.
+func (w *World) zap(pi int, from Vec, kind WeaponKind, lv *WeaponLevel) {
+	p := &w.players[pi]
+	ev := Event{Kind: EventZap, Source: p.ID, Pos: from, Weapon: kind, Level: p.Level(kind)}
+	at, radius := from, lv.ZapRange
+	for n := 0; n <= lv.ZapChain; n++ {
+		ref, idx, pos, ok := w.nearestEnemy(pi, at, radius, &ev)
+		if !ok {
+			break
+		}
+		ev.Chain[ev.ChainN] = pos
+		ev.ChainRefs[ev.ChainN] = ref
+		ev.ChainN++
+		if ref.Kind == RefMonster {
+			w.hitMonster(idx, lv.ZapDamage, p, kind, lv.Knockback, false, at)
+		} else {
+			c := &w.data.Combat
+			w.hitPlayer(idx, float64(lv.ZapDamage*c.PvPDamageScale), p, kind, float64(lv.Knockback*c.PvPKnockbackScale), false, at, 0)
+		}
+		at, radius = pos, lv.ChainRange
+		if radius <= 0 {
+			break
+		}
+	}
+	if ev.ChainN > 0 {
+		w.emit(ev)
+	}
+}
+
+// nearestEnemy finds the alive monster or other vulnerable player nearest to at within radius that the zap has not struck yet.
+func (w *World) nearestEnemy(pi int, at Vec, radius float64, ev *Event) (Ref, int, Vec, bool) {
+	best := radius * radius
+	var ref Ref
+	idx := -1
+	var pos Vec
+	struck := func(r Ref) bool {
+		for _, c := range ev.ChainRefs[:ev.ChainN] {
+			if c == r {
+				return true
+			}
+		}
+		return false
+	}
+	w.buf2 = w.monsterHash.QueryCircle(point(at), float32(radius), w.buf2[:0])
+	for _, mi := range w.buf2 {
+		m := &w.monsters[mi]
+		if !m.alive || struck(MonsterRef(m.ID)) {
+			continue
+		}
+		if d := at.DistSq(m.Pos); d <= best {
+			best, ref, idx, pos = d, MonsterRef(m.ID), int(mi), m.Pos
+		}
+	}
+	w.buf2 = w.playerHash.QueryCircle(point(at), float32(radius), w.buf2[:0])
+	for _, pj := range w.buf2 {
+		t := &w.players[pj]
+		if int(pj) == pi || !t.Alive || t.InvulnTicks > 0 || struck(PlayerRef(t.ID)) {
+			continue
+		}
+		if d := at.DistSq(t.Pos); d < best {
+			best, ref, idx, pos = d, PlayerRef(t.ID), int(pj), t.Pos
+		}
+	}
+	return ref, idx, pos, idx >= 0
+}
+
+// hitMonster damages a monster, knocks it away from from and handles its defeat.
+func (w *World) hitMonster(mi int, dmg float64, src *player, kind WeaponKind, knockback float64, heavy bool, from Vec) {
+	m := &w.monsters[mi]
+	m.HP -= dmg
+	m.HitFlashTicks = w.t.hitFlash
+	n := m.Pos.Sub(from).Normalize()
+	if n == (Vec{}) {
+		n = Vec{0, -1}
+	}
+	m.Vel = m.Vel.AddScaled(n, knockback/m.mass)
+	w.emit(Event{Kind: EventHit, Source: src.ID, Target: MonsterRef(m.ID), Pos: m.Pos, Amount: dmg, Weapon: kind, Level: src.Level(kind), Heavy: heavy, Monster: m.Kind})
+	if m.HP <= 0 {
+		w.killMonster(mi, src)
+	}
+}
+
+// hitPlayer damages player pj and knocks it away from from. src is the attacking player, or nil when the monster attacker hit it.
+func (w *World) hitPlayer(pj int, dmg float64, src *player, kind WeaponKind, knockback float64, heavy bool, from Vec, attacker MonsterID) {
+	t := &w.players[pj]
+	t.HP -= dmg
+	t.HitFlashTicks = w.t.hitFlash
+	n := t.Pos.Sub(from).Normalize()
+	if n == (Vec{}) {
+		n = Vec{0, -1}
+	}
+	t.Vel = t.Vel.AddScaled(n, knockback)
+	ev := Event{Kind: EventHit, Attacker: attacker, Target: PlayerRef(t.ID), Pos: t.Pos, Amount: dmg, Weapon: kind, Heavy: heavy}
+	if src != nil {
+		ev.Source = src.ID
+		ev.Level = src.Level(kind)
+	}
+	w.emit(ev)
+	if t.HP <= 0 {
+		w.killPlayer(pj, src)
+	}
+}

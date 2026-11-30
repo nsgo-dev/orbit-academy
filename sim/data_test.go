@@ -1,0 +1,106 @@
+package sim
+
+import (
+	"bytes"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestDataRoundTripIsCanonical(t *testing.T) {
+	d, err := ParseData(EmbeddedData())
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := d.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.Getenv("SIM_PRINT_DATA") != "" {
+		os.Stdout.WriteString("----BEGIN DATA----\n")
+		os.Stdout.Write(out)
+		os.Stdout.WriteString("----END DATA----\n")
+	}
+	if !bytes.Equal(out, EmbeddedData()) {
+		t.Fatalf("data.yaml is not canonical: re-encode it (SIM_PRINT_DATA=1 prints the canonical form)")
+	}
+	again, err := ParseData(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out2, err := again.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(out, out2) {
+		t.Fatal("encode is not stable")
+	}
+}
+
+func TestDataRefusesUnknownFields(t *testing.T) {
+	cases := map[string]string{
+		"top level":    "version: 1\nsurprise: 3\n",
+		"nested":       strings.Replace(string(EmbeddedData()), "  radius: 14\n", "  radius: 14\n  wings: 2\n", 1),
+		"weapon level": strings.Replace(string(EmbeddedData()), "{count: 2, damage: 9,", "{count: 2, bonus: 1, damage: 9,", 1),
+		"spawn":        strings.Replace(string(EmbeddedData()), "      maxLive: 160\n", "      maxLive: 160\n      extra: 1\n", 1),
+		"loot":         strings.Replace(string(EmbeddedData()), "    - name: m_small\n", "    - name: m_small\n      rare: true\n", 1),
+	}
+	for name, src := range cases {
+		if _, err := ParseData([]byte(src)); err == nil {
+			t.Errorf("%s: unknown field accepted", name)
+		}
+	}
+}
+
+func TestDataRefusesBadValues(t *testing.T) {
+	cases := map[string][2]string{
+		"version":       {"version: 1\n", "version: 2\n"},
+		"weapon order":  {"  - id: star\n", "  - id: comet\n"},
+		"count":         {"{count: 2, damage: 11,", "{count: 9, damage: 11,"},
+		"behavior":      {"behavior: hop", "behavior: teleport"},
+		"loot item":     {"        - item: magnet\n", "        - item: rocket\n"},
+		"spawn enemy":   {"            - enemy: blob\n", "            - enemy: dragon\n"},
+		"cap":           {"capMax: 160", "capMax: 900"},
+		"tier count":    {"maxTier: 5", "maxTier: 4"},
+		"start weapon":  {"startWeapon: star", "startWeapon: sword"},
+		"second doc":    {"version: 1\n", "version: 1\n"},
+		"chunk pity":    {"    - name: chunk0\n", "    - name: chunk0\n      pity:\n        - name: x\n          item: candy\n          guaranteeAt: 3\n"},
+		"split twice":   {"splitInto: blob", "splitInto: bigblob"},
+		"bot smoothing": {"smoothing: 0.2", "smoothing: 1.5"},
+		"hunt ramp":     {"huntFullSeconds: 240", "huntFullSeconds: 30"},
+		"hunt ratio":    {"huntRatio: 1.6", "huntRatio: 0.5"},
+		"drop misplace": {"        - item: heart\n          weight: 1.5\n", "        - item: drop\n          weight: 1.5\n"},
+	}
+	for name, c := range cases {
+		src := strings.Replace(string(EmbeddedData()), c[0], c[1], 1)
+		if name == "second doc" {
+			src += "---\nversion: 1\n"
+		}
+		if src == string(EmbeddedData()) {
+			t.Fatalf("%s: replacement did not apply", name)
+		}
+		if _, err := ParseData([]byte(src)); err == nil {
+			t.Errorf("%s: invalid data accepted", name)
+		}
+	}
+}
+
+func TestDataLookups(t *testing.T) {
+	d := DefaultData()
+	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
+		if d.Weapon(k).ID != k.String() {
+			t.Fatalf("weapon %d is %s", k, d.Weapon(k).ID)
+		}
+		if d.Level(k, 0) != d.Level(k, 1) || d.Level(k, 99) != d.Level(k, MaxLevel) {
+			t.Fatal("Level does not clamp")
+		}
+	}
+	for _, id := range []string{"blob", "jelly", "shroom", "puff", "bigblob"} {
+		if _, ok := d.MonsterKindByID(id); !ok {
+			t.Fatalf("monster %s missing", id)
+		}
+	}
+	if len(d.c.names) < d.World.MaxPlayers {
+		t.Fatal("too few bot names")
+	}
+}

@@ -1,0 +1,124 @@
+package sim
+
+import (
+	"math"
+
+	"github.com/nsgo-dev/game/pkg/random"
+)
+
+// botSpec draws a bot's name, skin, tint, personality and a weapon set worth about power levels from the bot stream.
+func (w *World) botSpec(pos Vec, power int) PlayerSpec {
+	b := &w.data.Bots
+	r := w.botRand
+	spec := PlayerSpec{
+		Name:        w.freeName(),
+		Skin:        b.Skins[r.Intn(len(b.Skins))],
+		Tint:        r.Intn(b.Tints),
+		Bot:         true,
+		Personality: r.Intn(len(b.Personalities)),
+		Pos:         pos,
+	}
+	maxW := min(int(NumWeaponKinds), w.data.Player.MaxWeapons)
+	power = min(max(power, 1), maxW*MaxLevel)
+	n := min(max(1+(power-1)/b.PowerPerWeapon, 1), maxW, power)
+	// A large PowerPerWeapon can leave fewer weapons than the power needs; the set cannot hold more than n*MaxLevel levels.
+	power = min(power, n*MaxLevel)
+	var kinds [NumWeaponKinds]WeaponKind
+	for i := range kinds {
+		kinds[i] = WeaponKind(i)
+	}
+	random.Shuffle(r, kinds[:])
+	var set [MaxWeapons]WeaponState
+	for i := 0; i < n; i++ {
+		set[i] = WeaponState{Kind: kinds[i], Level: 1}
+	}
+	for rem := power - n; rem > 0; rem-- {
+		s := r.Intn(n)
+		for set[s].Level >= MaxLevel {
+			s = (s + 1) % n
+		}
+		set[s].Level++
+	}
+	spec.Weapons = set[:n]
+	return spec
+}
+
+// freeName returns a generated name no living player uses, starting from a random point in the name pool.
+func (w *World) freeName() string {
+	names := w.data.c.names
+	start := w.botRand.Intn(len(names))
+	for i := 0; i < len(names); i++ {
+		n := names[(start+i)%len(names)]
+		used := false
+		for pi := range w.players {
+			if w.players[pi].Name == n && !w.players[pi].removed {
+				used = true
+				break
+			}
+		}
+		if !used {
+			return n
+		}
+	}
+	return names[start]
+}
+
+// botPower returns the power of a new bot: the human's power ±jitter plus a bonus for the local tier.
+func (w *World) botPower(humanPower, tier int) int {
+	b := &w.data.Bots
+	f := w.botRand.Range(1-b.PowerJitter, 1+b.PowerJitter)
+	return int(math.Round(float64(float64(humanPower)*f))) + tier*b.TierPower
+}
+
+// updateBots keeps Data.Bots.Target bots around the human: bots left beyond KeepRadius are removed, and every missing bot is replaced after ReplaceSeconds by one spawned SpawnMin–SpawnMax from the human, outside the camera.
+func (w *World) updateBots() {
+	if !w.autoBots {
+		return
+	}
+	b := &w.data.Bots
+	h := w.humanPlayer()
+	if h != nil {
+		for i := range w.players {
+			p := &w.players[i]
+			if p.Bot && p.Alive && h.Pos.DistSq(p.Pos) > w.t.keepSq {
+				p.removed = true
+			}
+		}
+	}
+	bots := 0
+	for i := range w.players {
+		p := &w.players[i]
+		if p.Bot && p.Alive && !p.removed {
+			bots++
+		}
+	}
+	for bots+len(w.botQueue) < b.Target {
+		w.queueBot(w.tick + w.t.botReplace)
+	}
+	if h == nil {
+		return
+	}
+	for len(w.botQueue) > 0 && w.botQueue[0] <= w.tick && bots < b.Target {
+		copy(w.botQueue, w.botQueue[1:])
+		w.botQueue = w.botQueue[:len(w.botQueue)-1]
+		x, y := w.botRand.OnCircle()
+		dist := w.botRand.Range(b.SpawnMin, b.SpawnMax)
+		pos := h.Pos.AddScaled(Vec{x, y}, dist)
+		spec := w.botSpec(pos, w.botPower(h.Power, w.TierAt(pos)))
+		if w.AddPlayer(spec) == 0 {
+			break
+		}
+		bots++
+	}
+}
+
+// queueBot schedules a bot spawn at tick at, keeping the queue sorted so a replacement is not held up behind the staggered opening spawns.
+func (w *World) queueBot(at int64) {
+	i := len(w.botQueue)
+	for i > 0 && w.botQueue[i-1] > at {
+		i--
+	}
+	w.botQueue = append(w.botQueue, 0)
+	copy(w.botQueue[i+1:], w.botQueue[i:])
+	w.botQueue[i] = at
+}

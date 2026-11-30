@@ -1,4 +1,4 @@
-// Command sparkslide is a 2D grid puzzle built with NSGo and game: slide a spark across the board to light every lamp in as few moves as you can.
+// Command orbit-academy is 星环学院 (Orbit Academy), a top-down arena survival game built with NSGo and game: a student of a magic academy walks through waves of monsters while weapons orbit them, levelling up the weapons, and racing rival students for the top of the leaderboard.
 package main
 
 import "github.com/nsgo-dev/nsgo"

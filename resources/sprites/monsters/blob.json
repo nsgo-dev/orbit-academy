@@ -1,0 +1,438 @@
+{
+ "frames": [
+  {
+   "filename": "move_00",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_01",
+   "frame": {
+    "x": 150,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_02",
+   "frame": {
+    "x": 300,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_03",
+   "frame": {
+    "x": 450,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_04",
+   "frame": {
+    "x": 600,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_05",
+   "frame": {
+    "x": 750,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_06",
+   "frame": {
+    "x": 900,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_07",
+   "frame": {
+    "x": 1050,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_08",
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_09",
+   "frame": {
+    "x": 150,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_10",
+   "frame": {
+    "x": 300,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_11",
+   "frame": {
+    "x": 450,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_12",
+   "frame": {
+    "x": 600,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_13",
+   "frame": {
+    "x": 750,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_14",
+   "frame": {
+    "x": 900,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  },
+  {
+   "filename": "move_15",
+   "frame": {
+    "x": 1050,
+    "y": 160,
+    "w": 150,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 146
+  }
+ ],
+ "meta": {
+  "app": "orbit-academy asset pipeline",
+  "image": "blob.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1200,
+   "h": 320
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "move",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ }
+}

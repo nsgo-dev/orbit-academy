@@ -1,0 +1,129 @@
+package main
+
+import (
+	"math"
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/sound"
+	"github.com/nsgo-dev/nsgo/audio"
+	"github.com/nsgo-dev/nsgo/core"
+)
+
+// The mixer buses game.yaml configures.
+const (
+	sfxBus   = "sfx"
+	musicBus = "music"
+)
+
+// musicFade is how long the theme takes to fade in or out.
+const musicFade = 800 * time.Millisecond
+
+// sfx names one sound effect.
+type sfx uint8
+
+const (
+	sfxHit sfx = iota
+	sfxHeavy
+	sfxClang
+	sfxPickup
+	sfxLevelUp
+	sfxHurt
+	sfxZap
+	sfxSwish
+	sfxChest
+	sfxLose
+	numSfx
+)
+
+// effectSpec is one effect's file, its loudness as CREDITS.md measured it, how loud it should sit in the mix relative to the others, how many may overlap, and the least time between two plays.
+type effectSpec struct {
+	file  string
+	lufs  float64
+	level float64
+	limit int
+	gap   time.Duration
+}
+
+var effectSpecs = [numSfx]effectSpec{
+	sfxHit:     {"audio/hit.wav", -17.7, 0.55, 3, 60 * time.Millisecond},
+	sfxHeavy:   {"audio/heavy.wav", -20.7, 0.9, 2, 120 * time.Millisecond},
+	sfxClang:   {"audio/clang.wav", -16.8, 0.95, 2, 150 * time.Millisecond},
+	sfxPickup:  {"audio/pickup.wav", -15.6, 0.6, 3, 50 * time.Millisecond},
+	sfxLevelUp: {"audio/levelup.wav", -14.1, 0.9, 1, 400 * time.Millisecond},
+	sfxHurt:    {"audio/hurt.wav", -14.9, 0.8, 2, 200 * time.Millisecond},
+	sfxZap:     {"audio/zap.wav", -14.8, 0.45, 2, 180 * time.Millisecond},
+	sfxSwish:   {"audio/swish.wav", -18.4, 0.45, 2, 90 * time.Millisecond},
+	sfxChest:   {"audio/chest.wav", -18.5, 0.95, 1, 300 * time.Millisecond},
+	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second},
+}
+
+// mixLoudness is the loudness every effect is brought to before its level applies.
+const mixLoudness = -20.0
+
+// volume returns the voice volume that plays s at its level in the mix.
+func (s effectSpec) volume() float32 {
+	return float32(min(1, math.Pow(10, (mixLoudness-s.lufs)/20)*s.level))
+}
+
+// sounds plays the theme and the effects through a mixer whose buses game.yaml sets.
+type sounds struct {
+	mixer   *sound.Mixer
+	music   *sound.Music
+	effects [numSfx]*sound.Effect
+	last    [numSfx]time.Duration
+	// now is the game's own clock, which the gaps between plays are measured on.
+	now time.Duration
+}
+
+// newSounds loads every effect under cx. A sound that fails to load stays silent; the game plays on without it.
+func newSounds(cx *core.Scope) *sounds {
+	s := &sounds{mixer: sound.NewMixer(cx, "orbitacademy.sound")}
+	Project.ConfigureMixer(s.mixer)
+	s.music = s.mixer.Music(musicBus)
+	s.music.Loop = true
+	for i := range numSfx {
+		spec := effectSpecs[i]
+		audio.LoadSound(cx, audio.Source{URI: "asset:" + spec.file}, func(snd *audio.Sound, err error) {
+			if err == nil {
+				s.effects[i] = s.mixer.Effect(snd, sfxBus, spec.limit)
+			}
+		})
+	}
+	return s
+}
+
+// advance moves the sounds' clock on by dt.
+func (s *sounds) advance(dt time.Duration) { s.now += dt }
+
+// play plays effect e, unless it played less than its gap ago; rate varies the pitch.
+func (s *sounds) play(e sfx, rate float32) {
+	spec := effectSpecs[e]
+	if s.last[e] != 0 && s.now-s.last[e] < spec.gap {
+		return
+	}
+	fx := s.effects[e]
+	if fx == nil {
+		return
+	}
+	s.last[e] = s.now
+	fx.Play(audio.Voice{Volume: spec.volume(), Rate: rate})
+}
+
+// startMusic fades the theme in, and stopMusic fades it out.
+func (s *sounds) startMusic() {
+	s.music.Play(audio.Source{URI: "asset:audio/theme.m4a"}, musicFade)
+}
+
+func (s *sounds) stopMusic() { s.music.Stop(musicFade) }
+
+// setEnabled turns every sound on or off.
+func (s *sounds) setEnabled(on bool) {
+	v := float32(0)
+	if on {
+		v = 1
+	}
+	_ = s.mixer.SetMaster(v)
+}
+
+// pause pauses or resumes the effects with the game.
+func (s *sounds) pause(paused bool) { s.mixer.SetPaused(paused) }
