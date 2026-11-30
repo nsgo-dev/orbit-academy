@@ -52,9 +52,10 @@ func steps(w *World, n int, inputs ...PlayerInput) {
 	}
 }
 
+// countEvents counts the matching events of the last Step and those emitted since by internal calls the test made between steps.
 func countEvents(w *World, kind EventKind, match func(Event) bool) int {
 	n := 0
-	for _, e := range w.Events() {
+	for _, e := range append(w.Events()[:len(w.Events()):len(w.Events())], w.pending...) {
 		if e.Kind == kind && (match == nil || match(e)) {
 			n++
 		}

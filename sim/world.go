@@ -117,7 +117,8 @@ type World struct {
 	chunkIndex map[ChunkKey]int32
 	taken      map[ChunkKey]uint8
 
-	events []Event
+	events  []Event
+	pending []Event
 
 	nextPlayer  PlayerID
 	nextMonster MonsterID
@@ -129,6 +130,10 @@ type World struct {
 	bossNext    int64
 
 	directors [MaxTiers]*spawn.Director
+	groups    [MaxTiers][]spawnGroup
+	spawnTier int
+
+	viewOffset Vec
 
 	aiRand     *random.Stream
 	pickupRand *random.Stream
@@ -172,13 +177,13 @@ type tuned struct {
 	chunkSize      float64
 	viewHalfW      float64
 	viewHalfH      float64
+	chaseRadius    float64
 	despawnSq      float64
 	keepSq         float64
 	cellMonster    float32
 	cellPlayer     float32
 	cellPickup     float32
 	cellItem       float32
-	chaseRadius    float64
 	collectRadius  float64
 	ticksPerMinute float64
 }
@@ -200,6 +205,7 @@ func New(cfg Config) (*World, error) {
 		chunkIndex: make(map[ChunkKey]int32, 512),
 		taken:      make(map[ChunkKey]uint8, 256),
 		events:     make([]Event, 0, 1024),
+		pending:    make([]Event, 0, 64),
 		players:    make([]player, 0, d.World.MaxPlayers),
 		monsters:   make([]monster, 0, d.World.MaxMonsters),
 		pickups:    make([]pickup, 0, d.World.MaxPickups),
@@ -237,10 +243,10 @@ func New(cfg Config) (*World, error) {
 		cellPlayer:     512,
 		cellPickup:     64,
 		cellItem:       64,
-		chaseRadius:    d.Combat.ChaseRadius,
 		collectRadius:  d.Player.PickupRadius + d.Pickups.Radius,
 		ticksPerMinute: 60 * rate,
 	}
+	w.setView(d.World.CameraWidth/2, d.World.CameraHeight/2, Vec{})
 	w.bossNext = w.t.bossInterval
 	streams := random.NewStreams(cfg.Seed)
 	w.aiRand = streams.Stream("ai")
@@ -259,6 +265,7 @@ func New(cfg Config) (*World, error) {
 	w.chunkRoller = loot.NewRoller(lib, w.chunkRand)
 	for ti := range d.Tiers {
 		w.directors[ti] = spawn.NewDirector(&d.Tiers[ti].Spawn, streams.Stream(fmt.Sprintf("spawn-%d", ti)))
+		w.groups[ti] = spawnGroups(&d.Tiers[ti].Spawn)
 	}
 	w.playerHash = spatial.NewHash[uint32](w.t.cellPlayer)
 	w.monsterHash = spatial.NewHash[uint32](w.t.cellMonster)
@@ -305,8 +312,30 @@ func (w *World) Over() bool {
 	return p == nil || !p.Alive
 }
 
-// Events returns what happened during the last Step, plus what AddPlayer did since. The slice is reused by the next Step; copy what you keep.
+// Events returns what happened during the last Step, including what AddPlayer, AddBot and RemovePlayer did between the previous Step and that one. Events of calls made since the last Step show up only after the next Step, so each event is returned by exactly one Step's Events. The slice is reused by the next Step; copy what you keep.
 func (w *World) Events() []Event { return w.events }
+
+// SetView tells the world the human's visible world rectangle. Call it every tick before Step, or at least whenever the camera's size changes. The world keeps the rectangle's size and its offset from the human, so monsters, bosses and the local spawns around far bots appear just outside a camera of that size, and monsters spawned there still chase. Until the first call the world assumes a camera of Data.World.CameraWidth x CameraHeight centred on the human. Empty or non-finite rectangles are ignored.
+func (w *World) SetView(r Rect) {
+	hw, hh := float64(0.5*(r.Max.X-r.Min.X)), float64(0.5*(r.Max.Y-r.Min.Y))
+	c := r.Center()
+	if !finite(hw) || !finite(hh) || !finite(c.X) || !finite(c.Y) || hw <= 0 || hh <= 0 {
+		return
+	}
+	off := Vec{}
+	if h := w.humanPlayer(); h != nil {
+		off = c.Sub(h.Pos)
+	}
+	w.setView(hw, hh, off)
+}
+
+// setView stores the camera's half extents and offset from the human, and widens the chase radius so a monster spawned just outside such a camera always heads for the player.
+func (w *World) setView(hw, hh float64, off Vec) {
+	w.t.viewHalfW, w.t.viewHalfH = hw, hh
+	w.viewOffset = off
+	ring := math.Hypot(hw, hh) + w.data.c.maxRingMargin + off.Len() + w.t.maxMonsterR
+	w.t.chaseRadius = max(w.data.Combat.ChaseRadius, ring)
+}
 
 // AddPlayer adds a player and returns its id. The first non-bot player becomes the human the world centres on. It returns 0 when the world already holds Data.World.MaxPlayers players.
 func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
@@ -413,12 +442,14 @@ func (w *World) humanPlayer() *player {
 	return p
 }
 
-// emit records an event. Events emitted between steps belong to the next step.
+// emit records an event. Events emitted between steps wait in pending and belong to the next step.
 func (w *World) emit(e Event) {
-	e.Tick = w.tick
 	if !w.stepping {
 		e.Tick = w.tick + 1
+		w.pending = append(w.pending, e)
+		return
 	}
+	e.Tick = w.tick
 	w.events = append(w.events, e)
 }
 
@@ -465,16 +496,10 @@ func (w *World) Step(inputs []PlayerInput) {
 	w.stepping = false
 }
 
-// carryEvents drops the last step's events but keeps those emitted between steps.
+// carryEvents drops the last step's events and moves in those emitted since.
 func (w *World) carryEvents() {
-	n := 0
-	for _, e := range w.events {
-		if e.Tick == w.tick {
-			w.events[n] = e
-			n++
-		}
-	}
-	w.events = w.events[:n]
+	w.events = append(w.events[:0], w.pending...)
+	w.pending = w.pending[:0]
 }
 
 func (w *World) savePrev() {

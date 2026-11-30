@@ -6,8 +6,8 @@ world:
   keepRadius: 3
   tierDistance: 1500
   maxTier: 5
-  cameraWidth: 400
-  cameraHeight: 866
+  cameraWidth: 910
+  cameraHeight: 420
   maxPlayers: 16
   maxMonsters: 200
   maxPickups: 600
@@ -163,6 +163,7 @@ spawning:
   capStart: 30
   capMax: 160
   capPerMinute: 26
+  maxPerTick: 3
   hpPerMinute: 0.3
   damagePerMinute: 0.12
   local:

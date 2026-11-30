@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"math"
 	"runtime"
 	"testing"
 	"time"
@@ -225,7 +226,9 @@ func TestSpawnCaps(t *testing.T) {
 	h.NumWeapons = 0
 	w.collectItems()
 	boss, _ := d.MonsterKindByID("bigblob")
-	for n := 0; n < 5*60*d.World.TickRate; n++ {
+	// Run until the cap has reached its maximum, plus half a minute to fill it.
+	full := math.Ceil(float64(d.Spawning.CapMax-d.Spawning.CapStart)/d.Spawning.CapPerMinute*60) + 30
+	for n := 0; n < int(full)*d.World.TickRate; n++ {
 		w.Step(nil)
 		normal := 0
 		for _, m := range w.monsters {
@@ -238,10 +241,10 @@ func TestSpawnCaps(t *testing.T) {
 		}
 	}
 	if w.LiveCap() != d.Spawning.CapMax {
-		t.Fatalf("cap after five minutes %d, want %d", w.LiveCap(), d.Spawning.CapMax)
+		t.Fatalf("cap after %v s %d, want %d", full, w.LiveCap(), d.Spawning.CapMax)
 	}
 	if len(w.monsters) < d.Spawning.CapMax-5 {
-		t.Fatalf("only %d monsters after five minutes", len(w.monsters))
+		t.Fatalf("only %d monsters after %v s", len(w.monsters), full)
 	}
 	bosses := 0
 	for _, m := range w.monsters {
@@ -249,8 +252,9 @@ func TestSpawnCaps(t *testing.T) {
 			bosses++
 		}
 	}
-	if bosses != 1 {
-		t.Fatalf("%d bosses after five minutes, want 1 (every %v s)", bosses, d.Boss.IntervalSeconds)
+	// The human has no weapons, so no boss dies.
+	if want := int(full / d.Boss.IntervalSeconds); bosses != want {
+		t.Fatalf("%d bosses after %v s, want %d (every %v s)", bosses, full, want, d.Boss.IntervalSeconds)
 	}
 }
 
@@ -347,8 +351,14 @@ func TestBotPowerScalesWithHuman(t *testing.T) {
 			t.Fatalf("bot power for human %d ranged [%d, %d]", power, lo, hi)
 		}
 	}
-	if w.botPower(10, 3)-w.botPower(10, 0) < 3*d.Bots.TierPower-6 {
-		t.Fatal("tier bonus missing")
+	// The tier bonus adds TierPower per tier on average.
+	sum0, sum3 := 0, 0
+	for i := 0; i < 400; i++ {
+		sum0 += w.botPower(10, 0)
+		sum3 += w.botPower(10, 3)
+	}
+	if diff := float64(sum3-sum0) / 400; !near(diff, float64(3*d.Bots.TierPower), 0.6) {
+		t.Fatalf("tier bonus %.2f per bot over three tiers, want %d", diff, 3*d.Bots.TierPower)
 	}
 }
 
@@ -569,4 +579,93 @@ func BenchmarkStep(b *testing.B) {
 		w.Step(buf)
 	}
 	b.ReportMetric(float64(len(w.monsters)), "monsters")
+}
+
+func TestEventsAreDeliveredOnce(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	w.AddPlayer(HumanSpec("me"))
+	w.Step(nil)
+	b := w.AddPlayer(PlayerSpec{Name: "bot", Bot: true, Pos: Vec{300, 0}})
+	isB := func(e Event) bool { return e.Target == PlayerRef(b) }
+	count := func() int {
+		n := 0
+		for _, e := range w.Events() {
+			if e.Kind == EventSpawn && isB(e) {
+				n++
+			}
+		}
+		return n
+	}
+	// Reading right after AddPlayer still shows the last Step's events only.
+	seen := count()
+	w.Step(nil)
+	seen += count()
+	w.Step(nil)
+	seen += count()
+	if seen != 1 {
+		t.Fatalf("spawn event of a player added between steps seen %d times, want 1", seen)
+	}
+}
+
+func TestBotSpecFitsAnyPowerPerWeapon(t *testing.T) {
+	d := quietData(t)
+	d.Bots.PowerPerWeapon = 10
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	w := newWorld(t, d, 3, false)
+	for _, power := range []int{1, 9, 31, 40, 1000} {
+		spec := w.botSpec(Vec{}, power)
+		sum := 0
+		for _, ws := range spec.Weapons {
+			if ws.Level < 1 || ws.Level > MaxLevel {
+				t.Fatalf("power %d: level %d", power, ws.Level)
+			}
+			sum += ws.Level
+		}
+		if sum != min(power, len(spec.Weapons)*MaxLevel) {
+			t.Fatalf("power %d: %d weapons worth %d levels", power, len(spec.Weapons), sum)
+		}
+	}
+}
+
+func TestBotReplacedOnTimeDuringOpening(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 4, true)
+	addAt(t, w, Vec{}, false)
+	rate := float64(d.World.TickRate)
+	first := int(d.Bots.InitialSeconds*rate) + 1
+	steps(w, first)
+	var victim PlayerID
+	for i := range w.players {
+		if w.players[i].Bot {
+			victim = w.players[i].ID
+		}
+	}
+	if victim == 0 {
+		t.Fatal("no bot after the initial delay")
+	}
+	w.hitPlayer(w.playerIndex(victim), 1e9, nil, 0, 0, false, Vec{}, 0)
+	died := w.Tick()
+	// The opening stagger still has bots due at InitialSeconds + i*StaggerSeconds; the replacement must not wait behind them.
+	due := died + int64(d.Bots.ReplaceSeconds*rate) + 1
+	spawned := map[PlayerID]bool{}
+	for w.Tick() < due {
+		w.Step(nil)
+		for _, e := range w.Events() {
+			if e.Kind == EventSpawn && e.Target.Kind == RefPlayer {
+				spawned[PlayerID(e.Target.ID)] = true
+			}
+		}
+	}
+	want := 1
+	for i := 0; i < d.Bots.Target; i++ {
+		if at := w.t.botInitial + int64(i)*w.t.botStagger; at > died && at <= due {
+			want++
+		}
+	}
+	if len(spawned) != want {
+		t.Fatalf("%d bots spawned between ticks %d and %d, want %d: the opening stagger plus the replacement", len(spawned), died, due, want)
+	}
 }

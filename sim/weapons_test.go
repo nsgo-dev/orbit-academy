@@ -173,8 +173,8 @@ func TestPvPInvulnerableAfterSpawn(t *testing.T) {
 func TestClashBouncesBothPlayers(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)
-	a := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponLolly, Level: 1})
-	bID := addAt(t, w, Vec{128, 0}, true, WeaponState{Kind: WeaponLolly, Level: 1}).ID
+	a := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponLolly, Level: 1}, WeaponState{Kind: WeaponStar, Level: 1})
+	bID := addAt(t, w, Vec{128, 0}, true, WeaponState{Kind: WeaponLolly, Level: 1}, WeaponState{Kind: WeaponYoyo, Level: 1}).ID
 	a = w.playerByID(a.ID)
 	b := w.playerByID(bID)
 	a.rt[0].phase = 0
@@ -186,8 +186,13 @@ func TestClashBouncesBothPlayers(t *testing.T) {
 		t.Fatalf("no clash event: %+v", w.Events())
 	}
 	ct := int(math.Round(d.Combat.ClashReverseSeconds * float64(d.World.TickRate)))
-	if a.Weapons[0].ReverseTicks != ct || b.Weapons[0].ReverseTicks != ct {
-		t.Fatalf("reverse ticks %d, %d; want %d", a.Weapons[0].ReverseTicks, b.Weapons[0].ReverseTicks, ct)
+	// Every weapon of both players reverses, not only the two that touched.
+	for _, p := range []*player{a, b} {
+		for s := 0; s < p.NumWeapons; s++ {
+			if p.Weapons[s].ReverseTicks != ct {
+				t.Fatalf("player %d weapon %v: reverse ticks %d; want %d", p.ID, p.Weapons[s].Kind, p.Weapons[s].ReverseTicks, ct)
+			}
+		}
 	}
 	if a.Vel.X >= 0 || b.Vel.X <= 0 {
 		t.Fatalf("owners not knocked apart: %v %v", a.Vel, b.Vel)
@@ -210,7 +215,7 @@ func TestZapChains(t *testing.T) {
 	lv := d.Level(WeaponZap, MaxLevel)
 	var ids []MonsterID
 	for i := 0; i < 6; i++ {
-		m := spawnAt(t, w, "blob", Vec{120 + float64(i)*60, 0})
+		m := spawnAt(t, w, "blob", Vec{50 + float64(i)*45, 0})
 		m.HP = 1e6
 		ids = append(ids, m.ID)
 	}

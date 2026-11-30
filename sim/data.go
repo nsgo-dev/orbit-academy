@@ -113,11 +113,12 @@ type CombatData struct {
 	ContactKnockback    float64 `yaml:"contactKnockback"`
 	MonsterAccel        float64 `yaml:"monsterAccel"`
 	MonsterFriction     float64 `yaml:"monsterFriction"`
-	ChaseRadius         float64 `yaml:"chaseRadius"`
-	WanderSpeed         float64 `yaml:"wanderSpeed"`
-	Separation          float64 `yaml:"separation"`
-	MaxNeighbours       int     `yaml:"maxNeighbours"`
-	DespawnDistance     float64 `yaml:"despawnDistance"`
+	// ChaseRadius is how far monsters notice players. The world widens it to just beyond the spawn ring of the current camera, so monsters spawned outside the camera always come in.
+	ChaseRadius     float64 `yaml:"chaseRadius"`
+	WanderSpeed     float64 `yaml:"wanderSpeed"`
+	Separation      float64 `yaml:"separation"`
+	MaxNeighbours   int     `yaml:"maxNeighbours"`
+	DespawnDistance float64 `yaml:"despawnDistance"`
 }
 
 // WeaponData is one weapon kind with its level table, level 1 first.
@@ -199,9 +200,11 @@ type BossData struct {
 
 // SpawnData tunes the live monster cap, growth over time and the light local spawns around far bots.
 type SpawnData struct {
-	CapStart          int       `yaml:"capStart"`
-	CapMax            int       `yaml:"capMax"`
-	CapPerMinute      float64   `yaml:"capPerMinute"`
+	CapStart     int     `yaml:"capStart"`
+	CapMax       int     `yaml:"capMax"`
+	CapPerMinute float64 `yaml:"capPerMinute"`
+	// MaxPerTick is the most monsters the tier director may add in one tick, so a cap that opens up all at once refills over several ticks.
+	MaxPerTick        int       `yaml:"maxPerTick"`
 	HPPerMinute       float64   `yaml:"hpPerMinute"`
 	DamagePerMinute   float64   `yaml:"damagePerMinute"`
 	Local             LocalData `yaml:"local"`
@@ -321,6 +324,8 @@ type compiled struct {
 	splitKinds   []int
 	tierLocal    [MaxTiers][]MonsterKind
 	maxMonsterR  float64
+	// maxRingMargin is the widest margin any spawn ring adds beyond the camera.
+	maxRingMargin float64
 }
 
 type behavior uint8
@@ -537,6 +542,10 @@ func (d *Data) compile() (*compiled, error) {
 	if s.CapStart < 0 || s.CapMax < s.CapStart || s.CapMax > w.MaxMonsters || !nonNegative(s.CapPerMinute, s.HPPerMinute, s.DamagePerMinute, s.SplitScatter) {
 		return nil, errors.New("spawning: need 0 <= capStart <= capMax <= world.maxMonsters and non-negative growth")
 	}
+	if s.MaxPerTick < 1 {
+		return nil, errors.New("spawning.maxPerTick must be positive")
+	}
+	c.maxRingMargin = max(d.Boss.RingMargin, s.Local.RingMargin)
 	if s.DespawnCheckTicks < 1 {
 		return nil, errors.New("spawning.despawnCheckTicks must be positive")
 	}
@@ -622,6 +631,7 @@ func (d *Data) compile() (*compiled, error) {
 				if _, ok := c.monsterIndex[g.Enemy]; !ok {
 					return nil, fmt.Errorf("tier %d: spawn enemy %q does not exist", ti, g.Enemy)
 				}
+				c.maxRingMargin = max(c.maxRingMargin, g.RingRadius)
 			}
 		}
 	}

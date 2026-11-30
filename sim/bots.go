@@ -21,6 +21,8 @@ func (w *World) botSpec(pos Vec, power int) PlayerSpec {
 	maxW := min(int(NumWeaponKinds), w.data.Player.MaxWeapons)
 	power = min(max(power, 1), maxW*MaxLevel)
 	n := min(max(1+(power-1)/b.PowerPerWeapon, 1), maxW, power)
+	// A large PowerPerWeapon can leave fewer weapons than the power needs; the set cannot hold more than n*MaxLevel levels.
+	power = min(power, n*MaxLevel)
 	var kinds [NumWeaponKinds]WeaponKind
 	for i := range kinds {
 		kinds[i] = WeaponKind(i)
@@ -91,7 +93,7 @@ func (w *World) updateBots() {
 		}
 	}
 	for bots+len(w.botQueue) < b.Target {
-		w.botQueue = append(w.botQueue, w.tick+w.t.botReplace)
+		w.queueBot(w.tick + w.t.botReplace)
 	}
 	if h == nil {
 		return
@@ -108,4 +110,15 @@ func (w *World) updateBots() {
 		}
 		bots++
 	}
+}
+
+// queueBot schedules a bot spawn at tick at, keeping the queue sorted so a replacement is not held up behind the staggered opening spawns.
+func (w *World) queueBot(at int64) {
+	i := len(w.botQueue)
+	for i > 0 && w.botQueue[i-1] > at {
+		i--
+	}
+	w.botQueue = append(w.botQueue, 0)
+	copy(w.botQueue[i+1:], w.botQueue[i:])
+	w.botQueue[i] = at
 }

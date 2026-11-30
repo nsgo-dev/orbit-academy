@@ -233,3 +233,13 @@ func clamp(v, lo, hi float64) float64 {
 }
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
+// Rect is an axis-aligned rectangle in world units.
+type Rect struct {
+	Min, Max Vec
+}
+
+// Center returns the middle of r.
+func (r Rect) Center() Vec {
+	return Vec{float64(0.5 * (r.Min.X + r.Max.X)), float64(0.5 * (r.Min.Y + r.Max.Y))}
+}

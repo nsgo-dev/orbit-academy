@@ -1,6 +1,12 @@
 package sim
 
-import "math"
+import (
+	"cmp"
+	"math"
+	"slices"
+
+	"github.com/nsgo-dev/game/pkg/random"
+)
 
 // hasher is FNV-1a over 64-bit words.
 type hasher uint64
@@ -30,14 +36,26 @@ func (h *hasher) b(v bool) {
 	}
 }
 
-// Checksum hashes the whole gameplay state, bit for bit: two worlds with equal checksums after the same steps have not diverged. Netplay can compare it across peers.
+func (h *hasher) stream(st random.State) {
+	h.u(st.Seed)
+	for _, x := range st.S {
+		h.u(x)
+	}
+}
+
+// Checksum hashes the whole gameplay state, bit for bit: every entity with its private timers, the hit cooldown marks, the taken chunk pickups, the bot queue, the camera size and offset from SetView, every random stream, each tier director's clock and counters and the loot pity counters. Two worlds with equal checksums after the same steps have not diverged; netplay can compare it across peers. Purely visual state the rules never read (hit flash) is included too, as it is cheap. It allocates, so call it every few ticks rather than inside hot loops.
 func (w *World) Checksum() uint64 {
 	h := hasher(14695981039346656037)
 	h.u(uint64(w.tick))
 	h.u(uint64(w.nextPlayer))
 	h.u(uint64(w.nextMonster))
 	h.u(w.nextPickup)
+	h.u(uint64(w.human))
 	h.u(uint64(w.bossNext))
+	h.u(uint64(w.spawnTier))
+	h.f(w.t.viewHalfW)
+	h.f(w.t.viewHalfH)
+	h.v(w.viewOffset)
 	h.u(uint64(len(w.botQueue)))
 	for _, t := range w.botQueue {
 		h.u(uint64(t))
@@ -47,39 +65,96 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(p.ID))
 		h.v(p.Pos)
 		h.v(p.Vel)
+		h.v(p.Facing)
 		h.f(p.HP)
+		h.f(p.MaxHP)
 		h.b(p.Alive)
 		h.u(uint64(p.InvulnTicks))
 		h.u(uint64(p.MagnetTicks))
+		h.u(uint64(p.HitFlashTicks))
 		h.u(uint64(p.Kills))
+		h.u(uint64(p.localTicks))
+		h.u(uint64(p.NumWeapons))
 		for s := 0; s < p.NumWeapons; s++ {
 			ws := p.Weapons[s]
+			rt := &p.rt[s]
 			h.u(uint64(ws.Kind)<<16 | uint64(ws.Level)<<8 | uint64(ws.ReverseTicks))
-			h.f(p.rt[s].phase)
-			h.f(p.rt[s].pulse)
-			h.u(uint64(p.rt[s].zapTicks))
+			h.f(rt.phase)
+			h.f(rt.pulse)
+			h.u(uint64(rt.zapTicks))
+			for it := 0; it < rt.items; it++ {
+				for _, m := range rt.cool[it] {
+					h.u(uint64(m.key))
+					h.u(uint64(m.until))
+				}
+			}
 		}
 	}
 	for i := range w.monsters {
 		m := &w.monsters[i]
 		h.u(uint64(m.ID))
 		h.u(uint64(m.Kind))
+		h.b(m.alive)
 		h.v(m.Pos)
 		h.v(m.Vel)
 		h.f(m.HP)
 		h.u(uint64(m.Mode))
 		h.u(uint64(m.contactTicks))
+		h.u(uint64(m.modeTicks))
+		h.u(uint64(m.cooldown))
+		h.u(uint64(m.wanderTicks))
+		h.v(m.wander)
+		h.v(m.chargeDir)
+		h.f(m.wobble)
+		h.u(uint64(m.HitFlashTicks))
 	}
 	for i := range w.pickups {
 		pk := &w.pickups[i]
 		h.u(uint64(pk.ID))
 		h.u(uint64(pk.Kind))
+		h.u(uint64(pk.Weapon)<<8 | uint64(pk.Level))
+		h.b(pk.gone)
 		h.v(pk.Pos)
+		h.v(pk.vel)
+		h.u(uint64(pk.readyTick))
+		h.u(uint64(pk.expireTick))
 		h.u(uint64(pk.Attractor))
 	}
 	h.u(uint64(len(w.chunks)))
-	for _, s := range []uint64{w.aiRand.State().S[0], w.pickupRand.State().S[0], w.dropRand.State().S[0], w.botRand.State().S[0], w.roller.Stream().State().S[0]} {
-		h.u(s)
+	for i := range w.chunks {
+		h.u(uint64(uint32(w.chunks[i].Key.X))<<32 | uint64(uint32(w.chunks[i].Key.Y)))
+	}
+	keys := make([]ChunkKey, 0, len(w.taken))
+	for k := range w.taken {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b ChunkKey) int {
+		if a.X != b.X {
+			return cmp.Compare(a.X, b.X)
+		}
+		return cmp.Compare(a.Y, b.Y)
+	})
+	for _, k := range keys {
+		h.u(uint64(uint32(k.X))<<32 | uint64(uint32(k.Y)))
+		h.u(uint64(w.taken[k]))
+	}
+	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.dropRand, w.botRand, w.bossRand, w.localRand, w.chunkRand, w.roller.Stream()} {
+		h.stream(s.State())
+	}
+	for ti := range w.data.Tiers {
+		st := w.directors[ti].State()
+		h.f(st.Elapsed)
+		h.u(uint64(st.Live))
+		for _, n := range st.Next {
+			h.u(uint64(n))
+		}
+		h.stream(st.Random)
+	}
+	for _, t := range w.data.Loot.Tables {
+		for _, pr := range t.Pity {
+			n, _ := w.roller.Misses(t.Name, pr.Name)
+			h.u(uint64(n))
+		}
 	}
 	return uint64(h)
 }

@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"sort"
 
 	"github.com/nsgo-dev/game/pkg/spawn"
 )
@@ -266,36 +267,75 @@ func (w *World) aliveMonsters() int {
 	return n
 }
 
-// viewRect returns the camera rectangle centred on pos.
-func (w *World) viewRect(pos Vec) spawn.Rect {
+// viewRect returns a camera rectangle of the current view size centred on c.
+func (w *World) viewRect(c Vec) spawn.Rect {
 	return spawn.Rect{
-		Min: spawn.Vec2{X: pos.X - w.t.viewHalfW, Y: pos.Y - w.t.viewHalfH},
-		Max: spawn.Vec2{X: pos.X + w.t.viewHalfW, Y: pos.Y + w.t.viewHalfH},
+		Min: spawn.Vec2{X: c.X - w.t.viewHalfW, Y: c.Y - w.t.viewHalfH},
+		Max: spawn.Vec2{X: c.X + w.t.viewHalfW, Y: c.Y + w.t.viewHalfH},
 	}
 }
 
-// spawnMonsters runs the tier directors around the human, the boss timer and the local spawns around far bots.
+// spawnGroup is one group of a tier's spawn document, in the order spawn.Director counts them (waves sorted by start time, stable).
+type spawnGroup struct {
+	at       float64
+	interval float64
+	count    int
+}
+
+func spawnGroups(doc *spawn.Document) []spawnGroup {
+	waves := append([]spawn.Wave(nil), doc.Waves...)
+	sort.SliceStable(waves, func(i, j int) bool { return waves[i].At < waves[j].At })
+	var gs []spawnGroup
+	for _, wv := range waves {
+		for _, g := range wv.Groups {
+			gs = append(gs, spawnGroup{at: wv.At, interval: g.Interval, count: g.Count})
+		}
+	}
+	return gs
+}
+
+// enterTier makes tier t's director the active one. Only the active director is stepped, and its waves follow match time, so on entry its clock jumps to the current time and every spawn that came due while the human was elsewhere is skipped instead of arriving all at once.
+func (w *World) enterTier(t int) {
+	w.spawnTier = t
+	e := float64(w.tick-1) * w.t.dt
+	if e <= 0 {
+		return
+	}
+	dir := w.directors[t]
+	st := dir.State()
+	st.Elapsed = e
+	for i, g := range w.groups[t] {
+		if e < g.at || i >= len(st.Next) {
+			continue
+		}
+		due := 1
+		if g.interval > 0 {
+			due = int(math.Floor((e-g.at)/g.interval)) + 1
+		}
+		st.Next[i] = max(st.Next[i], min(due, g.count))
+	}
+	dir.SetState(st)
+}
+
+// spawnMonsters runs the director of the human's tier, the boss timer and the local spawns around far bots.
 func (w *World) spawnMonsters() {
 	h := w.humanPlayer()
 	if h != nil {
 		tier := w.TierAt(h.Pos)
-		live := w.aliveMonsters()
-		capNow := w.liveCap()
-		view := w.viewRect(h.Pos)
-		target := spawn.Vec2{X: h.Pos.X, Y: h.Pos.Y}
-		for ti := range w.data.Tiers {
-			doc := &w.data.Tiers[ti].Spawn
-			// spawn.Director has a fixed maxLive; shifting the live count by the gap to the current cap makes the cap rise with time.
-			if ti == tier {
-				w.directors[ti].SetLive(live + doc.MaxLive - capNow)
-			} else {
-				w.directors[ti].SetLive(doc.MaxLive)
-			}
-			for _, s := range w.directors[ti].Step(w.t.dt, view, target) {
-				k, ok := w.data.c.monsterIndex[s.Enemy]
-				if ok {
-					w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, false)
-				}
+		if tier != w.spawnTier {
+			w.enterTier(tier)
+		}
+		centre := h.Pos.Add(w.viewOffset)
+		view := w.viewRect(centre)
+		target := spawn.Vec2{X: centre.X, Y: centre.Y}
+		dir := w.directors[tier]
+		// spawn.Director has a fixed maxLive; reporting the live count as maxLive minus the room left makes the cap rise with time, and limiting that room to MaxPerTick spreads a refill over several ticks while the rest stays due in the director.
+		room := min(w.liveCap()-w.aliveMonsters(), w.data.Spawning.MaxPerTick)
+		dir.SetLive(w.data.Tiers[tier].Spawn.MaxLive - room)
+		for _, s := range dir.Step(w.t.dt, view, target) {
+			k, ok := w.data.c.monsterIndex[s.Enemy]
+			if ok {
+				w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, false)
 			}
 		}
 		if w.tick >= w.bossNext {

@@ -218,8 +218,13 @@ func (w *World) clashes() {
 			if !pa.Alive || !pb.Alive || wa.ReverseTicks > 0 || wb.ReverseTicks > 0 {
 				continue
 			}
-			wa.ReverseTicks = w.t.clash
-			wb.ReverseTicks = w.t.clash
+			// The whole weapon set of both players reverses, not only the two weapons that touched.
+			for s := 0; s < pa.NumWeapons; s++ {
+				pa.Weapons[s].ReverseTicks = w.t.clash
+			}
+			for s := 0; s < pb.NumWeapons; s++ {
+				pb.Weapons[s].ReverseTicks = w.t.clash
+			}
 			n := pb.Pos.Sub(pa.Pos).Normalize()
 			if n == (Vec{}) {
 				n = Vec{1, 0}
