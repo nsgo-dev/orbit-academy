@@ -95,7 +95,7 @@ func drawFrame(d *core.Drawing, src core.ImageSource, f sprite.Frame, x, y, sx, 
 	d.Restore()
 }
 
-// flash brightens what drawFrame draws by adding it over itself, for the white hit flash.
+// flash brightens what draw draws toward white by adding it over itself three times, for the white hit flash: an added copy is the only brightening a canvas offers for an image it does not hold the pixels of, and three take even the dark crimson of a monster close to white.
 func flash(d *core.Drawing, strength float32, draw func()) {
 	if strength <= 0 {
 		return
@@ -103,6 +103,7 @@ func flash(d *core.Drawing, strength float32, draw func()) {
 	d.Save()
 	d.SetComposite(core.CompositeLighter)
 	d.SetAlpha(min(1, strength))
+	draw()
 	draw()
 	draw()
 	d.Restore()

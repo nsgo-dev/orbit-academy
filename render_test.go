@@ -149,18 +149,6 @@ func midRunHero(g *orbitGame) sim.PlayerSpec {
 	return spec
 }
 
-// walk holds each arrow key in turn for a moment, so the hero circles near where they started.
-func walk(app *nsgotest.App, total time.Duration) {
-	keys := []string{"right", "down", "left", "up"}
-	const leg = 800 * time.Millisecond
-	for i := 0; time.Duration(i)*leg < total; i++ {
-		k := keys[i%len(keys)]
-		app.KeyDown(k)
-		app.Advance(leg)
-		app.KeyUp(k)
-	}
-}
-
 // busyFight is how many monsters on screen make a busy fight.
 const busyFight = 15
 
