@@ -8,7 +8,7 @@ tool (
 )
 
 require (
-	github.com/nsgo-dev/game v0.3.1-0.20261129085149-4645e85144ab
+	github.com/nsgo-dev/game v0.3.1-0.20261130224050-d33432fbcc1e
 	github.com/nsgo-dev/nsgo v0.4.0
 	go.yaml.in/yaml/v3 v3.0.6
 )

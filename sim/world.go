@@ -130,7 +130,8 @@ type World struct {
 	bossNext    int64
 
 	directors [MaxTiers]*spawn.Director
-	groups    [MaxTiers][]spawnGroup
+	// spawnBuf is reused by the active director's AppendStep every tick.
+	spawnBuf  []spawn.Spawn
 	spawnTier int
 
 	viewOffset Vec
@@ -265,7 +266,7 @@ func New(cfg Config) (*World, error) {
 	w.chunkRoller = loot.NewRoller(lib, w.chunkRand)
 	for ti := range d.Tiers {
 		w.directors[ti] = spawn.NewDirector(&d.Tiers[ti].Spawn, streams.Stream(fmt.Sprintf("spawn-%d", ti)))
-		w.groups[ti] = spawnGroups(&d.Tiers[ti].Spawn)
+		w.directors[ti].SetMaxPerStep(d.Spawning.MaxPerTick)
 	}
 	w.playerHash = spatial.NewHash[uint32](w.t.cellPlayer)
 	w.monsterHash = spatial.NewHash[uint32](w.t.cellMonster)

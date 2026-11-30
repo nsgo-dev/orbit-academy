@@ -2,7 +2,6 @@ package sim
 
 import (
 	"math"
-	"sort"
 
 	"github.com/nsgo-dev/game/pkg/spawn"
 )
@@ -291,26 +290,7 @@ func (w *World) viewRect(c Vec) spawn.Rect {
 	}
 }
 
-// spawnGroup is one group of a tier's spawn document, in the order spawn.Director counts them (waves sorted by start time, stable).
-type spawnGroup struct {
-	at       float64
-	interval float64
-	count    int
-}
-
-func spawnGroups(doc *spawn.Document) []spawnGroup {
-	waves := append([]spawn.Wave(nil), doc.Waves...)
-	sort.SliceStable(waves, func(i, j int) bool { return waves[i].At < waves[j].At })
-	var gs []spawnGroup
-	for _, wv := range waves {
-		for _, g := range wv.Groups {
-			gs = append(gs, spawnGroup{at: wv.At, interval: g.Interval, count: g.Count})
-		}
-	}
-	return gs
-}
-
-// enterTier makes tier t's director the active one. Only the active director is stepped, and its waves follow match time, so on entry its clock jumps to the current time and every spawn that came due while the human was elsewhere is skipped instead of arriving all at once. Works around spawn.Director having no way to drop due spawns: https://github.com/nsgo-dev/game/issues/2638
+// enterTier makes tier t's director the active one. Only the active director is stepped, and its waves follow match time, so on entry its clock jumps to the current time and every spawn that came due while the human was elsewhere is skipped instead of arriving all at once.
 func (w *World) enterTier(t int) {
 	w.spawnTier = t
 	e := float64(w.tick-1) * w.t.dt
@@ -320,17 +300,8 @@ func (w *World) enterTier(t int) {
 	dir := w.directors[t]
 	st := dir.State()
 	st.Elapsed = e
-	for i, g := range w.groups[t] {
-		if e < g.at || i >= len(st.Next) {
-			continue
-		}
-		due := 1
-		if g.interval > 0 {
-			due = int(math.Floor((e-g.at)/g.interval)) + 1
-		}
-		st.Next[i] = max(st.Next[i], min(due, g.count))
-	}
 	dir.SetState(st)
+	dir.SkipDue()
 }
 
 // spawnMonsters runs the director of the human's tier, the boss timer and the local spawns around far bots.
@@ -345,10 +316,16 @@ func (w *World) spawnMonsters() {
 		view := w.viewRect(centre)
 		target := spawn.Vec2{X: centre.X, Y: centre.Y}
 		dir := w.directors[tier]
-		// spawn.Director has a fixed maxLive; reporting the live count as maxLive minus the room left makes the cap rise with time, and limiting that room to MaxPerTick spreads a refill over several ticks while the rest stays due in the director. Works around a fixed MaxLive (https://github.com/nsgo-dev/game/issues/1516) and no per-step limit (https://github.com/nsgo-dev/game/issues/2638).
-		room := min(w.liveCap()-w.aliveMonsters(), w.data.Spawning.MaxPerTick)
-		dir.SetLive(w.data.Tiers[tier].Spawn.MaxLive - room)
-		for _, s := range dir.Step(w.t.dt, view, target) {
+		// The cap rises with match time; the director's per-step limit (set in New) spreads a refill over several ticks while the rest stays due.
+		limit, alive := w.liveCap(), w.aliveMonsters()
+		if limit < 1 {
+			// SetMaxLive(0) restores the document's maxLive, so a closed cap is a cap of one that is already full.
+			limit, alive = 1, max(alive, 1)
+		}
+		dir.SetMaxLive(limit)
+		dir.SetLive(alive)
+		w.spawnBuf = dir.AppendStep(w.spawnBuf[:0], w.t.dt, view, target)
+		for _, s := range w.spawnBuf {
 			k, ok := w.data.c.monsterIndex[s.Enemy]
 			if ok {
 				w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, false, h.ID)
