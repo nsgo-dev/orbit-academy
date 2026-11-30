@@ -1,8 +1,21 @@
-# 转转萌 Spinlings — design contract
+# 星环学院 Orbit Academy — design contract
 
-An original top-down 2D arena survival game on an endless map. You walk a chibi hero around a soft candy-coloured world; weapons spin around you on their own. Monsters swarm in and other players (AI-controlled for now, playing by exactly the same rules) roam the same map. Weapons hit whatever they touch. Pickups lying around and dropped by the defeated make your weapons stronger or give you new kinds. Stay alive, grow your spinning arsenal, knock out rivals.
+The display name is 星环学院 / Orbit Academy; the repository, module and code keep the working name `spinlings`.
 
-The art is chibi soft-toy / glossy gummy candy, pastel, bouncy and satisfying. Original names, characters and art; nothing from any existing game.
+An original top-down 2D arena survival game on an endless map, in a bright anime fantasy style. You walk an academy mage through sunlit courtyards, enchanted woods and crystal ruins; enchanted weapons orbit you on their own. Monsters swarm in and other students (AI-controlled for now, playing by exactly the same rules) roam the same map. Weapons hit whatever they touch. Pickups lying around and dropped by the defeated make your weapons stronger or give you new kinds. Stay alive, grow your orbiting arsenal, knock out rivals.
+
+Original names, characters and art; nothing from any existing game or franchise.
+
+## Art direction
+
+The approved target is concept `n4_academy` ("magic academy fantasy"): bright western-fantasy anime, sunny castle courtyards, magic circles, crystals, vivid blue-gold. In production it is executed as clean anime cel shading so it stays readable and consistent:
+
+- Characters: original anime students with normal anime proportions (about 5-6 heads tall, never chibi, never childish), clean confident line art, flat cel shadows with one soft gradient, a crisp rim light. Drawn in a top-down three-quarter view (seen from slightly above, facing the camera), so they sit on the ground plane.
+- Palette discipline, which is what keeps a 160-monster screen readable: the ground is light and neutral (cream stone, soft green grass, pale crystal-blue ruins); the player side is blue, white and gold; all monsters share one hue family (deep crimson to violet) so they read as "enemy" at a glance; pickups are gold or bright cyan; damage numbers are white/gold with a dark outline.
+- Decoration is sparse: magic circles, crystals and statues appear as landmarks, not as wallpaper, so they never compete with weapon effects.
+- Weapons and effects glow (additive light trails, sparks) and are the brightest things on screen after pickups.
+- UI: dark navy panels with thin gold trim and rounded corners, white text, gold highlights, matching the concept.
+- No text inside any generated image.
 
 ## Architecture
 
@@ -34,21 +47,21 @@ Weapons orbit their owner and deal damage on contact; they need no input. Each k
 
 | id | Name | Behaviour |
 |---|---|---|
-| `star` | 星星镖 | N small stars evenly spaced on a close orbit, fast spin. The starter weapon. |
-| `bubble` | 泡泡圈 | Few big soft bubbles on a wide, slow orbit; low damage, strong knockback. |
-| `yoyo` | 溜溜球 | Items whose orbit radius pulses in and out (sine), sweeping a ring band. |
-| `lolly` | 棒棒糖锤 | One or two heavy lollipop hammers on a mid orbit, slow, high damage, small screen shake on hit. |
-| `zap` | 雷雷云 | Little clouds orbiting slowly; every interval each cloud zaps the nearest enemy within range (chains to 1 + level/3 more targets). The only weapon that reaches beyond its orbit. |
+| `star` | 星刃 | N small glowing cyan magic blades evenly spaced on a close orbit, fast spin. The starter weapon. |
+| `bubble` | 奥术法球 | Few big arcane orbs on a wide, slow orbit; low damage, strong knockback. |
+| `yoyo` | 回旋轮 | Golden chakrams whose orbit radius pulses in and out (sine), sweeping a ring band. |
+| `lolly` | 魔导书 | One or two heavy floating grimoires on a mid orbit, slow, high damage, small screen shake on hit. |
+| `zap` | 雷晶 | Storm crystals orbiting slowly; every interval each crystal zaps the nearest enemy within range (chains to 1 + level/3 more targets). The only weapon that reaches beyond its orbit. |
 
 Player versus player: weapons damage other players too. When a weapon item of one player touches a weapon item of another, both bounce: each weapon set reverses its spin for 0.25 s, both owners get a small knockback apart, a `Clash` event fires (a bright clang and sparks in the view). A player's own weapons never hit themselves.
 
 ## Monsters
 
-Defined in `sim/data.yaml`: `blob` (scribble blob, slow, tanky), `jelly` (small fast jelly hopper), `shroom` (mushroom that charges after a wind-up), `puff` (marshmallow ghost that drifts through others), and a `bigblob` boss that appears every 3 minutes near the human player and splits into two blobs on death. Stats scale with the danger tier where they spawn.
+Defined in `sim/data.yaml`: `blob` (shadow slime, slow, tanky), `jelly` (small fast winged imp), `shroom` (rune golem that charges after a wind-up), `puff` (wraith that drifts through others), and a `bigblob` boss (great shadow slime) that appears every 3 minutes near the human player and splits into two blobs on death. Stats scale with the danger tier where they spawn.
 
 - Spawning uses the game layer's `spawn.Director` with a document per tier: monsters appear just outside the human's camera (`RingPosition`), live count capped (start 30, up to 160), rate rising with time. Bots far from the human get a lighter local spawn so their part of the world is not empty.
-- Monsters chase the nearest player within 520 units, otherwise wander. Contact deals their damage every 0.5 s. They separate softly from each other (spatial hash) so swarms look like a squishy crowd, not a single dot.
-- On death: confetti pop and a `loot` roll from its table (mostly candy, sometimes a heart, rarely a weapon box). Monsters far from every player (> 1400 units) despawn silently.
+- Monsters chase the nearest player within 520 units, otherwise wander. Contact deals their damage every 0.5 s. They separate softly from each other (spatial hash) so swarms look like a crowd, not a single dot.
+- On death: a burst of light and dark motes and a `loot` roll from its table (mostly rune shards, sometimes a potion, rarely a chest). Monsters far from every player (> 1400 units) despawn silently.
 
 ## Pickups
 
@@ -56,25 +69,29 @@ Lying on the ground (bobbing), collected by touching (radius 22; a `magnet` wide
 
 | id | Name | Effect |
 |---|---|---|
-| `candy` | 强化糖 | +1 level to a random owned weapon that is below 8 (if all are 8: +10 HP). |
-| `box` | 武器礼盒 | 60%: a weapon kind you do not own at level 1 (if you have a free slot); otherwise +1 level to a random owned weapon. |
+| `candy` | 符文碎片 | +1 level to a random owned weapon that is below 8 (if all are 8: +10 HP). |
+| `box` | 宝箱 | 60%: a weapon kind you do not own at level 1 (if you have a free slot); otherwise +1 level to a random owned weapon. |
 | `weapon:<id>` | dropped weapon | That kind at its level: if you own it, keep the higher level +1; else add it if a slot is free, otherwise +1 level to your lowest weapon. |
-| `heart` | 爱心果 | +30 HP. |
-| `magnet` | 磁铁 | For 10 s, pickups within 200 units fly to you. |
+| `heart` | 治愈药水 | +30 HP. |
+| `magnet` | 引力护符 | For 10 s, pickups within 200 units fly to you. |
 
 Every pickup emits an event the view turns into a pop, a floating label (icon and "+1", never long text) and a sound.
 
 ## Bots (other players)
 
 - Keep about 8 bots alive within 2500 units of the human. A bot that dies or is left far behind is replaced after 3 s by a new bot spawned 900–1400 units from the human, outside the camera, with a weapon set scaled to the human's power ±30% and the local tier.
-- Each bot has a name from a cute generated list (two syllables, e.g. 糖糖, 啾啾, 团子, 布丁), a skin (frog hood, bear hood, cat hood, bunny hood — pastel colours), and a personality mixing three drives: `farmer` (kills monsters, collects pickups), `hunter` (chases players weaker than itself), `coward` (flees players stronger than itself and low HP). Weights per personality in `sim/data.yaml`.
+- Each bot has a name from a generated list of fantasy given names (e.g. 莉娅, 凯恩, 赛琳, 诺克斯), a skin (four original classmates: a red-scarfed swordsman, a blonde knight, a dark-haired warlock, a green-cloaked archer; the internal skin ids frog, bear, cat and bunny map to them in that order), and a personality mixing three drives: `farmer` (kills monsters, collects pickups), `hunter` (chases players weaker than itself), `coward` (flees players stronger than itself and low HP). Weights per personality in `sim/data.yaml`.
 - Bots steer with simple scored targets (pickups, weak monsters, prey, threats) and some noise; they never see beyond 600 units and react with a delay (0.25 s) so they feel human, not perfect. They must be beatable early and dangerous only when much stronger.
 
 ## Feel
 
-- Squash and stretch on everything that moves: walking bounce, a squish when hit, a pop-in overshoot when spawning, wobble on pickups.
-- Hit flash, small bouncy damage numbers, confetti and sparkle bursts on kills (particles), a tiny screen shake for heavy hits and clashes (respect a "reduce motion" setting), coins-style pickup magnet arcs.
-- Clear, juicy sounds: pop, boing, clang, sparkle, hurt squeak, level-up chime, and a cheerful looping theme.
+Anime action-game impact, not toy bounciness:
+
+- Hits: a white hit flash on the target, a short knockback, sparks, and stylish damage numbers that pop up and fade (bigger and gold for heavy hits). Heavy hits and clashes add a 2-3 frame hit-stop and a tiny screen shake (both off with "reduce motion").
+- Weapons leave additive light trails along their orbit; level-ups play a brief radial glow and a rune circle under the owner.
+- Movement: a light step bob and a lean into the walking direction; characters flip to face where they walk. No frame-by-frame animation is required; motion comes from code (bob, lean, squash on hit, flash, dissolve).
+- Kills: monsters dissolve into dark motes with a burst of light; pickups spring out and drift to the player under a magnet with an arc.
+- Sound: crisp magical impacts, sword swishes, crystal chimes, a level-up fanfare, and an adventurous, light fantasy orchestral loop.
 - Light haptics on mobile for hits taken, clashes and level-ups if NSGo offers them; settings for sound, haptics and reduced motion are saved.
 
 ## Screens, layouts and devices
@@ -96,7 +113,7 @@ HUD is built with the game layer's `gameui` (anchors, safe area, `deviceClasses`
 
 Common to all:
 
-- Title: logo text 转转萌 with bouncing letters around a spinning-star ring, a big squishy start button, settings (sound, haptics on touch devices, reduce motion), best scores.
+- Title: the name 星环学院 rendered with a font over a key art background, a ring of orbiting blades around the logo, a start button, settings (sound, haptics on touch devices, reduce motion), best scores.
 - Play: name tag and HP bar above every player; damage numbers; an arrow at the screen edge pointing to the nearest weapon box off screen.
 - Pause: resume, settings, quit to title; the world stops (fixed step not advanced).
 - Result: survival time, kills, best weapon, furthest tier, best scores saved; retry and title buttons.
@@ -110,15 +127,28 @@ Common to all:
 
 ## Resources (`resources/`, `assets/`)
 
-Generated with EveryAPI (`gpt-image-2` images, ElevenLabs `music_v2_5` music, `eleven_text_to_sound_v2` effects), post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Characters and monsters are drawn in a top-down three-quarter view (seen from slightly above, facing the camera) so they sit naturally on the ground plane. No text in images.
+Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n4_academy.png` as a style reference through `/v1/images/edits` so every asset shares its look; ElevenLabs `music_v2_5` for music and `eleven_text_to_sound_v2` for effects. Post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Sprites have transparent backgrounds, no text, no cast shadows (the game draws soft contact shadows itself).
 
-- `resources/ground.jpg` — 512x512 seamless tileable soft grass, low contrast (tinted per tier in code).
-- `resources/sprites/hero.png` and `bot_frog.png`, `bot_bear.png`, `bot_cat.png`, `bot_bunny.png` — chibi characters, transparent, about 256 px tall.
-- `resources/sprites/blob.png`, `jelly.png`, `shroom.png`, `puff.png`, `bigblob.png` — monsters, transparent, max 384 px.
-- `resources/sprites/w_star.png`, `w_bubble.png`, `w_yoyo.png`, `w_lolly.png`, `w_zap.png` — weapon items, transparent, max 192 px.
-- `resources/sprites/p_candy.png`, `p_box.png`, `p_heart.png`, `p_magnet.png` — pickups, transparent, max 192 px.
-- `resources/sprites/d_flowers.png`, `d_rock.png`, `d_mushroom.png`, `d_puddle.png`, `d_tree.png` — decorations, transparent, max 384 px.
-- `resources/audio/theme.m4a` (cheerful loop, 60–90 s, ≤ 1.5 MB) and short wavs: `hit.wav`, `pop.wav`, `clang.wav`, `pickup.wav`, `levelup.wav`, `hurt.wav`, `zap.wav`, `boing.wav`, `lose.wav` (16-bit mono, ≤ 1.5 s, normalized).
-- `assets/Icon.png` — 1024x1024 opaque app icon: the hero with a ring of stars.
-- `resources/CREDITS.md` — model, prompt and post-processing per file.
-- Budget: `resources/` under 10 MB.
+Ground and map (three areas by danger tier: tiers 0-1 academy courtyard, 2-3 enchanted forest, 4-5 crystal ruins):
+
+- `resources/ground/courtyard.jpg`, `forest.jpg`, `ruins.jpg` — 512x512 seamless tileable top-down ground, light and low contrast.
+- `resources/sprites/d_*.png` — decorations, transparent, max 384 px. Internal ids map to art: `flowers` → blue hydrangea bush, `rock` → rune-carved stone, `mushroom` → iron lantern post, `puddle` → faint glowing magic circle (drawn flat on the ground), `tree` → round-canopy tree (courtyard and forest) or crystal cluster (ruins). Each area may have its own variant: `d_<id>_<area>.png`, falling back to `d_<id>.png`.
+
+Characters (top-down three-quarter view, facing the camera, standing in a light action pose, about 384 px tall):
+
+- `resources/sprites/hero.png` — the player: silver-white long hair, navy-and-white academy coat with gold trim.
+- `resources/sprites/bot_frog.png` (red-scarfed swordsman), `bot_bear.png` (blonde knight girl), `bot_cat.png` (dark-haired warlock), `bot_bunny.png` (green-cloaked archer girl).
+
+Monsters (crimson-to-violet family, max 384 px, `bigblob` 512 px): `blob.png` shadow slime, `jelly.png` winged imp, `shroom.png` rune golem, `puff.png` wraith, `bigblob.png` great shadow slime.
+
+Weapons (single orbiting item, max 192 px): `w_star.png` cyan magic blade, `w_bubble.png` arcane orb, `w_yoyo.png` golden chakram, `w_lolly.png` floating grimoire, `w_zap.png` storm crystal. The same images serve as hotbar icons.
+
+Pickups (max 160 px): `p_candy.png` rune shard, `p_box.png` treasure chest, `p_heart.png` healing potion, `p_magnet.png` lodestone charm.
+
+Effects (small, additive, tinted in code): `fx_spark.png`, `fx_mote.png`, `fx_ring.png` (rune circle for level-ups).
+
+UI: panels and slots are drawn in code (navy with gold trim). `resources/ui/title.jpg` — key art background for the title screen (the hero with orbiting blades in a courtyard, wide 16:9, space for the logo on the left).
+
+Audio: `resources/audio/theme.m4a` (light adventurous fantasy orchestral loop, 60-90 s, ≤ 1.5 MB, seamless) and short wavs: `hit.wav`, `heavy.wav`, `clang.wav`, `pickup.wav`, `levelup.wav`, `hurt.wav`, `zap.wav`, `swish.wav`, `chest.wav`, `lose.wav` (16-bit mono, ≤ 1.5 s, normalized).
+
+`assets/Icon.png` — 1024x1024 opaque app icon: the hero's face with a ring of cyan blades. `resources/CREDITS.md` — model, prompt, reference and post-processing per file. Budget: `resources/` under 12 MB.
