@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: Settings
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: settings_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 16
+      right: 22
+      bottom: 16
+      left: 22
+    spacing: 10
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: settings_title
+        type: label
+        width: 240
+        textKey: settings.title
+        fontSize: 22
+        textColor: '#ffd76a'
+      - id: sound
+        type: button
+        width: 240
+        height: 46
+        textKey: settings.sound
+        focusOrder: 1
+        touchHitSize: 46
+        fontSize: 16
+        textColor: '#ffffff'
+        background: '#22305a'
+        cornerRadius: 12
+      - id: haptics
+        type: button
+        width: 240
+        height: 46
+        textKey: settings.haptics
+        focusOrder: 2
+        touchHitSize: 46
+        deviceClasses:
+          - phone
+          - tablet
+        fontSize: 16
+        textColor: '#ffffff'
+        background: '#22305a'
+        cornerRadius: 12
+      - id: motion
+        type: button
+        width: 240
+        height: 46
+        textKey: settings.motion
+        focusOrder: 3
+        touchHitSize: 46
+        fontSize: 16
+        textColor: '#ffffff'
+        background: '#22305a'
+        cornerRadius: 12
+      - id: settings_back
+        type: button
+        width: 240
+        height: 46
+        textKey: settings.back
+        focusOrder: 4
+        touchHitSize: 46
+        fontSize: 17
+        textColor: '#14213d'
+        background: '#f2c14e'
+        cornerRadius: 12
