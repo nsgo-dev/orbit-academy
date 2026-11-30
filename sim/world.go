@@ -1,0 +1,677 @@
+package sim
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/nsgo-dev/game/pkg/loot"
+	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/nsgo-dev/game/pkg/spatial"
+	"github.com/nsgo-dev/game/pkg/spawn"
+	"github.com/nsgo-dev/nsgo/core"
+)
+
+// Config creates a World.
+type Config struct {
+	// Seed makes the world: the same seed and the same inputs give the same world, bit for bit.
+	Seed uint64
+	// Data holds the tunables; nil uses DefaultData().
+	Data *Data
+	// AutoBots keeps Data.Bots.Target bots alive around the human, replacing those that die or fall behind. Off, bots come and go only through AddPlayer, AddBot and RemovePlayer.
+	AutoBots bool
+}
+
+// PlayerSpec describes a player to add.
+type PlayerSpec struct {
+	Name        string
+	Skin        string
+	Tint        int
+	Bot         bool
+	Personality int
+	Pos         Vec
+	// Weapons is the starting set; empty gives Data.Player.StartWeapon at StartLevel.
+	Weapons []WeaponState
+}
+
+// HumanSpec returns the spec of the human hero: at the origin with the starter weapon.
+func HumanSpec(name string) PlayerSpec {
+	return PlayerSpec{Name: name, Skin: "hero", Personality: -1}
+}
+
+const (
+	hitSlots      = 12
+	playerKeyBit  = 1 << 31
+	chunkPickupID = PickupID(1) << 63
+)
+
+type hitMark struct {
+	key   uint32
+	until int64
+}
+
+// weaponRuntime is the private state behind one WeaponState.
+type weaponRuntime struct {
+	phase    float64
+	pulse    float64
+	zapTicks int
+	items    int
+	pos      [MaxItems]Vec
+	prev     [MaxItems]Vec
+	cool     [MaxItems][hitSlots]hitMark
+}
+
+type player struct {
+	PlayerState
+	rt         [MaxWeapons]weaponRuntime
+	localTicks int
+	removed    bool
+}
+
+type monster struct {
+	MonsterState
+	mass         float64
+	behavior     behavior
+	ghost        bool
+	alive        bool
+	contactTicks int
+	modeTicks    int
+	cooldown     int
+	wanderTicks  int
+	wander       Vec
+	chargeDir    Vec
+	wobble       float64
+}
+
+type pickup struct {
+	PickupState
+	vel        Vec
+	readyTick  int64
+	expireTick int64
+	chunk      ChunkKey
+	chunkIdx   int8
+	gone       bool
+}
+
+type item struct {
+	ItemState
+	owner int
+}
+
+type chunk struct {
+	ChunkState
+}
+
+// World is the whole deterministic game state. It is not safe for concurrent use.
+type World struct {
+	data *Data
+	t    tuned
+	seed uint64
+	tick int64
+
+	players  []player
+	monsters []monster
+	pickups  []pickup
+	items    []item
+	chunks   []chunk
+
+	chunkIndex map[ChunkKey]int32
+	taken      map[ChunkKey]uint8
+
+	events []Event
+
+	nextPlayer  PlayerID
+	nextMonster MonsterID
+	nextPickup  uint64
+	human       PlayerID
+	autoBots    bool
+	stepping    bool
+	botQueue    []int64
+	bossNext    int64
+
+	directors [MaxTiers]*spawn.Director
+
+	aiRand     *random.Stream
+	pickupRand *random.Stream
+	dropRand   *random.Stream
+	botRand    *random.Stream
+	bossRand   *random.Stream
+	localRand  *random.Stream
+	chunkRand  *random.Stream
+
+	lib         *loot.Library
+	roller      *loot.Roller
+	chunkRoller *loot.Roller
+	dropBuf     []loot.Drop
+
+	playerHash  *spatial.Hash[uint32]
+	monsterHash *spatial.Hash[uint32]
+	pickupHash  *spatial.Hash[uint32]
+	itemHash    *spatial.Hash[uint32]
+	buf         []uint32
+	buf2        []uint32
+}
+
+// tuned holds data values converted to ticks and per-tick amounts.
+type tuned struct {
+	dt             float64
+	rate           float64
+	invuln         int
+	hitFlash       int
+	magnet         int
+	hitCooldown    int64
+	clash          int
+	contact        int
+	pickupReady    int64
+	dropLife       int64
+	bossInterval   int64
+	localInterval  int
+	botReplace     int64
+	botInitial     int64
+	botStagger     int64
+	maxMonsterR    float64
+	chunkSize      float64
+	viewHalfW      float64
+	viewHalfH      float64
+	despawnSq      float64
+	keepSq         float64
+	cellMonster    float32
+	cellPlayer     float32
+	cellPickup     float32
+	cellItem       float32
+	chaseRadius    float64
+	collectRadius  float64
+	ticksPerMinute float64
+}
+
+// New creates a world. It validates cfg.Data first.
+func New(cfg Config) (*World, error) {
+	d := cfg.Data
+	if d == nil {
+		d = DefaultData()
+	} else if err := d.Validate(); err != nil {
+		return nil, err
+	}
+	rate := float64(d.World.TickRate)
+	ticks := func(s float64) int { return int(math.Round(s * rate)) }
+	w := &World{
+		data:       d,
+		seed:       cfg.Seed,
+		autoBots:   cfg.AutoBots,
+		chunkIndex: make(map[ChunkKey]int32, 512),
+		taken:      make(map[ChunkKey]uint8, 256),
+		events:     make([]Event, 0, 1024),
+		players:    make([]player, 0, d.World.MaxPlayers),
+		monsters:   make([]monster, 0, d.World.MaxMonsters),
+		pickups:    make([]pickup, 0, d.World.MaxPickups),
+		items:      make([]item, 0, d.World.MaxPlayers*MaxWeapons*MaxItems),
+		chunks:     make([]chunk, 0, 512),
+		botQueue:   make([]int64, 0, d.World.MaxPlayers),
+		dropBuf:    make([]loot.Drop, 0, 64),
+		buf:        make([]uint32, 0, 512),
+		buf2:       make([]uint32, 0, 512),
+		nextPlayer: 1, nextMonster: 1, nextPickup: 1,
+	}
+	w.t = tuned{
+		dt:             1 / rate,
+		rate:           rate,
+		invuln:         ticks(d.Player.InvulnSeconds),
+		hitFlash:       ticks(d.Player.HitFlashSeconds),
+		magnet:         ticks(d.Player.MagnetSeconds),
+		hitCooldown:    int64(ticks(d.Combat.HitCooldown)),
+		clash:          ticks(d.Combat.ClashReverseSeconds),
+		contact:        ticks(d.Combat.ContactCooldown),
+		pickupReady:    int64(ticks(d.Pickups.ReadySeconds)),
+		dropLife:       int64(ticks(d.Pickups.DropLifetime)),
+		bossInterval:   int64(ticks(d.Boss.IntervalSeconds)),
+		localInterval:  ticks(d.Spawning.Local.IntervalSeconds),
+		botReplace:     int64(ticks(d.Bots.ReplaceSeconds)),
+		botInitial:     int64(ticks(d.Bots.InitialSeconds)),
+		botStagger:     int64(ticks(d.Bots.StaggerSeconds)),
+		maxMonsterR:    d.c.maxMonsterR,
+		chunkSize:      d.World.ChunkSize,
+		viewHalfW:      d.World.CameraWidth / 2,
+		viewHalfH:      d.World.CameraHeight / 2,
+		despawnSq:      d.Combat.DespawnDistance * d.Combat.DespawnDistance,
+		keepSq:         d.Bots.KeepRadius * d.Bots.KeepRadius,
+		cellMonster:    64,
+		cellPlayer:     512,
+		cellPickup:     64,
+		cellItem:       64,
+		chaseRadius:    d.Combat.ChaseRadius,
+		collectRadius:  d.Player.PickupRadius + d.Pickups.Radius,
+		ticksPerMinute: 60 * rate,
+	}
+	w.bossNext = w.t.bossInterval
+	streams := random.NewStreams(cfg.Seed)
+	w.aiRand = streams.Stream("ai")
+	w.pickupRand = streams.Stream("pickup")
+	w.dropRand = streams.Stream("drop")
+	w.botRand = streams.Stream("bots")
+	w.bossRand = streams.Stream("boss")
+	w.localRand = streams.Stream("local")
+	w.chunkRand = random.New(0)
+	lib, err := loot.New(&d.Loot)
+	if err != nil {
+		return nil, err
+	}
+	w.lib = lib
+	w.roller = loot.NewRoller(lib, streams.Stream("loot"))
+	w.chunkRoller = loot.NewRoller(lib, w.chunkRand)
+	for ti := range d.Tiers {
+		w.directors[ti] = spawn.NewDirector(&d.Tiers[ti].Spawn, streams.Stream(fmt.Sprintf("spawn-%d", ti)))
+	}
+	w.playerHash = spatial.NewHash[uint32](w.t.cellPlayer)
+	w.monsterHash = spatial.NewHash[uint32](w.t.cellMonster)
+	w.pickupHash = spatial.NewHash[uint32](w.t.cellPickup)
+	w.itemHash = spatial.NewHash[uint32](w.t.cellItem)
+	if w.autoBots {
+		for i := 0; i < d.Bots.Target; i++ {
+			w.botQueue = append(w.botQueue, w.t.botInitial+int64(i)*w.t.botStagger)
+		}
+	}
+	return w, nil
+}
+
+// MustNew is New for callers that pass valid data; it panics on error.
+func MustNew(cfg Config) *World {
+	w, err := New(cfg)
+	if err != nil {
+		panic(err)
+	}
+	return w
+}
+
+// Data returns the world's tunables. Treat it as read-only.
+func (w *World) Data() *Data { return w.data }
+
+// Seed returns the world seed.
+func (w *World) Seed() uint64 { return w.seed }
+
+// Tick returns the number of completed steps.
+func (w *World) Tick() int64 { return w.tick }
+
+// Seconds returns the simulated time in seconds.
+func (w *World) Seconds() float64 { return float64(w.tick) * w.t.dt }
+
+// Human returns the human player the spawner and bots centre on: the first non-bot player added.
+func (w *World) Human() (PlayerID, bool) { return w.human, w.human != 0 }
+
+// Over reports whether the human has died, which ends the run.
+func (w *World) Over() bool {
+	if w.human == 0 {
+		return false
+	}
+	p := w.playerByID(w.human)
+	return p == nil || !p.Alive
+}
+
+// Events returns what happened during the last Step, plus what AddPlayer did since. The slice is reused by the next Step; copy what you keep.
+func (w *World) Events() []Event { return w.events }
+
+// AddPlayer adds a player and returns its id. The first non-bot player becomes the human the world centres on. It returns 0 when the world already holds Data.World.MaxPlayers players.
+func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
+	if len(w.players) >= cap(w.players) {
+		return 0
+	}
+	d := w.data
+	id := w.nextPlayer
+	w.nextPlayer++
+	p := player{PlayerState: PlayerState{
+		ID:          id,
+		Name:        spec.Name,
+		Skin:        spec.Skin,
+		Tint:        spec.Tint,
+		Bot:         spec.Bot,
+		Personality: spec.Personality,
+		Pos:         spec.Pos,
+		Prev:        spec.Pos,
+		Facing:      Vec{0, 1},
+		Radius:      d.Player.Radius,
+		HP:          d.Player.MaxHP,
+		MaxHP:       d.Player.MaxHP,
+		Alive:       true,
+		InvulnTicks: w.t.invuln,
+		SpawnTick:   w.tick,
+		Tier:        w.TierAt(spec.Pos),
+	}}
+	p.FurthestTier = p.Tier
+	p.localTicks = w.t.localInterval
+	if len(spec.Weapons) == 0 {
+		k, _ := WeaponKindByID(d.Player.StartWeapon)
+		w.grantWeapon(&p, k, d.Player.StartLevel)
+	}
+	for _, ws := range spec.Weapons {
+		if ws.Kind < NumWeaponKinds && p.Level(ws.Kind) == 0 && p.NumWeapons < d.Player.MaxWeapons {
+			w.grantWeapon(&p, ws.Kind, ws.Level)
+		}
+	}
+	w.players = append(w.players, p)
+	if !spec.Bot && w.human == 0 {
+		w.human = id
+	}
+	w.emit(Event{Kind: EventSpawn, Target: PlayerRef(id), Pos: spec.Pos})
+	w.rebuildPlayerHash()
+	w.collectItems()
+	w.rebuildItemHash()
+	return id
+}
+
+// AddBot adds a bot at pos with a generated name, skin, personality and a weapon set worth about power levels, all drawn from the world's bot stream.
+func (w *World) AddBot(pos Vec, power int) PlayerID {
+	return w.AddPlayer(w.botSpec(pos, power))
+}
+
+// RemovePlayer removes a player at once. It reports whether the player existed.
+func (w *World) RemovePlayer(id PlayerID) bool {
+	p := w.playerByID(id)
+	if p == nil {
+		return false
+	}
+	p.removed = true
+	w.compactPlayers()
+	if w.human == id {
+		w.human = 0
+		for i := range w.players {
+			if !w.players[i].Bot {
+				w.human = w.players[i].ID
+				break
+			}
+		}
+	}
+	w.rebuildPlayerHash()
+	w.collectItems()
+	w.rebuildItemHash()
+	return true
+}
+
+func (w *World) playerByID(id PlayerID) *player {
+	for i := range w.players {
+		if w.players[i].ID == id {
+			return &w.players[i]
+		}
+	}
+	return nil
+}
+
+func (w *World) playerIndex(id PlayerID) int {
+	for i := range w.players {
+		if w.players[i].ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func (w *World) humanPlayer() *player {
+	if w.human == 0 {
+		return nil
+	}
+	p := w.playerByID(w.human)
+	if p == nil || !p.Alive {
+		return nil
+	}
+	return p
+}
+
+// emit records an event. Events emitted between steps belong to the next step.
+func (w *World) emit(e Event) {
+	e.Tick = w.tick
+	if !w.stepping {
+		e.Tick = w.tick + 1
+	}
+	w.events = append(w.events, e)
+}
+
+// TierAt returns the danger tier at a position: floor(distance from origin / Data.World.TierDistance), capped at Data.World.MaxTier.
+func (w *World) TierAt(p Vec) int {
+	t := int(math.Floor(p.Len() / w.data.World.TierDistance))
+	if t > w.data.World.MaxTier {
+		t = w.data.World.MaxTier
+	}
+	return t
+}
+
+// Step advances the world by one tick given at most one input per player; players without an input stand still. Inputs for unknown players are ignored, and the last input for a player wins.
+func (w *World) Step(inputs []PlayerInput) {
+	w.stepping = true
+	w.tick++
+	w.carryEvents()
+	w.savePrev()
+	w.movePlayers(inputs)
+	w.rebuildPlayerHash()
+	w.separatePlayers()
+	w.moveMonsters()
+	w.rebuildMonsterHash()
+	w.rebuildPlayerHash()
+	w.advanceWeapons()
+	w.collectItems()
+	w.rebuildItemHash()
+	w.weaponHits()
+	w.clashes()
+	w.zaps()
+	w.contacts()
+	w.updatePickups()
+	w.updateChunks()
+	w.spawnMonsters()
+	w.despawnMonsters()
+	w.updateBots()
+	w.trackPlayers()
+	w.compact()
+	w.rebuildPlayerHash()
+	w.rebuildMonsterHash()
+	w.rebuildPickupHash()
+	w.collectItems()
+	w.rebuildItemHash()
+	w.stepping = false
+}
+
+// carryEvents drops the last step's events but keeps those emitted between steps.
+func (w *World) carryEvents() {
+	n := 0
+	for _, e := range w.events {
+		if e.Tick == w.tick {
+			w.events[n] = e
+			n++
+		}
+	}
+	w.events = w.events[:n]
+}
+
+func (w *World) savePrev() {
+	for i := range w.players {
+		p := &w.players[i]
+		p.Prev = p.Pos
+		if p.InvulnTicks > 0 {
+			p.InvulnTicks--
+		}
+		if p.HitFlashTicks > 0 {
+			p.HitFlashTicks--
+		}
+		if p.MagnetTicks > 0 {
+			p.MagnetTicks--
+		}
+	}
+	for i := range w.monsters {
+		m := &w.monsters[i]
+		m.Prev = m.Pos
+		if m.HitFlashTicks > 0 {
+			m.HitFlashTicks--
+		}
+		if m.contactTicks > 0 {
+			m.contactTicks--
+		}
+	}
+	for i := range w.pickups {
+		w.pickups[i].Prev = w.pickups[i].Pos
+	}
+}
+
+func (w *World) movePlayers(inputs []PlayerInput) {
+	d := &w.data.Player
+	dt := w.t.dt
+	for i := range w.players {
+		p := &w.players[i]
+		if !p.Alive {
+			continue
+		}
+		var in Input
+		for _, pi := range inputs {
+			if pi.Player == p.ID {
+				in = pi.Input
+			}
+		}
+		if !finite(in.MoveX) || !finite(in.MoveY) {
+			in = Input{}
+		}
+		m := Vec{clamp(in.MoveX, -1, 1), clamp(in.MoveY, -1, 1)}
+		if l := m.LenSq(); l > 1 {
+			m = m.Scale(1 / math.Sqrt(l))
+		}
+		target := m.Scale(d.Speed)
+		rate := d.Accel
+		if m.LenSq() == 0 || p.Vel.LenSq() > d.Speed*d.Speed {
+			rate = d.Friction
+		}
+		p.Vel = p.Vel.MoveTowards(target, rate*dt)
+		p.Pos = p.Pos.AddScaled(p.Vel, dt)
+		if m.LenSq() > 0 {
+			p.Facing = m.Normalize()
+		}
+	}
+}
+
+// separatePlayers pushes overlapping players apart softly.
+func (w *World) separatePlayers() {
+	push := w.data.Player.BodyPush
+	if push == 0 {
+		return
+	}
+	for i := range w.players {
+		a := &w.players[i]
+		if !a.Alive {
+			continue
+		}
+		w.buf = w.playerHash.QueryCircle(point(a.Pos), float32(a.Radius*2), w.buf[:0])
+		for _, j := range w.buf {
+			if int(j) <= i {
+				continue
+			}
+			b := &w.players[j]
+			d := b.Pos.Sub(a.Pos)
+			dist := d.Len()
+			overlap := a.Radius + b.Radius - dist
+			if overlap <= 0 {
+				continue
+			}
+			n := Vec{1, 0}
+			if dist > 0 {
+				n = d.Scale(1 / dist)
+			}
+			a.Pos = a.Pos.AddScaled(n, -overlap*push/2)
+			b.Pos = b.Pos.AddScaled(n, overlap*push/2)
+		}
+	}
+}
+
+// trackPlayers updates tiers and records.
+func (w *World) trackPlayers() {
+	for i := range w.players {
+		p := &w.players[i]
+		if !p.Alive {
+			continue
+		}
+		p.Tier = w.TierAt(p.Pos)
+		if p.Tier > p.FurthestTier {
+			p.FurthestTier = p.Tier
+		}
+	}
+}
+
+func (w *World) compact() {
+	n := 0
+	for i := range w.monsters {
+		if w.monsters[i].alive {
+			if n != i {
+				w.monsters[n] = w.monsters[i]
+			}
+			n++
+		}
+	}
+	w.monsters = w.monsters[:n]
+	n = 0
+	for i := range w.pickups {
+		if !w.pickups[i].gone {
+			if n != i {
+				w.pickups[n] = w.pickups[i]
+			}
+			n++
+		}
+	}
+	w.pickups = w.pickups[:n]
+	for i := range w.players {
+		if w.players[i].Bot && !w.players[i].Alive {
+			w.players[i].removed = true
+		}
+	}
+	w.compactPlayers()
+}
+
+func (w *World) compactPlayers() {
+	n := 0
+	for i := range w.players {
+		if !w.players[i].removed {
+			if n != i {
+				w.players[n] = w.players[i]
+			}
+			n++
+		}
+	}
+	w.players = w.players[:n]
+}
+
+func point(v Vec) core.Point { return core.Point{X: core.Points(v.X), Y: core.Points(v.Y)} }
+
+func circleBounds(c Vec, r float64) core.Bounds {
+	return core.Bounds{
+		Origin: core.Point{X: core.Points(c.X - r), Y: core.Points(c.Y - r)},
+		Size:   core.Size{Width: core.Points(2 * r), Height: core.Points(2 * r)},
+	}
+}
+
+func (w *World) rebuildPlayerHash() {
+	w.playerHash.Clear()
+	for i := range w.players {
+		p := &w.players[i]
+		if p.Alive {
+			w.playerHash.Insert(uint32(i), circleBounds(p.Pos, p.Radius))
+		}
+	}
+}
+
+func (w *World) rebuildMonsterHash() {
+	w.monsterHash.Clear()
+	for i := range w.monsters {
+		m := &w.monsters[i]
+		if m.alive {
+			w.monsterHash.Insert(uint32(i), circleBounds(m.Pos, m.Radius))
+		}
+	}
+}
+
+func (w *World) rebuildPickupHash() {
+	w.pickupHash.Clear()
+	for i := range w.pickups {
+		pk := &w.pickups[i]
+		if !pk.gone {
+			w.pickupHash.Insert(uint32(i), circleBounds(pk.Pos, pk.Radius))
+		}
+	}
+}
+
+func (w *World) rebuildItemHash() {
+	w.itemHash.Clear()
+	for i := range w.items {
+		it := &w.items[i]
+		w.itemHash.Insert(uint32(i), circleBounds(it.Pos, it.Radius))
+	}
+}
