@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"io/fs"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -62,7 +63,7 @@ func loadResourceImages(t *testing.T) (map[string]image.Image, map[string][]byte
 	return resourceImages, resourceBytes
 }
 
-// shoot draws the game's current frame on dev and writes it as <name>_<device>.png with the software renderer gametest.RenderOps, and, where the platform has a windowless renderer with its fonts, as <name>_<device>_text.png too, which shows the Chinese text RenderOps's bitmap font leaves out. It fails on a frame that is one flat colour.
+// shoot draws the game's current frame on dev and writes it as <name>_<device>.png with the software renderer gametest.RenderOps, and, with SHOTS_TEXT=1 where the platform has a windowless renderer with its fonts, as <name>_<device>_text.png too, which shows the Chinese text RenderOps's bitmap font leaves out. It fails on a frame that is one flat colour.
 func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name string) {
 	t.Helper()
 	imgs, raw := loadResourceImages(t)
@@ -89,12 +90,25 @@ func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name strin
 	if err := gametest.WritePNG(file, img); err != nil {
 		t.Fatal(err)
 	}
+	for i, op := range d.Ops {
+		for _, v := range [...]float32{op.X, op.Y, op.X1, op.Y1, op.X2, op.Y2, op.W, op.H, op.R, op.A, op.A0, op.A1, op.RY} {
+			if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+				t.Fatalf("%s on %s: op %d (%v) has a non-finite argument: %+v", name, dev.name, i, op.Kind, op)
+			}
+		}
+	}
 	for i, src := range d.Images {
 		if data := raw[src.URI]; data != nil {
 			d.Images[i] = core.ImageSource{Data: data}
 		}
 	}
-	text, err := nsgotest.Render(d, size, 1)
+	if os.Getenv("SHOTS_TEXT") == "" {
+		return
+	}
+	var text *image.RGBA
+	var err error
+	app.Post(func() { text, err = nsgotest.Render(d, size, 1) })
+	app.Settle()
 	if errors.Is(err, nsgotest.ErrNoPlayer) {
 		return
 	}
@@ -124,23 +138,39 @@ func distinctColors(img *image.RGBA) int {
 func midRunHero(g *orbitGame) sim.PlayerSpec {
 	spec := sim.HumanSpec(g.ui.t("you"))
 	spec.Weapons = []sim.WeaponState{
-		{Kind: sim.WeaponStar, Level: 5},
-		{Kind: sim.WeaponBubble, Level: 3},
-		{Kind: sim.WeaponYoyo, Level: 4},
-		{Kind: sim.WeaponZap, Level: 2},
+		{Kind: sim.WeaponStar, Level: 3},
+		{Kind: sim.WeaponBubble, Level: 2},
+		{Kind: sim.WeaponYoyo, Level: 2},
+		{Kind: sim.WeaponZap, Level: 1},
 	}
 	return spec
 }
 
-// walk holds each arrow key in turn for a while, so the hero circles.
+// walk holds each arrow key in turn for a moment, so the hero circles near where they started.
 func walk(app *nsgotest.App, total time.Duration) {
 	keys := []string{"right", "down", "left", "up"}
-	for i := 0; time.Duration(i)*1500*time.Millisecond < total; i++ {
+	const leg = 800 * time.Millisecond
+	for i := 0; time.Duration(i)*leg < total; i++ {
 		k := keys[i%len(keys)]
 		app.KeyDown(k)
-		app.Advance(1500 * time.Millisecond)
+		app.Advance(leg)
 		app.KeyUp(k)
 	}
+}
+
+// busyFight is how many monsters on screen make a busy fight.
+const busyFight = 15
+
+// monstersInView counts the monsters the camera shows.
+func monstersInView(g *orbitGame) int {
+	view := g.cam.rect(g.viewSize())
+	n := 0
+	for i := range g.run.view.MonsterCount() {
+		if m := g.run.view.MonsterAt(i); contains(view, m.Pos.X, m.Pos.Y, 0) {
+			n++
+		}
+	}
+	return n
 }
 
 // TestRenderScreens renders the title, play at the start, a busy fight, a clash, the pause menu and the result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
@@ -155,15 +185,21 @@ func TestRenderScreens(t *testing.T) {
 			app.Advance(1500 * time.Millisecond)
 			shoot(t, app, g, dev, "play")
 
-			// A busy fight: a hero well into a run, a minute of monsters gathering.
-			g.beginRun(midRunHero(g))
-			walk(app, 60*time.Second)
-			if g.screen != screenPlay {
+			// A busy fight: a hero holding their ground while the swarm closes in, drawn once it fills the screen. In a run with bots they farm most monsters before these reach the hero, so this one has none.
+			spec := sim.HumanSpec(g.ui.t("you"))
+			spec.Weapons = []sim.WeaponState{{Kind: sim.WeaponStar, Level: 3}, {Kind: sim.WeaponBubble, Level: 3}}
+			g.beginRun(spec, false)
+			for range 200 {
+				app.Advance(time.Second)
+				if g.screen != screenPlay || g.run.overTicks > 0 || monstersInView(g) >= busyFight {
+					break
+				}
+			}
+			if g.screen != screenPlay || g.run.overTicks > 0 {
 				t.Fatal("the hero fell before the fight could be drawn")
 			}
-			app.Advance(200 * time.Millisecond)
-			if n := g.run.view.MonsterCount(); n < 25 {
-				t.Errorf("the fight has only %d monsters", n)
+			if n := monstersInView(g); n < busyFight {
+				t.Errorf("the fight shows only %d monsters", n)
 			}
 			shoot(t, app, g, dev, "fight")
 
@@ -174,7 +210,7 @@ func TestRenderScreens(t *testing.T) {
 			g.setPaused(false)
 
 			// A clash: a rival student right beside the hero, until their weapons meet.
-			g.beginRun(midRunHero(g))
+			g.beginRun(midRunHero(g), true)
 			app.Advance(500 * time.Millisecond)
 			h := hero(t, g)
 			g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Bot: true, Personality: 1, Pos: h.Pos.Add(sim.Vec{X: 70, Y: 10}),
@@ -198,8 +234,9 @@ func TestRenderScreens(t *testing.T) {
 			shoot(t, app, g, dev, "clash")
 
 			// The result after a fall.
-			overwhelm(g)
-			playToTheEnd(t, app, g)
+			g.startRun()
+			app.Advance(3 * time.Second)
+			playToTheEnd(t, app, g, overwhelm(g))
 			app.Advance(300 * time.Millisecond)
 			shoot(t, app, g, dev, "result")
 		})

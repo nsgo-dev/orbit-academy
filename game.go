@@ -109,7 +109,9 @@ type orbitGame struct {
 	alpha float64
 	// hitStop holds the world still for this many steps after a heavy hit or a clash.
 	hitStop int
-	shake   float64
+	// lastFreeze is when the last hit-stop began, on the view's clock, so a crowd of hits does not hold the world still for long.
+	lastFreeze float64
+	shake      float64
 	shakeX  float64
 	shakeY  float64
 	// hurt is the red edge flash after the hero takes a hit, from 1 down to 0.
@@ -395,13 +397,13 @@ func (g *orbitGame) stopMusic() {
 }
 
 // startRun starts a new run from the title, the pause menu or the result.
-func (g *orbitGame) startRun() { g.beginRun(sim.HumanSpec(g.ui.t("you"))) }
+func (g *orbitGame) startRun() { g.beginRun(sim.HumanSpec(g.ui.t("you")), true) }
 
-// beginRun starts a run whose hero is spec.
-func (g *orbitGame) beginRun(spec sim.PlayerSpec) {
+// beginRun starts a run whose hero is spec, with the other students the world keeps around them when autoBots is set.
+func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	seed := g.seed + g.runs*0x9e3779b97f4a7c15
 	g.runs++
-	w := sim.MustNew(sim.Config{Seed: seed, Data: g.data, AutoBots: true})
+	w := sim.MustNew(sim.Config{Seed: seed, Data: g.data, AutoBots: autoBots})
 	human := w.AddPlayer(spec)
 	g.run = &run{world: w, view: w.View(), human: human, pool: bot.NewPool(), firstRun: g.prof.Runs == 0}
 	g.prof.Runs++
@@ -640,11 +642,17 @@ func (g *orbitGame) kick(amount float64) {
 	}
 }
 
-// freeze holds the world still for steps, unless motion is reduced.
+// freezeGap is the least time between two hit-stops, in seconds.
+const freezeGap = 0.4
+
+// freeze holds the world still for steps, unless motion is reduced or the last hit-stop was a moment ago.
 func (g *orbitGame) freeze(steps int) {
-	if !g.reduceMotion() {
-		g.hitStop = max(g.hitStop, steps)
+	now := g.clock.Seconds()
+	if g.reduceMotion() || g.lastFreeze != 0 && now-g.lastFreeze < freezeGap {
+		return
 	}
+	g.lastFreeze = now
+	g.hitStop = max(g.hitStop, steps)
 }
 
 // decayShake settles the shake one step and picks this step's offset.

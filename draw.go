@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/sprite"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/spinlings/sim"
@@ -77,16 +78,9 @@ func drawImage(d *core.Drawing, img imageRef, x, y, w float32, rot float32, flip
 	d.Restore()
 }
 
-// drawTinted draws a white effect image tinted c, centred at (x, y), size points wide.
-func drawTinted(d *core.Drawing, img imageRef, c core.Color, x, y, size, rot float32) {
-	h := size * img.h / img.w
-	d.Save()
-	d.Translate(x, y)
-	if rot != 0 {
-		d.Rotate(rot)
-	}
-	d.DrawTintedImageIn(img.src, c, -size/2, -h/2, size, h)
-	d.Restore()
+// drawTinted draws a white effect image in colour c, centred at (x, y), size points wide.
+func drawTinted(d *core.Drawing, f *fxImage, c core.Color, x, y, size, rot float32) {
+	drawImage(d, f.tinted(c), x, y, size, rot, false)
 }
 
 // drawFrame draws an atlas frame with its pivot at (x, y), scaled by sx and sy (a negative sx mirrors it) and turned by rot about the pivot.
@@ -243,21 +237,23 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		}
 	}
 
-	// Light: weapon trails, bursts, sparks and zaps add onto what is under them.
+	// Light: weapon trails and zaps add onto what is under them; bursts flash over it.
 	d.Save()
 	d.SetComposite(core.CompositeLighter)
 	g.drawTrails(d, p, alpha)
-	for _, b := range g.fx.bursts {
-		t := b.age / b.life
-		x, y := p.toView(b.x, b.y)
-		size := float32(b.radius*(0.6+0.9*t)) * z * 2
-		d.SetAlpha(float32(1-t) * 0.9)
-		drawTinted(d, g.art.mote, b.color, x, y, size, 0)
-	}
 	for _, bl := range g.fx.bolts {
 		g.drawBolt(d, p, bl)
 	}
 	d.Restore()
+	for _, b := range g.fx.bursts {
+		t := b.age / b.life
+		x, y := p.toView(b.x, b.y)
+		size := float32(b.radius*(0.6+0.9*t)) * z * 2
+		d.SetAlpha(float32(1-t) * 0.75)
+		drawTinted(d, g.art.mote, b.color, x, y, size, 0)
+		d.SetStrokeColor(b.color).SetLineWidth(2.5 * z * float32(1-t)).BeginPath().Ellipse(x, y, size*0.42, size*0.42).Stroke()
+	}
+	d.SetAlpha(1)
 	g.drawParticles(d, p)
 }
 
@@ -671,9 +667,13 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 		return
 	}
 	dx, dy = dx/l, dy/l
-	margin := float32(34)
+	// Keep to the edges, clear of the HUD's top row and, outside phones, the hotbar along the bottom.
+	margin := float32(30)
 	left, right := float32(safe.Left)+margin, float32(p.w)-float32(safe.Right)-margin
-	top, bottom := float32(safe.Top)+margin+46, float32(p.h)-float32(safe.Bottom)-margin-56
+	top, bottom := float32(safe.Top)+margin+40, float32(p.h)-float32(safe.Bottom)-margin
+	if g.class != gameui.DevicePhone {
+		bottom -= 70
+	}
 	// Walk out from the centre to the inset rectangle.
 	s := float32(math.Inf(1))
 	if dx > 0 {

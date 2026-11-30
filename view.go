@@ -197,10 +197,11 @@ func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) 
 	d.SetFillColor(colorNavy).FillRect(0, 0, w, h)
 	d.DrawImageIn(art.src, w-iw, (h-ih)/2, iw, ih)
 	// Deepen the sky on the left so the name and the menu read.
-	strips := 14
+	const strips = 48
+	sw := w * 0.6 / strips
 	for i := range strips {
-		k := 1 - float32(i)/float32(strips)
-		d.SetFillColor(core.RGBA(0x0b1430, 0.42*k*k)).FillRect(float32(i)*w*0.55/float32(strips), 0, w*0.55/float32(strips)+1, h)
+		k := 1 - float32(i)/strips
+		d.SetFillColor(core.RGBA(0x0b1430, 0.45*k*k)).FillRect(float32(i)*sw, 0, sw+0.5, h)
 	}
 
 	menu := g.ui.title

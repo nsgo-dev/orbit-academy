@@ -137,6 +137,9 @@ func TestKeyboardPlaysAndTheHUDFollowsTheWorld(t *testing.T) {
 	if g.screen != screenPlay {
 		t.Fatal("Enter did not start a run")
 	}
+	if !g.run.firstRun || label(g.ui.hud, "hint_desktop").Hidden {
+		t.Error("the movement hint does not show on the first run")
+	}
 	start := hero(t, g).Pos
 	app.KeyDown("right")
 	app.Advance(time.Second)
@@ -146,14 +149,19 @@ func TestKeyboardPlaysAndTheHUDFollowsTheWorld(t *testing.T) {
 	}
 	checkHUD(t, g)
 	for range 6 {
+		tick := g.run.view.Tick()
 		app.Advance(5 * time.Second)
 		checkHUD(t, g)
+		// Hit-stop holds the world for a few steps at a time; most of the time it runs at the loop's rate.
+		if steps := g.run.view.Tick() - tick; steps < 5*stepRate*8/10 {
+			t.Errorf("the world stepped %d times in 5 seconds", steps)
+		}
 	}
 	if g.cam.Height != wideCameraHeight {
 		t.Errorf("the desktop camera shows %v units of height", g.cam.Height)
 	}
-	if !g.run.firstRun || label(g.ui.hud, "hint_desktop").Hidden {
-		t.Error("the movement hint does not show on the first run")
+	if !label(g.ui.hud, "hint_desktop").Hidden {
+		t.Error("the movement hint still shows half a minute in")
 	}
 }
 
@@ -304,10 +312,10 @@ func keep(app *nsgotest.App) map[string]string {
 	return kept
 }
 
-// overwhelm adds a maxed-out student right beside the hero, whose weapons end the run quickly.
-func overwhelm(g *orbitGame) {
+// overwhelm adds a maxed-out student right beside the hero, whose weapons end the run quickly, and returns its id.
+func overwhelm(g *orbitGame) sim.PlayerID {
 	h, _ := g.run.view.Player(g.run.human)
-	g.run.world.AddPlayer(sim.PlayerSpec{
+	return g.run.world.AddPlayer(sim.PlayerSpec{
 		Name: "测试", Skin: "cat", Bot: true, Personality: 0,
 		Pos: h.Pos.Add(sim.Vec{X: 36}),
 		Weapons: []sim.WeaponState{
@@ -319,14 +327,45 @@ func overwhelm(g *orbitGame) {
 	})
 }
 
-// playToTheEnd advances until the result shows.
-func playToTheEnd(t *testing.T, app *nsgotest.App, g *orbitGame) {
+// playToTheEnd walks the hero into the rival's weapons with the arrow keys until the result shows.
+func playToTheEnd(t *testing.T, app *nsgotest.App, g *orbitGame, rival sim.PlayerID) {
 	t.Helper()
-	for range 120 {
+	held := map[string]bool{}
+	hold := func(key string, on bool) {
+		if held[key] != on {
+			if on {
+				app.KeyDown(key)
+			} else {
+				app.KeyUp(key)
+			}
+			held[key] = on
+		}
+	}
+	defer func() {
+		for k, on := range held {
+			if on {
+				app.KeyUp(k)
+			}
+		}
+	}()
+	for range 600 {
 		if g.screen == screenResult {
 			return
 		}
-		app.Advance(500 * time.Millisecond)
+		h, okH := g.run.view.Player(g.run.human)
+		r, okR := g.run.view.Player(rival)
+		if okH && okR && h.Alive && r.Alive {
+			d := r.Pos.Sub(h.Pos)
+			hold("right", d.X > 8)
+			hold("left", d.X < -8)
+			hold("down", d.Y > 8)
+			hold("up", d.Y < -8)
+		} else {
+			for _, k := range []string{"right", "left", "down", "up"} {
+				hold(k, false)
+			}
+		}
+		app.Advance(100 * time.Millisecond)
 	}
 	t.Fatal("the run did not end")
 }
@@ -336,8 +375,7 @@ func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	app.Key("enter")
 	app.Advance(2 * time.Second)
-	overwhelm(g)
-	playToTheEnd(t, app, g)
+	playToTheEnd(t, app, g, overwhelm(g))
 	h := hero(t, g)
 	res := g.run.result
 	if res.Ticks != h.SurvivalTicks(g.run.view.Tick()) || res.Kills != h.Kills || res.Tier != h.FurthestTier {

@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
+	"image"
+	"image/draw"
+	_ "image/png"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/sprite"
@@ -14,6 +18,54 @@ import (
 //
 //go:embed resources/sprites/chars/*.json resources/sprites/monsters/*.json
 var atlasFS embed.FS
+
+// fxFS holds the three small white effect images, which the game tints itself: see fxImage.
+//
+//go:embed resources/sprites/fx/*.png
+var fxFS embed.FS
+
+// fxImage is a white effect image the game draws in many colours. Each colour is tinted once into pixels of its own and drawn untinted from then on, so a frame of hundreds of coloured sparks does not ask the platform to tint an image per draw.
+type fxImage struct {
+	white *image.RGBA
+	w, h  float32
+	tints map[core.Color]imageRef
+}
+
+// loadFx decodes the effect image at path under resources/.
+func loadFx(path string) (*fxImage, error) {
+	data, err := fxFS.ReadFile("resources/" + path)
+	if err != nil {
+		return nil, err
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	b := img.Bounds()
+	white := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(white, white.Bounds(), img, b.Min, draw.Src)
+	return &fxImage{white: white, w: float32(b.Dx()), h: float32(b.Dy()), tints: map[core.Color]imageRef{}}, nil
+}
+
+// tinted returns the image in colour c.
+func (f *fxImage) tinted(c core.Color) imageRef {
+	if ref, ok := f.tints[c]; ok {
+		return ref
+	}
+	r, g, b, a := c.Components()
+	out := image.NewRGBA(f.white.Rect)
+	for i := 0; i+3 < len(out.Pix); i += 4 {
+		// The source is premultiplied white, so its alpha is every channel's coverage.
+		cov := float64(f.white.Pix[i+3]) * a
+		out.Pix[i] = uint8(cov*r + 0.5)
+		out.Pix[i+1] = uint8(cov*g + 0.5)
+		out.Pix[i+2] = uint8(cov*b + 0.5)
+		out.Pix[i+3] = uint8(cov + 0.5)
+	}
+	ref := imageRef{src: core.ImageSource{Pixels: out}, w: f.w, h: f.h}
+	f.tints[c] = ref
+	return ref
+}
 
 // imageRef is one image in resources/ with its size in pixels.
 type imageRef struct {
@@ -102,9 +154,9 @@ type art struct {
 	monsters map[string]*animated
 	weapons  [sim.NumWeaponKinds]imageRef
 	pickups  [sim.NumPickupKinds]imageRef
-	spark    imageRef
-	mote     imageRef
-	ring     imageRef
+	spark    *fxImage
+	mote     *fxImage
+	ring     *fxImage
 	decor    map[string][3]imageRef
 	ground   [3]imageRef
 	title    imageRef
@@ -120,16 +172,16 @@ const (
 	maxMoveStep = 170 * time.Millisecond
 )
 
-// charHeight is how tall a student is drawn, in world units: about four body diameters, so the anime proportions read at phone zoom.
-const charHeight = 60
+// charHeight is how tall a student is drawn, in world units: about two and a half body diameters, so a hero reads at phone zoom and the blades orbit close around them.
+const charHeight = 74
 
 // monsterHeights are how tall each monster is drawn, in world units, at its data radius.
 var monsterHeights = map[string]float32{
-	"blob":    48,
-	"jelly":   44,
-	"shroom":  56,
-	"puff":    52,
-	"bigblob": 138,
+	"blob":    58,
+	"jelly":   54,
+	"shroom":  68,
+	"puff":    62,
+	"bigblob": 170,
 }
 
 // loadImage returns the image at path under resources/ with its size from staticSizes.
@@ -218,9 +270,16 @@ func loadArt(d *sim.Data) (*art, error) {
 		}
 		a.pickups[k] = loadImage("sprites/pickups/" + k.String() + ".png")
 	}
-	a.spark = loadImage("sprites/fx/spark.png")
-	a.mote = loadImage("sprites/fx/mote.png")
-	a.ring = loadImage("sprites/fx/ring.png")
+	for _, fx := range []struct {
+		dst  **fxImage
+		path string
+	}{{&a.spark, "sprites/fx/spark.png"}, {&a.mote, "sprites/fx/mote.png"}, {&a.ring, "sprites/fx/ring.png"}} {
+		f, err := loadFx(fx.path)
+		if err != nil {
+			return nil, err
+		}
+		*fx.dst = f
+	}
 	for _, k := range d.Chunks.Kinds {
 		if _, ok := decorKinds[k.ID]; !ok {
 			return nil, fmt.Errorf("decoration %s has no art", k.ID)

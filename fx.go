@@ -155,9 +155,10 @@ func (f *fxState) sparks(x, y float64, n int, c core.Color, speed, size float64)
 	for range n {
 		a := f.rand() * 2 * math.Pi
 		v := speed * (0.5 + f.rand())
+		// Sparks blend normally: added light vanishes on the pale ground.
 		f.add(particle{kind: particleSpark, x: x, y: y, vx: math.Cos(a) * v, vy: math.Sin(a) * v,
 			life: 0.22 + 0.18*f.rand(), size: size * (0.7 + 0.6*f.rand()), rot: a, spin: f.spread() * 8,
-			color: c, additive: true, drag: 5})
+			color: c, drag: 5})
 	}
 }
 
