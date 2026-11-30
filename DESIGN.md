@@ -142,7 +142,7 @@ Characters (`resources/sprites/chars/`, original academy students, top-down thre
 | player: silver-white long hair, navy-and-white academy coat with gold trim | `resources/sprites/chars/hero.png`, `resources/sprites/chars/hero.json` | 130x180 | 125 / 146 | `resources/sprites/chars/hero_portrait.png` |
 | red-scarfed swordsman | `resources/sprites/chars/bot_frog.png`, `resources/sprites/chars/bot_frog.json` | 132x180 | 81 / 125 | `resources/sprites/chars/bot_frog_portrait.png` |
 | blonde knight girl (walks in a slight three-quarter turn) | `resources/sprites/chars/bot_bear.png`, `resources/sprites/chars/bot_bear.json` | 101x180 | 130 / 154 | `resources/sprites/chars/bot_bear_portrait.png` |
-| dark-haired warlock in a violet cloak | `resources/sprites/chars/bot_cat.png`, `resources/sprites/chars/bot_cat.json` | 94x180 | 143 / 102 | `resources/sprites/chars/bot_cat_portrait.png` |
+| dark-haired warlock in a deep teal cloak | `resources/sprites/chars/bot_cat.png`, `resources/sprites/chars/bot_cat.json` | 94x180 | 143 / 102 | `resources/sprites/chars/bot_cat_portrait.png` |
 | green-cloaked archer girl | `resources/sprites/chars/bot_bunny.png`, `resources/sprites/chars/bot_bunny.json` | 72x180 | 81 / 102 | `resources/sprites/chars/bot_bunny_portrait.png` |
 
 Monsters (`resources/sprites/monsters/`, crimson-to-violet family with magenta glows; tag `move` frames 0-15; 8x2 grid; RGBA PNG):

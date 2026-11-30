@@ -270,6 +270,8 @@ Pose and view: full body, single character, centred, NEUTRAL stance: standing re
 Background: fully transparent, no ground, no floor, no cast shadow, no glow, no particles, no magic effects, no frame. No text, no letters, no logo, no watermark. Original design, not from any existing game, anime or franchise.
 ```
 
+Recolor (art-direction fix, applied after the pipeline above to both bot_cat.png and bot_cat_portrait.png with the same function and parameters): the generated cloak, spellbook, tie and gems were deep violet, inside the monster-only crimson-to-violet hue family, so they were remapped to deep teal with work/redo/keep/recolor.py (Pillow + NumPy). Mask weight per colour: HSV hue 250-300 deg with a 10 deg linear feather on each side and saturation ramp 0.20-0.30; plus a second band for the quantised indigo cloak lining, hue 235-250 deg with saturation ramp 0.35-0.45 (charcoal uniform greys stay below 0.35). Masked colours keep their OKLab lightness; OKLCH hue is set to that of HSV-190 deg teal (rgb 0,170,200) plus 30% of the original hue offset from #4b2a8a, chroma x0.85, gamut-clipped by lowering chroma; the result is blended with the original by the mask weight. On the PNG8 atlas the remap is applied to palette entries only (71 of 144 entries; indices, tRNS and frame layout unchanged); on the RGBA portrait it is applied per pixel. Hair, skin, white shirt and silver trim fall outside the mask; the faint violet sheen in the black hair became a teal sheen. Pre-recolor files are kept as work/redo/keep/pre_recolor_bot_cat*.png. The still prompt above still says "deep violet"; the shipped files do not match that wording.
+
 #### bot_bunny
 
 ```
