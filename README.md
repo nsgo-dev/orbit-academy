@@ -23,7 +23,7 @@ go tool nsgo test ./...               # the rules, the bots and the view, headle
 go tool game check                    # screens, atlases and file references
 ```
 
-`TestRenderScreens` draws the title, play at the start, a busy fight, a clash, the pause menu and the result on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`; with `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text the software renderer's bitmap font leaves out.
+`TestRenderScreens` draws the title, play at the start, a busy fight, a clash, the pause menu and the result on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`; with `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text that the software renderer's bitmap font, by design, only marks with placeholder boxes.
 
 ## Layout
 

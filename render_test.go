@@ -64,7 +64,7 @@ func loadResourceImages(t *testing.T) (map[string]image.Image, map[string][]byte
 	return resourceImages, resourceBytes
 }
 
-// shoot draws the game's current frame on dev and writes it as <name>_<device>.png with the software renderer gametest.RenderOps, and, with SHOTS_TEXT=1 where the platform has a windowless renderer with its fonts, as <name>_<device>_text.png too, which shows the Chinese text RenderOps's bitmap font leaves out. It fails on a frame that is one flat colour.
+// shoot draws the game's current frame on dev and writes it as <name>_<device>.png with the software renderer gametest.RenderOps, and, with SHOTS_TEXT=1 where the platform has a windowless renderer with its fonts, as <name>_<device>_text.png too, which shows the Chinese text that RenderOps's bitmap font, by design, only marks with placeholder boxes. It fails on a frame that is one flat colour.
 func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name string) {
 	t.Helper()
 	imgs, raw := loadResourceImages(t)
