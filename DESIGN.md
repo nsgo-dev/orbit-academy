@@ -89,7 +89,7 @@ Anime action-game impact, not toy bounciness:
 
 - Hits: a white hit flash on the target, a short knockback, sparks, and stylish damage numbers that pop up and fade (bigger and gold for heavy hits). Heavy hits and clashes add a 2-3 frame hit-stop and a tiny screen shake (both off with "reduce motion").
 - Weapons leave additive light trails along their orbit; level-ups play a brief radial glow and a rune circle under the owner.
-- Movement: a light step bob and a lean into the walking direction; characters flip to face where they walk. No frame-by-frame animation is required; motion comes from code (bob, lean, squash on hit, flash, dissolve).
+- Movement: students play their `walk` clip while moving and `idle` while standing, flip to face where they walk, and add a light step bob and a lean into the walking direction in code; monsters play `move`. The view evens out clip paces (the two 81 ms walks play slower). Squash on hit, the hit flash and the dissolve come from code.
 - Kills: monsters dissolve into dark motes with a burst of light; pickups spring out and drift to the player under a magnet with an arc.
 - Sound: crisp magical impacts, sword swishes, crystal chimes, a level-up fanfare, and an adventurous, light fantasy orchestral loop.
 - Light haptics on mobile for hits taken, clashes and level-ups if NSGo offers them; settings for sound, haptics and reduced motion are saved.
