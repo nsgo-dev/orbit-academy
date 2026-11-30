@@ -16,7 +16,7 @@ Tunables live in `sim/data.yaml` (embedded, `version: 1`, unknown fields refused
 
 ## World
 
-- Units: world units, 1 unit = 1 point at zoom 1. The camera shows about 400 units across on a phone portrait screen (zoom chosen from the view's short side), centred on the human player with a little smoothing and look-ahead.
+- Units: world units, 1 unit = 1 point at zoom 1. The game is landscape on every device. The camera shows about 420 world units of height on phones and 520 on tablets and desktops (zoom chosen from the view's height; the width follows the aspect ratio, so wider screens see more to the sides), centred on the human player with a little smoothing and look-ahead. The sim never assumes a screen: the caller passes the human's visible world rectangle each tick (`World.SetView(rect)`), and spawning outside the camera uses that rectangle.
 - Endless map: the world is divided into 512 x 512 chunks generated on demand from `hash(seed, cx, cy)`: ground tint, decorations (flower bushes, rocks, mushrooms, puddles, small trees — decorations are visual only, nothing blocks movement), and 0–2 pickups per chunk. Chunks far from every player (> 3 chunks) are dropped from memory and regenerated identically when revisited, except that pickups already taken stay taken (track taken pickup ids per chunk).
 - Danger tier = `floor(distance from origin / 1500)`, capped at 5. Higher tiers spawn tougher monsters, more of them, and better pickups. The ground tint shifts with tier (mint meadow → peach sand → lilac twilight) so players feel they are going somewhere.
 - Bodies are circles. Player radius 14, monster radius by type. Use `spatial.Hash` for every proximity query (weapon hits, contacts, pickups, bot vision); no O(n²) loops over all entities.
@@ -77,18 +77,36 @@ Every pickup emits an event the view turns into a pop, a floating label (icon an
 - Clear, juicy sounds: pop, boing, clang, sparkle, hurt squeak, level-up chime, and a cheerful looping theme.
 - Light haptics on mobile for hits taken, clashes and level-ups if NSGo offers them; settings for sound, haptics and reduced motion are saved.
 
-## Screens and HUD
+## Screens, layouts and devices
 
-- Title: logo text 转转萌 with bouncing letters around a spinning-star ring, a big squishy start button, settings.
-- Play: HP bar under the hero (and under every player, with their name), weapon slots row at the bottom (icon + level pips), a mini leaderboard top right (top 5 nearby by power, you highlighted), survival time and kills top left, an arrow at the screen edge pointing to the nearest weapon box off screen. Pause button.
-- Controls: a floating virtual joystick where the thumb first touches (left half or anywhere on phones), WASD/arrows on desktop, gamepad left stick. Esc pauses.
+Landscape everywhere: the root scope requests `core.OrientationLandscape` on phones; tablets and desktop windows are landscape by layout (a desktop window can be resized to any aspect; below 4:3 the HUD uses the tablet layout, a portrait-shaped window still works and just shows more world vertically). Concept art for each layout is in the human's review folder; the rules below are the contract.
+
+HUD is built with the game layer's `gameui` (anchors, safe area, `deviceClasses`) and checked by its reference-size layout check (phone 19.5:9 with notch, tablet 4:3, desktop 16:9, ultrawide 21:9). Every touch target is at least 44 pt. Text never overlaps the safe-area insets (camera notch on either long edge in phone landscape).
+
+| | Phone (landscape) | Tablet | Desktop |
+|---|---|---|---|
+| Device class | coarse pointer, short side < 600 pt | coarse pointer, short side ≥ 600 pt | fine pointer |
+| Camera height | 420 units | 520 units | 520 units |
+| Timer and kills | top left, compact single row | top left, two badges | top left, two badges |
+| Leaderboard | top right, collapsed: top 3 plus your rank; tap to expand to 5 | top right, 5 rows | right edge, slim 5-row column |
+| Movement | floating joystick appearing where the left thumb lands in the left 45% of the screen | same, larger | WASD / arrows; gamepad left stick; optional hold left mouse button to walk toward the cursor |
+| Weapon slots | compact row bottom centre-right, small icons with level pips, clear of the joystick | row bottom centre, larger | hotbar bottom centre with keycaps 1–6 (pressing shows that weapon's stats tooltip) and hover tooltips |
+| Pause / settings | pause top right | pause top right | pause and settings top right; Esc pauses |
+| Hints | none | none | a small WASD chip bottom left for the first run only |
+
+Common to all:
+
+- Title: logo text 转转萌 with bouncing letters around a spinning-star ring, a big squishy start button, settings (sound, haptics on touch devices, reduce motion), best scores.
+- Play: name tag and HP bar above every player; damage numbers; an arrow at the screen edge pointing to the nearest weapon box off screen.
+- Pause: resume, settings, quit to title; the world stops (fixed step not advanced).
 - Result: survival time, kills, best weapon, furthest tier, best scores saved; retry and title buttons.
+- Touch controls hide when a keyboard or gamepad is used and come back on the next touch (the game layer's `input` touch controls already do this).
 
 ## Tests
 
 - `sim`: data round trip and unknown fields refused; each weapon's orbit positions and hit cooldown; PvP damage and clash; pickup effects for every case in the table; loot drops on death; chunk generation is deterministic and taken pickups stay taken; danger tiers; monster chase and contact; spawn caps; determinism (two runs of 3 minutes with the same seed and inputs are equal); a 10-minute soak with 160 monsters and 8 bots stays under a time budget per tick.
 - `bot`: bots collect a nearby pickup, flee a much stronger player at low HP, chase a weaker one; a match of 8 bots runs 5 minutes without anyone stuck in place.
-- View: headless tests drive the human with scripted inputs and check that HUD values follow the world; `gametest.RenderOps` renders the title, play at the start, a busy fight, a clash, the result screen (390x844 and 1280x800) into PNGs for review.
+- View: headless tests drive the human with scripted inputs and check that HUD values follow the world; `gametest.RenderOps` renders the title, play at the start, a busy fight, a clash, pause and the result screen at phone landscape 844x390 (with a 47 pt notch inset on the left), tablet 1180x820 and desktop 1440x900 into PNGs for review, and the gameui layout check passes for every HUD.
 
 ## Resources (`resources/`, `assets/`)
 
