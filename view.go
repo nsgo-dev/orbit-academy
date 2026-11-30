@@ -155,8 +155,8 @@ func (g *orbitGame) drawResultPortrait(d *core.Drawing) {
 	if size < 48 {
 		return
 	}
-	// The portrait overlaps the panel by a fifth and stands on its bottom edge.
-	d.DrawImageIn(g.art.portrait.src, x-size*0.8, y+h-size, size, size)
+	// The portrait stands on the panel's bottom edge and just touches its frame, short of the panel's padding so it covers no text or button.
+	d.DrawImageIn(g.art.portrait.src, x-size+12, y+h-size, size, size)
 }
 
 // drawPlay draws the world, the labels over it and the HUD.
