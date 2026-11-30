@@ -66,6 +66,9 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"second doc":    {"version: 1\n", "version: 1\n"},
 		"chunk pity":    {"    - name: chunk0\n", "    - name: chunk0\n      pity:\n        - name: x\n          item: candy\n          guaranteeAt: 3\n"},
 		"split twice":   {"splitInto: blob", "splitInto: bigblob"},
+		"bot smoothing": {"smoothing: 0.2", "smoothing: 1.5"},
+		"hunt ramp":     {"huntFullSeconds: 150", "huntFullSeconds: 30"},
+		"hunt ratio":    {"huntRatio: 1.6", "huntRatio: 0.5"},
 		"drop misplace": {"        - item: heart\n          weight: 3\n", "        - item: drop\n          weight: 3\n"},
 	}
 	for name, c := range cases {

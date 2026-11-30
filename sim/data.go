@@ -270,24 +270,36 @@ type TierData struct {
 
 // BotData tunes how bots are kept around the human, how they are generated and how they perceive the world.
 type BotData struct {
-	Target          int           `yaml:"target"`
-	KeepRadius      float64       `yaml:"keepRadius"`
-	SpawnMin        float64       `yaml:"spawnMin"`
-	SpawnMax        float64       `yaml:"spawnMax"`
-	ReplaceSeconds  float64       `yaml:"replaceSeconds"`
-	InitialSeconds  float64       `yaml:"initialSeconds"`
-	StaggerSeconds  float64       `yaml:"staggerSeconds"`
-	PowerJitter     float64       `yaml:"powerJitter"`
-	TierPower       int           `yaml:"tierPower"`
-	PowerPerWeapon  int           `yaml:"powerPerWeapon"`
-	VisionRadius    float64       `yaml:"visionRadius"`
-	ReactionSeconds float64       `yaml:"reactionSeconds"`
-	Noise           float64       `yaml:"noise"`
-	Names           []string      `yaml:"names,flow"`
-	Syllables       []string      `yaml:"syllables,flow"`
-	Skins           []string      `yaml:"skins,flow"`
-	Tints           int           `yaml:"tints"`
-	Personalities   []Personality `yaml:"personalities"`
+	Target          int     `yaml:"target"`
+	KeepRadius      float64 `yaml:"keepRadius"`
+	SpawnMin        float64 `yaml:"spawnMin"`
+	SpawnMax        float64 `yaml:"spawnMax"`
+	ReplaceSeconds  float64 `yaml:"replaceSeconds"`
+	InitialSeconds  float64 `yaml:"initialSeconds"`
+	StaggerSeconds  float64 `yaml:"staggerSeconds"`
+	PowerJitter     float64 `yaml:"powerJitter"`
+	TierPower       int     `yaml:"tierPower"`
+	PowerPerWeapon  int     `yaml:"powerPerWeapon"`
+	VisionRadius    float64 `yaml:"visionRadius"`
+	ReactionSeconds float64 `yaml:"reactionSeconds"`
+	Noise           float64 `yaml:"noise"`
+	// CommitSeconds is how long a bot sticks with a chosen target unless a much better one appears.
+	CommitSeconds float64 `yaml:"commitSeconds"`
+	// Smoothing is the per-tick blend from a bot's current steering towards its wanted direction, in (0, 1].
+	Smoothing float64 `yaml:"smoothing"`
+	// LowHP is the HP fraction below which a bot stops hunting and flees threats and crowds.
+	LowHP float64 `yaml:"lowHP"`
+	// HuntRatio is how much stronger than a player a bot must be to hunt it; FleeRatio is how much stronger a player must be for a bot to keep away from it.
+	HuntRatio float64 `yaml:"huntRatio"`
+	FleeRatio float64 `yaml:"fleeRatio"`
+	// HuntStartSeconds and HuntFullSeconds ramp the hunter drive from zero to full over match time, so bots are beatable early.
+	HuntStartSeconds float64       `yaml:"huntStartSeconds"`
+	HuntFullSeconds  float64       `yaml:"huntFullSeconds"`
+	Names            []string      `yaml:"names,flow"`
+	Syllables        []string      `yaml:"syllables,flow"`
+	Skins            []string      `yaml:"skins,flow"`
+	Tints            int           `yaml:"tints"`
+	Personalities    []Personality `yaml:"personalities"`
 }
 
 // Personality mixes the three bot drives.
@@ -616,6 +628,9 @@ func (d *Data) compile() (*compiled, error) {
 	b := d.Bots
 	if b.Target < 0 || b.Target >= w.MaxPlayers || !positive(b.KeepRadius, b.SpawnMin, b.VisionRadius) || b.SpawnMax < b.SpawnMin || !nonNegative(b.ReplaceSeconds, b.InitialSeconds, b.StaggerSeconds, b.PowerJitter, b.ReactionSeconds, b.Noise) || b.PowerJitter >= 1 || b.TierPower < 0 || b.PowerPerWeapon < 1 {
 		return nil, errors.New("bots values must be positive and target below world.maxPlayers")
+	}
+	if !positive(b.CommitSeconds, b.Smoothing, b.LowHP, b.HuntRatio, b.FleeRatio) || b.Smoothing > 1 || b.LowHP >= 1 || b.HuntRatio < 1 || b.FleeRatio < 1 || !nonNegative(b.HuntStartSeconds) || b.HuntFullSeconds < b.HuntStartSeconds {
+		return nil, errors.New("bots: commitSeconds, smoothing (at most 1), lowHP (below 1), huntRatio and fleeRatio (at least 1) must be positive and huntFullSeconds must not precede huntStartSeconds")
 	}
 	if len(b.Skins) == 0 || b.Tints < 1 || len(b.Personalities) == 0 {
 		return nil, errors.New("bots need skins, tints and personalities")

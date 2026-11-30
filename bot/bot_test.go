@@ -1,0 +1,408 @@
+package bot
+
+import (
+	"math"
+	"strings"
+	"testing"
+
+	"github.com/nsgo-dev/game/pkg/loot"
+	"github.com/nsgo-dev/spinlings/sim"
+)
+
+// quietData returns the default data with no monster spawns; pickups also go when noPickups is set, so a test controls every entity.
+func quietData(t testing.TB, noPickups bool) *sim.Data {
+	t.Helper()
+	d := sim.DefaultData()
+	d.Spawning.CapStart, d.Spawning.CapMax = 0, 0
+	d.Spawning.Local.Cap = 0
+	d.Boss.IntervalSeconds = 1e6
+	if noPickups {
+		for i := range d.Loot.Tables {
+			if strings.HasPrefix(d.Loot.Tables[i].Name, "chunk") {
+				d.Loot.Tables[i].Rolls = loot.Exactly(0)
+			}
+		}
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func newWorld(t testing.TB, d *sim.Data, seed uint64, autoBots bool) *sim.World {
+	t.Helper()
+	w, err := sim.New(sim.Config{Seed: seed, Data: d, AutoBots: autoBots})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return w
+}
+
+func add(t testing.TB, w *sim.World, spec sim.PlayerSpec) sim.PlayerID {
+	t.Helper()
+	if spec.Skin == "" {
+		spec.Skin = "frog"
+	}
+	id := w.AddPlayer(spec)
+	if id == 0 {
+		t.Fatal("world full")
+	}
+	return id
+}
+
+func player(t testing.TB, w *sim.World, id sim.PlayerID) sim.PlayerState {
+	t.Helper()
+	p, ok := w.View().Player(id)
+	if !ok {
+		t.Fatalf("player %d missing", id)
+	}
+	return p
+}
+
+func weapon(id string, level int) sim.WeaponState {
+	k, ok := sim.WeaponKindByID(id)
+	if !ok {
+		panic("no weapon " + id)
+	}
+	return sim.WeaponState{Kind: k, Level: level}
+}
+
+func personalityIndex(t testing.TB, d *sim.Data, id string) int {
+	t.Helper()
+	for i, p := range d.Bots.Personalities {
+		if p.ID == id {
+			return i
+		}
+	}
+	t.Fatalf("no personality %s", id)
+	return -1
+}
+
+func TestBotCollectsNearbyPickup(t *testing.T) {
+	d := quietData(t, false)
+	for seed := uint64(1); seed <= 4; seed++ {
+		w := newWorld(t, d, seed, false)
+		start := sim.Vec{X: 700, Y: 300}
+		id := add(t, w, sim.PlayerSpec{Name: "b", Bot: true, Personality: personalityIndex(t, d, "sweet"), Pos: start, Weapons: []sim.WeaponState{weapon("star", 1)}})
+		w.Step(nil)
+		pks := w.View().PickupsNear(start, 300, nil)
+		if len(pks) == 0 {
+			continue
+		}
+		var mem Memory
+		got := false
+		for n := 0; n < 10*d.World.TickRate && !got; n++ {
+			w.Step([]sim.PlayerInput{{Player: id, Input: Think(w.View(), id, &mem)}})
+			for _, e := range w.Events() {
+				if e.Kind == sim.EventPickup && e.Source == id {
+					got = true
+				}
+			}
+		}
+		if !got {
+			t.Fatalf("seed %d: the bot did not collect any of %d pickups within 300 units in 10 s", seed, len(pks))
+		}
+		return
+	}
+	t.Fatal("no seed put a pickup near the bot")
+}
+
+func TestBotFleesMuchStrongerPlayerAtLowHP(t *testing.T) {
+	d := quietData(t, true)
+	for pi, pe := range d.Bots.Personalities {
+		w := newWorld(t, d, 7, false)
+		strong := add(t, w, sim.PlayerSpec{Name: "strong", Skin: "hero", Weapons: []sim.WeaponState{weapon("star", 8), weapon("lolly", 6)}})
+		weak := add(t, w, sim.PlayerSpec{Name: "weak", Bot: true, Personality: pi, Pos: sim.Vec{X: 120}, Weapons: []sim.WeaponState{weapon("star", 1)}})
+		// Walk the weak bot into the strong player's orbit until it is badly hurt.
+		for n := 0; ; n++ {
+			p := player(t, w, weak)
+			if !p.Alive {
+				t.Fatalf("%s: died before reaching low HP", pe.ID)
+			}
+			if p.HP < 0.3*p.MaxHP {
+				break
+			}
+			if n > 30*d.World.TickRate {
+				t.Fatalf("%s: never got hurt: %+v", pe.ID, p)
+			}
+			s := player(t, w, strong)
+			dir := s.Pos.Sub(p.Pos).Normalize()
+			w.Step([]sim.PlayerInput{{Player: weak, Input: sim.Input{MoveX: dir.X, MoveY: dir.Y}}})
+		}
+		s := player(t, w, strong)
+		before := player(t, w, weak).Pos.Dist(s.Pos)
+		var mem Memory
+		for n := 0; n < 4*d.World.TickRate; n++ {
+			w.Step([]sim.PlayerInput{{Player: weak, Input: Think(w.View(), weak, &mem)}})
+		}
+		p := player(t, w, weak)
+		after := p.Pos.Dist(player(t, w, strong).Pos)
+		t.Logf("%s: distance %.0f -> %.0f, HP %.0f, alive %v", pe.ID, before, after, p.HP, p.Alive)
+		if !p.Alive {
+			t.Fatalf("%s: died instead of fleeing", pe.ID)
+		}
+		if after < before+150 || after < Reach(d, &s)+p.Radius+100 {
+			t.Fatalf("%s: did not flee: distance %.0f -> %.0f (strong reach %.0f)", pe.ID, before, after, Reach(d, &s))
+		}
+	}
+}
+
+// chase puts a strong bold bot 350 units from a weak player standing still and reports the closest it came and whether it hit the weak player within the given seconds.
+func chase(t *testing.T, d *sim.Data, seconds int) (closest float64, hits int) {
+	t.Helper()
+	w := newWorld(t, d, 3, false)
+	weak := add(t, w, sim.PlayerSpec{Name: "weak", Skin: "hero", Weapons: []sim.WeaponState{weapon("star", 1)}})
+	hunter := add(t, w, sim.PlayerSpec{Name: "hunter", Bot: true, Personality: personalityIndex(t, d, "bold"), Pos: sim.Vec{X: 350}, Weapons: []sim.WeaponState{weapon("star", 6), weapon("lolly", 5)}})
+	var mem Memory
+	closest = math.Inf(1)
+	for n := 0; n < seconds*d.World.TickRate; n++ {
+		w.Step([]sim.PlayerInput{{Player: hunter, Input: Think(w.View(), hunter, &mem)}})
+		for _, e := range w.Events() {
+			if e.Kind == sim.EventHit && e.Source == hunter && e.Target == sim.PlayerRef(weak) {
+				hits++
+			}
+		}
+		closest = min(closest, player(t, w, hunter).Pos.Dist(player(t, w, weak).Pos))
+	}
+	return closest, hits
+}
+
+func TestBotChasesWeakerPlayer(t *testing.T) {
+	d := quietData(t, true)
+	d.Bots.HuntStartSeconds, d.Bots.HuntFullSeconds = 0, 0
+	closest, hits := chase(t, d, 8)
+	if hits == 0 || closest > 120 {
+		t.Fatalf("the bot did not hunt a much weaker player: closest %.0f, %d hits", closest, hits)
+	}
+}
+
+func TestBotSparesWeakerPlayerEarly(t *testing.T) {
+	d := quietData(t, true)
+	closest, hits := chase(t, d, 8)
+	if hits > 0 || closest < 100 {
+		t.Fatalf("the bot hunted during the opening grace: closest %.0f, %d hits", closest, hits)
+	}
+}
+
+func TestBotsAreDeterministic(t *testing.T) {
+	run := func() []uint64 {
+		w := newWorld(t, sim.DefaultData(), 11, true)
+		h := add(t, w, sim.HumanSpec("me"))
+		pool := NewPool()
+		var sums []uint64
+		var in []sim.PlayerInput
+		for n := 0; n < 40*60; n++ {
+			in = append(pool.Inputs(w.View(), in[:0]), wanderInput(w.View(), h))
+			w.Step(in)
+			if n%60 == 0 {
+				sums = append(sums, w.Checksum())
+			}
+		}
+		return sums
+	}
+	a, b := run(), run()
+	for i := range a {
+		if a[i] != b[i] {
+			t.Fatalf("runs diverge at second %d", i)
+		}
+	}
+}
+
+// wanderInput walks the human along a slow, wobbly loop that stays within about 900 units of the origin, stepping away from other players and from monsters about to touch it, like a cautious player who does not chase anything.
+func wanderInput(v sim.View, id sim.PlayerID) sim.PlayerInput {
+	p, ok := v.Player(id)
+	if !ok || !p.Alive {
+		return sim.PlayerInput{Player: id}
+	}
+	a := float64(v.Tick()) / 900
+	dir := sim.Vec{X: math.Cos(a) + 0.4*math.Cos(3.1*a), Y: math.Sin(a) + 0.4*math.Sin(2.3*a)}.Normalize()
+	if p.Pos.Len() > 900 {
+		dir = dir.Add(p.Pos.Normalize().Scale(-1.5))
+	}
+	for _, o := range v.PlayersNear(p.Pos, 320, nil) {
+		if o.ID != id {
+			dir = dir.Add(p.Pos.Sub(o.Pos).Normalize().Scale(2))
+		}
+	}
+	for _, m := range v.MonstersNear(p.Pos, 70, nil) {
+		dir = dir.Add(p.Pos.Sub(m.Pos).Normalize())
+	}
+	dir = dir.Normalize()
+	return sim.PlayerInput{Player: id, Input: sim.Input{MoveX: dir.X, MoveY: dir.Y}}
+}
+
+type matchStats struct {
+	seconds      float64
+	botKills     int
+	botPickups   int
+	botVsBotHits int
+	botVsBotKill int
+	pvpOnHuman   float64
+	humanKiller  sim.PlayerID
+	humanDied    bool
+	bots         int
+	stuck        []string
+}
+
+// match runs a world with auto bots driven by a Pool for the given seconds. The human follows human(v) and the run stops early when it dies.
+func match(t *testing.T, d *sim.Data, seed uint64, seconds int, human func(v sim.View, id sim.PlayerID) sim.PlayerInput) matchStats {
+	t.Helper()
+	w := newWorld(t, d, seed, true)
+	h := add(t, w, sim.HumanSpec("me"))
+	pool := NewPool()
+	var st matchStats
+	rate := d.World.TickRate
+	// Positions sampled once a second per bot, for the stuck check.
+	trail := map[sim.PlayerID][]sim.Vec{}
+	seenBots := map[sim.PlayerID]bool{}
+	var in []sim.PlayerInput
+	for n := 0; n < seconds*rate; n++ {
+		v := w.View()
+		for i := 0; i < v.PlayerCount(); i++ {
+			if p := v.PlayerAt(i); p.Bot {
+				seenBots[p.ID] = true
+			}
+		}
+		in = append(pool.Inputs(v, in[:0]), human(v, h))
+		w.Step(in)
+		for _, e := range w.Events() {
+			fromBot := seenBots[e.Source]
+			tgtBot := e.Target.Kind == sim.RefPlayer && seenBots[sim.PlayerID(e.Target.ID)]
+			switch {
+			case e.Kind == sim.EventKill && fromBot && e.Target.Kind == sim.RefMonster:
+				st.botKills++
+			case e.Kind == sim.EventPickup && fromBot:
+				st.botPickups++
+			case e.Kind == sim.EventHit && fromBot && tgtBot:
+				st.botVsBotHits++
+			case e.Kind == sim.EventKill && fromBot && tgtBot:
+				st.botVsBotKill++
+			case e.Kind == sim.EventHit && fromBot && e.Target == sim.PlayerRef(h):
+				st.pvpOnHuman += e.Amount
+			case e.Kind == sim.EventDeath && e.Target == sim.PlayerRef(h):
+				st.humanDied, st.humanKiller = true, e.Source
+			}
+		}
+		if n%rate == 0 {
+			alive := map[sim.PlayerID]bool{}
+			for i := 0; i < v.PlayerCount(); i++ {
+				p := v.PlayerAt(i)
+				if !p.Bot || !p.Alive {
+					continue
+				}
+				alive[p.ID] = true
+				tr := append(trail[p.ID], p.Pos)
+				trail[p.ID] = tr
+				// A bot is stuck when it stayed within 40 units of where it was 10 s ago for the whole window.
+				if len(tr) > 10 {
+					win := tr[len(tr)-11:]
+					far := 0.0
+					for _, q := range win {
+						far = max(far, q.Dist(win[0]))
+					}
+					if far < 40 {
+						st.stuck = append(st.stuck, p.Name)
+						trail[p.ID] = nil
+					}
+				}
+			}
+			for id := range trail {
+				if !alive[id] {
+					delete(trail, id)
+				}
+			}
+		}
+		if w.Over() {
+			break
+		}
+	}
+	st.seconds = w.Seconds()
+	st.bots = len(seenBots)
+	return st
+}
+
+func TestMatchOfEightBotsFiveMinutes(t *testing.T) {
+	if testing.Short() {
+		t.Skip("five simulated minutes")
+	}
+	// Nobody can die here, like sim's five-minute balance run: the match is about how bots behave over time, and a scripted human that does not fight would not live five minutes in a busy world. Low-HP flight and deaths are covered by the other tests.
+	d := sim.DefaultData()
+	d.Player.MaxHP = 1e6
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for seed := uint64(1); seed <= 2; seed++ {
+		st := match(t, d, seed, 5*60, wanderInput)
+		t.Logf("seed %d: %+v", seed, st)
+		if st.seconds < 5*60 {
+			t.Fatalf("seed %d: the scripted human died at %.0f s; the match must run 5 minutes", seed, st.seconds)
+		}
+		if len(st.stuck) > 0 {
+			t.Fatalf("seed %d: bots stuck in place: %v", seed, st.stuck)
+		}
+		if st.bots < d.Bots.Target {
+			t.Fatalf("seed %d: only %d bots ever played", seed, st.bots)
+		}
+		if st.botKills < 200 {
+			t.Fatalf("seed %d: bots killed only %d monsters", seed, st.botKills)
+		}
+		if st.botPickups < 60 {
+			t.Fatalf("seed %d: bots picked up only %d items", seed, st.botPickups)
+		}
+		if st.botVsBotHits == 0 {
+			t.Fatalf("seed %d: bots never fought each other", seed)
+		}
+	}
+}
+
+func TestBotsSpareStandingHumanInFirstMinute(t *testing.T) {
+	d := sim.DefaultData()
+	still := func(v sim.View, id sim.PlayerID) sim.PlayerInput { return sim.PlayerInput{Player: id} }
+	for seed := uint64(1); seed <= 6; seed++ {
+		st := match(t, d, seed, 60, still)
+		t.Logf("seed %d: %+v", seed, st)
+		if st.humanDied && st.humanKiller != 0 {
+			t.Fatalf("seed %d: a bot killed the human standing at the origin at %.0f s", seed, st.seconds)
+		}
+		if st.pvpOnHuman > 25 {
+			t.Fatalf("seed %d: bots dealt %.0f damage to the human in the first minute", seed, st.pvpOnHuman)
+		}
+	}
+}
+
+func TestPoolForgetsGoneBots(t *testing.T) {
+	d := quietData(t, true)
+	w := newWorld(t, d, 1, false)
+	a := add(t, w, sim.PlayerSpec{Name: "a", Bot: true, Pos: sim.Vec{X: 0}, Weapons: []sim.WeaponState{weapon("star", 1)}})
+	add(t, w, sim.PlayerSpec{Name: "b", Bot: true, Pos: sim.Vec{X: 900}, Weapons: []sim.WeaponState{weapon("star", 1)}})
+	pool := NewPool()
+	in := pool.Inputs(w.View(), nil)
+	if len(in) != 2 || pool.Len() != 2 {
+		t.Fatalf("want two inputs and memories, got %d and %d", len(in), pool.Len())
+	}
+	w.RemovePlayer(a)
+	w.Step(in)
+	if in = pool.Inputs(w.View(), in[:0]); len(in) != 1 || pool.Len() != 1 {
+		t.Fatalf("removed bot still driven: %d inputs, %d memories", len(in), pool.Len())
+	}
+}
+
+func TestThinkIsBoundedAndQuiet(t *testing.T) {
+	d := quietData(t, true)
+	w := newWorld(t, d, 1, false)
+	id := add(t, w, sim.PlayerSpec{Name: "a", Bot: true, Weapons: []sim.WeaponState{weapon("star", 1)}})
+	var mem Memory
+	for n := 0; n < 600; n++ {
+		in := Think(w.View(), id, &mem)
+		if math.IsNaN(in.MoveX) || math.IsNaN(in.MoveY) || in.MoveX*in.MoveX+in.MoveY*in.MoveY > 1+1e-9 {
+			t.Fatalf("tick %d: bad input %+v", n, in)
+		}
+		w.Step([]sim.PlayerInput{{Player: id, Input: in}})
+	}
+	if p := player(t, w, id); p.Pos.Len() < 100 {
+		t.Fatalf("an idle bot should wander, it is %.0f units from its spawn", p.Pos.Len())
+	}
+	if in := Think(w.View(), 999, &mem); in != (sim.Input{}) {
+		t.Fatalf("a missing player should stand still, got %+v", in)
+	}
+}

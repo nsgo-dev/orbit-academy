@@ -481,6 +481,13 @@ bots:
   visionRadius: 600
   reactionSeconds: 0.25
   noise: 0.25
+  commitSeconds: 1
+  smoothing: 0.2
+  lowHP: 0.35
+  huntRatio: 1.6
+  fleeRatio: 1.4
+  huntStartSeconds: 60
+  huntFullSeconds: 150
   names: [团子, 布丁, 麻薯, 豆包, 奶糖, 果冻, 汤圆, 米糕, 芝麻, 栗子, 年糕, 可可, 棉花, 小葵, 波波, 啵啵]
   syllables: [糖, 啾, 咪, 噗, 豆, 圆, 喵, 嘟, 乐, 萌, 甜, 软, 球, 朵]
   skins: [frog, bear, cat, bunny]
