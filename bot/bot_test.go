@@ -406,3 +406,49 @@ func TestThinkIsBoundedAndQuiet(t *testing.T) {
 		t.Fatalf("a missing player should stand still, got %+v", in)
 	}
 }
+
+// TestHeroFacesSwarmWithBots stands the human still at the origin with the eight auto bots about and checks that the swarm spawned around the camera still reaches it in minute two: bots leave monsters that are going for someone else, so they no longer clear the hero's swarm before it arrives. It also checks that the bots keep fighting.
+func TestHeroFacesSwarmWithBots(t *testing.T) {
+	d := sim.DefaultData()
+	d.Player.MaxHP = 1e6
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	const seeds = 4
+	var mean float64
+	for seed := uint64(1); seed <= seeds; seed++ {
+		w := newWorld(t, d, seed, true)
+		h := add(t, w, sim.HumanSpec("me"))
+		pool := NewPool()
+		var in []sim.PlayerInput
+		var near []sim.MonsterState
+		sum, samples, peak, botKills := 0, 0, 0, 0
+		for n := 0; n < 120*d.World.TickRate; n++ {
+			in = append(pool.Inputs(w.View(), in[:0]), sim.PlayerInput{Player: h})
+			w.Step(in)
+			for _, e := range w.Events() {
+				if e.Kind == sim.EventKill && e.Target.Kind == sim.RefMonster && e.Source != 0 && e.Source != h {
+					botKills++
+				}
+			}
+			if n >= 60*d.World.TickRate && n%d.World.TickRate == 0 {
+				p := player(t, w, h)
+				near = w.View().MonstersNear(p.Pos, 300, near[:0])
+				sum += len(near)
+				samples++
+				peak = max(peak, len(near))
+			}
+		}
+		m := float64(sum) / float64(samples)
+		t.Logf("seed %d: %.1f monsters within 300 units on average in minute two, at most %d; bots killed %d", seed, m, peak, botKills)
+		// Without the bots an idle hero has about seven to eleven monsters this close in minute two; when bots farmed everything in sight it had one to four.
+		if m < 5 || peak < 10 {
+			t.Errorf("seed %d: only %.1f monsters near the idle hero on average in minute two (at most %d)", seed, m, peak)
+		}
+		if botKills < 100 {
+			t.Errorf("seed %d: bots killed only %d monsters in two minutes", seed, botKills)
+		}
+		mean += m / seeds
+	}
+	t.Logf("%.1f monsters within 300 units of the idle hero on average in minute two", mean)
+}

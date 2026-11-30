@@ -60,7 +60,7 @@ Player versus player: weapons damage other players too. When a weapon item of on
 Defined in `sim/data.yaml`: `blob` (shadow slime, slow, tanky), `jelly` (small fast winged imp), `shroom` (rune golem that charges after a wind-up), `puff` (wraith that drifts through others), and a `bigblob` boss (great shadow slime) that appears every 3 minutes near the human player and splits into two blobs on death. Stats scale with the danger tier where they spawn.
 
 - Spawning uses the game layer's `spawn.Director` with a document per tier: monsters appear just outside the human's camera (`RingPosition`), live count capped (start 30, up to 160), rate rising with time. Bots far from the human get a lighter local spawn so their part of the world is not empty.
-- Monsters chase the nearest player within max(520, the distance at which they spawn: view half-diagonal + ring margin + view offset + monster radius) units, so monsters spawned just outside a wide landscape camera still come for the player; otherwise wander. Contact deals their damage every 0.5 s. They separate softly from each other (spatial hash) so swarms look like a crowd, not a single dot.
+- Every monster has an owner, the player it was spawned for: the human for the spawns around its camera and the boss, a bot for that bot's local spawns; a boss's split inherits it. A monster chases its owner while the owner is alive within max(520, the distance at which they spawn: view half-diagonal + ring margin + view offset + monster radius) units, so monsters spawned just outside a wide landscape camera still come for the player and the human's swarm reaches the human even past bots roaming nearby; otherwise it chases the nearest player within that radius; otherwise it wanders. Contact deals their damage every 0.5 s. They separate softly from each other (spatial hash) so swarms look like a crowd, not a single dot.
 - On death: a burst of light and dark motes and a `loot` roll from its table (mostly rune shards, sometimes a potion, rarely a chest). Monsters far from every player (> 1400 units) despawn silently.
 
 ## Pickups
@@ -81,7 +81,7 @@ Every pickup emits an event the view turns into a pop, a floating label (icon an
 
 - Keep about 8 bots alive within 2500 units of the human. A bot that dies or is left far behind is replaced after 3 s by a new bot spawned 900–1400 units from the human, outside the camera, with a weapon set scaled to the human's power ±30% and the local tier.
 - Each bot has a name from a generated list of fantasy given names (e.g. 莉娅, 凯恩, 赛琳, 诺克斯), a skin (four original classmates: a red-scarfed swordsman, a blonde knight, a dark-haired warlock, a green-cloaked archer; the internal skin ids frog, bear, cat and bunny map to them in that order), and a personality mixing three drives: `farmer` (kills monsters, collects pickups), `hunter` (chases players weaker than itself), `coward` (flees players stronger than itself and low HP). Weights per personality in `sim/data.yaml`.
-- Bots steer with simple scored targets (pickups, weak monsters, prey, threats) and some noise; they never see beyond 600 units and react with a delay (0.25 s) so they feel human, not perfect. They must be beatable early and dangerous only when much stronger.
+- Bots steer with simple scored targets (pickups, weak monsters, prey, threats) and some noise; a monster going for another player is that player's fight, and a bot does not seek it out (its orbit still hits whatever walks into it), so bots do not clear the human's swarm before it arrives; they never see beyond 600 units and react with a delay (0.25 s) so they feel human, not perfect. They must be beatable early and dangerous only when much stronger.
 
 ## Feel
 
@@ -122,7 +122,7 @@ Common to all:
 ## Tests
 
 - `sim`: data round trip and unknown fields refused; each weapon's orbit positions and hit cooldown; PvP damage and clash; pickup effects for every case in the table; loot drops on death; chunk generation is deterministic and taken pickups stay taken; danger tiers; monster chase and contact; spawn caps; determinism (two runs of 3 minutes with the same seed and inputs are equal); a 10-minute soak with 160 monsters and 8 bots stays under a time budget per tick.
-- `bot`: bots collect a nearby pickup, flee a much stronger player at low HP, chase a weaker one; a match of 8 bots runs 5 minutes without anyone stuck in place.
+- `bot`: bots collect a nearby pickup, flee a much stronger player at low HP, chase a weaker one; a match of 8 bots runs 5 minutes without anyone stuck in place; with the 8 bots about, an idle human still has a swarm around it in minute two (on average at least 5 monsters within 300 units, at times 10 or more).
 - View: headless tests drive the human with scripted inputs and check that HUD values follow the world; `gametest.RenderOps` renders the title, play at the start, a busy fight, a clash, pause and the result screen at phone landscape 844x390 (with a 47 pt notch inset on the left), tablet 1180x820 and desktop 1440x900 into PNGs for review, and the gameui layout check passes for every HUD.
 
 ## Resources (`resources/`, `assets/`)

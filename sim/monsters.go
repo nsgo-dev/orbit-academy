@@ -10,8 +10,8 @@ import (
 // minutes returns the simulated time in minutes.
 func (w *World) minutes() float64 { return float64(w.tick) / w.t.ticksPerMinute }
 
-// spawnMonster creates a monster of kind k at pos, scaled for the tier at pos and the elapsed time. It returns false when the world is full.
-func (w *World) spawnMonster(k MonsterKind, pos Vec, boss bool) bool {
+// spawnMonster creates a monster of kind k at pos for player owner, scaled for the tier at pos and the elapsed time. It returns false when the world is full.
+func (w *World) spawnMonster(k MonsterKind, pos Vec, boss bool, owner PlayerID) bool {
 	if len(w.monsters) >= cap(w.monsters) {
 		return false
 	}
@@ -29,7 +29,7 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, boss bool) bool {
 			ID: id, Kind: k, Tier: tier, Boss: boss,
 			Pos: pos, Prev: pos, Radius: md.Radius,
 			HP: hp, MaxHP: hp, Damage: dmg, Speed: float64(md.Speed * td.SpeedScale),
-			SpawnTick: w.tick,
+			SpawnTick: w.tick, Owner: owner,
 		},
 		mass:     md.Mass,
 		behavior: w.data.c.behaviors[k],
@@ -61,6 +61,18 @@ func (w *World) nearestPlayer(pos Vec, radius float64) (int, bool) {
 	return bi, bi >= 0
 }
 
+// chaseTarget returns the index of the player monster m goes for: its owner while the owner is alive within the chase radius, so the swarm spawned for a player comes for that player even past others, otherwise the nearest player within it.
+func (w *World) chaseTarget(m *monster) (int, bool) {
+	if m.Owner != 0 {
+		if oi := w.playerIndex(m.Owner); oi >= 0 {
+			if o := &w.players[oi]; o.Alive && !o.removed && m.Pos.DistSq(o.Pos) <= w.t.chaseRadius*w.t.chaseRadius {
+				return oi, true
+			}
+		}
+	}
+	return w.nearestPlayer(m.Pos, w.t.chaseRadius)
+}
+
 // moveMonsters runs every monster's behaviour, soft separation and movement.
 func (w *World) moveMonsters() {
 	dt := w.t.dt
@@ -73,7 +85,11 @@ func (w *World) moveMonsters() {
 		md := &w.data.Monsters[m.Kind]
 		var dir Vec
 		var dist float64
-		ti, chasing := w.nearestPlayer(m.Pos, w.t.chaseRadius)
+		ti, chasing := w.chaseTarget(m)
+		m.Target = 0
+		if chasing {
+			m.Target = w.players[ti].ID
+		}
 		if chasing {
 			d := w.players[ti].Pos.Sub(m.Pos)
 			dist = d.Len()
@@ -228,7 +244,7 @@ func (w *World) killMonster(mi int, src *player) {
 	m := &w.monsters[mi]
 	m.alive = false
 	m.HP = 0
-	pos, kind, boss, id := m.Pos, m.Kind, m.Boss, m.ID
+	pos, kind, boss, id, owner := m.Pos, m.Kind, m.Boss, m.ID, m.Owner
 	if src != nil {
 		src.Kills++
 	}
@@ -242,7 +258,7 @@ func (w *World) killMonster(mi int, src *player) {
 		n := w.data.Monsters[kind].SplitCount
 		for i := 0; i < n; i++ {
 			off, _ := itemOffset(float64(id%7), i, n, w.data.Spawning.SplitScatter)
-			w.spawnMonster(MonsterKind(sk), pos.Add(off), false)
+			w.spawnMonster(MonsterKind(sk), pos.Add(off), false, owner)
 		}
 	}
 }
@@ -335,13 +351,13 @@ func (w *World) spawnMonsters() {
 		for _, s := range dir.Step(w.t.dt, view, target) {
 			k, ok := w.data.c.monsterIndex[s.Enemy]
 			if ok {
-				w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, false)
+				w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, false, h.ID)
 			}
 		}
 		if w.tick >= w.bossNext {
 			w.bossNext += w.t.bossInterval
 			p := spawn.RingPosition(w.bossRand, target, view, w.data.Boss.RingMargin)
-			w.spawnMonster(w.data.c.bossKind, Vec{p.X, p.Y}, true)
+			w.spawnMonster(w.data.c.bossKind, Vec{p.X, p.Y}, true, h.ID)
 		}
 	}
 	w.localSpawns(h)
@@ -379,7 +395,7 @@ func (w *World) localSpawns(h *player) {
 		local := w.data.c.tierLocal[w.TierAt(p.Pos)]
 		k := local[w.localRand.Intn(len(local))]
 		pos := spawn.RingPosition(w.localRand, spawn.Vec2{X: p.Pos.X, Y: p.Pos.Y}, w.viewRect(p.Pos), l.RingMargin)
-		w.spawnMonster(k, Vec{pos.X, pos.Y}, false)
+		w.spawnMonster(k, Vec{pos.X, pos.Y}, false, p.ID)
 	}
 }
 

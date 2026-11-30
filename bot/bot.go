@@ -243,6 +243,10 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 		} else if touch := mo.Radius + me.Radius + 30; ttk > 1 {
 			push = push.AddScaled(away, float64(float64((0.3+coward)*(1-hpFrac))*falloff(dist, touch)))
 		}
+		// A monster going for another player is that player's fight: the bot leaves it to them rather than steal it, so everyone, the human included, faces the swarm that comes for them. Its orbit still hits whatever walks into it.
+		if mo.Target != 0 && mo.Target != me.ID {
+			continue
+		}
 		score := float64((farm+0.2)*1.5) / (1 + ttk/2) / (1 + dist/250)
 		if low && ttk > 0.5 {
 			score = float64(score * 0.3)

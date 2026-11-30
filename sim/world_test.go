@@ -195,6 +195,35 @@ func TestMonsterChaseAndContact(t *testing.T) {
 	}
 }
 
+func TestMonsterChasesItsOwnerPastNearerPlayers(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	owner := addAt(t, w, Vec{}, false)
+	owner.NumWeapons = 0
+	bystander := addAt(t, w, Vec{400, 0}, true)
+	bystander.NumWeapons = 0
+	k := MonsterKind(0)
+	if !w.spawnMonster(k, Vec{460, 0}, false, owner.ID) || !w.spawnMonster(k, Vec{460, 40}, false, 0) {
+		t.Fatal("no room to spawn")
+	}
+	owned, free := w.monsters[len(w.monsters)-2].ID, w.monsters[len(w.monsters)-1].ID
+	steps(w, d.World.TickRate)
+	o, f := monsterByID(w, owned), monsterByID(w, free)
+	if o.Target != owner.ID || o.Pos.X >= 460 {
+		t.Fatalf("the owned monster at %v goes for player %d, want its owner %d", o.Pos, o.Target, owner.ID)
+	}
+	if f.Target != bystander.ID {
+		t.Fatalf("the unowned monster goes for player %d, want the nearest, %d", f.Target, bystander.ID)
+	}
+	// An owner out of reach leaves the monster to the nearest player.
+	owner.Pos = Vec{-5000, 0}
+	w.rebuildPlayerHash()
+	steps(w, 1)
+	if o := monsterByID(w, owned); o.Target != bystander.ID {
+		t.Fatalf("with its owner gone far away the monster goes for player %d, want %d", o.Target, bystander.ID)
+	}
+}
+
 func TestMonstersSeparate(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)

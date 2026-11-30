@@ -70,7 +70,7 @@ func spawnAt(t testing.TB, w *World, id string, pos Vec) *monster {
 	if !ok {
 		t.Fatalf("no monster %s", id)
 	}
-	if !w.spawnMonster(k, pos, false) {
+	if !w.spawnMonster(k, pos, false, 0) {
 		t.Fatal("monsters full")
 	}
 	w.rebuildMonsterHash()

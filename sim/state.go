@@ -86,6 +86,10 @@ type MonsterState struct {
 	Mode          MonsterMode
 	HitFlashTicks int
 	SpawnTick     int64
+	// Owner is the player the monster was spawned for: the human for the spawns around the camera and the boss, a bot for its local spawns, inherited by a boss's split. Zero for none.
+	Owner PlayerID
+	// Target is the player the monster is going for this tick, or zero while it wanders.
+	Target PlayerID
 }
 
 // PickupState is the plain-data state of one pickup lying on the ground.

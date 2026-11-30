@@ -107,6 +107,8 @@ func (w *World) Checksum() uint64 {
 		h.v(m.chargeDir)
 		h.f(m.wobble)
 		h.u(uint64(m.HitFlashTicks))
+		h.u(uint64(m.Owner))
+		h.u(uint64(m.Target))
 	}
 	for i := range w.pickups {
 		pk := &w.pickups[i]
