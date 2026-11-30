@@ -1,0 +1,572 @@
+package sim
+
+import (
+	"runtime"
+	"testing"
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/random"
+)
+
+func chunkState(t *testing.T, w *World, k ChunkKey) ChunkState {
+	t.Helper()
+	i, ok := w.chunkIndex[k]
+	if !ok {
+		t.Fatalf("chunk %v not loaded", k)
+	}
+	return w.chunks[i].ChunkState
+}
+
+func chunkPickups(w *World, k ChunkKey) map[PickupID]PickupState {
+	out := map[PickupID]PickupState{}
+	for _, pk := range w.pickups {
+		if !pk.gone && pk.chunkIdx >= 0 && pk.chunk == k {
+			out[pk.ID] = pk.PickupState
+		}
+	}
+	return out
+}
+
+func TestChunksAreDeterministic(t *testing.T) {
+	d := DefaultData()
+	gen := func(seed uint64) *World {
+		w := newWorld(t, d, seed, false)
+		w.ensureChunk(ChunkKey{3, -2})
+		w.ensureChunk(ChunkKey{-7, 11})
+		return w
+	}
+	a, b, c := gen(42), gen(42), gen(43)
+	for _, k := range []ChunkKey{{3, -2}, {-7, 11}} {
+		ca, cb, cc := chunkState(t, a, k), chunkState(t, b, k), chunkState(t, c, k)
+		if ca != cb {
+			t.Fatalf("chunk %v differs between equal seeds", k)
+		}
+		if ca == cc {
+			t.Fatalf("chunk %v equal across different seeds", k)
+		}
+		if ca.NumDecorations < d.Chunks.Decorations.Min || ca.NumDecorations > d.Chunks.Decorations.Max {
+			t.Fatalf("chunk %v has %d decorations", k, ca.NumDecorations)
+		}
+		s := d.World.ChunkSize
+		for _, dec := range ca.DecorationList() {
+			if a.ChunkAt(dec.Pos) != k || dec.Scale <= 0 {
+				t.Fatalf("decoration %+v outside chunk %v", dec, k)
+			}
+		}
+		_ = s
+		pa, pb := chunkPickups(a, k), chunkPickups(b, k)
+		if len(pa) != len(pb) || len(pa) > MaxChunkPickups {
+			t.Fatalf("chunk %v pickups %d vs %d", k, len(pa), len(pb))
+		}
+		for id, p := range pa {
+			if pb[id] != p || a.ChunkAt(p.Pos) != k {
+				t.Fatalf("chunk %v pickup %d differs", k, id)
+			}
+		}
+	}
+}
+
+func TestChunkPickupsStayTaken(t *testing.T) {
+	d := quietData(t)
+	for i := range d.Loot.Tables {
+		if d.Loot.Tables[i].Name == "chunk0" {
+			d.Loot.Tables[i].Rolls.Min, d.Loot.Tables[i].Rolls.Max = 2, 2
+		}
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	w := newWorld(t, d, 9, false)
+	p := addAt(t, w, Vec{256, 256}, false)
+	w.Step(nil)
+	k := ChunkKey{0, 0}
+	before := chunkState(t, w, k)
+	pk := chunkPickups(w, k)
+	if len(pk) != 2 {
+		t.Fatalf("chunk has %d pickups, want 2", len(pk))
+	}
+	var taken PickupState
+	for _, v := range pk {
+		if taken.ID == 0 || v.ID < taken.ID {
+			taken = v
+		}
+	}
+	p.Pos = taken.Pos
+	w.Step(nil)
+	if countEvents(w, EventPickup, nil) == 0 {
+		t.Fatal("pickup not collected")
+	}
+	if w.TakenPickups(k) == 0 {
+		t.Fatal("taken pickup not recorded")
+	}
+	// Walk far away: the chunk unloads with its remaining pickup.
+	p.Pos = Vec{20 * d.World.ChunkSize, 0}
+	steps(w, 31)
+	if _, ok := w.chunkIndex[k]; ok {
+		t.Fatal("far chunk still loaded")
+	}
+	if len(chunkPickups(w, k)) != 0 {
+		t.Fatal("unloaded chunk left pickups behind")
+	}
+	// Come back: the chunk is regenerated identically, minus the taken pickup.
+	p.Pos = Vec{256, 256}
+	w.Step(nil)
+	if after := chunkState(t, w, k); after != before {
+		t.Fatal("chunk regenerated differently")
+	}
+	again := chunkPickups(w, k)
+	if len(again) != 1 {
+		t.Fatalf("regenerated chunk has %d pickups, want 1", len(again))
+	}
+	for id, v := range again {
+		if old := pk[id]; id == taken.ID || old.Kind != v.Kind || old.Pos != v.Pos {
+			t.Fatalf("regenerated pickup %d differs or was taken", id)
+		}
+	}
+}
+
+func TestDangerTiers(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	cases := []struct {
+		pos  Vec
+		tier int
+	}{{Vec{}, 0}, {Vec{1499, 0}, 0}, {Vec{0, -1500}, 1}, {Vec{2200, 2200}, 2}, {Vec{-6100, 0}, 4}, {Vec{1e6, 1e6}, d.World.MaxTier}}
+	for _, c := range cases {
+		if got := w.TierAt(c.pos); got != c.tier {
+			t.Fatalf("TierAt(%v) = %d, want %d", c.pos, got, c.tier)
+		}
+	}
+	m0 := spawnAt(t, w, "blob", Vec{100, 0})
+	m3 := spawnAt(t, w, "blob", Vec{4600, 0})
+	if m0.Tier != 0 || m3.Tier != 3 || !(m3.MaxHP > m0.MaxHP) || !(m3.Damage > m0.Damage) || !(m3.Speed > m0.Speed) {
+		t.Fatalf("tier scaling: %+v vs %+v", m0.MonsterState, m3.MonsterState)
+	}
+	p := addAt(t, w, Vec{3100, 0}, false)
+	steps(w, 1)
+	if p.Tier != 2 || p.FurthestTier != 2 {
+		t.Fatalf("player tier %d furthest %d", p.Tier, p.FurthestTier)
+	}
+	w.ensureChunk(ChunkKey{20, 0})
+	if c := chunkState(t, w, ChunkKey{20, 0}); c.Tier != w.TierAt(Vec{20.5 * d.World.ChunkSize, 0.5 * d.World.ChunkSize}) {
+		t.Fatal("chunk tier is not the tier at its centre")
+	}
+}
+
+func TestMonsterChaseAndContact(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	p := addAt(t, w, Vec{}, false)
+	p.NumWeapons = 0
+	chaser := spawnAt(t, w, "blob", Vec{300, 0}).ID
+	idle := spawnAt(t, w, "blob", Vec{d.Combat.ChaseRadius + 400, 0}).ID
+	steps(w, d.World.TickRate)
+	c, i := monsterByID(w, chaser), monsterByID(w, idle)
+	speed := d.Monsters[c.Kind].Speed
+	if c.Pos.X > 300-0.7*speed {
+		t.Fatalf("chaser at %v did not close in", c.Pos)
+	}
+	if moved := i.Pos.Dist(Vec{d.Combat.ChaseRadius + 400, 0}); moved > speed*d.Combat.WanderSpeed+1 {
+		t.Fatalf("monster out of range moved %v in a second, faster than wandering", moved)
+	}
+	// Let the chaser reach the player, then count contact hits over three seconds.
+	p.InvulnTicks = 0
+	touching := func(e Event) bool { return e.Attacker == chaser && e.Target == PlayerRef(p.ID) }
+	for n := 0; countEvents(w, EventHit, touching) == 0; n++ {
+		if n > 15*d.World.TickRate {
+			t.Fatal("chaser never reached the player")
+		}
+		w.Step(nil)
+	}
+	hits := 0
+	for n := 0; n < 3*d.World.TickRate; n++ {
+		w.Step(nil)
+		hits += countEvents(w, EventHit, func(e Event) bool { return e.Attacker == chaser && e.Target == PlayerRef(p.ID) })
+		if m := monsterByID(w, chaser); m.Pos.Dist(p.Pos) < m.Radius+p.Radius-1e-6 {
+			t.Fatal("monster overlaps the player's body")
+		}
+	}
+	if hits < 5 || hits > 6 {
+		t.Fatalf("%d contact hits in 3 s, want one per %v s once touching", hits, d.Combat.ContactCooldown)
+	}
+	if p.HP >= d.Player.MaxHP {
+		t.Fatal("contact did no damage")
+	}
+}
+
+func TestMonstersSeparate(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	addAt(t, w, Vec{2000, 0}, false).NumWeapons = 0
+	for i := 0; i < 10; i++ {
+		spawnAt(t, w, "blob", Vec{1700 + float64(i)*0.5, 0})
+	}
+	steps(w, 2*d.World.TickRate)
+	overlap := 0.0
+	for i := range w.monsters {
+		for j := i + 1; j < len(w.monsters); j++ {
+			a, b := &w.monsters[i], &w.monsters[j]
+			overlap = max(overlap, a.Radius+b.Radius-a.Pos.Dist(b.Pos))
+		}
+	}
+	if overlap > 2*w.monsters[0].Radius*0.6 {
+		t.Fatalf("crowd collapsed: max overlap %v", overlap)
+	}
+}
+
+func TestSpawnCaps(t *testing.T) {
+	d := DefaultData()
+	d.Player.MaxHP = 1e9
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	w := newWorld(t, d, 11, false)
+	h := addAt(t, w, Vec{}, false)
+	h.NumWeapons = 0
+	w.collectItems()
+	boss, _ := d.MonsterKindByID("bigblob")
+	for n := 0; n < 5*60*d.World.TickRate; n++ {
+		w.Step(nil)
+		normal := 0
+		for _, m := range w.monsters {
+			if m.Kind != boss {
+				normal++
+			}
+		}
+		if normal > w.LiveCap() {
+			t.Fatalf("tick %d: %d monsters over the cap %d", w.Tick(), normal, w.LiveCap())
+		}
+	}
+	if w.LiveCap() != d.Spawning.CapMax {
+		t.Fatalf("cap after five minutes %d, want %d", w.LiveCap(), d.Spawning.CapMax)
+	}
+	if len(w.monsters) < d.Spawning.CapMax-5 {
+		t.Fatalf("only %d monsters after five minutes", len(w.monsters))
+	}
+	bosses := 0
+	for _, m := range w.monsters {
+		if m.Boss {
+			bosses++
+		}
+	}
+	if bosses != 1 {
+		t.Fatalf("%d bosses after five minutes, want 1 (every %v s)", bosses, d.Boss.IntervalSeconds)
+	}
+}
+
+func TestFarMonstersDespawn(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	addAt(t, w, Vec{}, false).NumWeapons = 0
+	far := spawnAt(t, w, "blob", Vec{d.Combat.DespawnDistance + 300, 0}).ID
+	steps(w, d.Spawning.DespawnCheckTicks+1)
+	if monsterByID(w, far) != nil {
+		t.Fatal("far monster not despawned")
+	}
+	if countEvents(w, EventKill, nil) != 0 {
+		t.Fatal("despawn counted as a kill")
+	}
+}
+
+func TestAutoBotsKeepTargetAndReplace(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 4, true)
+	h := addAt(t, w, Vec{}, false)
+	steps(w, int((d.Bots.InitialSeconds+float64(d.Bots.Target)*d.Bots.StaggerSeconds+1)*float64(d.World.TickRate)))
+	bots := func() []PlayerState {
+		var out []PlayerState
+		v := w.View()
+		for i := 0; i < v.PlayerCount(); i++ {
+			if p := v.PlayerAt(i); p.Bot && p.Alive {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	bs := bots()
+	if len(bs) != d.Bots.Target {
+		t.Fatalf("%d bots, want %d", len(bs), d.Bots.Target)
+	}
+	names := map[string]bool{}
+	for _, b := range bs {
+		dist := b.Pos.Dist(h.Pos)
+		if dist < d.Bots.SpawnMin-1 || dist > d.Bots.KeepRadius {
+			t.Fatalf("bot %s at %v from the human", b.Name, dist)
+		}
+		if names[b.Name] || b.Name == "" || b.Personality < 0 || b.Skin == "" || b.Power < 1 {
+			t.Fatalf("bad bot %+v", b)
+		}
+		names[b.Name] = true
+	}
+	// Kill one bot: it is replaced after ReplaceSeconds.
+	victim := bs[0].ID
+	w.hitPlayer(w.playerIndex(victim), 1e9, nil, 0, 0, false, Vec{}, 0)
+	w.Step(nil)
+	if len(bots()) != d.Bots.Target-1 {
+		t.Fatal("dead bot not removed")
+	}
+	steps(w, int(d.Bots.ReplaceSeconds*float64(d.World.TickRate))-2)
+	if len(bots()) != d.Bots.Target-1 {
+		t.Fatal("bot replaced too early")
+	}
+	steps(w, 3)
+	if len(bots()) != d.Bots.Target {
+		t.Fatal("bot not replaced")
+	}
+	// Leave the bots behind: those beyond KeepRadius are removed and replaced near the human.
+	h.Pos = Vec{d.Bots.KeepRadius * 3, 0}
+	steps(w, int((d.Bots.ReplaceSeconds+0.5)*float64(d.World.TickRate)))
+	for _, b := range bots() {
+		if b.Pos.Dist(h.Pos) > d.Bots.KeepRadius {
+			t.Fatalf("bot %s left behind", b.Name)
+		}
+	}
+	if len(bots()) != d.Bots.Target {
+		t.Fatalf("%d bots after leaving them behind", len(bots()))
+	}
+}
+
+func TestBotPowerScalesWithHuman(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 4, false)
+	for _, power := range []int{1, 5, 12, 30} {
+		for i := 0; i < 20; i++ {
+			id := w.AddBot(Vec{float64(i) * 50, 4000}, power)
+			b := w.playerByID(id)
+			if b.Power != power || b.NumWeapons < 1 {
+				t.Fatalf("bot power %d with %d weapons, want %d", b.Power, b.NumWeapons, power)
+			}
+			w.RemovePlayer(id)
+		}
+		lo, hi := power, power
+		for i := 0; i < 200; i++ {
+			got := w.botPower(power, 0)
+			lo, hi = min(lo, got), max(hi, got)
+		}
+		if float64(lo) < float64(power)*(1-d.Bots.PowerJitter)-1 || float64(hi) > float64(power)*(1+d.Bots.PowerJitter)+1 {
+			t.Fatalf("bot power for human %d ranged [%d, %d]", power, lo, hi)
+		}
+	}
+	if w.botPower(10, 3)-w.botPower(10, 0) < 3*d.Bots.TierPower-6 {
+		t.Fatal("tier bonus missing")
+	}
+}
+
+func TestAddRemovePlayers(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	b := w.AddPlayer(PlayerSpec{Name: "bot", Bot: true, Pos: Vec{50, 0}})
+	if _, ok := w.Human(); ok {
+		t.Fatal("bot became the human")
+	}
+	h := w.AddPlayer(HumanSpec("me"))
+	if id, ok := w.Human(); !ok || id != h {
+		t.Fatal("first non-bot is not the human")
+	}
+	w.Step([]PlayerInput{{Player: h, Input: Input{MoveX: 1}}, {Player: 999, Input: Input{MoveY: 1}}})
+	if countEvents(w, EventSpawn, func(e Event) bool { return e.Target.Kind == RefPlayer }) != 2 {
+		t.Fatal("spawn events for players added between steps are missing")
+	}
+	hp, _ := w.View().Player(h)
+	if hp.Pos.X <= 0 || hp.Prev != (Vec{}) {
+		t.Fatalf("human did not move or lost its previous position: %+v", hp)
+	}
+	if !w.RemovePlayer(b) || w.RemovePlayer(b) {
+		t.Fatal("remove did not report correctly")
+	}
+	if w.View().PlayerCount() != 1 || w.View().ItemCount() != d.Level(WeaponStar, 1).Count {
+		t.Fatal("removed player still visible")
+	}
+}
+
+func TestMovement(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	p := addAt(t, w, Vec{}, false)
+	in := []PlayerInput{{Player: p.ID, Input: Input{MoveX: 5, MoveY: 5}}}
+	steps(w, d.World.TickRate, in...)
+	if !near(p.Vel.Len(), d.Player.Speed, 1e-6) {
+		t.Fatalf("speed %v, want %v (input clamped to length 1)", p.Vel.Len(), d.Player.Speed)
+	}
+	steps(w, d.World.TickRate/4)
+	if p.Vel.Len() != 0 {
+		t.Fatalf("still sliding at %v after a quarter second", p.Vel.Len())
+	}
+	nan := []PlayerInput{{Player: p.ID, Input: Input{MoveX: nanValue()}}}
+	steps(w, 5, nan...)
+	if !finite(p.Pos.X) {
+		t.Fatal("NaN input poisoned the position")
+	}
+}
+
+func nanValue() float64 {
+	z := 0.0
+	return z / z
+}
+
+// scripted returns inputs for every player: the human walks circles, bots wander in turn-based patterns.
+func scripted(w *World, buf []PlayerInput) []PlayerInput {
+	buf = buf[:0]
+	v := w.View()
+	for i := 0; i < v.PlayerCount(); i++ {
+		p := v.PlayerAt(i)
+		if !p.Bot {
+			buf = append(buf, circleInput(p.ID, w.Tick(), 1200))
+			continue
+		}
+		s, c := sincos(float64(uint32(p.ID)*7919+uint32(w.Tick()/90)) * 0.61)
+		buf = append(buf, PlayerInput{Player: p.ID, Input: Input{MoveX: c, MoveY: s}})
+	}
+	return buf
+}
+
+func TestDeterminism(t *testing.T) {
+	d := DefaultData()
+	d.Player.MaxHP = 400
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	run := func() func(step int) uint64 {
+		w := newWorld(t, d, 77, true)
+		w.AddPlayer(HumanSpec("me"))
+		var buf []PlayerInput
+		return func(int) uint64 {
+			buf = scripted(w, buf)
+			w.Step(buf)
+			return w.Checksum()
+		}
+	}
+	random.AssertDeterministicSteps(t, 3*60*d.World.TickRate, run, nil)
+
+	// A different seed diverges.
+	a, b := run(), func() func(int) uint64 {
+		w := newWorld(t, d, 78, true)
+		w.AddPlayer(HumanSpec("me"))
+		var buf []PlayerInput
+		return func(int) uint64 {
+			buf = scripted(w, buf)
+			w.Step(buf)
+			return w.Checksum()
+		}
+	}()
+	same := true
+	for i := 0; i < 600; i++ {
+		if a(i) != b(i) {
+			same = false
+			break
+		}
+	}
+	if same {
+		t.Fatal("different seeds gave the same world")
+	}
+}
+
+// busyWorld returns a world at the monster cap with the human and eight bots, for the soak, the benchmark and the allocation check.
+func busyWorld(t testing.TB) (*World, []PlayerInput) {
+	d := DefaultData()
+	d.Player.MaxHP = 1e9
+	d.Spawning.CapStart = d.Spawning.CapMax
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	// Fill to the cap quickly.
+	d.Tiers[0].Spawn.Waves[0].Groups[0].Interval = 0.02
+	w, err := New(Config{Seed: 5, Data: d})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.AddPlayer(HumanSpec("me"))
+	for i := 0; i < 8; i++ {
+		x, y := w.botRand.OnCircle()
+		w.AddBot(Vec{x * 300, y * 300}, 12)
+	}
+	for i := range w.players {
+		w.players[i].MaxHP, w.players[i].HP = 1e9, 1e9
+	}
+	var buf []PlayerInput
+	for w.aliveMonsters() < d.Spawning.CapMax {
+		buf = scripted(w, buf)
+		w.Step(buf)
+		if w.Tick() > 120*60 {
+			t.Fatal("never reached the monster cap")
+		}
+	}
+	return w, buf
+}
+
+func TestSoakTenMinutes(t *testing.T) {
+	if testing.Short() {
+		t.Skip("soak")
+	}
+	w, buf := busyWorld(t)
+	const budget = 2 * time.Millisecond
+	ticks := 10 * 60 * w.data.World.TickRate
+	var worst time.Duration
+	minMonsters := 1 << 30
+	start := time.Now()
+	for i := 0; i < ticks; i++ {
+		buf = scripted(w, buf)
+		t0 := time.Now()
+		w.Step(buf)
+		if d := time.Since(t0); d > worst && i > 60 {
+			worst = d
+		}
+		minMonsters = min(minMonsters, len(w.monsters))
+	}
+	avg := time.Since(start) / time.Duration(ticks)
+	t.Logf("10 min soak: %d ticks, avg %v per tick, worst %v, monsters >= %d, players %d, pickups %d", ticks, avg, worst, minMonsters, len(w.players), len(w.pickups))
+	if avg > budget {
+		t.Fatalf("average tick %v over the %v budget", avg, budget)
+	}
+	if len(w.players) != 9 {
+		t.Fatalf("%d players at the end of the soak", len(w.players))
+	}
+}
+
+func TestStepAllocations(t *testing.T) {
+	w, buf := busyWorld(t)
+	if len(w.players) != 9 || w.aliveMonsters() < 160 {
+		t.Fatalf("setup: %d players, %d monsters", len(w.players), w.aliveMonsters())
+	}
+	// Warm the hashes, maps and loot buffers.
+	for i := 0; i < 600; i++ {
+		buf = scripted(w, buf)
+		w.Step(buf)
+	}
+	allocs := testing.AllocsPerRun(600, func() {
+		buf = scripted(w, buf)
+		w.Step(buf)
+	})
+	// AllocsPerRun rounds down, so also count the exact mallocs over a longer run.
+	var before, after runtime.MemStats
+	const n = 3000
+	spawns := 0
+	runtime.ReadMemStats(&before)
+	for i := 0; i < n; i++ {
+		buf = scripted(w, buf)
+		w.Step(buf)
+		for _, e := range w.events {
+			if e.Kind == EventSpawn && e.Target.Kind == RefMonster {
+				spawns++
+			}
+		}
+	}
+	runtime.ReadMemStats(&after)
+	exact := float64(after.Mallocs-before.Mallocs) / n
+	t.Logf("with %d monsters and %d players: AllocsPerRun %.0f, exactly %.3f mallocs per Step (%d monster spawns in %d steps)", len(w.monsters), len(w.players), allocs, exact, spawns, n)
+	// spawn.Director.Step returns a fresh slice whenever it emits spawns, which costs one allocation on those ticks; nothing else in Step allocates in steady state.
+	if allocs > 0 || exact > 0.5 {
+		t.Fatalf("%.3f allocations per Step", exact)
+	}
+}
+
+func BenchmarkStep(b *testing.B) {
+	w, buf := busyWorld(b)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		buf = scripted(w, buf)
+		w.Step(buf)
+	}
+	b.ReportMetric(float64(len(w.monsters)), "monsters")
+}
