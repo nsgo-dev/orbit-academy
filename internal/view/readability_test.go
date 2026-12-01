@@ -692,8 +692,3 @@ func TestQuittingAfterTheFallKeepsTheResult(t *testing.T) {
 		t.Fatalf("quitting after the fall: question %v, screen %v, best %+v", g.confirmOpen, g.screen, g.prof.Best)
 	}
 }
-
-// overlaps reports whether two bounds share any area.
-func overlaps(a, b core.Bounds) bool {
-	return a.Origin.X < b.Origin.X+b.Size.Width && b.Origin.X < a.Origin.X+a.Size.Width && a.Origin.Y < b.Origin.Y+b.Size.Height && b.Origin.Y < a.Origin.Y+a.Size.Height
-}
