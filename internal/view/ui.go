@@ -86,6 +86,8 @@ type hudIDs struct {
 	hp, area, board      string
 	rows                 [boardRows]string
 	slots                [sim.MaxWeapons]string
+	// minimap is the radar's node, on a phone its button.
+	minimap string
 }
 
 // boardRows is how many leaderboard rows the HUD has.
@@ -116,6 +118,7 @@ var (
 // buildIDs fills in the HUD node ids of the current class and makes the HUD refill its labels.
 func (s *screens) buildIDs() {
 	s.ids = hudIDs{timer: s.hudID("timer"), kills: s.hudID("kills"), rowYou: s.hudID("row_you"), hp: s.hudID("hp"), area: s.hudID("area"), board: s.hudID("board")}
+	s.ids.minimap = s.hudID("map")
 	for i := range s.ids.rows {
 		s.ids.rows[i] = s.hudID(fmt.Sprintf("row_%d", i+1))
 	}
