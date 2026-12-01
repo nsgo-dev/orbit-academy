@@ -7,7 +7,7 @@
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
 [![Assets: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-lightgrey)](LICENSE-ASSETS.md)
 
-A top-down arena survival game in an anime magic academy. Your weapons orbit you on their own: you only walk. Monsters swarm in from every side, other students roam the same endless map, and what you pick up grows your arsenal. Survive fifteen minutes, then face the final boss.
+A top-down arena survival game in an anime magic academy. Your weapons orbit you on their own: you walk, and dash. Monsters swarm in from every side, other students roam the same endless map, and what you pick up grows your arsenal. Survive fifteen minutes, then face the final boss.
 
 **Play in the browser: https://orbit-academy.nsgo.games** (built from `main` on every push). Desktop and mobile builds come from the same code; there are no released packages yet.
 
@@ -23,10 +23,10 @@ The game text is Simplified Chinese for now. The game is written entirely in Go 
 
 ## How a run goes
 
-- **Walk; your weapons do the rest.** They orbit you and hit whatever they touch, with knockback. You start with the star blades; more kinds join as you find them, up to six slots.
+- **Walk; your weapons do the rest.** They orbit you and hit whatever they touch, with knockback. You start with the star blades; more kinds join as you find them, up to six slots. Your one skill is a dash: a short burst every few seconds to catch a rival or break away.
 - **Pick things up.** Rune shards level a weapon, chests give a new weapon kind or a level, potions heal, the lodestone charm pulls pickups to you, and four boosts raise every weapon you own.
 - **Go further for more danger.** The map is endless. Every 1500 units from the start is a danger tier, through the academy courtyard (学院中庭), the enchanted forest (魔法森林) and the crystal ruins (水晶遗迹): tougher monsters and better drops.
-- **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other; the leaderboard ranks everyone by score: time survived, worth more the further out they have gone.
+- **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other, except for a moment after a dash, which breaks through a guard: that is how you catch a weaker rival that runs. The leaderboard ranks everyone by score: time survived, worth more the further out they have gone.
 - **Fifteen minutes.** The swarm changes every two minutes after 4:30, hordes and elite monsters (gold-rimmed, each with a chest) break in between, a mid-run boss arrives every three minutes after a 3-second warning (the great slime or the phantom lord, each with a charge whose lane it draws on the ground as it winds up), and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The result shows your score, who or what felled you, your place among the students and your build; the five best runs are kept, any clear above any fall.
 
 ### Weapons
@@ -61,11 +61,12 @@ Boosts last until you fall. A player who falls drops some of their weapons for o
 | | Keyboard | Game controller | Touch | Mouse |
 | --- | --- | --- | --- | --- |
 | Walk | WASD or arrow keys | Left stick or D-pad | Floating joystick: put a thumb down anywhere in the left part of the screen | Hold the left button to walk toward the cursor |
+| Dash | Space or Shift | South | Dash button, bottom right | Right button, or click the dash dial right of the hotbar |
 | Pause, resume | Esc or P | Start | Pause button, top right | Pause button, top right |
 | Weapon stats (desktop) | 1–6 | | | Hover a hotbar slot |
 | Menus | Arrows, Enter or Space, Backspace | D-pad, South, East | Tap | Click |
 
-The keyboard and controller bindings are the input map in `game.yaml`; the touch joystick is `ui/controls.touch.yaml`. Settings hold the music and sound volumes, haptics on touch devices, and reduce motion, which among other things turns off screen shake.
+The keyboard and controller bindings are the input map in `game.yaml`; the touch joystick and the dash button are `ui/controls.touch.yaml`. Settings hold the music and sound volumes, haptics on touch devices, and reduce motion, which among other things turns off screen shake.
 
 ## Building from source
 
