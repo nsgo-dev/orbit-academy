@@ -6,6 +6,7 @@ import "github.com/nsgo-dev/nsgo"
 func main() {
 	nsgo.Run(Root,
 		nsgo.WindowSize(Project.WindowSize()),
+		nsgo.WindowMaximized(),
 		nsgo.WindowConstraints(Project.WindowConstraints()),
 		nsgo.Appearance(Project.Appearance()),
 	)
