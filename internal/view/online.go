@@ -195,7 +195,7 @@ func (g *orbitGame) startOnline() {
 	})
 }
 
-// signedIn takes the outcome of a sign-in: the account and its name, the server out of reach, or a session it refused, which a new guest replaces on the next launch.
+// signedIn takes the outcome of a sign-in: the account and its name, the server out of reach, or a session it refused.
 func (g *orbitGame) signedIn(me online.Me, err error) {
 	o := g.online
 	switch {
@@ -212,9 +212,10 @@ func (g *orbitGame) signedIn(me online.Me, err error) {
 		}
 		g.flushPending()
 	case errors.Is(err, online.ErrSignedOut):
+		// The server no longer knows the account, as when an operator deleted it: the player starts over as a new one, asked for a name on the next launch.
 		o.account, o.name, o.offline = "", "", false
-		if o.data.Name != "" {
-			o.data.Name = ""
+		if o.data.Name != "" || o.data.Prompted {
+			o.data.Name, o.data.Prompted = "", false
 			g.saveOnline()
 		}
 	default:
