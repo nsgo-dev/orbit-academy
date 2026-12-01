@@ -137,6 +137,7 @@ var artFacing = map[string]facing{
 	"shroom":   faceFront,
 	"puff":     faceFront,
 	"bigblob":  faceFront,
+	"phantom":  faceFront,
 	"colossus": faceFront,
 }
 
@@ -194,16 +195,19 @@ var monsterHeights = map[string]float32{
 	"shroom":   68,
 	"puff":     62,
 	"bigblob":  170,
+	"phantom":  150,
 	"colossus": 206,
 }
 
-// monsterAtlases names the atlas of a monster drawn with another monster's art, by monster id; the others use their own (sprites/monsters/<id>). The final boss, the eclipse colossus, is the rune golem grown to boss size, darkened by its monsterTints entry and wrapped in an aura drawn in code (drawFinalAura), so it reads as a different, final threat without art of its own.
+// monsterAtlases names the atlas of a monster drawn with another monster's art, by monster id; the others use their own (sprites/monsters/<id>). The final boss, the eclipse colossus, is the rune golem grown to boss size, darkened by its monsterTints entry and wrapped in an aura drawn in code (drawFinalAura), so it reads as a different, final threat without art of its own. The mid-run phantom lord is the wraith grown to boss size and tinted the same way.
 var monsterAtlases = map[string]string{
+	"phantom":  "puff",
 	"colossus": "shroom",
 }
 
 // monsterTints are the colours a monster's art is multiplied by, by monster id, for the monsters that borrow another's atlas.
 var monsterTints = map[string]core.Color{
+	"phantom":  core.RGB(0xc7a6ff),
 	"colossus": core.RGB(0x9d8cff),
 }
 

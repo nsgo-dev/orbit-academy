@@ -184,6 +184,11 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		g.drawRing(d, p, rg)
 	}
 
+	// What is coming is told on the ground: the runes of bosses on their way, the gold rings under elites and the lanes of charges winding up.
+	g.drawWarningRunes(d, p, alpha)
+	g.drawEliteRings(d, p, alpha)
+	g.drawChargeLanes(d, p, alpha)
+
 	// The final boss's aura glows on the ground under it.
 	final := g.data.FinalBoss()
 	for i := range v.MonsterCount() {
@@ -542,7 +547,7 @@ func (g *orbitGame) drawPlayer(d *core.Drawing, p projection, pl sim.PlayerState
 	drawFlash(d, a, f, vx, vy-bob, sx, scale*sqy, lean, g.flashAlpha(pl.HitFlashTicks))
 }
 
-// drawMonster draws a monster's move clip, shaking through a wind-up, stretched in a charge, flashing white when hit.
+// drawMonster draws a monster's move clip, shaking through a wind-up, stretched in a charge, flashing white when hit, an elite inside a gold rim.
 func (g *orbitGame) drawMonster(d *core.Drawing, p projection, m sim.MonsterState, alpha float64) {
 	md := &g.data.Monsters[m.Kind]
 	a := g.art.monsters[md.ID]
@@ -584,6 +589,9 @@ func (g *orbitGame) drawMonster(d *core.Drawing, p projection, m sim.MonsterStat
 	sx := scale * sqx
 	if a.mirrored(right) {
 		sx = -sx
+	}
+	if m.Elite {
+		drawRim(d, a, f, vx, vy, sx, scale*sqy, max(1.5, 2*z), colorEliteGold)
 	}
 	drawArtFrame(d, a, f, vx, vy, sx, scale*sqy, 0)
 	drawFlash(d, a, f, vx, vy, sx, scale*sqy, 0, g.flashAlpha(m.HitFlashTicks))
@@ -1024,23 +1032,37 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 			best, bestD = pk.Pos, dd
 		}
 	}
-	if math.IsInf(bestD, 1) || contains(p.worldRect(), best.X, best.Y, -24) {
+	if math.IsInf(bestD, 1) {
+		return
+	}
+	g.drawEdgeArrow(d, p, safe, best, colorGold, func(d *core.Drawing) {
+		drawImage(d, g.art.pickups[sim.PickupBox], 0, 0, 24, 0, false)
+	})
+}
+
+// drawEdgeArrow points from the edge of the view to world point target when it is off screen: a navy badge rimmed in colour c with icon drawn at its centre, and an arrowhead in c, pulsing gently unless motion is reduced.
+func (g *orbitGame) drawEdgeArrow(d *core.Drawing, p projection, safe core.Edges, target sim.Vec, c core.Color, icon func(d *core.Drawing)) {
+	if contains(p.worldRect(), target.X, target.Y, -24) {
 		return
 	}
 	cx, cy := float32(p.w/2), float32(p.h/2)
-	tx, ty := p.toView(best.X, best.Y)
+	tx, ty := p.toView(target.X, target.Y)
 	dx, dy := tx-cx, ty-cy
 	l := float32(math.Hypot(float64(dx), float64(dy)))
 	if l < 1 {
 		return
 	}
 	dx, dy = dx/l, dy/l
-	// Keep to the edges, clear of the HUD's top row and, outside phones, the hotbar along the bottom.
+	// Keep to the edges, clear of the HUD's top rows (the timer and kills, the health bar and area) and, outside phones, the hotbar along the bottom.
 	margin := float32(30)
 	left, right := float32(safe.Left)+margin, float32(p.w)-float32(safe.Right)-margin
-	top, bottom := float32(safe.Top)+margin+40, float32(p.h)-float32(safe.Bottom)-margin
+	top, bottom := float32(safe.Top)+margin+64, float32(p.h)-float32(safe.Bottom)-margin
 	if g.class != gameui.DevicePhone {
 		bottom -= 70
+	}
+	// While the boss banner shows, keep below it too, so an arrow never covers its words.
+	if g.banner != "" && g.playClock.Seconds() < g.bannerUntil {
+		top = max(top, float32(safe.Top)+float32(p.h)*bossBannerY+bossBannerSize/2+24)
 	}
 	// Walk out from the centre to the inset rectangle.
 	s := float32(math.Inf(1))
@@ -1056,13 +1078,16 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 	}
 	ax, ay := cx+dx*s, cy+dy*s
 	pulse := float32(1 + 0.08*math.Sin(g.playClock.Seconds()*6))
+	if g.reduceMotion() {
+		pulse = 1
+	}
 	d.Save()
 	d.Translate(ax, ay)
 	d.SetFillColor(colorNavyPanel).BeginPath().Ellipse(0, 0, 19*pulse, 19*pulse).Fill()
-	d.SetStrokeColor(colorGold).SetLineWidth(1.5).Stroke()
-	drawImage(d, g.art.pickups[sim.PickupBox], 0, 0, 24, 0, false)
+	d.SetStrokeColor(c).SetLineWidth(1.5).Stroke()
+	icon(d)
 	d.Rotate(float32(math.Atan2(float64(dy), float64(dx))))
-	d.SetFillColor(colorGold).BeginPath().MoveTo(31*pulse, 0).LineTo(22*pulse, -7).LineTo(22*pulse, 7).ClosePath().Fill()
+	d.SetFillColor(c).BeginPath().MoveTo(31*pulse, 0).LineTo(22*pulse, -7).LineTo(22*pulse, 7).ClosePath().Fill()
 	d.Restore()
 }
 

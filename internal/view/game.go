@@ -1143,6 +1143,13 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 			g.fx.sparks(e.Pos.X, e.Pos.Y, 40, colorGold, 280, 26)
 			g.kick(shakeBoss)
+		case sim.EventWarning:
+			// A boss is on its way: its name over the coming arrival's banner, and a deep horn (the heavy hit and the clang pitched down; the game has no horn of its own yet). The rune, the glow along the edges and the arrow are drawn from the world's warnings.
+			g.banner = g.ui.t("banner.warning", l10n.Param("name", g.data.Monsters[e.Monster].Name))
+			g.bannerUntil = g.playClock.Seconds() + bannerTime
+			g.sounds.play(sfxHeavy, 0.5)
+			g.sounds.play(sfxClang, 0.45)
+			g.haptics.Medium()
 		case sim.EventSpawn:
 			if e.Boss {
 				name := g.data.Monsters[e.Monster].Name
