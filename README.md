@@ -27,7 +27,7 @@ The game text is Simplified Chinese for now. The game is written entirely in Go 
 - **Pick things up.** Rune shards level a weapon, chests give a new weapon kind or a level, potions heal, the lodestone charm pulls pickups to you, and four boosts raise every weapon you own.
 - **Go further for more danger.** The map is endless. Every 1500 units from the start is a danger tier, through the academy courtyard (学院中庭), the enchanted forest (魔法森林) and the crystal ruins (水晶遗迹): tougher monsters and better drops.
 - **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other; the leaderboard ranks everyone by score: time survived, worth more the further out they have gone.
-- **Fifteen minutes.** The swarm changes every two minutes after 4:30, a great slime arrives every three minutes, and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The result shows your score, who or what felled you, your place among the students and your build; the five best runs are kept, any clear above any fall.
+- **Fifteen minutes.** The swarm changes every two minutes after 4:30, hordes and elite monsters (gold-rimmed, each with a chest) break in between, a mid-run boss arrives every three minutes after a 3-second warning (the great slime or the phantom lord, each with a charge whose lane it draws on the ground as it winds up), and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The result shows your score, who or what felled you, your place among the students and your build; the five best runs are kept, any clear above any fall.
 
 ### Weapons
 
