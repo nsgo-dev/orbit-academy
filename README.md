@@ -41,3 +41,7 @@ go tool game check                    # screens, atlases and file references
 - `main.go`, `project.go`, `files.go`: the entry point, the parsed `game.yaml`, and the embedded data the view reads as it starts (`ui/`, the atlases' JSON, the ground textures), which stays at the root where the game tools expect it and which `go:embed` cannot reach from `internal/view/`.
 - `ui/`: the screen files, the string table and the touch layout `ui/controls.touch.yaml`.
 - `resources/`, `assets/`: the art and audio, listed in `DESIGN.md` and credited in `resources/CREDITS.md`.
+
+## License
+
+The code is MIT (`LICENSE`). The art, animation, music and sound effects in `resources/` and `assets/` are CC BY 4.0 (`LICENSE-ASSETS.md`); `resources/CREDITS.md` records how each was made.

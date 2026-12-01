@@ -10,6 +10,7 @@ windows:
 linux:
   summary: Top-down arena survival in a magic academy, with weapons that orbit you
   categories: [Game, ActionGame]
+  license: MIT AND CC-BY-4.0
 # Match the first frame so iOS and Android 12+ do not flash a platform default splash.
 launch_screen:
   background: "#0b1020"
