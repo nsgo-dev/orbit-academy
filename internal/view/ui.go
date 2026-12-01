@@ -74,6 +74,10 @@ type screens struct {
 	ids hudIDs
 	// shown is what the HUD labels show now, so a step only formats the ones whose values changed.
 	shown hudShown
+	// music and sound are the settings' volume sliders, in percent.
+	music, sound *gameui.Slider
+	// sliderNames name each slider for screen readers and its label.
+	sliderNames map[*gameui.Slider]string
 }
 
 // hudIDs are the node ids of one device class's HUD.
@@ -153,6 +157,13 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 		s.byName[name] = b
 	}
 	s.hud, s.title, s.pause, s.confirm, s.settings, s.result = s.byName["hud"], s.byName["title"], s.byName["pause"], s.byName["confirm"], s.byName["settings"], s.byName["result"]
+	s.sliderNames = map[*gameui.Slider]string{}
+	if s.music, err = s.volumeSlider("music", "settings.music"); err != nil {
+		return nil, err
+	}
+	if s.sound, err = s.volumeSlider("sound", "settings.sound"); err != nil {
+		return nil, err
+	}
 	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "settings_title", "result_title"} {
 		for _, b := range s.byName {
 			if l, ok := b.Widget(id).(*gameui.Label); ok {
@@ -170,6 +181,63 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 	}
 	s.buildIDs()
 	return s, nil
+}
+
+// volumeSlider puts a slider from 0 to 100 percent in place of the settings button with id, which the screen file lays out: the screen format has no slider node, so the file holds a button of the slider's size, place and focus order, and the slider takes its place in the panel, the focus order and the menu's up and down steps. Its label names the volume with the percent; a screen reader hears it as an adjustable value named by nameKey. Remove once screen files have slider nodes (https://github.com/nsgo-dev/game/issues/1344).
+func (s *screens) volumeSlider(id, nameKey string) (*gameui.Slider, error) {
+	b := s.settings
+	old := button(b, id)
+	if old == nil {
+		return nil, fmt.Errorf("screen settings: no button %s for the %s slider", id, id)
+	}
+	name := s.t(nameKey)
+	sl := &gameui.Slider{Min: 0, Max: fullVolume, Step: 10, Value: fullVolume, Width: old.Width, Height: old.Height, Font: old.Font}
+	// The label is laid out at its widest, so the track stays put as the percent changes, and drawn with the percent the slider holds. The slider has no value text of its own, and its track starts after the label (https://github.com/nsgo-dev/game/issues/2787).
+	sl.Label = s.volumeText(name, fullVolume) + "\u3000"
+	sl.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) {
+		d.SetFillColor(p.Color).SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
+		d.FillText(s.volumeText(name, int(math.Round(float64(sl.Value)))), p.X+8, p.Y, p.Font)
+	}
+	bg, r := old.Background, old.CornerRadius
+	sl.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
+		fill := bg
+		if st.Hovered || st.Pressed {
+			fill = mix(bg, colorWhite, 0.1)
+		}
+		drawPanel(d, bounds, fill, r)
+	}
+	replaced := false
+	for _, w := range b.Nodes {
+		box, ok := w.(*gameui.VBox)
+		if !ok {
+			continue
+		}
+		if i := slices.Index(box.Children, gameui.Widget(old)); i >= 0 {
+			box.Children[i] = sl
+			replaced = true
+		}
+	}
+	if !replaced {
+		return nil, fmt.Errorf("screen settings: button %s is not in a vbox", id)
+	}
+	b.Nodes[id] = sl
+	for i, w := range b.FocusOrder {
+		if w == gameui.Widget(old) {
+			b.FocusOrder[i] = sl
+		}
+	}
+	// The menu's up and down steps follow the focus order round, as BuildScreen wires them.
+	n := len(b.FocusOrder)
+	for i, w := range b.FocusOrder {
+		b.Navigator.SetOverrides(w, gameui.NavOverrides{Up: b.FocusOrder[(i-1+n)%n], Down: b.FocusOrder[(i+1)%n]})
+	}
+	s.sliderNames[sl] = name
+	return sl, nil
+}
+
+// volumeText is a volume slider's label: its name and percent.
+func (s *screens) volumeText(name string, percent int) string {
+	return s.t("settings.volume", l10n.Param("name", name), l10n.Param("percent", percent))
 }
 
 // setClass shows the nodes of a device class on every screen.
@@ -561,7 +629,7 @@ func (g *orbitGame) drawTooltip(d *core.Drawing, safe core.Edges) {
 }
 
 // screenNodes names every visible button and text of b as a canvas node, so screen readers and tests find them, in reading order: top to bottom, then left to right.
-func screenNodes(d *core.Drawing, b *gameui.BuiltScreen) {
+func (s *screens) screenNodes(d *core.Drawing, b *gameui.BuiltScreen) {
 	start := len(d.Nodes)
 	for id, w := range b.Nodes {
 		var node core.CanvasNode
@@ -576,6 +644,13 @@ func screenNodes(d *core.Drawing, b *gameui.BuiltScreen) {
 				continue
 			}
 			node = core.CanvasNode{Role: core.RoleText, Label: w.Text}
+		case *gameui.Slider:
+			name, ok := s.sliderNames[w]
+			if w.Hidden || !ok {
+				continue
+			}
+			percent := int(math.Round(float64(w.Value)))
+			node = core.CanvasNode{Role: core.RoleAdjustable, Label: name, Value: w.Value, Min: w.Min, Max: w.Max, Step: w.Step, ValueText: fmt.Sprintf("%d%%", percent)}
 		default:
 			continue
 		}

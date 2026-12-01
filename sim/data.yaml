@@ -41,6 +41,10 @@ combat:
   separation: 0.3
   maxNeighbours: 6
   despawnDistance: 1400
+  earlyContact:
+    scale: 0.25
+    holdSeconds: 45
+    rampSeconds: 60
 weapons:
   - id: star
     name: 星刃

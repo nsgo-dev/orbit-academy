@@ -204,6 +204,18 @@ func (w *World) separate(i int) {
 	}
 }
 
+// contactScale is what monster contact damage is scaled by now: combat.earlyContact.scale for its first holdSeconds of the run, rising evenly to 1 over its rampSeconds.
+func (w *World) contactScale() float64 {
+	if w.tick >= w.t.earlyEnd {
+		return 1
+	}
+	s := w.data.Combat.EarlyContact.Scale
+	if w.tick <= w.t.earlyHold {
+		return s
+	}
+	return s + (1-s)*float64(w.tick-w.t.earlyHold)/float64(w.t.earlyEnd-w.t.earlyHold)
+}
+
 // contacts lets monsters touching a player hurt it and keeps them out of the player's body.
 func (w *World) contacts() {
 	cb := &w.data.Combat
@@ -233,7 +245,7 @@ func (w *World) contacts() {
 				continue
 			}
 			m.contactTicks = w.t.contact
-			w.hitPlayer(pi, m.Damage, nil, 0, cb.ContactKnockback, m.Boss, m.Pos, m.ID)
+			w.hitPlayer(pi, m.Damage*w.contactScale(), nil, 0, cb.ContactKnockback, m.Boss, m.Pos, m.ID)
 		}
 	}
 }

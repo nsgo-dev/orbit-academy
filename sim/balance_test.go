@@ -96,6 +96,11 @@ func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats
 	if hp > 0 {
 		d.Player.MaxHP = hp
 	}
+	return balanceRunData(t, d, seed, seconds, false)
+}
+
+// balanceRunData is balanceRun on data d; with still set, the human stands where it starts, as a new player still finding the controls might, while the bots play as before.
+func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool) balanceStats {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +115,11 @@ func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats
 		// Bots play like the human here; the real bot brain lives in package bot.
 		in = in[:0]
 		for i := 0; i < w.View().PlayerCount(); i++ {
-			in = append(in, f.input(w, w.View().PlayerAt(i).ID))
+			if id := w.View().PlayerAt(i).ID; still && id == h {
+				in = append(in, PlayerInput{Player: id})
+			} else {
+				in = append(in, f.input(w, id))
+			}
 		}
 		w.Step(in)
 		for _, e := range w.Events() {
@@ -165,23 +174,35 @@ func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats
 	return st
 }
 
+// TestBalanceFirstMinuteIsEasy checks that a run starts gently: monster contact damage is softened for the first minute and ramps to full in the second (combat.earlyContact), so a new player ends the first minute with most of their health, whether they fight or stand still finding the controls. Before the ramp the fighter below ended the minute at about 48 HP of 100 (it backs off at half health, so it sat there) and a hero standing still took about 40 damage.
 func TestBalanceFirstMinuteIsEasy(t *testing.T) {
 	const seeds = 6
-	var monster, pickups, power float64
+	var monster, hp, stillDamage, pickups, power float64
 	for seed := uint64(1); seed <= seeds; seed++ {
 		st := balanceRun(t, seed, 60, 0)
 		t.Logf("seed %d after 1 min: %+v", seed, st)
-		if !st.alive || st.minHP < 25 {
+		if !st.alive || st.minHP < 30 {
 			t.Fatalf("seed %d: the first minute is too hard: %+v", seed, st)
 		}
 		monster += st.mobDamage / seeds
+		hp += st.hp / seeds
 		pickups += float64(st.pickups) / seeds
 		power += float64(st.power) / seeds
+		still := balanceRunData(t, DefaultData(), seed, 60, true)
+		t.Logf("seed %d standing still: %.1f HP left, %.1f monster damage", seed, still.hp, still.mobDamage)
+		stillDamage += still.mobDamage / seeds
 	}
-	t.Logf("first minute on average: %.1f monster damage, %.1f pickups, power %.1f", monster, pickups, power)
+	t.Logf("first minute on average: %.1f HP left, %.1f monster damage, %.1f pickups, power %.1f; standing still, %.1f monster damage", hp, monster, pickups, power, stillDamage)
 	// This fighter walks into monsters on purpose, so it takes some contact damage; an easy start keeps that well below one life.
 	if monster > 75 {
 		t.Fatalf("monsters deal %.1f damage in the first minute on average, want an easy start", monster)
+	}
+	// A new player is not at half health after a minute.
+	if hp < 60 {
+		t.Fatalf("the hero ends the first minute with %.1f HP on average, want at least 60", hp)
+	}
+	if stillDamage > 20 {
+		t.Fatalf("a hero standing still takes %.1f damage in the first minute on average, want at most 20", stillDamage)
 	}
 	// Weapons grow from the first minute, but slowly enough that there is still room to grow at minute ten (maximum power is five kinds at level 8).
 	if pickups < 4 || power < 3 {

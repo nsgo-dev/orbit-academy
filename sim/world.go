@@ -169,6 +169,8 @@ type tuned struct {
 	hitCooldown    int64
 	clash          int
 	contact        int
+	earlyHold      int64
+	earlyEnd       int64
 	pickupReady    int64
 	dropLife       int64
 	bossInterval   int64
@@ -229,6 +231,8 @@ func New(cfg Config) (*World, error) {
 		hitCooldown:    int64(ticks(d.Combat.HitCooldown)),
 		clash:          ticks(d.Combat.ClashReverseSeconds),
 		contact:        ticks(d.Combat.ContactCooldown),
+		earlyHold:      int64(ticks(d.Combat.EarlyContact.HoldSeconds)),
+		earlyEnd:       int64(ticks(d.Combat.EarlyContact.HoldSeconds + d.Combat.EarlyContact.RampSeconds)),
 		pickupReady:    int64(ticks(d.Pickups.ReadySeconds)),
 		dropLife:       int64(ticks(d.Pickups.DropLifetime)),
 		bossInterval:   int64(ticks(d.Boss.IntervalSeconds)),
