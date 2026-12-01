@@ -143,3 +143,20 @@ func (v View) ItemsNear(center Vec, radius float64, dst []ItemState) []ItemState
 	}
 	return dst
 }
+
+// LandmarkCount returns the number of landmarks in loaded chunks.
+func (v View) LandmarkCount() int { return len(v.w.landmarks) }
+
+// LandmarkAt returns the i-th landmark of the loaded chunks, as it stands now.
+func (v View) LandmarkAt(i int) LandmarkState { return v.w.landmarks[i].LandmarkState }
+
+// LandmarksNear appends to dst every landmark within radius of center, those of chunks not loaded yet included (as generated, or done if they were): the landmarks are known from the seed alone.
+func (v View) LandmarksNear(center Vec, radius float64, dst []LandmarkState) []LandmarkState {
+	return v.w.landmarksNear(center, radius, dst)
+}
+
+// Objective returns the human's current objective and where to go for it (World.Objective).
+func (v View) Objective() ObjectiveState { return v.w.Objective() }
+
+// AltarTicks returns how many steps a star altar must be held to be lit.
+func (v View) AltarTicks() int { return v.w.altarTicks() }

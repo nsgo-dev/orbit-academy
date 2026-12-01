@@ -82,6 +82,8 @@ type monster struct {
 	wanderTicks  int
 	wander       Vec
 	wobble       float64
+	// extra marks a landmark's monster, an altar's wave or a vault's guard: it comes on top of the live cap and does not count against it, so a landmark someone else wakes takes nothing from the swarm around the human.
+	extra bool
 }
 
 type pickup struct {
@@ -135,6 +137,11 @@ type World struct {
 	// finalSpawned is set once the run's length has passed and the final boss has appeared; won once it fell while the human stood.
 	finalSpawned bool
 	won          bool
+	// landmarks are the landmarks of the loaded chunks, landmarkDone those lit or opened this run by their chunk, objNext the human's current objective and lmBuf a buffer for landmark searches.
+	landmarks    []landmark
+	landmarkDone map[ChunkKey]bool
+	objNext      int
+	lmBuf        []LandmarkState
 
 	directors [MaxTiers]*spawn.Director
 	// spawnBuf is reused by the active director's AppendStep every tick.
@@ -210,24 +217,27 @@ func New(cfg Config) (*World, error) {
 	rate := float64(d.World.TickRate)
 	ticks := func(s float64) int { return int(math.Round(s * rate)) }
 	w := &World{
-		data:       d,
-		seed:       cfg.Seed,
-		autoBots:   cfg.AutoBots,
-		chunkIndex: make(map[ChunkKey]int32, 512),
-		taken:      make(map[ChunkKey]uint8, 256),
-		events:     make([]Event, 0, 1024),
-		pending:    make([]Event, 0, 64),
-		players:    make([]player, 0, d.World.MaxPlayers),
-		monsters:   make([]monster, 0, d.World.MaxMonsters),
-		pickups:    make([]pickup, 0, d.World.MaxPickups),
-		items:      make([]item, 0, d.World.MaxPlayers*MaxWeapons*MaxItems),
-		chunks:     make([]chunk, 0, 512),
-		botQueue:   make([]int64, 0, d.World.MaxPlayers),
-		warnings:   make([]WarningState, 0, 4),
-		dropBuf:    make([]loot.Drop, 0, 64),
-		buf:        make([]uint32, 0, 512),
-		buf2:       make([]uint32, 0, 512),
-		nextPlayer: 1, nextMonster: 1, nextPickup: 1,
+		data:         d,
+		seed:         cfg.Seed,
+		autoBots:     cfg.AutoBots,
+		chunkIndex:   make(map[ChunkKey]int32, 512),
+		taken:        make(map[ChunkKey]uint8, 256),
+		events:       make([]Event, 0, 1024),
+		pending:      make([]Event, 0, 64),
+		players:      make([]player, 0, d.World.MaxPlayers),
+		monsters:     make([]monster, 0, d.World.MaxMonsters),
+		pickups:      make([]pickup, 0, d.World.MaxPickups),
+		items:        make([]item, 0, d.World.MaxPlayers*MaxWeapons*MaxItems),
+		chunks:       make([]chunk, 0, 512),
+		botQueue:     make([]int64, 0, d.World.MaxPlayers),
+		warnings:     make([]WarningState, 0, 4),
+		landmarks:    make([]landmark, 0, 16),
+		landmarkDone: make(map[ChunkKey]bool, 16),
+		lmBuf:        make([]LandmarkState, 0, 128),
+		dropBuf:      make([]loot.Drop, 0, 64),
+		buf:          make([]uint32, 0, 512),
+		buf2:         make([]uint32, 0, 512),
+		nextPlayer:   1, nextMonster: 1, nextPickup: 1,
 	}
 	w.t = tuned{
 		dt:             1 / rate,
@@ -515,6 +525,8 @@ func (w *World) Step(inputs []PlayerInput) {
 	w.despawnMonsters()
 	w.updateBots()
 	w.trackPlayers()
+	w.updateLandmarks()
+	w.updateObjectives()
 	w.compact()
 	w.rebuildPlayerHash()
 	w.rebuildMonsterHash()

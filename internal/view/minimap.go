@@ -27,9 +27,13 @@ const mapToggle = "map-toggle"
 // blipKind is what a mark on the radar stands for.
 type blipKind uint8
 
-// Blip kinds, in the order they are drawn: chests under bosses under students.
+// Blip kinds, in the order they are drawn: landmarks under the objective's mark under chests under bosses under students.
 const (
-	blipChest blipKind = iota
+	// blipAltar and blipVault are the landmarks, dimmed once done; blipObjective is where the objective's arrow points.
+	blipAltar blipKind = iota
+	blipVault
+	blipObjective
+	blipChest
 	blipElite
 	blipBoss
 	blipFinal
@@ -46,6 +50,8 @@ type mapBlip struct {
 	x, y   float32
 	rim    bool
 	leader bool
+	// done marks a landmark already lit or opened.
+	done bool
 }
 
 // Radar colours: the students the hero can take in the heal green, an even match in white, a stronger one in the danger crimson; bosses in their bar's violet, the final boss rimmed in its aura's gold.
@@ -56,13 +62,16 @@ var (
 	colorMapTier  = core.RGBA(0xffffff, 0.32)
 	colorMapArea  = core.RGBA(0xffd76a, 0.75)
 	blipColors    = [numBlipKinds]core.Color{
-		blipChest:    colorGold,
-		blipElite:    colorCrimson,
-		blipBoss:     colorBossBar,
-		blipFinal:    colorBossBar,
-		blipWeaker:   colorHeal,
-		blipEven:     colorWhite,
-		blipStronger: colorDanger,
+		blipAltar:     colorAltar,
+		blipVault:     colorVaultSeal,
+		blipObjective: colorObjective,
+		blipChest:     colorGold,
+		blipElite:     colorCrimson,
+		blipBoss:      colorBossBar,
+		blipFinal:     colorBossBar,
+		blipWeaker:    colorHeal,
+		blipEven:      colorWhite,
+		blipStronger:  colorDanger,
 	}
 )
 
@@ -184,6 +193,19 @@ func (g *orbitGame) gatherBlips(h *sim.PlayerState, c sim.Vec, rad float32, alph
 	if !nearChest && !math.IsInf(farDist, 1) {
 		blips = append(blips, place(blipChest, farChest))
 	}
+	g.marks = v.LandmarksNear(c, minimapRange, g.marks[:0])
+	for _, l := range g.marks {
+		kind := blipAltar
+		if l.Kind == sim.LandmarkVault {
+			kind = blipVault
+		}
+		b := place(kind, l.Pos)
+		b.done = l.Phase == sim.LandmarkDone
+		blips = append(blips, b)
+	}
+	if o := v.Objective(); o.HasTarget {
+		blips = append(blips, place(blipObjective, o.Target))
+	}
 	for i := range v.MonsterCount() {
 		m := v.MonsterAt(i)
 		if kind, ok := g.monsterBlip(&m); ok {
@@ -251,6 +273,42 @@ func (g *orbitGame) drawMinimap(d *core.Drawing, p projection, h sim.PlayerState
 	view := p.worldRect()
 	d.SetStrokeColor(colorMapFrame).SetLineWidth(1).BeginPath().Rect(cx+float32((view.Min.X-c.X)*scale), cy+float32((view.Min.Y-c.Y)*scale), float32((view.Max.X-view.Min.X)*scale), float32((view.Max.Y-view.Min.Y)*scale)).Stroke()
 
+	// Landmarks as a gold star (an altar) or a violet block rimmed in gold (a vault), dim once done, and a cyan ring round the objective's target.
+	for _, bl := range g.blips {
+		if bl.rim {
+			continue
+		}
+		x, y := cx+bl.x, cy+bl.y
+		alpha := float32(1)
+		if bl.done {
+			alpha = 0.4
+		}
+		switch bl.kind {
+		case blipAltar:
+			d.SetFillColor(colorAltar.Faded(alpha)).BeginPath()
+			for i := range 8 {
+				a := float64(i)*math.Pi/4 - math.Pi/2
+				r := 5.5 * u
+				if i%2 == 1 {
+					r = 2.2 * u
+				}
+				px, py := x+float32(math.Cos(a))*r, y+float32(math.Sin(a))*r
+				if i == 0 {
+					d.MoveTo(px, py)
+				} else {
+					d.LineTo(px, py)
+				}
+			}
+			d.ClosePath().Fill()
+			d.SetStrokeColor(colorNavy.Faded(alpha)).SetLineWidth(1).Stroke()
+		case blipVault:
+			s := 3.6 * u
+			d.SetFillColor(colorVaultSeal.Faded(alpha)).BeginPath().RoundRect(x-s, y-s, 2*s, 2*s, s*0.4).Fill()
+			d.SetStrokeColor(colorGold.Faded(alpha)).SetLineWidth(1.25).Stroke()
+		case blipObjective:
+			d.SetStrokeColor(colorObjective).SetLineWidth(1.75*u).BeginPath().Ellipse(x, y, 8*u, 8*u).Stroke()
+		}
+	}
 	// Chests as their picture, bosses as diamonds, the students as dots batched by colour.
 	chest := g.art.pickups[sim.PickupBox]
 	for _, bl := range g.blips {
@@ -397,6 +455,9 @@ type mapSummaryKey struct {
 	rivalKind           blipKind
 	rivalDir, bossDir   int
 	rivalDist, bossDist int
+	// mark is the nearest landmark not done yet, by its string key, with its direction and distance.
+	mark              string
+	markDir, markDist int
 }
 
 // compass names the eight directions, counterclockwise from east, as the summary says them.
@@ -436,6 +497,20 @@ func (g *orbitGame) mapSummary(h *sim.PlayerState, c sim.Vec) string {
 			key.bossDir, key.bossDist = compassOf(m.Pos.X-c.X, m.Pos.Y-c.Y), roundTo(math.Sqrt(dd), mapSummaryStep)
 		}
 	}
+	best = math.Inf(1)
+	for _, l := range g.marks {
+		if l.Phase == sim.LandmarkDone {
+			continue
+		}
+		if dd := l.Pos.DistSq(c); dd < best {
+			best = dd
+			key.mark = "landmark.altar"
+			if l.Kind == sim.LandmarkVault {
+				key.mark = "landmark.vault"
+			}
+			key.markDir, key.markDist = compassOf(l.Pos.X-c.X, l.Pos.Y-c.Y), roundTo(math.Sqrt(dd), mapSummaryStep)
+		}
+	}
 	if g.mapSaid.valid && key == g.mapSaid.key {
 		return g.mapSaid.text
 	}
@@ -447,6 +522,9 @@ func (g *orbitGame) mapSummary(h *sim.PlayerState, c sim.Vec) string {
 	}
 	if key.boss != "" {
 		items = append(items, t("hud.map.boss", l10n.Param("name", key.boss), l10n.Param("dir", t(compass[key.bossDir])), l10n.Param("dist", key.bossDist)))
+	}
+	if key.mark != "" {
+		items = append(items, t("hud.map.landmark", l10n.Param("name", t(key.mark)), l10n.Param("dir", t(compass[key.markDir])), l10n.Param("dist", key.markDist)))
 	}
 	if len(items) == 0 {
 		items = append(items, t("hud.map.none"))

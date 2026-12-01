@@ -28,6 +28,8 @@ type PlayerState struct {
 	Boosts Boosts
 	// Passives counts the passive items collected since spawning; they raise the player's own max health, speed, armour and regeneration (Data.PassiveTotal).
 	Passives Passives
+	// Starlight counts the star altars the player lit since spawning; it raises the damage they deal to the final boss (Data.StarlightScale).
+	Starlight int
 	// Shards counts the rune shards gathered toward the next rune-shard level-up, which costs Data.ShardCost(Power).
 	Shards int
 	// Offers are the chests' offers waiting for the player's Input.Choice, the first one first; NumOffers counts them. A player with MaxOffers waiting leaves chests where they lie.
@@ -257,6 +259,10 @@ const (
 	EventShard
 	// EventOffer: player Source opened a chest at Pos and has an offer to choose from (PlayerState.Offers); Level is how many offers now wait.
 	EventOffer
+	// EventLandmark: the Landmark at Pos changed to Phase: an altar Source began to hold (LandmarkActive) or lit (LandmarkDone), or that went back to waiting (LandmarkIdle, Source zero); a vault whose guard (Target) Source woke (LandmarkActive), that Source opened by defeating it (LandmarkDone), or whose guard left (LandmarkIdle).
+	EventLandmark
+	// EventObjective: the human (Source) completed objective Level (counted from 0) at Pos; its reward drops at Pos.
+	EventObjective
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.
@@ -278,8 +284,11 @@ type Event struct {
 	// Heavy marks hits that shake the screen.
 	Heavy bool
 	// Boss marks a boss's spawn, kill or warning; Elite an elite's spawn or kill.
-	Boss      bool
-	Elite     bool
+	Boss  bool
+	Elite bool
+	// Landmark and Phase describe an EventLandmark.
+	Landmark  LandmarkKind
+	Phase     LandmarkPhase
 	ChainN    int
 	Chain     [MaxZapTargets]Vec
 	ChainRefs [MaxZapTargets]Ref
@@ -292,3 +301,58 @@ type WarningState struct {
 	// Start is the tick the warning began on, Tick the one the boss arrives on.
 	Start, Tick int64
 }
+
+// LandmarkKind is what a landmark is.
+type LandmarkKind uint8
+
+// Landmark kinds.
+const (
+	// LandmarkAltar is a star altar: hold its circle through a wave for an offer.
+	LandmarkAltar LandmarkKind = iota + 1
+	// LandmarkVault is a sealed vault: defeat its elite guard and it opens with a large reward.
+	LandmarkVault
+)
+
+// LandmarkPhase is where a landmark stands.
+type LandmarkPhase uint8
+
+// Landmark phases.
+const (
+	// LandmarkIdle is an altar waiting for a player or a vault whose guard sleeps.
+	LandmarkIdle LandmarkPhase = iota
+	// LandmarkActive is an altar being held or a vault whose guard is awake.
+	LandmarkActive
+	// LandmarkDone is a lit altar or an opened vault; it stays so for the rest of the run.
+	LandmarkDone
+)
+
+// LandmarkState is one landmark in a loaded chunk. Key, the chunk it stands in, identifies it: chunk generation places at most one landmark per chunk, the same every time the chunk loads, and one done stays done.
+type LandmarkState struct {
+	Key   ChunkKey
+	Kind  LandmarkKind
+	Pos   Vec
+	Tier  int
+	Phase LandmarkPhase
+	// Holder is the player holding an active altar; Guard is an awake vault's guard.
+	Holder PlayerID
+	Guard  MonsterID
+	// Held counts the steps an active altar has been held, of Data's HoldSeconds; Contested is set while another player stands in its circle, which stops the hold.
+	Held      int
+	Contested bool
+}
+
+// ObjectiveState is the human's current objective: Index of Count (Index equals Count once every one is done), its data, and where the HUD's arrow points to make progress on it, when HasTarget. While Waiting, the objective is not given yet (it is given At seconds into the run) and the arrow points, as it does once every objective is done, to the nearest landmark not done yet in the area the human stands in (Data.AreaTiers).
+type ObjectiveState struct {
+	Index, Count int
+	Kind         string
+	Tier         int
+	Waiting      bool
+	At           float64
+	Target       Vec
+	HasTarget    bool
+	// Landmark is the kind of landmark the target is, or zero for a place or a monster.
+	Landmark LandmarkKind
+}
+
+// Done reports whether every objective is done.
+func (o ObjectiveState) Done() bool { return o.Index >= o.Count }

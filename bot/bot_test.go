@@ -9,13 +9,15 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// quietData returns the default data with no monster spawns; pickups also go when noPickups is set, so a test controls every entity.
+// quietData returns the default data with no monster spawns and no landmarks; pickups also go when noPickups is set, so a test controls every entity.
 func quietData(t testing.TB, noPickups bool) *sim.Data {
 	t.Helper()
 	d := sim.DefaultData()
 	d.Spawning.CapStart, d.Spawning.CapMax = 0, 0
 	d.Spawning.Local.Cap = 0
 	d.Events.Timeline = nil
+	// No landmark stands near enough to matter: an altar's wave or a vault's guard would add monsters the test does not control.
+	d.Landmarks.ClearRadius = 1e9
 	if noPickups {
 		for i := range d.Loot.Tables {
 			if strings.HasPrefix(d.Loot.Tables[i].Name, "chunk") {
@@ -640,4 +642,54 @@ func TestBotChoosesOffer(t *testing.T) {
 		t.Fatalf("a hurt bot took card %d, want the heal", got)
 	}
 
+}
+
+// TestBotLightsAnAltar checks that bots contest the landmarks: a bot near a star altar walks into it, holds it through its wave, moving about inside the circle, and lights it.
+func TestBotLightsAnAltar(t *testing.T) {
+	d := quietData(t, true)
+	d.Landmarks.ClearRadius = sim.DefaultData().Landmarks.ClearRadius
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	w := newWorld(t, d, 3, false)
+	var altar sim.LandmarkState
+	best := math.Inf(1)
+	for _, l := range w.View().LandmarksNear(sim.Vec{}, 6000, nil) {
+		if l.Kind == sim.LandmarkAltar && l.Pos.Len() < best {
+			altar, best = l, l.Pos.Len()
+		}
+	}
+	if math.IsInf(best, 1) {
+		t.Fatal("no altar near the origin")
+	}
+	id := add(t, w, sim.PlayerSpec{Name: "b", Bot: true, Personality: personalityIndex(t, d, "sweet"), Pos: altar.Pos.Add(sim.Vec{X: 260}), Weapons: []sim.WeaponState{weapon("star", 8), weapon("bubble", 6)}})
+	var mem Memory
+	lit := false
+	moved := 0.0
+	var last sim.Vec
+	for n := 0; n < 40*d.World.TickRate && !lit; n++ {
+		w.Step([]sim.PlayerInput{{Player: id, Input: Think(w.View(), id, &mem)}})
+		for _, e := range w.Events() {
+			if e.Kind == sim.EventLandmark && e.Phase == sim.LandmarkDone && e.Source == id {
+				lit = true
+			}
+		}
+		if p := player(t, w, id); p.Pos.Dist(altar.Pos) < d.Landmarks.Altar.Radius {
+			moved += p.Pos.Dist(last)
+			last = p.Pos
+		} else {
+			last = p.Pos
+		}
+	}
+	if !lit {
+		t.Fatalf("the bot did not light the altar 260 units away within 40 s")
+	}
+	w.Step([]sim.PlayerInput{{Player: id, Input: Think(w.View(), id, &mem)}})
+	w.Step([]sim.PlayerInput{{Player: id, Input: Think(w.View(), id, &mem)}})
+	if p := player(t, w, id); p.Starlight != 1 || p.NumOffers != 0 {
+		t.Fatalf("after lighting the altar the bot has %d starlight and %d offers waiting, want 1 and none", p.Starlight, p.NumOffers)
+	}
+	if moved < 200 {
+		t.Fatalf("the bot moved %.0f units inside the circle while it held it, want it moving about", moved)
+	}
 }

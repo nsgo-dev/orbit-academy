@@ -24,7 +24,18 @@ const (
 	hintTier
 	// hintPickup is the first pickup of the first kind; the first of kind k is hintPickup + k.
 	hintPickup
-	numHints = hintPickup + hint(sim.NumPickupKinds)
+)
+
+// The hints after the pickups' keep their bits in the profile's saved set, so they come after every pickup kind.
+const (
+	// hintObjective is the first objective given: follow the arrow.
+	hintObjective = hintPickup + hint(sim.NumPickupKinds) + iota
+	// hintAltar and hintVault are the first star altar and the first sealed vault in view.
+	hintAltar
+	hintVault
+	// hintFinal is the countdown to the final boss first showing: starlight cuts through it.
+	hintFinal
+	numHints
 )
 
 // hintSet is a set of hints, one bit each, as the profile keeps the hints already shown.
@@ -45,6 +56,10 @@ var hintKeys = func() [numHints]string {
 	keys[hintBoss] = "hint.boss"
 	keys[hintLowHP] = "hint.lowhp"
 	keys[hintTier] = "hint.tier"
+	keys[hintObjective] = "hint.objective"
+	keys[hintAltar] = "hint.altar"
+	keys[hintVault] = "hint.vault"
+	keys[hintFinal] = "hint.final"
 	for k := range sim.NumPickupKinds {
 		keys[pickupHint(k)] = "hint.pickup." + k.String()
 	}
@@ -92,7 +107,7 @@ func (g *orbitGame) showHint(h hint) {
 		}
 	}
 	t := toast{hint: h, text: g.hintText(h)}
-	if h >= hintPickup && h < numHints {
+	if h >= hintPickup && h < hintObjective {
 		if k := sim.PickupKind(h - hintPickup); k != sim.PickupWeapon {
 			icon := g.art.pickups[k]
 			t.icon = &icon

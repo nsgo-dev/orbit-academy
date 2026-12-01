@@ -174,6 +174,10 @@ type orbitGame struct {
 	hpChip float64
 	// toasts are the one-time hints of this run, the one showing first.
 	toasts toasts
+	// guide is what the guidance labels show; objectiveGlow is when the objective line's gold glow after a completed objective ends, on the play clock; arrowSaid is the objective arrow's last screen reader text and arrowDist its last distance label.
+	guide         guideShown
+	objectiveGlow float64
+	arrowSaid     arrowSaid
 
 	size  core.Size
 	class gameui.DeviceClass
@@ -199,6 +203,7 @@ type orbitGame struct {
 	// mapExpanded is whether the phone's map button has opened the radar; blips are the radar's marks this frame, and mapSaid its last screen reader summary.
 	mapExpanded bool
 	blips       []mapBlip
+	marks       []sim.LandmarkState
 	mapSaid     mapSaid
 
 	frame *core.Signal[uint64]
@@ -566,6 +571,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.fx.clear()
 	g.hitStop, g.shake, g.hurt, g.banner, g.areaBanner, g.victoryUntil = 0, 0, 0, "", "", 0
 	g.toasts = toasts{}
+	g.guide, g.objectiveGlow, g.arrowSaid = guideShown{}, 0, arrowSaid{}
 	g.slotPulse = [sim.MaxWeapons]float64{}
 	g.dash = dashState{images: g.dash.images[:0]}
 	g.tooltipUntil = 0
@@ -864,6 +870,7 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 	if h, ok := r.view.Player(r.human); ok {
 		g.watchHints(h)
 	}
+	g.watchLandmarks()
 	g.syncHUD()
 	if r.world.Over() {
 		r.overTicks++
@@ -1082,6 +1089,10 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 		case sim.EventDash:
 			g.onDash(e, seen, byHero)
+		case sim.EventLandmark:
+			g.landmarkEvent(e, seen, byHero)
+		case sim.EventObjective:
+			g.objectiveEvent(e)
 		case sim.EventDeath:
 			if seen {
 				g.fx.confetti(e.Pos.X, e.Pos.Y, 42)

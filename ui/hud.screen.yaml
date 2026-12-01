@@ -576,6 +576,154 @@ nodes:
         textColor: '#ffffff'
         background: '#101a33e6'
         cornerRadius: 11
+  - id: guide_phone
+    type: vbox
+    anchor: top_left
+    offset:
+      x: 8
+      "y": 62
+    spacing: 4
+    deviceClasses:
+      - phone
+    children:
+      - id: objective_phone
+        type: label
+        width: 236
+        padding:
+          top: 2
+          right: 8
+          bottom: 2
+          left: 8
+        textKey: hud.objective
+        fontSize: 12
+        textColor: '#bff3ff'
+        background: '#101a33e6'
+        cornerRadius: 10
+      - id: final_phone
+        type: label
+        width: 236
+        padding:
+          top: 2
+          right: 8
+          bottom: 2
+          left: 8
+        textKey: hud.final
+        fontSize: 12
+        textColor: '#ff9cc0'
+        background: '#101a33e6'
+        cornerRadius: 10
+      - id: power_phone
+        type: label
+        width: 360
+        padding:
+          top: 2
+          right: 8
+          bottom: 2
+          left: 8
+        textKey: hud.power
+        fontSize: 12
+        textColor: '#ffd76a'
+        background: '#101a33e6'
+        cornerRadius: 10
+  - id: guide_tablet
+    type: vbox
+    anchor: top_left
+    offset:
+      x: 12
+      "y": 92
+    spacing: 6
+    deviceClasses:
+      - tablet
+    children:
+      - id: objective_tablet
+        type: label
+        width: 400
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.objective
+        fontSize: 15
+        textColor: '#bff3ff'
+        background: '#101a33e6'
+        cornerRadius: 12
+      - id: final_tablet
+        type: label
+        width: 400
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.final
+        fontSize: 15
+        textColor: '#ff9cc0'
+        background: '#101a33e6'
+        cornerRadius: 12
+      - id: power_tablet
+        type: label
+        width: 440
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.power
+        fontSize: 15
+        textColor: '#ffd76a'
+        background: '#101a33e6'
+        cornerRadius: 12
+  - id: guide_desktop
+    type: vbox
+    anchor: top_left
+    offset:
+      x: 12
+      "y": 82
+    spacing: 5
+    deviceClasses:
+      - desktop
+      - ultrawide
+    children:
+      - id: objective_desktop
+        type: label
+        width: 360
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.objective
+        fontSize: 13
+        textColor: '#bff3ff'
+        background: '#101a33e6'
+        cornerRadius: 11
+      - id: final_desktop
+        type: label
+        width: 360
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.final
+        fontSize: 13
+        textColor: '#ff9cc0'
+        background: '#101a33e6'
+        cornerRadius: 11
+      - id: power_desktop
+        type: label
+        width: 400
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.power
+        fontSize: 13
+        textColor: '#ffd76a'
+        background: '#101a33e6'
+        cornerRadius: 11
   - id: map_phone
     type: color_rect
     anchor: top_right

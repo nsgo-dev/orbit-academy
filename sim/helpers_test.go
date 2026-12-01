@@ -7,13 +7,15 @@ import (
 	"github.com/nsgo-dev/game/pkg/loot"
 )
 
-// quietData returns the default data with no monster spawns and no chunk pickups, so a test controls every entity.
+// quietData returns the default data with no monster spawns, no landmarks and no chunk pickups, so a test controls every entity.
 func quietData(t testing.TB) *Data {
 	t.Helper()
 	d := DefaultData()
 	d.Spawning.CapStart, d.Spawning.CapMax = 0, 0
 	d.Spawning.Local.Cap = 0
 	d.Events.Timeline = nil
+	// No landmark stands near enough to matter: an altar's wave or a vault's guard would add monsters the test does not control.
+	d.Landmarks.ClearRadius = 1e9
 	for i := range d.Loot.Tables {
 		if strings.HasPrefix(d.Loot.Tables[i].Name, "chunk") {
 			d.Loot.Tables[i].Rolls = loot.Exactly(0)

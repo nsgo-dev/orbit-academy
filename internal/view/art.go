@@ -44,6 +44,9 @@ var staticSizes = map[string][2]float32{
 	"sprites/fx/spark.png":                 {81, 96},
 	"sprites/fx/mote.png":                  {61, 64},
 	"sprites/fx/ring.png":                  {128, 128},
+	"sprites/landmarks/altar.png":          {256, 384},
+	"sprites/landmarks/vault.png":          {384, 355},
+	"sprites/landmarks/vault_open.png":     {384, 351},
 	"sprites/decor/flowers_courtyard.png":  {384, 331},
 	"sprites/decor/flowers_forest.png":     {384, 207},
 	"sprites/decor/flowers_ruins.png":      {384, 230},
@@ -163,13 +166,15 @@ type art struct {
 	weapons  [sim.NumWeaponKinds]imageRef
 	pickups  [sim.NumPickupKinds]imageRef
 	// spark, mote and ring are white effect images, drawn tinted in each effect's colour.
-	spark    imageRef
-	mote     imageRef
-	ring     imageRef
-	decor    map[string][3]imageRef
-	ground   *ground
-	title    imageRef
-	portrait imageRef
+	spark imageRef
+	mote  imageRef
+	ring  imageRef
+	decor map[string][3]imageRef
+	// altar, vault and vaultOpen are the landmarks: the star altar, and the sealed vault closed and opened.
+	altar, vault, vaultOpen imageRef
+	ground                  *ground
+	title                   imageRef
+	portrait                imageRef
 	// portraits are every student's head-and-shoulders portrait by skin, the hero's included, for the killer on the result screen.
 	portraits map[string]imageRef
 	// portraitFaded is the portrait fading out towards its left and bottom edges, where the picture cuts through the hair and coat; empty until bake has made it.
@@ -327,6 +332,9 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 	a.spark = loadImage("sprites/fx/spark.png")
 	a.mote = loadImage("sprites/fx/mote.png")
 	a.ring = loadImage("sprites/fx/ring.png")
+	a.altar = loadImage("sprites/landmarks/altar.png")
+	a.vault = loadImage("sprites/landmarks/vault.png")
+	a.vaultOpen = loadImage("sprites/landmarks/vault_open.png")
 	for _, k := range d.Chunks.Kinds {
 		if _, ok := decorKinds[k.ID]; !ok {
 			return nil, fmt.Errorf("decoration %s has no art", k.ID)

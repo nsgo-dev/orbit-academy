@@ -33,6 +33,7 @@ type Memory struct {
 	mons    []sim.MonsterState
 	players []sim.PlayerState
 	pickups []sim.PickupState
+	marks   []sim.LandmarkState
 	threats []threat
 	cands   []candidate
 	seen    int64
@@ -69,6 +70,8 @@ const (
 	targetPickup
 	targetMonster
 	targetPlayer
+	// targetLandmark is a star altar to light or hold, or a sealed vault to wake.
+	targetLandmark
 )
 
 type targetKey struct {
@@ -84,6 +87,8 @@ type candidate struct {
 	radius float64
 	// ttk is how long the bot's orbit takes to kill a monster candidate, in seconds.
 	ttk float64
+	// hold marks the altar the bot holds: it keeps moving about inside its circle until it is lit.
+	hold bool
 }
 
 // threat is a player or monster the bot keeps clear of; targets inside its safe circle lose most of their appeal, and those around a player none.
@@ -299,6 +304,23 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 		consider(candidate{key: targetKey{targetPickup, uint64(pk.ID)}, score: score, pos: pk.Pos})
 	}
 
+	// Landmarks: an altar not lit yet is worth an offer and a vault's guard a chest, as much as a chest lying about; a bot holding an altar stays in its circle until it is lit, unless it is hurt. An altar another player holds stands around that player, so the bot leaves it to them unless it hunts them.
+	m.marks = v.LandmarksNear(me.Pos, vision, m.marks[:0])
+	for i := range m.marks {
+		l := &m.marks[i]
+		if l.Phase == sim.LandmarkDone || low {
+			continue
+		}
+		key := targetKey{targetLandmark, uint64(uint32(l.Key.X))<<32 | uint64(uint32(l.Key.Y))}
+		dist := me.Pos.Dist(l.Pos)
+		switch {
+		case l.Kind == sim.LandmarkAltar && l.Phase == sim.LandmarkActive && l.Holder == me.ID:
+			consider(candidate{key: key, score: holdScore, pos: l.Pos, hold: true})
+		case l.Kind == sim.LandmarkAltar && l.Phase == sim.LandmarkIdle, l.Kind == sim.LandmarkVault && l.Phase == sim.LandmarkIdle:
+			consider(candidate{key: key, score: float64((farm+0.35)*landmarkValue) / (1 + dist/200), pos: l.Pos})
+		}
+	}
+
 	// Targets inside a monster threat's safe circle are mostly ignored, and those around another player not taken at all; scores get a little noise so equal choices vary.
 	var best, kept candidate
 	keptFound := false
@@ -329,6 +351,13 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 	case targetMonster, targetPlayer:
 		p.mode, p.pos, p.vel = modeFight, choice.pos, choice.vel
 		p.inner, p.outer = fightBand(d, me, choice.radius)
+	case targetLandmark:
+		p.mode, p.pos = modeSeek, choice.pos
+		if choice.hold {
+			// Holding, it strafes round the altar's middle inside the circle, its orbit taking the wave.
+			r := d.Landmarks.Altar.Radius
+			p.mode, p.inner, p.outer = modeFight, float64(r*0.3), float64(r*0.7)
+		}
 	default:
 		if push.LenSq() > 0.01 {
 			p.mode = modeIdle
@@ -341,6 +370,12 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 	}
 	return p
 }
+
+// landmarkValue is what a landmark not done yet is worth to a bot, as a chest is; holdScore keeps a bot holding an altar in its circle against anything but a threat.
+const (
+	landmarkValue = 1.4
+	holdScore     = 10
+)
 
 // A dash pays when it closes a gap a bot would otherwise walk for a while: the gap beyond the fight band, as a share of a dash's distance, from dashGapMin, below which walking does as well, to dashGapMax, past which the dash would not reach. A bot dashes onto a monster only when its orbit kills it within dashFarmTTK seconds.
 const (

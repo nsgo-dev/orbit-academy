@@ -65,13 +65,16 @@ type Data struct {
 	Monsters []MonsterData `yaml:"monsters"`
 	Events   EventsData    `yaml:"events"`
 	Run      RunData       `yaml:"run"`
-	Spawning SpawnData     `yaml:"spawning"`
-	Pickups  PickupData    `yaml:"pickups"`
-	Chunks   ChunkData     `yaml:"chunks"`
-	Tiers    []TierData    `yaml:"tiers"`
-	Bots     BotData       `yaml:"bots"`
-	Loot     loot.Document `yaml:"loot"`
-	Score    ScoreData     `yaml:"score"`
+	// Landmarks are the star altars and sealed vaults chunk generation places; Objectives the run's path outward, in order.
+	Landmarks  LandmarkData    `yaml:"landmarks"`
+	Objectives []ObjectiveData `yaml:"objectives"`
+	Spawning   SpawnData       `yaml:"spawning"`
+	Pickups    PickupData      `yaml:"pickups"`
+	Chunks     ChunkData       `yaml:"chunks"`
+	Tiers      []TierData      `yaml:"tiers"`
+	Bots       BotData         `yaml:"bots"`
+	Loot       loot.Document   `yaml:"loot"`
+	Score      ScoreData       `yaml:"score"`
 
 	c *compiled
 }
@@ -278,6 +281,73 @@ type RunData struct {
 	LengthSeconds float64 `yaml:"lengthSeconds"`
 	// FinalBoss is the monster that ends the run. It is not meant for the spawn waves: it grows with the danger tier it appears in but not with match time (its data is its strength at the run's end), always chases the human and never despawns.
 	FinalBoss string `yaml:"finalBoss"`
+	// CountdownSeconds is how long before the final boss the HUD counts down to it, beside the hero's power and starlight and RecommendedPower and RecommendedStarlight, the power (the sum of weapon levels) and the starlight (altars lit) a hero should hold to face it.
+	CountdownSeconds     float64 `yaml:"countdownSeconds"`
+	RecommendedPower     int     `yaml:"recommendedPower"`
+	RecommendedStarlight int     `yaml:"recommendedStarlight"`
+}
+
+// Objective kinds in data.
+const (
+	// ObjectiveReach is reached when the human stands in danger tier Tier or further.
+	ObjectiveReach = "reach"
+	// ObjectiveAltar is lighting a star altar of danger tier Tier or further.
+	ObjectiveAltar = "altar"
+	// ObjectiveVault is opening a sealed vault of danger tier Tier or further.
+	ObjectiveVault = "vault"
+	// ObjectiveElite is defeating an elite (a vault's guard included).
+	ObjectiveElite = "elite"
+)
+
+// LandmarkData tunes the landmarks chunk generation places: the world is cut into cells of CellChunks x CellChunks chunks, and each cell beyond ClearRadius of the origin holds one landmark, a star altar or a sealed vault by their weights, at least Margin units inside its chunk.
+type LandmarkData struct {
+	CellChunks  int       `yaml:"cellChunks"`
+	ClearRadius float64   `yaml:"clearRadius"`
+	Margin      float64   `yaml:"margin"`
+	Altar       AltarData `yaml:"altar"`
+	Vault       VaultData `yaml:"vault"`
+}
+
+// AltarData tunes the star altar: a player who steps into its circle holds it; while they stand in it alone for HoldSeconds (stepping out for at most GraceSeconds at a time), a burst of WaveCount monsters of the tier's local kinds comes at them from WaveRadius away every WaveSeconds, and holding it to the end gives them an offer and a starlight. Another player in the circle stops the hold while they stay.
+type AltarData struct {
+	Weight       float64 `yaml:"weight"`
+	Radius       float64 `yaml:"radius"`
+	HoldSeconds  float64 `yaml:"holdSeconds"`
+	GraceSeconds float64 `yaml:"graceSeconds"`
+	WaveSeconds  float64 `yaml:"waveSeconds"`
+	WaveCount    int     `yaml:"waveCount"`
+	WaveRadius   float64 `yaml:"waveRadius"`
+	// Starlight is what lighting it leaves on the player: each altar lit adds Step to the damage they deal to the final boss, for up to Max altars.
+	Starlight BoostData `yaml:"starlight"`
+}
+
+// VaultData tunes the sealed vault: a player coming within WakeRadius wakes its guard, an elite Guard with HPScale times an elite's health; defeating the guard opens the vault, which drops loot table Loot.
+type VaultData struct {
+	Weight     float64 `yaml:"weight"`
+	WakeRadius float64 `yaml:"wakeRadius"`
+	Guard      string  `yaml:"guard"`
+	HPScale    float64 `yaml:"hpScale"`
+	Loot       string  `yaml:"loot"`
+}
+
+// ObjectiveData is one of the run's objectives, which the human completes in order: Kind (reach, altar, vault or elite), the least danger tier it counts in, and the loot table dropped at the human's feet as a reward. It is given no sooner than At seconds into the run, which paces a run outward however quickly the ones before it went.
+type ObjectiveData struct {
+	At     float64 `yaml:"at"`
+	Kind   string  `yaml:"kind"`
+	Tier   int     `yaml:"tier,omitempty"`
+	Reward string  `yaml:"reward"`
+}
+
+type objectiveDataYAML ObjectiveData
+
+// MarshalYAML writes an objective on one line, as the timeline's entries are.
+func (o ObjectiveData) MarshalYAML() (any, error) {
+	var n yaml.Node
+	if err := n.Encode(objectiveDataYAML(o)); err != nil {
+		return nil, err
+	}
+	n.Style = yaml.FlowStyle
+	return &n, nil
 }
 
 // SpawnData tunes the live monster cap, growth over time and the light local spawns around far bots.
@@ -507,6 +577,8 @@ type compiled struct {
 	decorWeights []float64
 	names        []string
 	finalKind    MonsterKind
+	// vaultGuard is the kind of the sealed vaults' guards.
+	vaultGuard MonsterKind
 	// timeline is Data.Events.Timeline as monster kinds, and schedule its entries in the order they fire: a boss's at its warning, WarnSeconds early.
 	timeline    []timedEvent
 	schedule    []int
@@ -749,7 +821,13 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, errors.New("run.finalBoss must not split")
 	}
 	c.finalKind = fk
+	if d.Run.RecommendedPower < 1 || d.Run.RecommendedPower > int(NumWeaponKinds)*MaxLevel || d.Run.RecommendedStarlight < 0 || !nonNegative(d.Run.CountdownSeconds) {
+		return nil, fmt.Errorf("run: recommendedPower must be in [1, %d], recommendedStarlight and countdownSeconds not negative", int(NumWeaponKinds)*MaxLevel)
+	}
 	if err := c.compileEvents(d, lib); err != nil {
+		return nil, err
+	}
+	if err := c.compileLandmarks(d, lib); err != nil {
 		return nil, err
 	}
 	s := d.Spawning
@@ -963,6 +1041,57 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 	return nil
 }
 
+// compileLandmarks checks the landmarks and the objectives.
+func (c *compiled) compileLandmarks(d *Data, lib *loot.Library) error {
+	l := &d.Landmarks
+	if l.CellChunks < 1 || !nonNegative(l.ClearRadius, l.Margin) || 2*l.Margin >= d.World.ChunkSize {
+		return errors.New("landmarks: cellChunks must be positive, clearRadius and margin not negative and margin below half a chunk")
+	}
+	a := &l.Altar
+	if !nonNegative(a.Weight) || !positive(a.Radius, a.HoldSeconds, a.WaveSeconds, a.WaveRadius) || !nonNegative(a.GraceSeconds) || a.WaveCount < 0 {
+		return errors.New("landmarks.altar: radius, holdSeconds, waveSeconds and waveRadius must be positive, weight, graceSeconds and waveCount not negative")
+	}
+	if !positive(a.Starlight.Step) || a.Starlight.Max < 0 {
+		return errors.New("landmarks.altar.starlight: step must be positive and max not negative")
+	}
+	v := &l.Vault
+	if !nonNegative(v.Weight) || a.Weight+v.Weight <= 0 || !positive(v.WakeRadius, v.HPScale) {
+		return errors.New("landmarks.vault: wakeRadius and hpScale must be positive, and the altar's and vault's weights not negative with a positive sum")
+	}
+	gk, ok := c.monsterIndex[v.Guard]
+	if !ok || gk == c.finalKind {
+		return fmt.Errorf("landmarks.vault: guard %q does not exist or is the final boss", v.Guard)
+	}
+	c.vaultGuard = gk
+	c.maxMonsterR = max(c.maxMonsterR, d.Monsters[gk].Radius*d.Events.Elite.SizeScale)
+	if !lib.Has(v.Loot) {
+		return fmt.Errorf("landmarks.vault: loot table %q does not exist", v.Loot)
+	}
+	last := 0.0
+	for i, o := range d.Objectives {
+		if !nonNegative(o.At) || o.At < last {
+			return fmt.Errorf("objectives[%d]: at must not be negative and the objectives must be in order", i)
+		}
+		last = o.At
+		switch o.Kind {
+		case ObjectiveReach:
+			if o.Tier < 1 || o.Tier > d.World.MaxTier {
+				return fmt.Errorf("objectives[%d]: reach needs a tier in [1, %d]", i, d.World.MaxTier)
+			}
+		case ObjectiveAltar, ObjectiveVault, ObjectiveElite:
+			if o.Tier < 0 || o.Tier > d.World.MaxTier {
+				return fmt.Errorf("objectives[%d]: tier must be in [0, %d]", i, d.World.MaxTier)
+			}
+		default:
+			return fmt.Errorf("objectives[%d]: unknown kind %q (use reach, altar, vault or elite)", i, o.Kind)
+		}
+		if !lib.Has(o.Reward) {
+			return fmt.Errorf("objectives[%d]: reward loot table %q does not exist", i, o.Reward)
+		}
+	}
+	return nil
+}
+
 // compileDash checks player.dash and works out the dash's speed on each step: falling in a straight line from its fastest to the walking speed, so the dash starts as a burst, hands over to walking without a slide, and its steps add up to its distance.
 func (c *compiled) compileDash(p PlayerData, rate float64) error {
 	ds := p.Dash
@@ -1004,6 +1133,20 @@ func (d *Data) BreaksGuard(p *PlayerState) bool {
 func (d *Data) MonsterKindByID(id string) (MonsterKind, bool) {
 	k, ok := d.c.monsterIndex[id]
 	return k, ok
+}
+
+// StarlightScale returns what the damage a player holding n starlight (PlayerState.Starlight) deals to the final boss is multiplied by.
+func (d *Data) StarlightScale(n int) float64 {
+	sl := d.Landmarks.Altar.Starlight
+	return 1 + sl.Step*float64(min(max(n, 0), sl.Max))
+}
+
+// AreaTiers returns the first and last danger tiers of the area tier t lies in: the world's tiers make three areas, the academy courtyard, the enchanted forest and the crystal ruins, each a third of them (the view names and paints them).
+func (d *Data) AreaTiers(t int) (first, last int) {
+	n := d.World.MaxTier + 1
+	per := max(1, (n+2)/3)
+	first = min(t, d.World.MaxTier) / per * per
+	return first, min(first+per-1, d.World.MaxTier)
 }
 
 // FinalBoss returns the kind of the monster that ends the run (Data.Run.FinalBoss).

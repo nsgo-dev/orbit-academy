@@ -97,6 +97,7 @@ func (w *World) ensureChunk(k ChunkKey) {
 		c.Decorations[i] = Decoration{Kind: kind, Pos: Vec{x, y}, Scale: r.Range(kd.ScaleMin, kd.ScaleMax), Flip: r.Bool()}
 	}
 	c.NumDecorations = n
+	w.loadLandmark(k)
 	w.chunkRoller.ResetPity()
 	w.dropBuf, _ = w.chunkRoller.AppendRoll(w.dropBuf[:0], w.data.Tiers[tier].ChunkLoot)
 	taken := w.taken[k]
@@ -140,6 +141,7 @@ func (w *World) unloadChunk(i int) {
 	}
 	w.chunks = w.chunks[:last]
 	delete(w.chunkIndex, k)
+	w.unloadLandmark(k)
 }
 
 // TakenPickups returns the bit set of a chunk's pickups already collected.
