@@ -259,8 +259,117 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		d.SetStrokeColor(b.color).SetLineWidth(2.5*z*float32(1-t)).BeginPath().Ellipse(x, y, size*0.42, size*0.42).Stroke()
 	}
 	d.SetAlpha(1)
+	g.drawSmears(d, p, alpha)
+	g.drawImpacts(d, p)
 	g.drawParticles(d, p)
 }
+
+// drawImpacts draws each hit's burst at its contact point: a flash, a ring opening out, and streaks of light thrown along the weapon's motion, white cored over the weapon's colour; a defeat's streaks go all round and its flash is fuller.
+func (g *orbitGame) drawImpacts(d *core.Drawing, p projection) {
+	z := float32(p.zoom)
+	d.SetLineCap(core.CapRound)
+	for _, im := range g.fx.impacts {
+		t := im.age / im.life
+		fade := float32(1 - t)
+		x, y := p.toView(im.x, im.y)
+		size := float32(im.size) * z
+		// The flash: brightest at the hit and gone in a few frames, small enough that a crowd of kills does not wash the hero out.
+		if flash := 1 - t/0.4; flash > 0 {
+			d.SetAlpha(float32(flash) * 0.85)
+			k := float32(0.5)
+			if im.kill {
+				k = 0.6
+			}
+			drawTinted(d, g.art.mote, colorWhite, x, y, size*k*(1+0.5*float32(t)), 0)
+		}
+		r := size * float32(0.25+0.6*math.Sqrt(t))
+		d.SetAlpha(fade * 0.85)
+		d.SetStrokeColor(im.color).SetLineWidth(max(1, 3*z*fade)).BeginPath().Ellipse(x, y, r, r*0.8).Stroke()
+		// Streaks fly out from the contact point, longest early, shrinking to their tips as they fade.
+		base := math.Atan2(im.dy, im.dx)
+		seed := im.seed | 1
+		next := func() float64 {
+			seed ^= seed << 13
+			seed ^= seed >> 17
+			seed ^= seed << 5
+			return float64(seed) / (1 << 32)
+		}
+		ease := 1 - (1-t)*(1-t)
+		for pass := range 2 {
+			c, w := im.color, 4*z*fade+1
+			if pass == 1 {
+				c, w = colorWhite, 1.6*z*fade+0.4
+			}
+			d.SetStrokeColor(c).SetLineWidth(w).BeginPath()
+			s := seed
+			for i := range im.streaks {
+				a := base + (next()*2-1)*0.75
+				if im.kill {
+					a = base + (float64(i)+next()*0.6)*2*math.Pi/float64(im.streaks)
+				}
+				l := im.size * (0.6 + 0.7*next())
+				from := l * (0.15 + 0.85*ease)
+				to := from + l*0.7*(1-t)
+				ca, sa := math.Cos(a), math.Sin(a)
+				x0, y0 := p.toView(im.x+ca*from, im.y+sa*from)
+				x1, y1 := p.toView(im.x+ca*to, im.y+sa*to)
+				d.MoveTo(x0, y0).LineTo(x1, y1)
+			}
+			d.Stroke()
+			seed = s
+		}
+	}
+	d.SetAlpha(1)
+}
+
+// drawSmears draws the bright slash along a weapon's trail where it just connected: a wide stroke in its colour under a white core, over the head of its orbit, fading in smearTime.
+func (g *orbitGame) drawSmears(d *core.Drawing, p projection, alpha float64) {
+	v := g.run.view
+	z := float32(p.zoom)
+	d.SetLineCap(core.CapRound).SetLineJoin(core.JoinRound)
+	for k, tr := range g.looks.trails {
+		if tr.smear <= 0 || tr.n < 2 {
+			continue
+		}
+		owner, ok := v.Player(k.owner)
+		if !ok || !owner.Alive {
+			continue
+		}
+		ox, oy := lerp(owner.Prev, owner.Pos, alpha)
+		n := min(tr.n, smearLen)
+		for i := 1; i < n; i++ {
+			if tr.off[i-1].Sub(tr.off[i]).LenSq() > 60*60 {
+				n = i
+				break
+			}
+		}
+		if n < 2 {
+			continue
+		}
+		s := float32(tr.smear)
+		for pass := range 2 {
+			c, w := weaponColors[tr.kind], 10*z*s+2
+			if pass == 1 {
+				c, w = colorWhite, 4*z*s+1
+			}
+			d.SetAlpha(0.85 * s)
+			d.SetStrokeColor(c).SetLineWidth(w).BeginPath()
+			for i := range n {
+				x, y := p.toView(ox+tr.off[i].X, oy+tr.off[i].Y)
+				if i == 0 {
+					d.MoveTo(x, y)
+				} else {
+					d.LineTo(x, y)
+				}
+			}
+			d.Stroke()
+		}
+	}
+	d.SetAlpha(1)
+}
+
+// smearLen is how many of a trail's points, newest first, a slash smear covers.
+const smearLen = 5
 
 // drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border.
 func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
@@ -408,7 +517,20 @@ func (g *orbitGame) drawMonster(d *core.Drawing, p projection, m sim.MonsterStat
 	case sim.ModeCharge:
 		sqx, sqy = 1.12, 0.92
 	}
-	if m.HitFlashTicks > 0 {
+	// A hit knocks the sprite back along the blow and stretches it that way, then it springs back through a squash. Stretching follows the blow's main axis, as a sprite only scales along the screen's.
+	if push, stretch := lk.recoil(); push != 0 || stretch != 0 {
+		dir := lk.kick.Normalize()
+		vx += float32(dir.X*push) * z
+		vy += float32(dir.Y*push) * z
+		axis := dir.X*dir.X - dir.Y*dir.Y
+		if axis >= 0 {
+			axis = max(axis, 0.5)
+		} else {
+			axis = min(axis, -0.5)
+		}
+		sqx *= float32(1 + stretch*axis)
+		sqy *= float32(1 - stretch*axis)
+	} else if m.HitFlashTicks > 0 {
 		sqx, sqy = sqx*1.1, sqy*0.9
 	}
 	sx := scale * sqx
@@ -711,10 +833,15 @@ func (g *orbitGame) drawLabels(d *core.Drawing, p projection, alpha float64) {
 	for _, pp := range g.fx.popups {
 		k := pp.age / pp.life
 		x, y := p.toView(pp.x, pp.y)
-		y -= float32(18*k+6*math.Sin(min(k*4, 1)*math.Pi/2)) * 1.4
 		size := pp.size
-		if k < 0.15 {
-			size *= float32(0.6 + 0.4*k/0.15*1.25)
+		if pp.pop {
+			// A damage number springs in past its size and settles with a bounce, as it flies off.
+			size *= float32(1 + 0.6*math.Exp(-pp.age*13)*math.Cos(pp.age*30))
+		} else {
+			y -= float32(18*k+6*math.Sin(min(k*4, 1)*math.Pi/2)) * 1.4
+			if k < 0.15 {
+				size *= float32(0.6 + 0.4*k/0.15*1.25)
+			}
 		}
 		d.Save()
 		d.SetAlpha(float32(min(1, (1-k)*2.5)))

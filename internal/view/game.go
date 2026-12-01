@@ -122,9 +122,11 @@ type orbitGame struct {
 	hitStop int
 	// lastFreeze is when the last hit-stop began, on the play clock, so a crowd of hits does not hold the world still for long.
 	lastFreeze float64
-	shake      float64
-	shakeX     float64
-	shakeY     float64
+	// lastKillShake is when a kill last shook the screen, on the play clock.
+	lastKillShake float64
+	shake         float64
+	shakeX        float64
+	shakeY        float64
 	// hurt is the red edge flash after the hero takes a hit, from 1 down to 0.
 	hurt float64
 	// banner is a line shown across the top for a moment, such as the boss arriving.
@@ -729,6 +731,7 @@ const (
 	shakeHeavy = 5
 	shakeClash = 4
 	shakeBoss  = 9
+	shakeKill  = 2.5
 )
 
 // kick shakes the screen by amount, unless motion is reduced.
@@ -736,6 +739,19 @@ func (g *orbitGame) kick(amount float64) {
 	if !g.reduceMotion() {
 		g.shake = max(g.shake, amount)
 	}
+}
+
+// killShakeGap is the least time between two kills' shakes, in seconds, so a swarm mown down at once does not rattle the screen unreadable.
+const killShakeGap = 0.35
+
+// killShake shakes the screen a little for one of the hero's kills, unless motion is reduced or the last kill shook it a moment ago.
+func (g *orbitGame) killShake() {
+	now := g.playClock.Seconds()
+	if g.lastKillShake != 0 && now-g.lastKillShake < killShakeGap {
+		return
+	}
+	g.lastKillShake = now
+	g.kick(shakeKill)
 }
 
 // freezeGap is the least time between two hit-stops, in seconds.
@@ -774,24 +790,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 		case sim.EventHit:
 			toHero := e.Target.Kind == sim.RefPlayer && sim.PlayerID(e.Target.ID) == r.human
 			if seen {
-				c := colorCrimson
-				if e.Source != 0 {
-					c = weaponColors[e.Weapon]
-				}
-				n, size, burst := 3, 12.0, 14.0
-				if e.Heavy {
-					n, size, burst = 9, 18, 26
-				}
-				g.fx.sparks(e.Pos.X, e.Pos.Y, n, c, 130, size)
-				g.fx.burst(e.Pos.X, e.Pos.Y, burst, 0.16, c)
-				col, pt := colorWhite, float32(15)
-				if e.Heavy {
-					col, pt = colorGold, 22
-				}
-				if toHero {
-					col = core.RGB(0xff6b81)
-				}
-				g.fx.popup(popup{x: e.Pos.X, y: e.Pos.Y - 12, text: fmt.Sprint(max(1, int(math.Round(e.Amount)))), size: pt, color: col})
+				g.showHit(e, toHero)
 			}
 			switch {
 			case toHero:
@@ -817,7 +816,9 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.fx.ghost(gh)
 				g.fx.motes(e.Pos.X, e.Pos.Y, 9, core.RGB(0x3a1450), md.Radius, 16, false)
 				g.fx.motes(e.Pos.X, e.Pos.Y, 4, colorViolet, md.Radius, 12, true)
-				g.fx.burst(e.Pos.X, e.Pos.Y, md.Radius*1.8, 0.3, colorWhite)
+				g.fx.motes(e.Pos.X, e.Pos.Y, 5, colorWhite, md.Radius*0.8, 11, false)
+				// The kill pop: a white flash, a ring and streaks all round.
+				g.fx.impact(impact{x: e.Pos.X, y: e.Pos.Y, dy: -1, life: 0.3, size: md.Radius * 2.8, color: colorViolet, streaks: killStreaks, kill: true})
 				if e.Boss {
 					g.fx.sparks(e.Pos.X, e.Pos.Y, 24, colorGold, 220, 22)
 					g.kick(shakeBoss)
@@ -825,6 +826,8 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 			if byHero {
 				g.sounds.play(sfxSwish, float32(0.95+0.1*g.fx.rand()))
+				g.freeze(1)
+				g.killShake()
 			}
 		case sim.EventDeath:
 			if seen {
@@ -922,6 +925,103 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 		}
 	}
+}
+
+// showHit shows one hit where it lands. A monster's bite flashes crimson on the student. A weapon's hit bursts at the contact point, its streaks and sparks thrown along the weapon's motion, smears a slash along the weapon's trail, knocks the struck monster's sprite back with a squash, and pops a damage number that flies off away from the weapon; a heavy hit's is bigger and gold, and the bots' fights elsewhere show a little smaller so the hero's own read first.
+func (g *orbitGame) showHit(e *sim.Event, toHero bool) {
+	amount := fmt.Sprint(max(1, int(math.Round(e.Amount))))
+	if e.Source == 0 {
+		g.fx.sparks(e.Pos.X, e.Pos.Y, 3, colorCrimson, 130, 12)
+		g.fx.burst(e.Pos.X, e.Pos.Y, 14, 0.16, colorCrimson)
+		g.fx.popup(popup{x: e.Pos.X, y: e.Pos.Y - 12, text: amount, size: 15, color: colorHurt})
+		return
+	}
+	c := weaponColors[e.Weapon]
+	at, motion, push, item, smear := g.contact(e)
+	mine := e.Source == g.run.human || toHero
+	streaks, size, life, sparks, sparkSize := lightStreaks, 26.0, 0.2, 3, 12.0
+	if e.Heavy {
+		streaks, size, life, sparks, sparkSize = heavyStreaks, 42, 0.26, 8, 17
+	}
+	if !mine {
+		streaks, size, sparks = streaks-1, size*0.75, sparks-1
+	}
+	g.fx.impact(impact{x: at.X, y: at.Y, dx: motion.X, dy: motion.Y, life: life, size: size, color: c, streaks: streaks})
+	g.fx.sparksAlong(at.X, at.Y, motion.X, motion.Y, sparks, c, 170, sparkSize, 0.55)
+	if smear {
+		if tr := g.looks.trails[item]; tr != nil {
+			tr.smear = 1
+		}
+	}
+	if e.Target.Kind == sim.RefMonster {
+		if lk := g.looks.monsters[sim.MonsterID(e.Target.ID)]; lk != nil {
+			lk.strike(push, e.Heavy)
+		}
+	}
+	col, pt := colorWhite, float32(16)
+	if e.Heavy {
+		col, pt = colorGold, 24
+	}
+	if toHero {
+		col = colorHurt
+	}
+	if !mine {
+		pt *= 0.85
+	}
+	g.fx.popup(popup{x: e.Pos.X + push.X*6, y: e.Pos.Y - 14, text: amount, size: pt, color: col, pop: true,
+		vx: push.X*popupFling + g.fx.spread()*10, vy: push.Y*popupFling*0.6 - popupRise})
+}
+
+// How fast a damage number flies off, in units a second: along the hit, away from the weapon, and upward.
+const (
+	popupFling = 75
+	popupRise  = 40
+)
+
+// colorHurt is the hero's own damage taken.
+var colorHurt = core.RGB(0xff6b81)
+
+// contact works out where weapon hit e landed: the point on the target's body the weapon touched, the weapon's direction of motion there, and the direction the target was struck in (from the weapon through the target's centre), each a unit vector; and, for an orbiting item, the item that connected. A zap reaches from its crystal through the air, so it strikes from its owner and smears nothing.
+func (g *orbitGame) contact(e *sim.Event) (at, motion, push sim.Vec, item itemKey, found bool) {
+	v := g.run.view
+	center := e.Pos
+	radius := g.data.Player.Radius
+	if e.Target.Kind == sim.RefMonster {
+		radius = g.data.Monsters[e.Monster].Radius
+	}
+	owner, ok := v.Player(e.Source)
+	push = sim.Vec{Y: 1}
+	if ok {
+		if d := center.Sub(owner.Pos); d.LenSq() > 1e-6 {
+			push = d.Normalize()
+		}
+	}
+	motion = push
+	if !ok || e.Weapon == sim.WeaponZap {
+		return center.AddScaled(push, -radius*0.5), motion, push, item, false
+	}
+	best := math.Inf(1)
+	var it sim.ItemState
+	for i := range v.ItemCount() {
+		c := v.ItemAt(i)
+		if c.Owner != e.Source || c.Kind != e.Weapon {
+			continue
+		}
+		if d := c.Pos.DistSq(center); d < best {
+			best, it, found = d, c, true
+		}
+	}
+	if !found {
+		return center.AddScaled(push, -radius*0.5), motion, push, item, false
+	}
+	if d := center.Sub(it.Pos); d.LenSq() > 1e-6 {
+		push = d.Normalize()
+	}
+	motion = push.Perp()
+	if m := it.Pos.Sub(it.Prev).Sub(owner.Pos.Sub(owner.Prev)); m.LenSq() > 1e-6 {
+		motion = m.Normalize()
+	}
+	return center.AddScaled(push, -min(radius, math.Sqrt(best))), motion, push, itemKey{it.Owner, it.Slot, it.Index}, true
 }
 
 // pickupPopup floats a pickup's icon and what it gave over the hero.

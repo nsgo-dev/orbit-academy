@@ -808,3 +808,70 @@ func TestDesktopDrawRateFollowsFocus(t *testing.T) {
 		t.Error("a phone did not pause the run in the background")
 	}
 }
+
+// TestHitsLandWithImpact fights for a while and checks the hit feedback: every hit the hero lands bursts at the weapon's contact point with streaks along its motion, a connecting orbiting weapon smears, a struck monster's sprite recoils away from the weapon, damage numbers pop and fly off, kills pop and shake the screen no more often than killShakeGap, and the effects stay within their caps; with reduced motion nothing shakes or freezes.
+func TestHitsLandWithImpact(t *testing.T) {
+	for _, reduce := range []bool{false, true} {
+		app, g := startGame(t, desktopDev, nsgotest.Environment(core.Environment{ReduceMotion: reduce}))
+		app.Key("enter")
+		app.Advance(stepTime)
+		var impacts, kills, smears, recoils, pops, shakes, freezes int
+		lastShake := -1.0
+		for range 60 * 30 {
+			shookBefore := g.lastKillShake
+			app.Advance(stepTime)
+			if g.screen != screenPlay {
+				break
+			}
+			if g.hitStop > 0 {
+				freezes++
+			}
+			if g.shake > 0 {
+				shakes++
+			}
+			if g.lastKillShake != shookBefore {
+				if lastShake >= 0 && g.lastKillShake-lastShake < killShakeGap {
+					t.Fatalf("kills shook the screen %.2f s apart", g.lastKillShake-lastShake)
+				}
+				lastShake = g.lastKillShake
+			}
+			for _, im := range g.fx.impacts {
+				if im.age <= 1.0/stepRate+1e-9 {
+					impacts++
+					if im.kill {
+						kills++
+					} else if l := math.Hypot(im.dx, im.dy); math.Abs(l-1) > 1e-6 {
+						t.Fatalf("an impact's direction %v,%v is not a unit vector", im.dx, im.dy)
+					}
+				}
+			}
+			for _, tr := range g.looks.trails {
+				if tr.smear > 0 {
+					smears++
+				}
+			}
+			for _, lk := range g.looks.monsters {
+				if push, _ := lk.recoil(); push > 0 {
+					recoils++
+				}
+			}
+			for _, pp := range g.fx.popups {
+				if pp.pop {
+					pops++
+				}
+			}
+			if len(g.fx.impacts) > maxImpacts || len(g.fx.particles) > maxParticles || len(g.fx.popups) > maxPopups {
+				t.Fatalf("%d impacts, %d particles and %d popups are in flight", len(g.fx.impacts), len(g.fx.particles), len(g.fx.popups))
+			}
+		}
+		if impacts == 0 || kills == 0 || smears == 0 || recoils == 0 || pops == 0 {
+			t.Errorf("reduce motion %v: %d impacts, %d kill pops, %d smears, %d recoils, %d popping numbers", reduce, impacts, kills, smears, recoils, pops)
+		}
+		if reduce && (shakes > 0 || freezes > 0) {
+			t.Errorf("with reduced motion the screen shook for %d steps and froze for %d", shakes, freezes)
+		}
+		if !reduce && (shakes == 0 || freezes == 0) {
+			t.Errorf("the hero's kills neither shook the screen (%d steps) nor froze it (%d steps)", shakes, freezes)
+		}
+	}
+}
