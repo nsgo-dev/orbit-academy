@@ -96,7 +96,7 @@ func lerpPos(prev, pos sim.Vec, alpha float64) sim.Vec {
 	return sim.Vec{X: prev.X + (pos.X-prev.X)*alpha, Y: prev.Y + (pos.Y-prev.Y)*alpha}
 }
 
-// minimapBounds returns where the radar sits: its HUD node on a tablet and a desktop; on a phone, while its button has opened it, under the button and the leaderboard, right-aligned to the button.
+// minimapBounds returns where the radar sits: its HUD node on a tablet and a desktop; on a phone, while its button has opened it, under the button and the leaderboard, right-aligned to the button or, where the dash button would be under it, just left of the dash button.
 func (g *orbitGame) minimapBounds() (core.Bounds, bool) {
 	s := g.ui
 	w := s.hud.Widget(s.ids.minimap)
@@ -115,7 +115,12 @@ func (g *orbitGame) minimapBounds() (core.Bounds, bool) {
 		top = max(top, bw.Bounds().Origin.Y+bw.Bounds().Size.Height)
 	}
 	const size = core.Points(phoneMapSize)
-	return core.Bounds{Origin: core.Point{X: b.Origin.X + b.Size.Width - size, Y: top + 6}, Size: core.Size{Width: size, Height: size}}, true
+	right := b.Origin.X + b.Size.Width
+	// The dash button stands on the right above the boosts, where a radar under the button would reach: the radar opens left of it, so the two never meet, whether the leaderboard is open or not and whether the touch controls show or not.
+	if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 {
+		right = min(right, db.Center.X-core.Points(db.Radius)-8)
+	}
+	return core.Bounds{Origin: core.Point{X: right - size, Y: top + 6}, Size: core.Size{Width: size, Height: size}}, true
 }
 
 // mapButtonBounds returns the phone's map button, or false on other devices.

@@ -165,7 +165,7 @@ func TestMinimapMarksRivalsBossesAndChests(t *testing.T) {
 	t.Logf("the radar records %d drawing operations a frame", len(d.Ops))
 }
 
-// TestMinimapOpensOnAPhone checks that a phone shows the radar's button only, that a tap on it opens the radar under the button and the leaderboard and a tap on the radar closes it, with the button's state named for screen readers.
+// TestMinimapOpensOnAPhone checks that a phone shows the radar's button only, that a tap on it opens the radar and a tap on the radar closes it, with the button's state named for screen readers.
 func TestMinimapOpensOnAPhone(t *testing.T) {
 	app, g := startGame(t, phone)
 	minimapScene(t, app, g)
@@ -184,25 +184,11 @@ func TestMinimapOpensOnAPhone(t *testing.T) {
 		t.Fatal("a tap on the map button did not open the radar")
 	}
 	rb := radar.Bounds
-	for _, id := range []string{g.ui.ids.minimap, g.ui.ids.board, g.ui.hudID("slots"), g.ui.hudID("pause")} {
-		if b := g.ui.hud.Widget(id).Bounds(); overlaps(rb, b) {
-			t.Errorf("the radar %+v overlaps %s %+v", rb, id, b)
-		}
-	}
-	if right := float64(rb.Origin.X + rb.Size.Width); right > float64(phone.w-phone.safe.Right) || rb.Origin.Y+rb.Size.Height > phone.h-phone.safe.Bottom {
-		t.Errorf("the radar %+v leaves the safe area", rb)
-	}
 	app.PressAt("game-view", core.Point{X: rb.Origin.X + rb.Size.Width/2, Y: rb.Origin.Y + rb.Size.Height/2})
 	app.Advance(stepTime)
 	if g.mapExpanded {
 		t.Error("a tap on the radar did not close it")
 	}
-}
-
-// overlaps reports whether two bounds share any area.
-func overlaps(a, b core.Bounds) bool {
-	return a.Origin.X < b.Origin.X+b.Size.Width && b.Origin.X < a.Origin.X+a.Size.Width &&
-		a.Origin.Y < b.Origin.Y+b.Size.Height && b.Origin.Y < a.Origin.Y+a.Size.Height
 }
 
 // TestCompassNamesDirections checks the summary's eight directions with north up.
@@ -214,5 +200,65 @@ func TestCompassNamesDirections(t *testing.T) {
 		if got := compass[compassOf(c.dx, c.dy)]; got != c.want {
 			t.Errorf("(%v, %v) is %s, want %s", c.dx, c.dy, got, c.want)
 		}
+	}
+}
+
+// TestMinimapClearsTheHUD checks on a phone, a tablet and a desktop that the radar, and on a phone its button, stay inside the safe area and clear of the dash (the touch button and the dial beside the slots), the leaderboard, the weapon slots, the boosts, the pause button and the timer and health rows, with the phone's radar open and closed and its leaderboard open and closed.
+func TestMinimapClearsTheHUD(t *testing.T) {
+	for _, dev := range devices {
+		t.Run(dev.name, func(t *testing.T) {
+			app, g := startGame(t, dev)
+			g.beginRun(midRunHero(g), true)
+			app.Advance(time.Second)
+			for _, c := range []struct{ board, radar bool }{{false, false}, {false, true}, {true, false}, {true, true}} {
+				g.boardExpanded, g.mapExpanded = c.board, c.radar
+				g.syncHUD()
+				app.Advance(stepTime)
+				h := hero(t, g)
+				type part struct {
+					name string
+					b    core.Bounds
+				}
+				var hud []part
+				for _, id := range []string{"board", "slots", "pause", "stats", "status", "buttons"} {
+					if w := g.ui.hud.Widget(g.ui.hudID(id)); w != nil {
+						hud = append(hud, part{g.ui.hudID(id), w.Bounds()})
+					}
+				}
+				for _, ch := range g.boostChips(h) {
+					hud = append(hud, part{"boost " + ch.kind.String(), ch.bounds})
+				}
+				if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 {
+					r := core.Points(db.Radius)
+					hud = append(hud, part{"dash button", core.Bounds{Origin: core.Point{X: db.Center.X - r, Y: db.Center.Y - r}, Size: core.Size{Width: 2 * r, Height: 2 * r}}})
+				}
+				if dd, ok := g.dashDialAt(h); ok {
+					hud = append(hud, part{"dash", dd.bounds()})
+				}
+				var mine []part
+				if b, ok := g.minimapBounds(); ok {
+					mine = append(mine, part{"radar", b})
+				} else if dev.idiom != core.IdiomPhone || c.radar {
+					t.Fatalf("board open %v, radar open %v: no radar", c.board, c.radar)
+				}
+				if b, ok := g.mapButtonBounds(); ok {
+					mine = append(mine, part{"map button", b})
+				}
+				for _, m := range mine {
+					right, bottom := m.b.Origin.X+m.b.Size.Width, m.b.Origin.Y+m.b.Size.Height
+					if m.b.Origin.X < dev.safe.Left || m.b.Origin.Y < dev.safe.Top || right > dev.w-dev.safe.Right || bottom > dev.h-dev.safe.Bottom {
+						t.Errorf("board open %v, radar open %v: the %s %+v leaves the safe area", c.board, c.radar, m.name, m.b)
+					}
+					for _, o := range hud {
+						if overlaps(m.b, o.b) {
+							t.Errorf("board open %v, radar open %v: the %s %+v overlaps the %s %+v", c.board, c.radar, m.name, m.b, o.name, o.b)
+						}
+					}
+				}
+				if len(mine) == 2 && overlaps(mine[0].b, mine[1].b) {
+					t.Errorf("the radar %+v overlaps its button %+v", mine[0].b, mine[1].b)
+				}
+			}
+		})
 	}
 }
