@@ -23,17 +23,32 @@ nodes:
         textColor: '#14213d'
         background: '#f2c14e'
         cornerRadius: 14
-      - id: title_settings
-        type: button
-        width: 220
-        height: 44
-        textKey: title.settings
-        focusOrder: 2
-        touchHitSize: 44
-        fontSize: 16
-        textColor: '#ffffff'
-        background: '#101a33e6'
-        cornerRadius: 14
+      - id: title_row
+        type: hbox
+        spacing: 10
+        children:
+          - id: title_board
+            type: button
+            width: 105
+            height: 44
+            textKey: title.board
+            focusOrder: 2
+            touchHitSize: 44
+            fontSize: 16
+            textColor: '#ffffff'
+            background: '#101a33e6'
+            cornerRadius: 14
+          - id: title_settings
+            type: button
+            width: 105
+            height: 44
+            textKey: title.settings
+            focusOrder: 3
+            touchHitSize: 44
+            fontSize: 16
+            textColor: '#ffffff'
+            background: '#101a33e6'
+            cornerRadius: 14
       - id: best
         type: label
         width: 220

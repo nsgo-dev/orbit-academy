@@ -18,7 +18,7 @@ import (
 const uiLocale = "zh-Hans"
 
 // screenFiles are the screens the game builds, by name.
-var screenFiles = []string{"hud", "title", "pause", "confirm", "settings", "result", "offer"}
+var screenFiles = []string{"hud", "title", "pause", "confirm", "settings", "result", "offer", "name", "board"}
 
 // uiTheme is the look of the HUD and menus: dark navy panels with thin gold trim and rounded corners, white text, gold highlights.
 func uiTheme() gameui.Theme {
@@ -69,7 +69,9 @@ type screens struct {
 	byName                     map[string]*gameui.BuiltScreen
 	hud, title, pause, confirm *gameui.BuiltScreen
 	settings, result, offer    *gameui.BuiltScreen
-	class                      gameui.DeviceClass
+	// name is the name prompt and board the leaderboard view (online.go).
+	name, board *gameui.BuiltScreen
+	class       gameui.DeviceClass
 	// ids are the current class's HUD node ids, built once per class rather than on every step and frame.
 	ids hudIDs
 	// shown is what the HUD labels show now, so a step only formats the ones whose values changed.
@@ -160,6 +162,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 		s.byName[name] = b
 	}
 	s.hud, s.title, s.pause, s.confirm, s.settings, s.result, s.offer = s.byName["hud"], s.byName["title"], s.byName["pause"], s.byName["confirm"], s.byName["settings"], s.byName["result"], s.byName["offer"]
+	s.name, s.board = s.byName["name"], s.byName["board"]
 	s.sliderNames = map[*gameui.Slider]string{}
 	if s.music, err = s.volumeSlider("music", "settings.music"); err != nil {
 		return nil, err
@@ -167,7 +170,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 	if s.sound, err = s.volumeSlider("sound", "settings.sound"); err != nil {
 		return nil, err
 	}
-	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "settings_title", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title"} {
+	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title", "name_title", "name_body", "name_error", "board_title", "board_status"} {
 		for _, b := range s.byName {
 			if l, ok := b.Widget(id).(*gameui.Label); ok {
 				l.TextAlign = core.TextAlignCenter
