@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"image"
 	"io/fs"
 	"math"
 	"os"
@@ -80,6 +81,7 @@ func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App
 	proj := projectFile(t, files)
 	var g *orbitGame
 	all := append([]nsgotest.Option{
+		imagesLoad(t, files),
 		nsgotest.Size(dev.w, dev.h),
 		nsgotest.Idiom(dev.idiom),
 		nsgotest.Environment(core.Environment{SafeArea: dev.safe}),
@@ -95,12 +97,43 @@ func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App
 	return app, g
 }
 
-// waitBaked waits, for a few real seconds at most, until the art has baked its hit-flash silhouettes and faded portrait, which it does on another goroutine, so renders show them.
+// imagesLoad makes every image in the project's resources/ load in the headless app, as the platform loads them, so the title's start button waits for nothing.
+func imagesLoad(t *testing.T, files fs.FS) nsgotest.Option {
+	t.Helper()
+	sizes := map[string]core.Size{}
+	err := fs.WalkDir(files, "resources", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || (path.Ext(name) != ".png" && path.Ext(name) != ".jpg") {
+			return err
+		}
+		f, err := files.Open(name)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		cfg, _, err := image.DecodeConfig(f)
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		sizes["asset:"+strings.TrimPrefix(name, "resources/")] = core.Size{Width: core.Points(cfg.Width), Height: core.Points(cfg.Height)}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return func(a *nsgotest.App) { a.ImageSizes = sizes }
+}
+
+// waitBaked waits, for a few real seconds at most, until the art has baked its hit-flash silhouettes and faded portrait, which it does on another goroutine, so renders show them, and the core images have answered.
 func waitBaked(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	t.Helper()
 	// The art belongs to the app's graph; read it there.
 	state := func() (n int, err error) {
-		app.Post(func() { n, err = g.art.baking, g.art.bakeErr })
+		app.Post(func() {
+			n, err = g.art.baking, g.art.bakeErr
+			if g.core.state == loadPending {
+				n++
+			}
+		})
 		app.Settle()
 		return n, err
 	}

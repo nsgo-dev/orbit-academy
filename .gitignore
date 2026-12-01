@@ -1,6 +1,6 @@
 .nsgo/
 .game/
 dist/
-/moling
-/spinlings
+# The binary go build writes at the root.
 /orbit-academy
+/orbit-academy.exe

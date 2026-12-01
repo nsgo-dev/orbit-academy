@@ -11,6 +11,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -171,6 +172,46 @@ func TestResourcesMatchDesign(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// designBudget matches the size budget of resources/ in DESIGN.md, in MB of 2^20 bytes, as its breakdown of the folder counts them.
+var designBudget = regexp.MustCompile("Budget: `resources/` under ([0-9]+) MB")
+
+// TestResourcesStayUnderBudget checks that the files in resources/ add up to less than the budget DESIGN.md sets.
+func TestResourcesStayUnderBudget(t *testing.T) {
+	fsys := projectFS(t)
+	design, err := fs.ReadFile(fsys, "DESIGN.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := designBudget.FindSubmatch(design)
+	if m == nil {
+		t.Fatalf("DESIGN.md does not state the budget as %q", designBudget)
+	}
+	budget, err := strconv.ParseInt(string(m[1]), 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget <<= 20
+	var total int64
+	err = fs.WalkDir(fsys, "resources", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		total += info.Size()
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("resources/ holds %d bytes (%.1f MB) of a %d MB budget", total, float64(total)/(1<<20), budget>>20)
+	if total >= budget {
+		t.Errorf("resources/ holds %d bytes, over its budget of %d", total, budget)
 	}
 }
 

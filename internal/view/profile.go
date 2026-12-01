@@ -3,6 +3,7 @@ package view
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/nsgo-dev/game/pkg/save"
@@ -69,24 +70,47 @@ func (p *profile) record(s score) bool {
 	return first
 }
 
+// profileUnreadableSlot is the slot an unreadable profile's raw copies are kept in before the game starts afresh, so the player's data can still be recovered by hand; its backup copy, if any, goes to profileUnreadableSlot + "-backup".
+const profileUnreadableSlot = "profile-unreadable"
+
+// errProfileReadOnly is what save returns when the session may not write the profile: the stored one was written by a newer version of the game, or could not be set aside before starting afresh.
+var errProfileReadOnly = errors.New("profile: read-only this session; the stored profile is kept as it is")
+
 // profileStore saves the profile to a save.Store, a versioned JSON slot in the app's storage on every platform.
 type profileStore struct {
-	store *save.Store
+	backend save.Backend
+	store   *save.Store
+	// readOnly is set by load when the stored profile must not be overwritten: the session plays with what it loaded, and save writes nothing.
+	readOnly bool
 }
 
 func newProfileStore(storage core.Storage) *profileStore {
-	return &profileStore{store: save.NewStorageStore(storage, profilePrefix, save.WithVersion(profileVersion))}
+	backend := save.StorageBackend(storage, profilePrefix)
+	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion))}
 }
 
-// load returns the saved profile, or a fresh one when there is none; it returns the error of a save it cannot read along with a fresh profile, so the game still starts.
+// load returns the saved profile, or a fresh one when there is none or it cannot be used, with the error that made it fresh so the game still starts:
+//   - a profile from a newer version of the game (or one this build has no migration for) is left untouched: the store turns read-only for the session and the game plays with defaults;
+//   - any other unreadable profile is copied raw to profileUnreadableSlot first, and the game starts afresh over it; if that copy fails, the store turns read-only instead, so nothing is lost.
 func (s *profileStore) load() (profile, error) {
 	var p profile
 	err := s.store.Load(profileSlot, &p)
-	if errors.Is(err, save.ErrNotFound) {
+	switch {
+	case err == nil:
+	case errors.Is(err, save.ErrNotFound):
 		err = nil
-	}
-	if err != nil {
+	case errors.Is(err, save.ErrFutureVersion), errors.Is(err, save.ErrMissingMigration):
 		p = profile{}
+		s.readOnly = true
+		err = fmt.Errorf("the stored profile is from another version of the game; playing with defaults and leaving it untouched: %w", err)
+	default:
+		p = profile{}
+		if berr := s.setAside(); berr != nil {
+			s.readOnly = true
+			err = fmt.Errorf("the stored profile is unreadable and could not be set aside (%w); playing with defaults and leaving it untouched: %w", berr, err)
+		} else {
+			err = fmt.Errorf("the stored profile is unreadable; set it aside in slot %q and started afresh: %w", profileUnreadableSlot, err)
+		}
 	}
 	// A save edited by hand may hold anything: keep only plausible runs.
 	p.Best = slices.DeleteFunc(p.Best, func(s score) bool { return s.Ticks < 0 || s.Kills < 0 || s.Tier < 0 })
@@ -96,4 +120,34 @@ func (s *profileStore) load() (profile, error) {
 	return p, err
 }
 
-func (s *profileStore) save(p profile) error { return s.store.Save(profileSlot, p) }
+// setAside copies the profile slot's raw primary and backup copies, whichever exist, to profileUnreadableSlot, before a fresh profile is saved over them.
+func (s *profileStore) setAside() error {
+	copies := [...]struct {
+		read func(string) ([]byte, error)
+		to   string
+	}{
+		{s.backend.Read, profileUnreadableSlot},
+		{s.backend.ReadBackup, profileUnreadableSlot + "-backup"},
+	}
+	for _, c := range copies {
+		raw, err := c.read(profileSlot)
+		if errors.Is(err, save.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if err := s.backend.Write(c.to, raw); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// save writes p to the profile slot, or returns errProfileReadOnly without writing when load made the store read-only.
+func (s *profileStore) save(p profile) error {
+	if s.readOnly {
+		return errProfileReadOnly
+	}
+	return s.store.Save(profileSlot, p)
+}
