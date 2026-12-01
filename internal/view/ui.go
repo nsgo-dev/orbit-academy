@@ -777,7 +777,7 @@ func (g *orbitGame) magnetBounds(h sim.PlayerState) (core.Bounds, bool) {
 	return core.Bounds{Origin: core.Point{X: rb.Origin.X - sz - 10, Y: first.Bounds().Origin.Y}, Size: core.Size{Width: sz, Height: sz}}, true
 }
 
-// boostChips returns where each boost and passive item the hero holds sits on the HUD: the boosts in a row of chips just above the weapon slots, aligned to their right edge, in boost order, and the passive items in a row of their own above them (or in the first row while the hero has no boost).
+// boostChips returns where each boost and passive item the hero holds sits on the HUD: the boosts in a row of chips just above the weapon slots, aligned to their right edge, in boost order, and the passive items in a row of their own above them (or in the first row while the hero has no boost); a row that would meet the dash's touch button ends left of it.
 func (g *orbitGame) boostChips(h sim.PlayerState) []boostChip {
 	if !h.Alive {
 		return nil
@@ -801,12 +801,18 @@ func (g *orbitGame) boostChips(h sim.PlayerState) []boostChip {
 		}
 	}
 	const width, gap = 2.3, 6
+	dash, hasDash := g.dashDialAt(h)
+	db := dash.bounds()
 	y := rb.Origin.Y - sz - 8
 	for _, chips := range [][]boostChip{boosts, passives} {
 		if len(chips) == 0 {
 			continue
 		}
 		x := rb.Origin.X + rb.Size.Width
+		// A row that would run into the dash's touch button (on a phone it sits over the right end of the slots) ends left of it instead.
+		if w := core.Points(len(chips))*(sz*width+gap) - gap; hasDash && y < db.Origin.Y+db.Size.Height && db.Origin.Y < y+sz && x-w < db.Origin.X+db.Size.Width && db.Origin.X < x {
+			x = db.Origin.X - gap
+		}
 		for i := len(chips) - 1; i >= 0; i-- {
 			x -= sz * width
 			chips[i].bounds = core.Bounds{Origin: core.Point{X: x, Y: y}, Size: core.Size{Width: sz * width, Height: sz}}
