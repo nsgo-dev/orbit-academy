@@ -263,6 +263,8 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 	}
 	var m *gameui.BuiltScreen
 	switch {
+	case g.languageOpen:
+		m = g.ui.language
 	case g.settingsOpen:
 		m = g.ui.settings
 	case g.screen == screenResult:
@@ -493,7 +495,7 @@ func (g *orbitGame) drawStick(d *core.Drawing) {
 	kr := s.Radius * 0.42
 	d.SetFillColor(core.RGBA(0xffd76a, 0.85)).BeginPath().Ellipse(float32(knob.X), float32(knob.Y), kr, kr).Fill()
 	d.SetStrokeColor(colorWhite.Faded(0.9)).SetLineWidth(1.5).Stroke()
-	d.Node(core.CanvasNode{ID: "touch-move", TestID: "touch-move", Role: core.RoleAdjustable, Label: "移动摇杆",
+	d.Node(core.CanvasNode{ID: "touch-move", TestID: "touch-move", Role: core.RoleAdjustable, Label: g.ui.t("touch.move"),
 		Bounds: core.Bounds{Origin: core.Point{X: base.X - core.Points(s.Radius), Y: base.Y - core.Points(s.Radius)}, Size: core.Size{Width: core.Points(2 * s.Radius), Height: core.Points(2 * s.Radius)}}})
 }
 
@@ -523,7 +525,7 @@ func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) 
 	g.startNode(d)
 }
 
-// drawLogo draws 星环学院 at (cx, cy) with a ring of glowing blades orbiting it in perspective.
+// drawLogo draws the name of the game at (cx, cy) with a ring of glowing blades orbiting it in perspective.
 func (g *orbitGame) drawLogo(d *core.Drawing, cx, cy, size float32) {
 	// With reduced motion the blades stand still around the name.
 	t := g.clock.Seconds()
@@ -582,10 +584,13 @@ func (g *orbitGame) drawLogo(d *core.Drawing, cx, cy, size float32) {
 	drawBlades(false)
 	d.SetTextAlign(core.TextAlignCenter)
 	d.SetTextBaseline(core.BaselineMiddle)
-	font := core.Font{Size: core.Points(size), Weight: core.FontWeightBold}
-	textOutlined(d, g.project.Name, cx, cy, font, colorGold, colorNavy, max(4, size/9))
+	// The name fits inside the ring; a long one, as Latin letters make it, is set smaller.
+	name := g.ui.t("title.name")
+	font := fitFont(d, name, core.Font{Size: core.Points(size), Weight: core.FontWeightBold}, rx*1.7)
+	textOutlined(d, name, cx, cy, font, colorGold, colorNavy, max(4, float32(font.Size)/9))
 	drawBlades(true)
 	// The subtitle sits on the ring's front arc, so it goes over the front blades: a blade passing under it must not hide its letters.
-	sub := core.Font{Size: core.Points(max(11, size*0.24)), Weight: core.FontWeightSemibold}
-	textOutlined(d, g.ui.t("title.subtitle"), cx, cy+size*0.86, sub, colorWhite, colorNavy, 3)
+	subtitle := g.ui.t("title.subtitle")
+	sub := fitFont(d, subtitle, core.Font{Size: core.Points(max(11, size*0.24)), Weight: core.FontWeightSemibold}, rx*1.9)
+	textOutlined(d, subtitle, cx, cy+size*0.86, sub, colorWhite, colorNavy, 3)
 }

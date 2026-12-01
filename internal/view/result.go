@@ -31,15 +31,15 @@ func (g *orbitGame) fillResult() {
 	rank := label(ui.result, "result_rank")
 	rank.Hidden = h.RankOf == 0
 	rank.Text = ui.t("result.rank", l10n.Param("rank", h.Rank), l10n.Param("of", h.RankOf))
-	label(ui.result, "result_tier").Text = ui.t("result.tier", l10n.Param("area", ui.t("area."+areas[areaOf(s.Tier)])), l10n.Param("tier", s.Tier+1))
+	label(ui.result, "result_tier").Text = ui.t("result.tier", l10n.Param("area", ui.areaName(s.Tier)), l10n.Param("tier", s.Tier+1))
 	killer := ""
 	switch {
 	case s.Cleared:
-		killer = ui.t("result.slain", l10n.Param("name", g.data.Monsters[g.data.FinalBoss()].Name))
+		killer = ui.t("result.slain", l10n.Param("name", ui.monsterName(g.data, g.data.FinalBoss())))
 	case h.KilledBy.Kind == sim.RefPlayer:
-		killer = ui.t("result.killer", l10n.Param("name", h.KilledBy.Name))
+		killer = ui.t("result.killer", l10n.Param("name", ui.botName(h.KilledBy.Name)))
 	case h.KilledBy.Kind == sim.RefMonster:
-		killer = ui.t("result.killer", l10n.Param("name", g.data.Monsters[h.KilledBy.Monster].Name))
+		killer = ui.t("result.killer", l10n.Param("name", ui.monsterName(g.data, h.KilledBy.Monster)))
 	}
 	label(ui.result, "result_killer").Text = killer
 	if row, ok := ui.result.Widget("result_killer_row").(*gameui.HBox); ok {
@@ -55,15 +55,15 @@ func (g *orbitGame) bestText() string {
 	s, best := r.result, g.prof.Best[0]
 	switch {
 	case r.newBest && r.hadBest && s.Points > r.before.Points:
-		return ui.t("result.newBestBy", l10n.Param("diff", s.Points-r.before.Points))
+		return ui.t("result.newBestBy", l10n.Param("diff", ui.num(s.Points-r.before.Points)))
 	case r.newBest:
 		return ui.t("result.newBest")
 	case best.Cleared && !s.Cleared:
-		return ui.t("result.bestCleared", l10n.Param("score", best.Points))
+		return ui.t("result.bestCleared", l10n.Param("score", ui.num(best.Points)))
 	case best.Points > s.Points:
-		return ui.t("result.best", l10n.Param("score", best.Points), l10n.Param("diff", best.Points-s.Points))
+		return ui.t("result.best", l10n.Param("score", ui.num(best.Points)), l10n.Param("diff", ui.num(best.Points-s.Points)))
 	}
-	return ui.t("result.bestPlain", l10n.Param("score", best.Points))
+	return ui.t("result.bestPlain", l10n.Param("score", ui.num(best.Points)))
 }
 
 // countShare returns how far the result's numbers have counted up, from 0 to 1, easing out; at once with reduced motion.
@@ -79,7 +79,7 @@ func (g *orbitGame) countShare() float64 {
 func (g *orbitGame) countResult() {
 	s, ui := g.run.result, g.ui
 	k := g.countShare()
-	part := func(n int) int { return int(math.Round(float64(n) * k)) }
+	part := func(n int) string { return ui.num(int(math.Round(float64(n) * k))) }
 	label(ui.result, "result_score").Text = ui.t("result.score", l10n.Param("score", part(s.Points)))
 	timeKey := "result.time"
 	if s.Cleared {
@@ -131,8 +131,8 @@ func (g *orbitGame) buildEntries(h sim.PlayerState) []buildEntry {
 	for _, wp := range h.WeaponList() {
 		es = append(es, buildEntry{
 			img:   g.art.weapons[wp.Kind],
-			text:  fmt.Sprintf("Lv%d", wp.Level),
-			name:  g.ui.t("hud.weapon", l10n.Param("weapon", g.data.Weapons[wp.Kind].Name), l10n.Param("level", wp.Level)),
+			text:  g.ui.t("hud.level", l10n.Param("level", wp.Level)),
+			name:  g.ui.t("hud.weapon", l10n.Param("weapon", g.ui.weaponName(g.data, wp.Kind)), l10n.Param("level", wp.Level)),
 			maxed: wp.Level >= sim.MaxLevel,
 		})
 	}

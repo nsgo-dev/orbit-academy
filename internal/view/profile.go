@@ -77,6 +77,8 @@ type profile struct {
 	HapticsOff bool `json:"hapticsOff,omitempty"`
 	// ReduceMotion is the player's choice, or nil to follow the system setting.
 	ReduceMotion *bool `json:"reduceMotion,omitempty"`
+	// Locale is the tag of the language the player chose, or "" to follow the system's or the browser's. A profile saved before it, or by a version that spoke a language this one does not, follows the system's.
+	Locale string `json:"locale,omitempty"`
 	// Runs counts the runs started, so the desktop movement hint shows on the first only.
 	Runs int `json:"runs"`
 	// Hints are the one-time hints already shown.

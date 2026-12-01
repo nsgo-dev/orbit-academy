@@ -48,7 +48,7 @@ func (s *screens) guideIDs() (objective, final, power string) {
 func (g *orbitGame) objectiveText(o sim.ObjectiveState, h sim.PlayerState) string {
 	s := g.ui
 	if o.Done() {
-		return s.t("hud.objectiveDone", l10n.Param("area", s.t("area."+areas[areaOf(h.Tier)])))
+		return s.t("hud.objectiveDone", l10n.Param("area", s.areaName(h.Tier)))
 	}
 	if o.Waiting {
 		return s.t("hud.objectiveWait", l10n.Param("time", formatClock(math.Ceil(o.At-g.run.view.Seconds()))))
@@ -59,7 +59,7 @@ func (g *orbitGame) objectiveText(o sim.ObjectiveState, h sim.PlayerState) strin
 // objectiveName names an objective: "前往魔法森林", "激活魔法森林的星辉祭坛", "击败一只精英".
 func (g *orbitGame) objectiveName(o sim.ObjectiveState) string {
 	s := g.ui
-	area := s.t("area." + areas[areaOf(o.Tier)])
+	area := s.areaName(o.Tier)
 	switch o.Kind {
 	case sim.ObjectiveReach:
 		return s.t("objective.reach", l10n.Param("area", area))

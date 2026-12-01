@@ -320,7 +320,7 @@ func (g *orbitGame) dashNode(d *core.Drawing, h sim.PlayerState) {
 	_, left := g.dashReadiness(h)
 	label := g.ui.t("hud.dash")
 	if left > 0 {
-		label = g.ui.t("hud.dashCooling", l10n.Param("seconds", left))
+		label = g.ui.plural("hud.dashCooling", left)
 	}
 	d.Node(core.CanvasNode{ID: dashControl, TestID: dashControl, Bounds: dd.bounds(), Role: core.RoleButton, Label: label, Disabled: left > 0})
 }

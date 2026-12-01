@@ -493,7 +493,7 @@ func (g *orbitGame) mapSummary(h *sim.PlayerState, c sim.Vec) string {
 		}
 		if dd := m.Pos.DistSq(c); dd < best {
 			best = dd
-			key.boss = g.data.Monsters[m.Kind].Name
+			key.boss = g.ui.monsterName(g.data, m.Kind)
 			key.bossDir, key.bossDist = compassOf(m.Pos.X-c.X, m.Pos.Y-c.Y), roundTo(math.Sqrt(dd), mapSummaryStep)
 		}
 	}
@@ -517,7 +517,7 @@ func (g *orbitGame) mapSummary(h *sim.PlayerState, c sim.Vec) string {
 	t := g.ui.t
 	var items []string
 	if key.rival != "" {
-		items = append(items, t("hud.map.rival", l10n.Param("name", key.rival), l10n.Param("standing", t(standingKeys[key.rivalKind-blipWeaker])),
+		items = append(items, t("hud.map.rival", l10n.Param("name", g.ui.botName(key.rival)), l10n.Param("standing", t(standingKeys[key.rivalKind-blipWeaker])),
 			l10n.Param("dir", t(compass[key.rivalDir])), l10n.Param("dist", key.rivalDist)))
 	}
 	if key.boss != "" {

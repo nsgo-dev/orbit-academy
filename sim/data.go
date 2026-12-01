@@ -157,10 +157,9 @@ type EarlyContactData struct {
 	RampSeconds float64 `yaml:"rampSeconds"`
 }
 
-// WeaponData is one weapon kind with its level table, level 1 first.
+// WeaponData is one weapon kind with its level table, level 1 first. The view names it in the player's language by its ID.
 type WeaponData struct {
 	ID     string        `yaml:"id"`
-	Name   string        `yaml:"name"`
 	Levels []WeaponLevel `yaml:"levels"`
 }
 
@@ -202,10 +201,9 @@ const (
 	BehaviorDrift  = "drift"
 )
 
-// MonsterData is one monster kind at danger tier 0.
+// MonsterData is one monster kind at danger tier 0. The view names it in the player's language by its ID.
 type MonsterData struct {
 	ID             string  `yaml:"id"`
-	Name           string  `yaml:"name"`
 	Behavior       string  `yaml:"behavior"`
 	Radius         float64 `yaml:"radius"`
 	HP             float64 `yaml:"hp"`
@@ -550,13 +548,14 @@ type BotData struct {
 	HuntRatio float64 `yaml:"huntRatio"`
 	FleeRatio float64 `yaml:"fleeRatio"`
 	// HuntStartSeconds and HuntFullSeconds ramp the hunter drive from zero to full over match time, so bots are beatable early.
-	HuntStartSeconds float64       `yaml:"huntStartSeconds"`
-	HuntFullSeconds  float64       `yaml:"huntFullSeconds"`
-	Names            []string      `yaml:"names,flow"`
-	Syllables        []string      `yaml:"syllables,flow"`
-	Skins            []string      `yaml:"skins,flow"`
-	Tints            int           `yaml:"tints"`
-	Personalities    []Personality `yaml:"personalities"`
+	HuntStartSeconds float64 `yaml:"huntStartSeconds"`
+	HuntFullSeconds  float64 `yaml:"huntFullSeconds"`
+	// Names are the IDs of the bots' names, and Syllables the IDs of syllables whose doubles are names too ("lu" gives "lulu"): a bot carries the ID as its name, which the view says in the player's language.
+	Names         []string      `yaml:"names,flow"`
+	Syllables     []string      `yaml:"syllables,flow"`
+	Skins         []string      `yaml:"skins,flow"`
+	Tints         int           `yaml:"tints"`
+	Personalities []Personality `yaml:"personalities"`
 }
 
 // Personality mixes the three bot drives.
