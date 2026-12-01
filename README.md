@@ -23,17 +23,19 @@ go tool nsgo test ./...               # the rules, the bots and the view, headle
 go tool game check                    # screens, atlases and file references
 ```
 
-`TestRenderScreens` draws the title, play at the start, a busy fight, a clash, the pause menu and the result on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`; with `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text the software renderer's bitmap font leaves out.
+`TestRenderScreens` in `internal/view/` (`go tool nsgo test -run TestRenderScreens ./internal/view`) draws the title, play at the start, a busy fight, a clash, the pause menu and the result on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`; with `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text that the software renderer's bitmap font, by design, only marks with placeholder boxes.
 
 ## Layout
 
 - `sim/`: the rules, pure and deterministic. `World.Step` advances one 1/60 s tick from one input per player; `sim/data.yaml` holds every tunable.
 - `bot/`: the AI students, deciding from what they could see.
-- `game.go`: the game: the loop, the input, the screens, the run and how the world's events turn into effects, sounds and haptics.
-- `camera.go`: the camera that follows the hero and the world-to-view projection.
-- `draw.go`, `looks.go`, `fx.go`: drawing the world (ground, decorations, students, monsters, pickups, orbiting weapons, light), the per-entity animation state, and the effects in flight.
-- `view.go`: the canvas, its pointer handling, the title screen and the floating joystick.
-- `ui.go`, `ui/*.screen.yaml`, `ui/strings.zh-Hans.yaml`: the HUD and menus, laid out by `gameui` from screen files with per-device nodes and checked at its reference sizes.
-- `art.go`, `audio.go`, `profile.go`: the art and sounds in `resources/`, and the saved settings and best runs.
-- `project.go`, `main.go`: the parsed `game.yaml` and the entry point.
+- `internal/view/`: the view, one package with one export, `Root`.
+  - `game.go`: the game: the loop, the input, the screens, the run and how the world's events turn into effects, sounds and haptics.
+  - `camera.go`: the camera that follows the hero and the world-to-view projection.
+  - `draw.go`, `looks.go`, `fx.go`, `ground.go`: drawing the world (ground, decorations, students, monsters, pickups, orbiting weapons, light), the per-entity animation state, the effects in flight, and the ground textures with the blends between areas.
+  - `view.go`: the canvas, its pointer handling, the title screen and the floating joystick.
+  - `ui.go`: the HUD and menus, laid out by `gameui` from `ui/*.screen.yaml` and `ui/strings.zh-Hans.yaml` with per-device nodes and checked at its reference sizes.
+  - `art.go`, `audio.go`, `profile.go`: the art and sounds in `resources/`, and the saved settings and best runs.
+- `main.go`, `project.go`, `files.go`: the entry point, the parsed `game.yaml`, and the embedded data the view reads as it starts (`ui/`, the atlases' JSON, the ground textures), which stays at the root where the game tools expect it and which `go:embed` cannot reach from `internal/view/`.
+- `ui/`: the screen files, the string table and the touch layout `ui/controls.touch.yaml`.
 - `resources/`, `assets/`: the art and audio, listed in `DESIGN.md` and credited in `resources/CREDITS.md`.

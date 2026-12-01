@@ -1,7 +1,6 @@
-package main
+package view
 
 import (
-	"embed"
 	"fmt"
 	"io/fs"
 	"math"
@@ -12,11 +11,6 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
-
-// uiFS holds the HUD and menu screens and their strings, which game check also lays out at its reference sizes.
-//
-//go:embed ui/*.screen.yaml ui/strings.zh-Hans.yaml
-var uiFS embed.FS
 
 // uiLocale is the locale of the game's strings.
 const uiLocale = "zh-Hans"
@@ -44,9 +38,9 @@ func uiTheme() gameui.Theme {
 	return th
 }
 
-// loadCatalog reads the game's string table.
-func loadCatalog() (*l10n.Catalog, error) {
-	data, err := uiFS.ReadFile("ui/strings." + uiLocale + ".yaml")
+// loadCatalog reads the game's string table from files.
+func loadCatalog(files fs.FS) (*l10n.Catalog, error) {
+	data, err := fs.ReadFile(files, "ui/strings."+uiLocale+".yaml")
 	if err != nil {
 		return nil, err
 	}
@@ -57,9 +51,9 @@ func loadCatalog() (*l10n.Catalog, error) {
 	return cat, nil
 }
 
-// loadScreenDoc reads one screen file.
-func loadScreenDoc(name string) (*gameui.ScreenDoc, error) {
-	sub, err := fs.Sub(uiFS, "ui")
+// loadScreenDoc reads one screen file from files.
+func loadScreenDoc(files fs.FS, name string) (*gameui.ScreenDoc, error) {
+	sub, err := fs.Sub(files, "ui")
 	if err != nil {
 		return nil, err
 	}
@@ -126,14 +120,14 @@ func (s *screens) buildIDs() {
 func (s *screens) t(key string, args ...l10n.Arg) string { return s.cat.T(uiLocale, key, args...) }
 
 // buildScreens builds every screen for a device class, calling the actions onClick names by node ID.
-func buildScreens(class gameui.DeviceClass, onClick map[string]func()) (*screens, error) {
-	cat, err := loadCatalog()
+func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func()) (*screens, error) {
+	cat, err := loadCatalog(files)
 	if err != nil {
 		return nil, err
 	}
 	s := &screens{cat: cat, theme: uiTheme(), byName: map[string]*gameui.BuiltScreen{}, class: class}
 	for _, name := range screenFiles {
-		doc, err := loadScreenDoc(name)
+		doc, err := loadScreenDoc(files, name)
 		if err != nil {
 			return nil, fmt.Errorf("screen %s: %w", name, err)
 		}

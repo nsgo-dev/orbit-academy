@@ -1,4 +1,4 @@
-package main
+package view
 
 import (
 	"cmp"
@@ -75,9 +75,16 @@ func drawImage(d *core.Drawing, img imageRef, x, y, w float32, rot float32, flip
 	d.Restore()
 }
 
-// drawTinted draws a white effect image in colour c, centred at (x, y), size points wide.
-func drawTinted(d *core.Drawing, f *fxImage, c core.Color, x, y, size, rot float32) {
-	drawImage(d, f.tinted(c), x, y, size, rot, false)
+// drawTinted draws a white effect image in colour c with its centre at (x, y), size points wide and turned by rot.
+func drawTinted(d *core.Drawing, img imageRef, c core.Color, x, y, size, rot float32) {
+	h := size * img.h / img.w
+	d.Save()
+	d.Translate(x, y)
+	if rot != 0 {
+		d.Rotate(rot)
+	}
+	d.DrawTintedImageIn(img.src, c, -size/2, -h/2, size, h)
+	d.Restore()
 }
 
 // drawFrame draws an atlas frame with its pivot at (x, y), scaled by sx and sy (a negative sx mirrors it) and turned by rot about the pivot.

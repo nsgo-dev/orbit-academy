@@ -40,9 +40,6 @@ nodes:
         textKey: settings.haptics
         focusOrder: 2
         touchHitSize: 46
-        deviceClasses:
-          - phone
-          - tablet
         fontSize: 16
         textColor: '#ffffff'
         background: '#22305a'

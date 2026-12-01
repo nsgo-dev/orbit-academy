@@ -1,4 +1,4 @@
-package main
+package view
 
 import (
 	"image"
@@ -24,7 +24,7 @@ func floorDiv(a, b int) int { return int(math.Floor(float64(a) / float64(b))) }
 
 // TestGroundBlendIsSeamless walks across each area border along several lines and checks that every ground texel is the mix the distance of its centre from the origin asks for, whichever tile it lies in, so no tile edge shows as a seam.
 func TestGroundBlendIsSeamless(t *testing.T) {
-	gr, err := loadGround(sim.DefaultData().World.TierDistance)
+	gr, err := loadGround(projectFS(t), sim.DefaultData().World.TierDistance)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,6 +121,31 @@ func TestResizeWhilePausedFillsHUD(t *testing.T) {
 	g.openSettings()
 	if !button(g.ui.settings, "haptics").Hidden {
 		t.Error("a desktop window in the tablet layout shows the haptics switch")
+	}
+}
+
+// TestClassChangeKeepsHiddenNodes opens the settings on a mouse-driven machine and narrows the window into the tablet layout and back, and checks that a device-class change keeps what the game hid or showed: the haptics switch stays hidden and the title's list of other runs stays shown.
+func TestClassChangeKeepsHiddenNodes(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	g.prof.Best = []score{{Ticks: 200 * stepRate}, {Ticks: 130 * stepRate}}
+	g.fillBest()
+	g.openSettings()
+	for _, want := range []gameui.DeviceClass{gameui.DeviceTablet, gameui.DeviceDesktop} {
+		if want == gameui.DeviceTablet {
+			app.Resize(1000, 800)
+		} else {
+			app.Resize(desktopDev.w, desktopDev.h)
+		}
+		app.Advance(stepTime)
+		if g.ui.class != want {
+			t.Fatalf("the window is %v, not %v", g.ui.class, want)
+		}
+		if !button(g.ui.settings, "haptics").Hidden {
+			t.Errorf("the %v layout shows the haptics switch", want)
+		}
+		if label(g.ui.title, "best_more").Hidden {
+			t.Errorf("the %v layout hides the other runs", want)
+		}
 	}
 }
 

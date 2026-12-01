@@ -13,6 +13,9 @@ import (
 //go:embed nsgo.yaml
 var nsgoYAML []byte
 
+// TestMain gives the platform the main thread under nsgo test -target.
+func TestMain(m *testing.M) { nsgotest.Main(m) }
+
 // TestProjectFileIsValidAndCanonical checks that game.yaml is in the form game project fmt writes and that nsgo.yaml agrees with it, as game project check and game project -check sync do. It reads both from the test binary, so it runs on every nsgo test target.
 func TestProjectFileIsValidAndCanonical(t *testing.T) {
 	// nsgo.yaml lists only the targets every host can build without macOS or Xcode, while game.yaml also carries the macOS and iOS release presets for game release.

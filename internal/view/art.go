@@ -1,12 +1,12 @@
-package main
+package view
 
 import (
 	"bytes"
-	"embed"
 	"fmt"
 	"image"
 	"image/draw"
 	_ "image/png"
+	"io/fs"
 	"math"
 	"time"
 
@@ -14,59 +14,6 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
-
-// atlasFS holds the Aseprite JSON of every animated atlas; the images themselves stay in resources/ and load as "asset:" URIs, so the binary does not carry them twice.
-//
-//go:embed resources/sprites/chars/*.json resources/sprites/monsters/*.json
-var atlasFS embed.FS
-
-// fxFS holds the three small white effect images, which the game tints itself: see fxImage.
-//
-//go:embed resources/sprites/fx/*.png
-var fxFS embed.FS
-
-// fxImage is a white effect image the game draws in many colours. Each colour is tinted once into pixels of its own and drawn untinted from then on, so a frame of hundreds of coloured sparks does not ask the platform to tint an image per draw.
-type fxImage struct {
-	white *image.RGBA
-	w, h  float32
-	tints map[core.Color]imageRef
-}
-
-// loadFx decodes the effect image at path under resources/.
-func loadFx(path string) (*fxImage, error) {
-	data, err := fxFS.ReadFile("resources/" + path)
-	if err != nil {
-		return nil, err
-	}
-	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	b := img.Bounds()
-	white := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(white, white.Bounds(), img, b.Min, draw.Src)
-	return &fxImage{white: white, w: float32(b.Dx()), h: float32(b.Dy()), tints: map[core.Color]imageRef{}}, nil
-}
-
-// tinted returns the image in colour c.
-func (f *fxImage) tinted(c core.Color) imageRef {
-	if ref, ok := f.tints[c]; ok {
-		return ref
-	}
-	r, g, b, a := c.Components()
-	out := image.NewRGBA(f.white.Rect)
-	for i := 0; i+3 < len(out.Pix); i += 4 {
-		// The source is premultiplied white, so its alpha is every channel's coverage.
-		cov := float64(f.white.Pix[i+3]) * a
-		out.Pix[i] = uint8(cov*r + 0.5)
-		out.Pix[i+1] = uint8(cov*g + 0.5)
-		out.Pix[i+2] = uint8(cov*b + 0.5)
-		out.Pix[i+3] = uint8(cov + 0.5)
-	}
-	ref := imageRef{src: core.ImageSource{Pixels: out}, w: f.w, h: f.h}
-	f.tints[c] = ref
-	return ref
-}
 
 // imageRef is one image in resources/ with its size in pixels.
 type imageRef struct {
@@ -160,9 +107,10 @@ type art struct {
 	monsters map[string]*animated
 	weapons  [sim.NumWeaponKinds]imageRef
 	pickups  [sim.NumPickupKinds]imageRef
-	spark    *fxImage
-	mote     *fxImage
-	ring     *fxImage
+	// spark, mote and ring are white effect images, drawn tinted in each effect's colour.
+	spark    imageRef
+	mote     imageRef
+	ring     imageRef
 	decor    map[string][3]imageRef
 	ground   *ground
 	title    imageRef
@@ -221,9 +169,9 @@ func loadClip(a *sprite.Atlas, tag string, lo, hi time.Duration) (clip, error) {
 	return c, nil
 }
 
-// loadAnimated reads the atlas at path (under resources/, without its extension).
-func loadAnimated(path string) (*sprite.Atlas, core.ImageSource, error) {
-	data, err := atlasFS.ReadFile("resources/" + path + ".json")
+// loadAnimated reads the atlas at path (under resources/, without its extension) from files, which hold its Aseprite JSON; the image itself loads as an "asset:" URI.
+func loadAnimated(files fs.FS, path string) (*sprite.Atlas, core.ImageSource, error) {
+	data, err := fs.ReadFile(files, "resources/"+path+".json")
 	if err != nil {
 		return nil, core.ImageSource{}, err
 	}
@@ -236,7 +184,7 @@ func loadAnimated(path string) (*sprite.Atlas, core.ImageSource, error) {
 }
 
 // loadArt loads every atlas and names every image the game draws, checking that each monster and decoration the data defines has art.
-func loadArt(d *sim.Data) (*art, error) {
+func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 	a := &art{chars: map[string]*animated{}, monsters: map[string]*animated{}, decor: map[string][3]imageRef{}}
 	skins := append([]string{"hero"}, d.Bots.Skins...)
 	for _, skin := range skins {
@@ -244,7 +192,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		if skin != "hero" {
 			file = "sprites/chars/bot_" + skin
 		}
-		atlas, src, err := loadAnimated(file)
+		atlas, src, err := loadAnimated(files, file)
 		if err != nil {
 			return nil, err
 		}
@@ -259,7 +207,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		a.chars[skin] = &animated{src: src, uri: "asset:" + file + ".png", walk: walk, idle: idle, height: charHeight}
 	}
 	for _, m := range d.Monsters {
-		atlas, src, err := loadAnimated("sprites/monsters/" + m.ID)
+		atlas, src, err := loadAnimated(files, "sprites/monsters/"+m.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -282,16 +230,9 @@ func loadArt(d *sim.Data) (*art, error) {
 		}
 		a.pickups[k] = loadImage("sprites/pickups/" + k.String() + ".png")
 	}
-	for _, fx := range []struct {
-		dst  **fxImage
-		path string
-	}{{&a.spark, "sprites/fx/spark.png"}, {&a.mote, "sprites/fx/mote.png"}, {&a.ring, "sprites/fx/ring.png"}} {
-		f, err := loadFx(fx.path)
-		if err != nil {
-			return nil, err
-		}
-		*fx.dst = f
-	}
+	a.spark = loadImage("sprites/fx/spark.png")
+	a.mote = loadImage("sprites/fx/mote.png")
+	a.ring = loadImage("sprites/fx/ring.png")
 	for _, k := range d.Chunks.Kinds {
 		if _, ok := decorKinds[k.ID]; !ok {
 			return nil, fmt.Errorf("decoration %s has no art", k.ID)
@@ -302,7 +243,7 @@ func loadArt(d *sim.Data) (*art, error) {
 		}
 		a.decor[k.ID] = set
 	}
-	gr, err := loadGround(d.World.TierDistance)
+	gr, err := loadGround(files, d.World.TierDistance)
 	if err != nil {
 		return nil, err
 	}
@@ -315,7 +256,7 @@ func loadArt(d *sim.Data) (*art, error) {
 // silhouetteDiv is how many times smaller than its atlas a hit-flash silhouette is baked: a flash shows for a tenth of a second, where half the resolution reads the same and holds a quarter of the memory (about 6 MB for every atlas).
 const silhouetteDiv = 2
 
-// bake reads every atlas and the hero's portrait once and, off the engine's goroutine, makes the hit-flash silhouettes and the faded portrait from their pixels. The drawing API cannot tint an image it does not hold the pixels of, and adding copies of a sprite over itself turns a dark crimson monster pink rather than white. Until an image is baked it is drawn without: a hit in the first moments after launch shows no flash.
+// bake reads every atlas and the hero's portrait once and, off the engine's goroutine, makes the hit-flash silhouettes and the faded portrait from their pixels. A tint multiplies an image's colours and so cannot turn a dark sprite white, and adding copies of a sprite over itself turns a dark crimson monster pink rather than white. Until an image is baked it is drawn without: a hit in the first moments after launch shows no flash.
 func (a *art) bake(cx *core.Scope) {
 	for _, set := range [...]map[string]*animated{a.chars, a.monsters} {
 		for _, an := range set {

@@ -1,9 +1,10 @@
-package main
+package view
 
 import (
 	"math"
 	"time"
 
+	"github.com/nsgo-dev/game/pkg/project"
 	"github.com/nsgo-dev/game/pkg/sound"
 	"github.com/nsgo-dev/nsgo/audio"
 	"github.com/nsgo-dev/nsgo/core"
@@ -76,9 +77,9 @@ type sounds struct {
 }
 
 // newSounds loads every effect under cx. A sound that fails to load stays silent; the game plays on without it.
-func newSounds(cx *core.Scope) *sounds {
+func newSounds(cx *core.Scope, proj *project.File) *sounds {
 	s := &sounds{mixer: sound.NewMixer(cx, "orbitacademy.sound")}
-	Project.ConfigureMixer(s.mixer)
+	proj.ConfigureMixer(s.mixer)
 	s.music = s.mixer.Music(musicBus)
 	s.music.Loop = true
 	for i := range numSfx {
