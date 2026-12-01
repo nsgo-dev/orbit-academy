@@ -9,15 +9,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/nsgo-dev/game/pkg/online/liveops"
 )
 
 // DefaultURL is the backend the released game talks to.
@@ -56,104 +53,124 @@ type Options struct {
 	// URL is the backend's base URL, such as DefaultURL.
 	URL string
 	// Secrets keeps the device's session across launches; nil keeps it in memory only.
-	Secrets liveops.SecretStore
-	// HTTP sends the requests; nil uses a client with a 15-second timeout.
+	Secrets SecretStore
+	// HTTP sends the requests; nil uses a client with a 15-second timeout. The web build sends them with the browser's fetch instead and ignores it (send_js.go).
 	HTTP *http.Client
 }
 
+// SecretStore keeps the device's session across launches: the shape of the game layer's liveops.SecretStore, which the view's store also satisfies.
+type SecretStore interface {
+	Get(key string) (string, bool)
+	Set(key, value string) error
+	Delete(key string) error
+}
+
 // Client is the device's guest account on the backend. Its methods block on the network: call them off the engine's goroutine. It is safe for concurrent use.
+//
+// It refreshes the session into tokens itself rather than through liveops.Account, which cannot create a guest and lives in a package whose other services (ads, purchases, analytics, cloud) add about 2.5 MiB to the WebAssembly the game ships (see the report on nsgo-dev/game).
 type Client struct {
 	base    string
 	http    *http.Client
-	secrets *overlay
+	secrets SecretStore
 
+	// mu orders the session's use: one refresh or guest sign-in runs at a time.
 	mu sync.Mutex
-	// game and board hand out the account's tokens for the game's own RPCs and for the leaderboard service; nil without a session.
-	game, board *liveops.Account
+	// loaded is set once the session has been read from the store; session is "" without one.
+	loaded  bool
+	session string
+	account string
+	// tokens are the session's tokens by audience: the game servers' ("") for the game's RPCs and the leaderboard's.
+	tokens map[string]token
 }
 
-// New returns a client for opts. It reads nothing yet: Restore reads the saved session.
+type token struct {
+	value   string
+	expires time.Time
+}
+
+// refreshMargin is how long before a token expires the client refreshes it.
+const refreshMargin = 30 * time.Second
+
+// New returns a client for opts. It reads nothing yet: HasSession and the calls read the saved session.
 func New(opts Options) *Client {
 	hc := opts.HTTP
 	if hc == nil {
 		hc = &http.Client{Timeout: 15 * time.Second}
 	}
-	return &Client{base: strings.TrimRight(opts.URL, "/"), http: hc, secrets: &overlay{inner: opts.Secrets}}
+	return &Client{base: strings.TrimRight(opts.URL, "/"), http: hc, secrets: opts.Secrets, tokens: map[string]token{}}
 }
 
-// overlay keeps the session in memory in front of the device's secret store, so a session the store fails to keep still serves this launch.
-type overlay struct {
-	inner liveops.SecretStore
-	mu    sync.Mutex
-	mem   map[string]string
-}
-
-func (o *overlay) Get(key string) (string, bool) {
-	o.mu.Lock()
-	v, ok := o.mem[key]
-	o.mu.Unlock()
-	if ok || o.inner == nil {
-		return v, ok
+// load reads the saved session the first time; c.mu is held.
+func (c *Client) load() {
+	if c.loaded {
+		return
 	}
-	return o.inner.Get(key)
-}
-
-func (o *overlay) Set(key, value string) error {
-	o.mu.Lock()
-	if o.mem == nil {
-		o.mem = map[string]string{}
+	c.loaded = true
+	if c.secrets != nil {
+		c.session, _ = c.secrets.Get(SessionKey)
 	}
-	o.mem[key] = value
-	o.mu.Unlock()
-	if o.inner == nil {
-		return nil
+}
+
+// keep makes session the device's, in memory and in the store; a store that fails to keep it leaves it in memory for this launch. c.mu is held.
+func (c *Client) keep(session string) {
+	c.loaded, c.session, c.account = true, session, ""
+	clear(c.tokens)
+	if c.secrets != nil {
+		_ = c.secrets.Set(SessionKey, session)
 	}
-	return o.inner.Set(key, value)
 }
 
-func (o *overlay) Delete(key string) error {
-	o.mu.Lock()
-	delete(o.mem, key)
-	o.mu.Unlock()
-	if o.inner == nil {
-		return nil
-	}
-	return o.inner.Delete(key)
-}
-
-// accounts returns the account's token sources, opening them from the saved session the first time, or nil without a session.
-func (c *Client) accounts() (game, board *liveops.Account) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.game == nil {
-		if _, ok := c.secrets.Get(SessionKey); !ok {
-			return nil, nil
-		}
-		c.open()
-	}
-	return c.game, c.board
-}
-
-// open makes the token sources from the session in the store; c.mu is held.
-func (c *Client) open() {
-	opts := liveops.AccountOptions{URL: c.base + "/accounts", Secrets: c.secrets, SecretsKey: SessionKey, Client: c.http}
-	c.game = liveops.NewAccount(opts)
-	opts.Audience = leaderboardAudience
-	c.board = liveops.NewAccount(opts)
-}
-
-// forget drops the token sources after the backend refused the session; liveops has already deleted it from the store.
+// forget drops the session the backend refused; c.mu is held.
 func (c *Client) forget() {
-	c.mu.Lock()
-	c.game, c.board = nil, nil
-	c.mu.Unlock()
-	_ = c.secrets.Delete(SessionKey)
+	c.session, c.account = "", ""
+	clear(c.tokens)
+	if c.secrets != nil {
+		_ = c.secrets.Delete(SessionKey)
+	}
 }
 
 // HasSession reports whether the device keeps a session. It reads the secret store, which may block.
 func (c *Client) HasSession() bool {
-	game, _ := c.accounts()
-	return game != nil
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.load()
+	return c.session != ""
+}
+
+// credentials is the account service's answer to a sign-in or a refresh.
+type credentials struct {
+	Account string    `json:"account"`
+	Session string    `json:"session"`
+	Token   string    `json:"token"`
+	Expires time.Time `json:"expires"`
+}
+
+// token returns a token for audience, refreshing the session for one when the last is near its end: ErrSignedOut without a session or when the backend refuses it, which forgets it.
+func (c *Client) token(ctx context.Context, audience string) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.load()
+	if c.session == "" {
+		return "", ErrSignedOut
+	}
+	if t, ok := c.tokens[audience]; ok && time.Until(t.expires) > refreshMargin {
+		return t.value, nil
+	}
+	var creds credentials
+	_, err := c.do(ctx, http.MethodPost, "/accounts/v1/refresh", "", map[string]string{"session": c.session, "audience": audience}, &creds)
+	var status *statusError
+	switch {
+	case errors.As(err, &status) && status.status == http.StatusUnauthorized:
+		c.forget()
+		return "", ErrSignedOut
+	case err != nil:
+		return "", err
+	case creds.Token == "":
+		return "", fmt.Errorf("%w: the refresh returned no token", ErrOffline)
+	}
+	c.account = creds.Account
+	c.tokens[audience] = token{creds.Token, creds.Expires}
+	return creds.Token, nil
 }
 
 // Me is the signed-in account as the backend knows it.
@@ -176,28 +193,19 @@ func (c *Client) Restore(ctx context.Context) (Me, error) {
 func (c *Client) EnsureGuest(ctx context.Context) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.game != nil {
+	c.load()
+	if c.session != "" {
 		return nil
 	}
-	if _, ok := c.secrets.Get(SessionKey); ok {
-		c.open()
-		return nil
-	}
-	// liveops.Account signs in with an email address or an identity but cannot create a guest (see the report on nsgo-dev/game), so the guest is created here and its session handed to it through the store.
-	var creds struct {
-		Account string `json:"account"`
-		Session string `json:"session"`
-	}
-	status, err := c.do(ctx, http.MethodPost, "/accounts/v1/guest", "", struct{}{}, &creds)
-	if err != nil {
+	var creds credentials
+	if _, err := c.do(ctx, http.MethodPost, "/accounts/v1/guest", "", struct{}{}, &creds); err != nil {
 		return err
 	}
-	if status != http.StatusCreated && status != http.StatusOK || creds.Session == "" {
-		return fmt.Errorf("%w: guest sign-in answered %d", ErrOffline, status)
+	if creds.Session == "" {
+		return fmt.Errorf("%w: the guest sign-in returned no session", ErrOffline)
 	}
-	// A store that fails to keep the session leaves it in the overlay for this launch.
-	_ = c.secrets.Set(SessionKey, creds.Session)
-	c.open()
+	c.keep(creds.Session)
+	c.account = creds.Account
 	return nil
 }
 
@@ -368,25 +376,16 @@ func (c *Client) Board(ctx context.Context, board string, limit, radius int) (Bo
 
 // accountID returns the signed-in account's ID, "" before its first token.
 func (c *Client) accountID() string {
-	game, board := c.accounts()
-	if game == nil {
-		return ""
-	}
-	if id := board.ProfileID(); id != "" {
-		return id
-	}
-	return game.ProfileID()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.account
 }
 
 // rpc calls one of the backend's game RPCs with the game servers' token.
 func (c *Client) rpc(ctx context.Context, name string, in, out any) error {
-	game, _ := c.accounts()
-	if game == nil {
-		return ErrSignedOut
-	}
-	tok, err := game.Token(ctx)
+	tok, err := c.token(ctx, "")
 	if err != nil {
-		return c.tokenError(err)
+		return err
 	}
 	_, err = c.do(ctx, http.MethodPost, "/v1/rpc/"+name, tok, in, out)
 	return err
@@ -394,28 +393,12 @@ func (c *Client) rpc(ctx context.Context, name string, in, out any) error {
 
 // boardCall calls the leaderboard service with its token.
 func (c *Client) boardCall(ctx context.Context, method, path string, in, out any) error {
-	_, board := c.accounts()
-	if board == nil {
-		return ErrSignedOut
-	}
-	tok, err := board.Token(ctx)
+	tok, err := c.token(ctx, leaderboardAudience)
 	if err != nil {
-		return c.tokenError(err)
+		return err
 	}
 	_, err = c.do(ctx, method, "/leaderboard"+path, tok, in, out)
 	return err
-}
-
-// tokenError maps a failed token refresh: a refused session signs the device out, anything else is the backend out of reach.
-func (c *Client) tokenError(err error) error {
-	if errors.Is(err, liveops.ErrSignedOut) {
-		c.forget()
-		return ErrSignedOut
-	}
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return err
-	}
-	return fmt.Errorf("%w: %v", ErrOffline, err)
 }
 
 // statusError is a service's JSON error answer, {"error": code}, or an RPC's plain-text one.
@@ -449,50 +432,34 @@ func (c *Client) do(ctx context.Context, method, path, token string, in, out any
 	if c.base == "" {
 		return 0, fmt.Errorf("%w: no server URL", ErrOffline)
 	}
-	var body io.Reader
+	var body []byte
 	if in != nil {
-		data, err := json.Marshal(in)
-		if err != nil {
+		var err error
+		if body, err = json.Marshal(in); err != nil {
 			return 0, err
 		}
-		body = bytes.NewReader(data)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, c.base+path, body)
-	if err != nil {
-		return 0, err
-	}
-	if in != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	resp, err := c.http.Do(req)
+	status, data, err := c.send(ctx, method, c.base+path, token, body)
 	if err != nil {
 		if ctx.Err() != nil {
 			return 0, ctx.Err()
 		}
 		return 0, fmt.Errorf("%w: %v", ErrOffline, err)
 	}
-	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
-	if err != nil {
-		return 0, fmt.Errorf("%w: %v", ErrOffline, err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		e := &statusError{status: resp.StatusCode}
+	if status < 200 || status >= 300 {
+		e := &statusError{status: status}
 		var js struct{ Error string }
 		if json.Unmarshal(data, &js) == nil && js.Error != "" {
 			e.code = js.Error
 		} else {
 			e.code = strings.TrimSpace(string(data))
 		}
-		return resp.StatusCode, e
+		return status, e
 	}
 	if out != nil && len(bytes.TrimSpace(data)) > 0 {
 		if err := json.Unmarshal(data, out); err != nil {
-			return resp.StatusCode, fmt.Errorf("%w: %v", ErrOffline, err)
+			return status, fmt.Errorf("%w: %v", ErrOffline, err)
 		}
 	}
-	return resp.StatusCode, nil
+	return status, nil
 }
