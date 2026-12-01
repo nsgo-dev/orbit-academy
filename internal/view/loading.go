@@ -44,6 +44,8 @@ type coreLoad struct {
 	readyAt          time.Duration
 	// styled is whether the start button draws its progress (styleStart).
 	styled bool
+	// restStarted is whether what the title does not wait for has started loading (loadRest).
+	restStarted bool
 }
 
 // Loading fades: the title art and the blade sprites fade in over artFade from their stand-ins, and the start button glows for readyGlow once the core images are in. What comes in within instantLoad of the title's first frame, as from a disk or a warm cache, shows at once without either.
@@ -197,7 +199,7 @@ func (a *art) coreImages() []core.ImageSource {
 	return out
 }
 
-// loadCore loads the title art, unless it is already in, then the core images, and shows the start button's progress until they are in. A failed core image is logged and leaves the start button offering to try again; a title art that fails is logged and leaves its stand-in.
+// loadCore loads the title art, unless it is already in, then the core images, and shows the start button's progress until they are in; then it starts loading the rest (loadRest). A failed core image is logged and leaves the start button offering to try again; a title art that fails is logged and leaves its stand-in.
 func (g *orbitGame) loadCore() {
 	g.core.attempt++
 	attempt := g.core.attempt
@@ -237,6 +239,7 @@ func (g *orbitGame) loadCore() {
 						g.core.state = loadFailed
 						log.Printf("orbitacademy: %d core images did not load: %s", len(g.core.failed), strings.Join(g.core.failed, ", "))
 					}
+					g.loadRest()
 				}
 				g.fillStart()
 			})
@@ -268,6 +271,16 @@ func (g *orbitGame) loadCore() {
 			})
 		}
 	})
+}
+
+// loadRest starts loading what the title does not wait for, once the first attempt at the core images has finished, so it does not slow them: the sound effects, and the atlases and the portrait bake reads, which the platform's cache then mostly has.
+func (g *orbitGame) loadRest() {
+	if g.core.restStarted {
+		return
+	}
+	g.core.restStarted = true
+	g.art.bake(g.cx)
+	g.sounds.loadEffects(g.cx)
 }
 
 // progress returns how much of the current attempt has loaded, from 0 to 1.

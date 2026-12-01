@@ -233,7 +233,6 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.bake(cx)
 	g := &orbitGame{
 		cx:      cx,
 		project: opts.project,
