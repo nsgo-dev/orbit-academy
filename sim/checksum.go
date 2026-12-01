@@ -90,6 +90,13 @@ func (w *World) Checksum() uint64 {
 			h.u(uint64(n))
 		}
 		h.u(uint64(p.Shards))
+		h.u(uint64(p.NumOffers))
+		for _, o := range p.Offers[:p.NumOffers] {
+			h.u(uint64(o.NumCards))
+			for _, c := range o.CardList() {
+				h.u(uint64(c.Kind)<<16 | uint64(c.Weapon)<<8 | uint64(c.Pickup))
+			}
+		}
 		h.u(uint64(p.HitFlashTicks))
 		h.u(uint64(p.Kills))
 		h.u(uint64(p.Knockouts))
@@ -166,7 +173,7 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(uint32(k.X))<<32 | uint64(uint32(k.Y)))
 		h.u(uint64(w.taken[k]))
 	}
-	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.dropRand, w.botRand, w.eventRand, w.localRand, w.chunkRand, w.roller.Stream()} {
+	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.offerRand, w.dropRand, w.botRand, w.eventRand, w.localRand, w.chunkRand, w.roller.Stream()} {
 		h.stream(s.State())
 	}
 	for ti := range w.data.Tiers {

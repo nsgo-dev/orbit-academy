@@ -496,20 +496,25 @@ func nanValue() float64 {
 	return z / z
 }
 
-// scripted returns inputs for every player: the human walks circles, bots wander in turn-based patterns, and everyone presses the dash now and then, some presses landing while it cools down.
+// scripted returns inputs for every player: the human walks circles, bots wander in turn-based patterns, everyone presses the dash now and then, some presses landing while it cools down, and takes a card of an offer waiting a moment after it came, by turns the first, second or third.
 func scripted(w *World, buf []PlayerInput) []PlayerInput {
 	buf = buf[:0]
 	v := w.View()
 	for i := 0; i < v.PlayerCount(); i++ {
 		p := v.PlayerAt(i)
+		choice := 0
+		if p.NumOffers > 0 && (w.Tick()+int64(p.ID))%20 == 0 {
+			choice = 1 + int(w.Tick()/20+int64(p.ID))%3
+		}
 		if !p.Bot {
 			in := circleInput(p.ID, w.Tick(), 1200)
 			in.Input.Dash = w.Tick()%170 == 0
+			in.Input.Choice = choice
 			buf = append(buf, in)
 			continue
 		}
 		s, c := sincos(float64(uint32(p.ID)*7919+uint32(w.Tick()/90)) * 0.61)
-		buf = append(buf, PlayerInput{Player: p.ID, Input: Input{MoveX: c, MoveY: s, Dash: (w.Tick()+int64(p.ID)*37)%260 == 0}})
+		buf = append(buf, PlayerInput{Player: p.ID, Input: Input{MoveX: c, MoveY: s, Dash: (w.Tick()+int64(p.ID)*37)%260 == 0, Choice: choice}})
 	}
 	return buf
 }

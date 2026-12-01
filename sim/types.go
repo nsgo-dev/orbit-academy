@@ -181,6 +181,8 @@ type Input struct {
 	MoveX, MoveY float64
 	// Dash asks for a dash this tick, in the direction of Move, or the way the player faces when Move is zero. It is ignored while the player is dashing or its dash is cooling down (PlayerState.DashCooldown), so a caller may send it as a press or keep sending it while the press waits.
 	Dash bool
+	// Choice takes a card of the first offer waiting for the player (PlayerState.Offers[0]): 1 for its first card up to its NumCards, 0 for none. A choice with no offer waiting, or past the offer's cards, does nothing. The card applies before the player moves.
+	Choice int
 }
 
 // PlayerInput pairs an input with the player it belongs to.

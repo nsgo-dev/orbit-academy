@@ -30,6 +30,9 @@ type PlayerState struct {
 	Passives Passives
 	// Shards counts the rune shards gathered toward the next rune-shard level-up, which costs Data.ShardCost(Power).
 	Shards int
+	// Offers are the chests' offers waiting for the player's Input.Choice, the first one first; NumOffers counts them. A player with MaxOffers waiting leaves chests where they lie.
+	Offers    [MaxOffers]Offer
+	NumOffers int
 	// Kills counts the monsters the player defeated; Knockouts the other students.
 	Kills        int
 	Knockouts    int
@@ -46,6 +49,39 @@ type PlayerState struct {
 	// Rank is the player's place in the standings (1 for the top) out of RankOf ranked players when its run ended: at its fall, or for the human at the victory too. Both are 0 before.
 	Rank, RankOf int
 }
+
+// OfferKind is what a card of an offer gives.
+type OfferKind uint8
+
+// Offer card kinds.
+const (
+	// OfferWeapon is a weapon kind the player does not own, at level 1.
+	OfferWeapon OfferKind = iota + 1
+	// OfferLevel is +1 level for an owned weapon.
+	OfferLevel
+	// OfferBoost is a stack of the boost Pickup gives.
+	OfferBoost
+	// OfferPassive is a stack of the passive item Pickup gives.
+	OfferPassive
+	// OfferHeal heals Data.Pickups.Offers.Heal; it fills an offer only when nothing else is left to offer.
+	OfferHeal
+)
+
+// OfferCard is one card of an offer: its kind, the weapon of a weapon or level card, and the pickup kind of a boost or passive card.
+type OfferCard struct {
+	Kind   OfferKind
+	Weapon WeaponKind
+	Pickup PickupKind
+}
+
+// Offer is a choice of up to OfferCards cards a chest gives; a player takes one with Input.Choice.
+type Offer struct {
+	Cards    [OfferCards]OfferCard
+	NumCards int
+}
+
+// CardList returns the offer's cards.
+func (o *Offer) CardList() []OfferCard { return o.Cards[:o.NumCards] }
 
 // Killer is what defeated a player: another player, by id with the name and skin it had then (a fallen bot leaves the world), or a kind of monster.
 type Killer struct {
@@ -219,6 +255,8 @@ const (
 	EventPassive
 	// EventShard: player Source gathered a rune shard that did not yet buy a level-up: it holds Level of the Amount the next one costs.
 	EventShard
+	// EventOffer: player Source opened a chest at Pos and has an offer to choose from (PlayerState.Offers); Level is how many offers now wait.
+	EventOffer
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.

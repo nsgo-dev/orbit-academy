@@ -91,6 +91,10 @@ func (w *World) updatePickups() {
 			if pk.gone || !pk.Ready || p.Pos.DistSq(pk.Pos) > w.t.collectRadius*w.t.collectRadius {
 				continue
 			}
+			// A player with every offer slot waiting leaves chests where they lie until it chooses.
+			if pk.Kind == PickupBox && p.NumOffers >= MaxOffers {
+				continue
+			}
 			pk.gone = true
 			if pk.chunkIdx >= 0 {
 				w.taken[pk.chunk] |= 1 << uint(pk.chunkIdx)
@@ -108,12 +112,7 @@ func (w *World) applyPickup(p *player, pk *PickupState) {
 	case PickupCandy:
 		w.runeShards(p, 1)
 	case PickupBox:
-		if p.NumWeapons < w.data.Player.MaxWeapons && w.pickupRand.Chance(pd.BoxNewChance) {
-			if w.grantRandomNew(p) {
-				return
-			}
-		}
-		w.runeShards(p, pd.BoxShards)
+		w.offer(p)
 	case PickupWeapon:
 		w.applyWeaponPickup(p, pk.Weapon, pk.Level)
 	case PickupHeart:
@@ -245,32 +244,120 @@ func (w *World) levelUpRandom(p *player) bool {
 	return false
 }
 
-// grantRandomNew adds a random weapon kind p does not own at level 1.
-func (w *World) grantRandomNew(p *player) bool {
-	n := 0
-	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
-		if p.Level(k) == 0 {
-			n++
-		}
+// offer rolls a choice of cards for p from the offer stream and queues it behind the offers already waiting (DESIGN.md, Pickups). Each card draws its kind by Data.Pickups.Offers.Weights among the kinds with something left that the offer does not hold yet (a weapon kind p lacks while a slot is free, a weapon below MaxLevel, a boost or a passive item below its most), then one of those uniformly; a heal card fills the offer when nothing else is left.
+func (w *World) offer(p *player) {
+	if p.NumOffers >= MaxOffers {
+		return
 	}
-	if n == 0 {
+	o := &p.Offers[p.NumOffers]
+	*o = Offer{}
+	weights := &w.data.Pickups.Offers.Weights
+	var opts [8]OfferCard
+	for o.NumCards < OfferCards {
+		var ws [OfferHeal]float64
+		some := false
+		for k := OfferWeapon; k < OfferHeal; k++ {
+			if len(w.offerOptions(p, o, k, opts[:0])) > 0 {
+				ws[k] = weights.Of(k)
+				some = some || ws[k] > 0
+			}
+		}
+		if !some {
+			break
+		}
+		k := OfferKind(w.offerRand.WeightedIndex(ws[:]))
+		list := w.offerOptions(p, o, k, opts[:0])
+		o.Cards[o.NumCards] = list[w.offerRand.Intn(len(list))]
+		o.NumCards++
+	}
+	if o.NumCards < OfferCards {
+		o.Cards[o.NumCards] = OfferCard{Kind: OfferHeal}
+		o.NumCards++
+	}
+	p.NumOffers++
+	w.emit(Event{Kind: EventOffer, Source: p.ID, Pos: p.Pos, Level: p.NumOffers})
+}
+
+// OfferChest gives player id the offer a chest gives, as if it had opened one, for tools and tests that set a scene up. It reports false for a missing or fallen player, or one with MaxOffers waiting.
+func (w *World) OfferChest(id PlayerID) bool {
+	p := w.playerByID(id)
+	if p == nil || !p.Alive || p.NumOffers >= MaxOffers {
 		return false
 	}
-	pick := w.pickupRand.Intn(n)
-	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
-		if p.Level(k) != 0 {
-			continue
-		}
-		if pick == 0 {
-			if w.grantWeapon(p, k, 1) < 0 {
-				return false
+	w.offer(p)
+	return true
+}
+
+// offerOptions appends to dst the cards of kind k that p could take and that offer o does not hold yet.
+func (w *World) offerOptions(p *player, o *Offer, k OfferKind, dst []OfferCard) []OfferCard {
+	add := func(c OfferCard) {
+		for _, h := range o.CardList() {
+			if h == c {
+				return
 			}
-			w.emit(Event{Kind: EventNewWeapon, Source: p.ID, Pos: p.Pos, Weapon: k, Level: 1})
-			return true
 		}
-		pick--
+		dst = append(dst, c)
 	}
-	return false
+	switch k {
+	case OfferWeapon:
+		if p.NumWeapons < w.data.Player.MaxWeapons {
+			for wk := WeaponKind(0); wk < NumWeaponKinds; wk++ {
+				if p.Level(wk) == 0 {
+					add(OfferCard{Kind: k, Weapon: wk})
+				}
+			}
+		}
+	case OfferLevel:
+		for _, ws := range p.WeaponList() {
+			if ws.Level < MaxLevel {
+				add(OfferCard{Kind: k, Weapon: ws.Kind})
+			}
+		}
+	case OfferBoost:
+		for b := BoostKind(0); b < NumBoostKinds; b++ {
+			if p.Boosts[b] < w.data.Pickups.Boosts.Boost(b).Max {
+				add(OfferCard{Kind: k, Pickup: PickupMight + PickupKind(b)})
+			}
+		}
+	case OfferPassive:
+		for pk := PassiveKind(0); pk < NumPassiveKinds; pk++ {
+			if p.Passives[pk] < w.data.Pickups.Passives.Passive(pk).Max {
+				add(OfferCard{Kind: k, Pickup: PickupVigor + PickupKind(pk)})
+			}
+		}
+	}
+	return dst
+}
+
+// choose gives p card n (from 1) of its first offer waiting and drops that offer from the queue; it does nothing without an offer waiting or past the offer's cards. The card applies as its pickup would: a new weapon kind joins at level 1 (or, should p own it or have no free slot by now, raises a weapon as a dropped weapon does), a level raises its weapon, a boost or passive adds its stack, each healing like a rune shard instead once at its most.
+func (w *World) choose(p *player, n int) {
+	if p.NumOffers == 0 || n < 1 || n > p.Offers[0].NumCards {
+		return
+	}
+	c := p.Offers[0].Cards[n-1]
+	copy(p.Offers[:], p.Offers[1:p.NumOffers])
+	p.NumOffers--
+	p.Offers[p.NumOffers] = Offer{}
+	switch c.Kind {
+	case OfferWeapon:
+		w.applyWeaponPickup(p, c.Weapon, 1)
+	case OfferLevel:
+		for s := 0; s < p.NumWeapons; s++ {
+			if p.Weapons[s].Kind == c.Weapon {
+				w.raise(p, s, p.Weapons[s].Level+1)
+			}
+		}
+	case OfferBoost:
+		if b, ok := c.Pickup.Boost(); ok {
+			w.boost(p, b, c.Pickup)
+		}
+	case OfferPassive:
+		if k, ok := c.Pickup.Passive(); ok {
+			w.passive(p, k, c.Pickup)
+		}
+	case OfferHeal:
+		w.heal(p, w.data.Pickups.Offers.Heal)
+	}
 }
 
 func (w *World) heal(p *player, amount float64) {
@@ -288,6 +375,8 @@ func (w *World) killPlayer(pj int, src *player, attacker MonsterID) {
 	t.Alive = false
 	t.HP = 0
 	t.DeathTick = w.tick
+	// Offers still waiting go with the fallen player.
+	t.Offers, t.NumOffers = [MaxOffers]Offer{}, 0
 	switch {
 	case src != nil:
 		t.KilledBy = Killer{Kind: RefPlayer, Player: src.ID, Name: src.Name, Skin: src.Skin}

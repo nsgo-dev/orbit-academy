@@ -27,6 +27,9 @@ const (
 	MaxLevel = 8
 	// MaxItems is the most orbiting items one weapon can have.
 	MaxItems = 8
+	// OfferCards is how many cards an offer holds; MaxOffers is the most offers a player can have waiting.
+	OfferCards = 3
+	MaxOffers  = 4
 	// MaxZapTargets is the most targets one zap can hit, the first target included.
 	MaxZapTargets = 5
 	// MaxDecorations is the most decorations one chunk can hold.
@@ -302,21 +305,18 @@ type LocalData struct {
 
 // PickupData tunes pickups lying on the ground and their effects.
 type PickupData struct {
-	Radius       float64 `yaml:"radius"`
-	ReadySeconds float64 `yaml:"readySeconds"`
-	DropLifetime float64 `yaml:"dropLifetime"`
-	DropScatter  float64 `yaml:"dropScatter"`
-	DropPopSpeed float64 `yaml:"dropPopSpeed"`
-	DropFriction float64 `yaml:"dropFriction"`
-	MagnetSpeed  float64 `yaml:"magnetSpeed"`
-	CandyHeal    float64 `yaml:"candyHeal"`
-	HeartHeal    float64 `yaml:"heartHeal"`
-	BoxNewChance float64 `yaml:"boxNewChance"`
-	// BoxShards is how many rune shards a chest that gives no new weapon adds to the gauge, at most one level-up's worth.
-	BoxShards      int    `yaml:"boxShards"`
-	WeaponDropDown int    `yaml:"weaponDropDown"`
-	PlayerWeapon   string `yaml:"playerWeapon"`
-	PlayerCandy    string `yaml:"playerCandy"`
+	Radius         float64 `yaml:"radius"`
+	ReadySeconds   float64 `yaml:"readySeconds"`
+	DropLifetime   float64 `yaml:"dropLifetime"`
+	DropScatter    float64 `yaml:"dropScatter"`
+	DropPopSpeed   float64 `yaml:"dropPopSpeed"`
+	DropFriction   float64 `yaml:"dropFriction"`
+	MagnetSpeed    float64 `yaml:"magnetSpeed"`
+	CandyHeal      float64 `yaml:"candyHeal"`
+	HeartHeal      float64 `yaml:"heartHeal"`
+	WeaponDropDown int     `yaml:"weaponDropDown"`
+	PlayerWeapon   string  `yaml:"playerWeapon"`
+	PlayerCandy    string  `yaml:"playerCandy"`
 	// ShardStart and ShardStep set how the rune shard's level-ups grow dearer (Data.ShardCost): a level-up costs one rune shard while the player's power is at most ShardStart, and one more for every ShardStep levels of power, or part of them, past it.
 	ShardStart int `yaml:"shardStart"`
 	ShardStep  int `yaml:"shardStep"`
@@ -324,6 +324,42 @@ type PickupData struct {
 	Boosts BoostTable `yaml:"boosts"`
 	// Passives tunes the passive item pickups (vigor, swift, guard, regen).
 	Passives PassiveTable `yaml:"passives"`
+	// Offers tunes the choice of three a chest offers.
+	Offers OfferData `yaml:"offers"`
+}
+
+// OfferData tunes the offers chests make (World.Step rolls them, Input.Choice takes a card): how likely each kind of card is, and what the heal card gives, which fills an offer only when nothing else is left to offer.
+type OfferData struct {
+	Weights OfferWeights `yaml:"weights"`
+	Heal    float64      `yaml:"heal"`
+}
+
+// OfferWeights weigh the four kinds of card: a new weapon kind, a level for an owned weapon, a boost and a passive item. An offer draws each card's kind by these weights among the kinds that still have something to offer, then a uniform choice within the kind; bots weigh the cards they choose from the same way (Personality.Picks).
+type OfferWeights struct {
+	Weapon  float64 `yaml:"weapon"`
+	Level   float64 `yaml:"level"`
+	Boost   float64 `yaml:"boost"`
+	Passive float64 `yaml:"passive"`
+}
+
+// Of returns the weight of cards of kind k, 0 for the heal card.
+func (o OfferWeights) Of(k OfferKind) float64 {
+	switch k {
+	case OfferWeapon:
+		return o.Weapon
+	case OfferLevel:
+		return o.Level
+	case OfferBoost:
+		return o.Boost
+	case OfferPassive:
+		return o.Passive
+	}
+	return 0
+}
+
+// valid reports whether every weight is finite and not negative, and one is positive.
+func (o OfferWeights) valid() bool {
+	return nonNegative(o.Weapon, o.Level, o.Boost, o.Passive) && o.Weapon+o.Level+o.Boost+o.Passive > 0
 }
 
 // PassiveTable tunes each passive item: what one stack adds and how many stacks a player can hold. Vigor's step is a fraction of player.maxHP, swift's of player.speed, guard's the fraction of damage taken it takes away, regen's the health healed a second.
@@ -459,6 +495,8 @@ type Personality struct {
 	Farmer float64 `yaml:"farmer"`
 	Hunter float64 `yaml:"hunter"`
 	Coward float64 `yaml:"coward"`
+	// Picks is how much the bot likes each kind of card when it chooses from an offer.
+	Picks OfferWeights `yaml:"picks"`
 }
 
 // compiled holds lookups derived from Data once it validates.
@@ -729,7 +767,7 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, errors.New("spawning.local values must be positive")
 	}
 	pk := d.Pickups
-	if !positive(pk.Radius, pk.DropLifetime, pk.MagnetSpeed, pk.DropFriction) || !nonNegative(pk.ReadySeconds, pk.DropScatter, pk.DropPopSpeed, pk.CandyHeal, pk.HeartHeal) || pk.BoxNewChance < 0 || pk.BoxNewChance > 1 || pk.WeaponDropDown < 0 {
+	if !positive(pk.Radius, pk.DropLifetime, pk.MagnetSpeed, pk.DropFriction) || !nonNegative(pk.ReadySeconds, pk.DropScatter, pk.DropPopSpeed, pk.CandyHeal, pk.HeartHeal) || pk.WeaponDropDown < 0 {
 		return nil, errors.New("pickups values must be positive")
 	}
 	for k := BoostKind(0); k < NumBoostKinds; k++ {
@@ -742,8 +780,11 @@ func (d *Data) compile() (*compiled, error) {
 			return nil, fmt.Errorf("pickups.passives: every passive needs a positive step and max, and guard must take away less than all damage")
 		}
 	}
-	if pk.ShardStart < 0 || pk.ShardStep < 1 || pk.BoxShards < 1 {
-		return nil, errors.New("pickups.shardStart must not be negative, and pickups.shardStep and pickups.boxShards positive")
+	if pk.ShardStart < 0 || pk.ShardStep < 1 {
+		return nil, errors.New("pickups.shardStart must not be negative, and pickups.shardStep positive")
+	}
+	if !pk.Offers.Weights.valid() || !positive(pk.Offers.Heal) {
+		return nil, errors.New("pickups.offers: the weights must not be negative and one must be positive, and heal must be positive")
 	}
 	if !lib.Has(pk.PlayerWeapon) || !lib.Has(pk.PlayerCandy) {
 		return nil, errors.New("pickups.playerWeapon and pickups.playerCandy must name loot tables")
@@ -837,6 +878,9 @@ func (d *Data) compile() (*compiled, error) {
 	for _, pe := range b.Personalities {
 		if pe.ID == "" || !nonNegative(pe.Farmer, pe.Hunter, pe.Coward) || pe.Farmer+pe.Hunter+pe.Coward <= 0 {
 			return nil, fmt.Errorf("bots: personality %q needs non-negative drives with a positive sum", pe.ID)
+		}
+		if !pe.Picks.valid() {
+			return nil, fmt.Errorf("bots: personality %q needs non-negative picks with a positive sum", pe.ID)
 		}
 	}
 	seen := map[string]bool{}
