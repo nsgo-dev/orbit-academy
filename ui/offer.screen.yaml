@@ -1,0 +1,178 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: Offer
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: offer_phone
+    type: vbox
+    anchor: center
+    padding:
+      top: 12
+      right: 16
+      bottom: 14
+      left: 16
+    spacing: 10
+    deviceClasses:
+      - phone
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: offer_phone_title
+        type: label
+        width: 474
+        textKey: offer.title
+        fontSize: 18
+        textColor: '#ffd76a'
+      - id: offer_phone_cards
+        type: hbox
+        spacing: 12
+        children:
+          - id: offer_phone_1
+            type: button
+            width: 150
+            height: 176
+            textKey: offer.title
+            focusOrder: 1
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_phone_2
+            type: button
+            width: 150
+            height: 176
+            textKey: offer.title
+            focusOrder: 2
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_phone_3
+            type: button
+            width: 150
+            height: 176
+            textKey: offer.title
+            focusOrder: 3
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+  - id: offer_tablet
+    type: vbox
+    anchor: center
+    padding:
+      top: 16
+      right: 20
+      bottom: 18
+      left: 20
+    spacing: 14
+    deviceClasses:
+      - tablet
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: offer_tablet_title
+        type: label
+        width: 584
+        textKey: offer.title
+        fontSize: 22
+        textColor: '#ffd76a'
+      - id: offer_tablet_cards
+        type: hbox
+        spacing: 16
+        children:
+          - id: offer_tablet_1
+            type: button
+            width: 184
+            height: 220
+            textKey: offer.title
+            focusOrder: 4
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_tablet_2
+            type: button
+            width: 184
+            height: 220
+            textKey: offer.title
+            focusOrder: 5
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_tablet_3
+            type: button
+            width: 184
+            height: 220
+            textKey: offer.title
+            focusOrder: 6
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+  - id: offer_desktop
+    type: vbox
+    anchor: center
+    padding:
+      top: 16
+      right: 20
+      bottom: 18
+      left: 20
+    spacing: 14
+    deviceClasses:
+      - desktop
+      - ultrawide
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: offer_desktop_title
+        type: label
+        width: 584
+        textKey: offer.title
+        fontSize: 22
+        textColor: '#ffd76a'
+      - id: offer_desktop_cards
+        type: hbox
+        spacing: 16
+        children:
+          - id: offer_desktop_1
+            type: button
+            width: 184
+            height: 220
+            textKey: offer.title
+            focusOrder: 7
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_desktop_2
+            type: button
+            width: 184
+            height: 220
+            textKey: offer.title
+            focusOrder: 8
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_desktop_3
+            type: button
+            width: 184
+            height: 220
+            textKey: offer.title
+            focusOrder: 9
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14

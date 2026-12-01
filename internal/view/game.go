@@ -129,7 +129,13 @@ type orbitGame struct {
 	settingsOpen bool
 	// confirmOpen is whether the pause menu asks whether to give the run up.
 	confirmOpen bool
-	musicOn     bool
+	// offerOpen is whether the offer screen showed at the last look (followOffer), offerAt when it opened on the view's clock, and offerChoice the card taken, which the next step carries to the world, 0 for none.
+	offerOpen   bool
+	offerAt     time.Duration
+	offerChoice int
+	// autoOffers takes the first card of every offer at once instead of showing the offer screen. The game never sets it; the tests that play long stretches do, so a chest on the way does not stop them.
+	autoOffers bool
+	musicOn    bool
 
 	seed  uint64
 	runs  uint64
@@ -256,6 +262,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 		return nil, err
 	}
 	g.cam.Height = heightFor(g.class)
+	g.setupOffer()
 
 	opts.project.BindInput(g.actions)
 	touchYAML, err := fs.ReadFile(opts.files, touchFile)
@@ -365,6 +372,15 @@ func (g *orbitGame) clicks() map[string]func() {
 		"settings_back":    g.closeSettings,
 		"retry":            g.startRun,
 		"home":             g.showTitle,
+		"offer_phone_1":    func() { g.chooseOffer(1) },
+		"offer_phone_2":    func() { g.chooseOffer(2) },
+		"offer_phone_3":    func() { g.chooseOffer(3) },
+		"offer_tablet_1":   func() { g.chooseOffer(1) },
+		"offer_tablet_2":   func() { g.chooseOffer(2) },
+		"offer_tablet_3":   func() { g.chooseOffer(3) },
+		"offer_desktop_1":  func() { g.chooseOffer(1) },
+		"offer_desktop_2":  func() { g.chooseOffer(2) },
+		"offer_desktop_3":  func() { g.chooseOffer(3) },
 	}
 }
 
@@ -484,6 +500,7 @@ func (g *orbitGame) showTitle() {
 	g.paused = false
 	g.settingsOpen = false
 	g.confirmOpen = false
+	g.offerOpen, g.offerChoice = false, 0
 	g.run = nil
 	g.fx.clear()
 	g.hitStop, g.shake, g.hurt = 0, 0, 0
@@ -562,6 +579,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.paused = false
 	g.settingsOpen = false
 	g.confirmOpen = false
+	g.offerOpen, g.offerChoice = false, 0
 	g.sounds.pause(false)
 	g.haptics.SetPaused(false)
 	g.clearInput()
@@ -651,6 +669,8 @@ func (g *orbitGame) activeMenu() *gameui.BuiltScreen {
 		return g.ui.result
 	case g.paused:
 		return g.ui.pause
+	case g.offerShowing():
+		return g.ui.offer
 	}
 	return nil
 }
@@ -661,6 +681,7 @@ func (g *orbitGame) update(dt time.Duration) {
 	g.touch.Update(dt)
 	g.clock += dt
 	g.sounds.advance(dt)
+	g.followOffer()
 	if m := g.activeMenu(); m != nil {
 		g.navigate(m)
 	}
@@ -676,10 +697,20 @@ func (g *orbitGame) update(dt time.Duration) {
 				g.setPaused(!g.paused)
 			}
 		}
+		// While an offer shows, the number keys take its cards and the run stands still.
+		offer := g.offerShowing()
 		for i := range sim.MaxWeapons {
-			if g.actions.JustPressed(slotActions[i]) {
+			if !g.actions.JustPressed(slotActions[i]) {
+				continue
+			}
+			if offer {
+				g.chooseOffer(i + 1)
+			} else {
 				g.showTooltip(i, tooltipTime)
 			}
+		}
+		if offer {
+			break
 		}
 		if g.actions.JustPressed(actionSlotNext) {
 			g.cycleTooltip(1)
@@ -741,6 +772,9 @@ func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 		g.closeSettings()
 	case g.ui.confirm:
 		g.closeConfirm()
+	case g.ui.offer:
+		// Confirm with no card in focus focuses the first, so a press meant for the run takes nothing unseen.
+		g.ui.offer.Navigator.SetFocus(button(g.ui.offer, g.offerCardID(0)))
 	}
 }
 
@@ -755,6 +789,9 @@ func (g *orbitGame) back(m *gameui.BuiltScreen) {
 		g.closeConfirm()
 	case g.ui.result:
 		g.showTitle()
+	case g.ui.offer:
+		// An offer cannot be put off, but the run can be paused over it.
+		g.setPaused(true)
 	}
 }
 
@@ -795,7 +832,7 @@ func (g *orbitGame) humanInput(h sim.PlayerState) sim.Input {
 	if l := math.Hypot(x, y); l > 1 {
 		x, y = x/l, y/l
 	}
-	return sim.Input{MoveX: x, MoveY: y, Dash: g.dashPressed()}
+	return sim.Input{MoveX: x, MoveY: y, Dash: g.dashPressed(), Choice: g.offerChoice}
 }
 
 // stepPlay advances the run one fixed step: the camera follows the hero, the world learns what the camera shows, the bots and the hero decide, the world steps, and its events become effects, sounds and HUD numbers.
@@ -818,6 +855,7 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 		r.inputs = append(r.inputs, sim.PlayerInput{Player: r.human, Input: g.humanInput(h)})
 	}
 	r.world.Step(r.inputs)
+	g.offerChoice = 0
 	g.handleEvents(r.view.Events())
 	g.looks.update(r.view, dt)
 	g.fx.update(sec)
