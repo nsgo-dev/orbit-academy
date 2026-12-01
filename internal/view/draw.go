@@ -107,7 +107,7 @@ func drawFrame(d *core.Drawing, src core.ImageSource, f sprite.Frame, x, y, sx, 
 	d.Restore()
 }
 
-// drawArtFrame draws frame f of a as drawFrame does, multiplied by a's tint when it has one.
+// drawArtFrame draws frame f of a as drawFrame does, recoloured by a's tint and light when it has them (monsterTints).
 func drawArtFrame(d *core.Drawing, a *animated, f sprite.Frame, x, y, sx, sy, rot float32) {
 	if !a.tinted {
 		drawFrame(d, a.src, f, x, y, sx, sy, rot)
@@ -120,6 +120,8 @@ func drawArtFrame(d *core.Drawing, a *animated, f sprite.Frame, x, y, sx, sy, ro
 	}
 	d.Scale(sx, sy)
 	d.DrawTintedImageFrom(a.src, a.tint, f.X, f.Y, f.W, f.H, f.OffsetX-f.PivotX, f.OffsetY-f.PivotY, f.W, f.H)
+	d.SetComposite(core.CompositeLighter)
+	d.DrawTintedImageFrom(a.src, a.light, f.X, f.Y, f.W, f.H, f.OffsetX-f.PivotX, f.OffsetY-f.PivotY, f.W, f.H)
 	d.Restore()
 }
 
