@@ -183,7 +183,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 	return s, nil
 }
 
-// volumeSlider puts a slider from 0 to 100 percent in place of the settings button with id, which the screen file lays out: the screen format has no slider node, so the file holds a button of the slider's size, place and focus order, and the slider takes its place in the panel, the focus order and the menu's up and down steps. Its label names the volume with the percent; a screen reader hears it as an adjustable value named by nameKey.
+// volumeSlider puts a slider from 0 to 100 percent in place of the settings button with id, which the screen file lays out: the screen format has no slider node, so the file holds a button of the slider's size, place and focus order, and the slider takes its place in the panel, the focus order and the menu's up and down steps. Its label names the volume with the percent; a screen reader hears it as an adjustable value named by nameKey. Remove once screen files have slider nodes (https://github.com/nsgo-dev/game/issues/1344).
 func (s *screens) volumeSlider(id, nameKey string) (*gameui.Slider, error) {
 	b := s.settings
 	old := button(b, id)
@@ -192,7 +192,7 @@ func (s *screens) volumeSlider(id, nameKey string) (*gameui.Slider, error) {
 	}
 	name := s.t(nameKey)
 	sl := &gameui.Slider{Min: 0, Max: fullVolume, Step: 10, Value: fullVolume, Width: old.Width, Height: old.Height, Font: old.Font}
-	// The label is laid out at its widest, so the track stays put as the percent changes, and drawn with the percent the slider holds.
+	// The label is laid out at its widest, so the track stays put as the percent changes, and drawn with the percent the slider holds. The slider has no value text of its own, and its track starts after the label (https://github.com/nsgo-dev/game/issues/2787).
 	sl.Label = s.volumeText(name, fullVolume) + "\u3000"
 	sl.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) {
 		d.SetFillColor(p.Color).SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
