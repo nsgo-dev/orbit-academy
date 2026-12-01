@@ -324,6 +324,29 @@ The character stands still in a relaxed idle pose with arms down, breathing gent
 
 All five monsters were made the same way. Still: gpt-image-2 via /v1/images/edits with the approved concept screenshot ref.png as the single style reference, background=transparent. Post-processing of the still: magick -trim +repage, then composited centred on a 1024x1024 flat #00ff00 canvas, fitted into a box of N x N px (blob 820, jelly 740, shroom 840, puff 780, bigblob 820). Animation: doubao-seedance-2.0 image-to-video (5 s, 640x640, 24 fps) from the green still. Loop extraction and keying: anim_clip.sh (seamless loop search, 16 frames sampled over one period, green removed by greenness with despill). Atlas: pack_atlas.py <id>.png <id>.json <frameHeight> 100 move=<clip> (shared crop, Lanczos resize to frame height, pivot bottom centre, per-frame duration from the loop's real speed). Frame height 160 (bigblob 240).
 
+Recolour (issue #30, applied after the pipeline above to blob.png, jelly.png, shroom.png, puff.png and bigblob.png; the JSONs are unchanged): the generated atlases were all the same magenta-purple, so each kind was given its own colour offline with ImageMagick 7.1.2. The whole atlas goes through one transform with fixed parameters, so every frame of an animation gets the same colours. The body is a gradient map of the Rec709 luma through a per-kind ramp whose dark end is the shared near-black violet #140a1c (the enemy cue: dark corrupted shading and outline); the glowing parts (eyes, mouths, runes, cloak edges, crystal cores) are picked by a soft mask on HSL saturation (-level 45%,75%) times HSL lightness (-level 40%,62%) and mapped through a separate glow ramp; alpha is copied from the source unchanged. A ramp is 1x256 px, made of equal vertical segments of `-size 1xN gradient:A-B` appended top to bottom (first colour at luma 0).
+
+    recolour SRC OUT BODY GLOW LEVEL:
+    magick SRC -write mpr:src +delete \
+      \( mpr:src -alpha off -colorspace HSL -separate -delete 0 \
+         \( -clone 0 -level 45%,75% \) \( -clone 1 -level 40%,62% \) -delete 0,1 \
+         -compose multiply -composite -write mpr:mask +delete \) \
+      \( mpr:src -alpha off -grayscale Rec709Luma -level LEVEL BODY -clut \) \
+      \( mpr:src -alpha off -grayscale Rec709Luma GLOW -clut \) \
+      mpr:mask -compose over -composite \
+      \( mpr:src -alpha extract \) -alpha off -compose copy_opacity -composite \
+      -strip -define png:color-type=6 OUT
+
+| Atlas | Body ramp (luma 0 to 1) | Luma -level | Glow ramp |
+|---|---|---|---|
+| blob.png (teal-green) | #140a1c #0c3430 #16705a #38b088 #b8eed8 | 0,45% | lime: #1a3a08 #7ad21e #d8ff5a #fbffd8 |
+| jelly.png (fiery orange-red) | #140a1c #4a1010 #a8281a #ef6a28 #ffd0a0 | 0,55% | yellow-orange: #4a2a00 #ff9a1a #ffe05a #fffbe0 |
+| shroom.png (grey-brown stone) | #140a1c #2e2420 #5a4a40 #8e7d6e #cfc2b2 | 0,45% | molten: #3a0e00 #e0500a #ffa030 #fff0c0 |
+| puff.png (ash grey) | #140a1c #2c2a2e #5a575c #9c999e #e9e8ea | 0,40% | magenta: #3a0a30 #c02a9a #ff5ad2 #ffd0f4 |
+| bigblob.png (deep violet) | #140a1c #2c0f4a #5a1f8f #9a52d6 #e2c4ff | 0,45% | magenta: #3a0a30 #c02a9a #ff5ad2 #ffd0f4 |
+
+The prompts below still describe the generated crimson-to-violet colours; the shipped files do not match that wording. The phantom lord `phantom` reuses puff.png and the final boss `colossus` reuses shroom.png; both are recoloured violet in code (`monsterTints` in `internal/view/art.go`).
+
 ### blob.png / blob.json
 
 - Still prompt (gpt-image-2, ref: ref.png):
