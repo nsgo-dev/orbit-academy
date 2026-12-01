@@ -106,6 +106,9 @@ type animated struct {
 	height float32
 	// facing is which way the source frames face, from artFacing.
 	facing facing
+	// tint multiplies the art's colours when tinted is set (monsterTints).
+	tint   core.Color
+	tinted bool
 }
 
 // facing is which way an atlas's source frames face on screen.
@@ -120,16 +123,17 @@ const (
 
 // artFacing is which way each atlas's frames face, by character skin or monster id, as the frames show them: every student walks in a three-quarter turn to the screen's right (hair, scarves and cloaks trail to the left, the feet step right), the winged imp turns its head and eyes to the right, and the slimes, the golem and the wraith face the camera. loadArt refuses an atlas missing here.
 var artFacing = map[string]facing{
-	"hero":    faceRight,
-	"frog":    faceRight,
-	"bear":    faceRight,
-	"cat":     faceRight,
-	"bunny":   faceRight,
-	"blob":    faceFront,
-	"jelly":   faceRight,
-	"shroom":  faceFront,
-	"puff":    faceFront,
-	"bigblob": faceFront,
+	"hero":     faceRight,
+	"frog":     faceRight,
+	"bear":     faceRight,
+	"cat":      faceRight,
+	"bunny":    faceRight,
+	"blob":     faceFront,
+	"jelly":    faceRight,
+	"shroom":   faceFront,
+	"puff":     faceFront,
+	"bigblob":  faceFront,
+	"colossus": faceFront,
 }
 
 // mirrored reports whether the atlas is drawn mirrored for a body that faces right, or left when right is false, so the art faces where the body goes.
@@ -179,11 +183,22 @@ const charHeight = 74
 
 // monsterHeights are how tall each monster is drawn, in world units, at its data radius.
 var monsterHeights = map[string]float32{
-	"blob":    58,
-	"jelly":   54,
-	"shroom":  68,
-	"puff":    62,
-	"bigblob": 170,
+	"blob":     58,
+	"jelly":    54,
+	"shroom":   68,
+	"puff":     62,
+	"bigblob":  170,
+	"colossus": 206,
+}
+
+// monsterAtlases names the atlas of a monster drawn with another monster's art, by monster id; the others use their own (sprites/monsters/<id>). The final boss, the eclipse colossus, is the rune golem grown to boss size, darkened by its monsterTints entry and wrapped in an aura drawn in code (drawFinalAura), so it reads as a different, final threat without art of its own.
+var monsterAtlases = map[string]string{
+	"colossus": "shroom",
+}
+
+// monsterTints are the colours a monster's art is multiplied by, by monster id, for the monsters that borrow another's atlas.
+var monsterTints = map[string]core.Color{
+	"colossus": core.RGB(0x9d8cff),
 }
 
 // loadImage returns the image at path under resources/ with its size from staticSizes.
@@ -253,7 +268,11 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 		a.chars[skin] = &animated{src: src, uri: "asset:" + file + ".png", walk: walk, idle: idle, height: charHeight, facing: face}
 	}
 	for _, m := range d.Monsters {
-		atlas, src, err := loadAnimated(files, "sprites/monsters/"+m.ID)
+		file := m.ID
+		if other, ok := monsterAtlases[m.ID]; ok {
+			file = other
+		}
+		atlas, src, err := loadAnimated(files, "sprites/monsters/"+file)
 		if err != nil {
 			return nil, err
 		}
@@ -269,7 +288,9 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 		if !ok {
 			return nil, fmt.Errorf("monster %s has no facing", m.ID)
 		}
-		a.monsters[m.ID] = &animated{src: src, uri: "asset:sprites/monsters/" + m.ID + ".png", walk: move, idle: move, height: h, facing: face}
+		an := &animated{src: src, uri: "asset:sprites/monsters/" + file + ".png", walk: move, idle: move, height: h, facing: face}
+		an.tint, an.tinted = monsterTints[m.ID]
+		a.monsters[m.ID] = an
 	}
 	for k := range sim.NumWeaponKinds {
 		a.weapons[k] = loadImage("sprites/weapons/" + k.String() + ".png")
@@ -308,10 +329,24 @@ const silhouetteDiv = 2
 
 // bake reads every atlas and the hero's portrait once and, off the engine's goroutine, makes the hit-flash silhouettes and the faded portrait from their pixels. A tint multiplies an image's colours and so cannot turn a dark sprite white, and adding copies of a sprite over itself turns a dark crimson monster pink rather than white. Until an image is baked it is drawn without: a hit in the first moments after launch shows no flash.
 func (a *art) bake(cx *core.Scope) {
+	// An atlas two monsters share is baked once.
+	byURI := map[string][]*animated{}
+	var uris []string
 	for _, set := range [...]map[string]*animated{a.chars, a.monsters} {
 		for _, an := range set {
-			a.bakeAsset(cx, an.uri, silhouette, func(img *image.RGBA) { an.white = core.ImageSource{Pixels: img} })
+			if byURI[an.uri] == nil {
+				uris = append(uris, an.uri)
+			}
+			byURI[an.uri] = append(byURI[an.uri], an)
 		}
+	}
+	for _, uri := range uris {
+		users := byURI[uri]
+		a.bakeAsset(cx, uri, silhouette, func(img *image.RGBA) {
+			for _, an := range users {
+				an.white = core.ImageSource{Pixels: img}
+			}
+		})
 	}
 	a.bakeAsset(cx, a.portrait.src.URI, fadePortrait, func(img *image.RGBA) { a.portraitFaded = core.ImageSource{Pixels: img} })
 }

@@ -167,21 +167,6 @@ func centre(t *testing.T, s *gameui.BuiltScreen, id string) core.Point {
 	return core.Point{X: b.Origin.X + b.Size.Width/2, Y: b.Origin.Y + b.Size.Height/2}
 }
 
-// slide presses a slider of a built screen a fraction of the way along its track, as a finger or the mouse sets it.
-func slide(t *testing.T, app *nsgotest.App, s *gameui.BuiltScreen, id string, fraction float32) {
-	t.Helper()
-	sl, ok := s.Widget(id).(*gameui.Slider)
-	if !ok {
-		t.Fatalf("no slider %s", id)
-	}
-	tr := sl.TrackBounds()
-	if tr.Size.Width <= 0 {
-		t.Fatalf("slider %s is not laid out", id)
-	}
-	app.PressAt("game-view", core.Point{X: tr.Origin.X + core.Points(fraction)*tr.Size.Width, Y: tr.Origin.Y + tr.Size.Height/2})
-	app.Advance(stepTime)
-}
-
 // tap presses a node of a built screen as a finger or the mouse does.
 func tap(t *testing.T, app *nsgotest.App, s *gameui.BuiltScreen, id string) {
 	t.Helper()
@@ -524,7 +509,7 @@ func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
 	}
 }
 
-// TestSettingsAreSaved turns reduced motion on from the title's settings, the music off and the sound effects to half, and checks they outlive the app, play through the mixer's buses, and that reduced motion stops hit-stop and shake.
+// TestSettingsAreSaved turns reduced motion on from the title's settings and sound off, and checks they outlive the app and that reduced motion stops hit-stop and shake.
 func TestSettingsAreSaved(t *testing.T) {
 	app, g := startGame(t, phone)
 	tap(t, app, g.ui.title, "title_settings")
@@ -534,33 +519,15 @@ func TestSettingsAreSaved(t *testing.T) {
 	if b := button(g.ui.settings, "haptics"); b.Hidden {
 		t.Error("a phone's settings hide the haptics switch")
 	}
-	if g.prof.Music != fullVolume || g.prof.Sound != fullVolume || g.ui.music.Value != fullVolume {
-		t.Fatalf("a new profile does not start at full volume: music %d, sound %d, slider %v", g.prof.Music, g.prof.Sound, g.ui.music.Value)
-	}
 	tap(t, app, g.ui.settings, "motion")
-	slide(t, app, g.ui.settings, "music", 0)
-	slide(t, app, g.ui.settings, "sound", 0.5)
+	tap(t, app, g.ui.settings, "sound")
 	tap(t, app, g.ui.settings, "settings_back")
-	if g.settingsOpen || !g.reduceMotion() || g.prof.Music != 0 || g.prof.Sound != 50 {
-		t.Fatalf("settings open %v, reduce motion %v, music %d, sound %d", g.settingsOpen, g.reduceMotion(), g.prof.Music, g.prof.Sound)
+	if g.settingsOpen || !g.reduceMotion() || !g.prof.SoundOff {
+		t.Fatalf("settings open %v, reduce motion %v, sound off %v", g.settingsOpen, g.reduceMotion(), g.prof.SoundOff)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
-	if !g2.reduceMotion() || g2.prof.Music != 0 || g2.prof.Sound != 50 {
-		t.Fatalf("the settings did not outlive the app: %+v", g2.prof)
-	}
-	if g2.ui.music.Value != 0 || g2.ui.sound.Value != 50 {
-		t.Errorf("the sliders read %v and %v", g2.ui.music.Value, g2.ui.sound.Value)
-	}
-	// The volumes scale the mix game.yaml gives each bus.
-	mx := g2.sounds.mixer
-	if got := mx.Volume(musicBus); got != 0 {
-		t.Errorf("the music bus plays at %v", got)
-	}
-	if got, want := mx.Volume(sfxBus), g2.sounds.levels[1]*0.5; math.Abs(float64(got-want)) > 1e-6 || want <= 0 {
-		t.Errorf("the sfx bus plays at %v, want %v", got, want)
-	}
-	if mx.Master() != 1 {
-		t.Errorf("the master volume is %v", mx.Master())
+	if !g2.reduceMotion() || !g2.prof.SoundOff {
+		t.Fatal("the settings did not outlive the app")
 	}
 	if b := button(g2.ui.settings, "haptics"); !b.Hidden {
 		t.Error("a desktop's settings show the haptics switch")

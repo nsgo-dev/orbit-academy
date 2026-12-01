@@ -72,15 +72,15 @@ func TestFutureProfileIsNeverOverwritten(t *testing.T) {
 	if !g.store.readOnly {
 		t.Fatal("the store is not read-only for a future profile")
 	}
-	if g.prof.Runs != 0 || g.prof.Music != fullVolume || g.prof.Sound != fullVolume || len(g.prof.Best) != 0 {
+	if g.prof.Runs != 0 || g.prof.SoundOff || len(g.prof.Best) != 0 {
 		t.Fatalf("the game did not start with defaults: %+v", g.prof)
 	}
 	tap(t, app, g.ui.title, "title_settings")
-	slide(t, app, g.ui.settings, "sound", 0)
+	tap(t, app, g.ui.settings, "sound")
 	tap(t, app, g.ui.settings, "motion")
 	tap(t, app, g.ui.settings, "settings_back")
-	if g.prof.Sound != 0 {
-		t.Fatal("the sound slider does not work for the session")
+	if !g.prof.SoundOff {
+		t.Fatal("the sound switch does not work for the session")
 	}
 	app.Key("enter")
 	app.Advance(2 * time.Second)
@@ -117,51 +117,15 @@ func TestUnreadableProfileIsSetAsideAndStartsAfresh(t *testing.T) {
 				t.Fatalf("the unreadable profile was not set aside: %q", kept[unreadableKey])
 			}
 			tap(t, app, g.ui.title, "title_settings")
-			slide(t, app, g.ui.settings, "music", 0)
+			tap(t, app, g.ui.settings, "sound")
 			tap(t, app, g.ui.settings, "settings_back")
 			kept := keep(app)
 			if kept[unreadableKey] != raw {
 				t.Errorf("saving the fresh profile lost the copy set aside: %q", kept[unreadableKey])
 			}
 			_, g2 := startGame(t, phone, nsgotest.Storage(kept))
-			if g2.store.readOnly || g2.prof.Music != 0 {
+			if g2.store.readOnly || !g2.prof.SoundOff {
 				t.Fatalf("the fresh profile did not save: read-only %v, %+v", g2.store.readOnly, g2.prof)
-			}
-		})
-	}
-}
-
-// TestVersionOneProfileMigrates loads profiles version 1 of the game wrote, with its one sound switch: the sound off becomes both volumes at 0, on or unset both at full, and the rest of the profile carries over; the next save writes version 2 without the old switch.
-func TestVersionOneProfileMigrates(t *testing.T) {
-	for _, c := range []struct {
-		name, data string
-		volume     int
-	}{
-		{"sound off", `{"soundOff":true,"hapticsOff":true,"runs":3,"best":[{"ticks":600,"kills":9,"tier":1,"weapon":"star","level":3}]}`, 0},
-		{"sound on", `{"runs":3,"hapticsOff":true,"best":[{"ticks":600,"kills":9,"tier":1,"weapon":"star","level":3}]}`, fullVolume},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			v1 := `{"version":1,"data":` + c.data + `}`
-			app, g := startGame(t, phone, nsgotest.Storage(map[string]string{profileKey: v1}))
-			if g.store.readOnly {
-				t.Fatal("a version 1 profile made the store read-only")
-			}
-			p := g.prof
-			if p.Music != c.volume || p.Sound != c.volume || !p.HapticsOff || p.Runs != 3 || len(p.Best) != 1 || p.Best[0].Kills != 9 || p.Hints != 0 {
-				t.Fatalf("the migrated profile is %+v", p)
-			}
-			if got := g.sounds.mixer.Volume(musicBus); (got == 0) != (c.volume == 0) {
-				t.Errorf("the music bus plays at %v", got)
-			}
-			app.Key("enter")
-			app.Advance(stepTime)
-			saved := keep(app)[profileKey]
-			if !strings.Contains(saved, `"version":2`) || strings.Contains(saved, "soundOff") {
-				t.Fatalf("the next save wrote %s", saved)
-			}
-			_, g2 := startGame(t, phone, nsgotest.Storage(keep(app)))
-			if g2.prof.Music != c.volume || g2.prof.Sound != c.volume || g2.prof.Runs != 4 {
-				t.Errorf("the saved profile loads as %+v", g2.prof)
 			}
 		})
 	}

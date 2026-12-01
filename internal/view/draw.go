@@ -107,6 +107,22 @@ func drawFrame(d *core.Drawing, src core.ImageSource, f sprite.Frame, x, y, sx, 
 	d.Restore()
 }
 
+// drawArtFrame draws frame f of a as drawFrame does, multiplied by a's tint when it has one.
+func drawArtFrame(d *core.Drawing, a *animated, f sprite.Frame, x, y, sx, sy, rot float32) {
+	if !a.tinted {
+		drawFrame(d, a.src, f, x, y, sx, sy, rot)
+		return
+	}
+	d.Save()
+	d.Translate(x, y)
+	if rot != 0 {
+		d.Rotate(rot)
+	}
+	d.Scale(sx, sy)
+	d.DrawTintedImageFrom(a.src, a.tint, f.X, f.Y, f.W, f.H, f.OffsetX-f.PivotX, f.OffsetY-f.PivotY, f.W, f.H)
+	d.Restore()
+}
+
 // drawFlash draws frame f of a's white silhouette where drawFrame draws the frame, at alpha: the white hit flash. It draws nothing until the silhouette is baked.
 func drawFlash(d *core.Drawing, a *animated, f sprite.Frame, x, y, sx, sy, rot, alpha float32) {
 	if alpha <= 0 || a.white.Pixels == nil {
@@ -166,6 +182,14 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	// Level-up rune circles glow on the ground under their player.
 	for _, rg := range g.fx.rings {
 		g.drawRing(d, p, rg)
+	}
+
+	// The final boss's aura glows on the ground under it.
+	final := g.data.FinalBoss()
+	for i := range v.MonsterCount() {
+		if m := v.MonsterAt(i); m.Kind == final && contains(view, m.Pos.X, m.Pos.Y, 200) {
+			g.drawFinalAura(d, p, m, alpha)
+		}
 	}
 
 	// Contact shadows.
@@ -561,8 +585,49 @@ func (g *orbitGame) drawMonster(d *core.Drawing, p projection, m sim.MonsterStat
 	if a.mirrored(right) {
 		sx = -sx
 	}
-	drawFrame(d, a.src, f, vx, vy, sx, scale*sqy, 0)
+	drawArtFrame(d, a, f, vx, vy, sx, scale*sqy, 0)
 	drawFlash(d, a, f, vx, vy, sx, scale*sqy, 0, g.flashAlpha(m.HitFlashTicks))
+}
+
+// Final boss aura colours: gold, which no other enemy wears, over the enemy violet.
+var (
+	colorAuraGold   = core.RGB(0xffc94a)
+	colorAuraViolet = core.RGB(0x7a2fd0)
+)
+
+// drawFinalAura draws the final boss's aura on the ground under it: a violet glow breathing slowly, two gold rune circles turning against each other, and a gold rim that tightens as it winds up a charge, so it reads as the run's last, different threat from afar.
+func (g *orbitGame) drawFinalAura(d *core.Drawing, p projection, m sim.MonsterState, alpha float64) {
+	x, y := lerp(m.Prev, m.Pos, alpha)
+	vx, vy := p.toView(x, y+m.Radius*0.6)
+	z := float32(p.zoom)
+	t := g.playClock.Seconds()
+	breath := float32(0.5 + 0.5*math.Sin(t*2.2))
+	r := float32(m.Radius) * z
+	d.Save()
+	d.SetAlpha(0.5 + 0.25*breath)
+	drawTinted(d, g.art.mote, colorAuraViolet, vx, vy, r*5.2, 0)
+	d.Save()
+	d.SetComposite(core.CompositeLighter)
+	d.SetAlpha(0.35 + 0.2*breath)
+	drawTinted(d, g.art.mote, colorAuraGold, vx, vy, r*3.4, 0)
+	d.Restore()
+	// The circles lie flat on the ground, squashed into the top-down view, laid over it rather than added, so their gold holds on the light courtyard.
+	for i, spin := range [...]float64{0.45, -0.3} {
+		size := r * (3.3 - 0.7*float32(i))
+		d.Save()
+		d.Translate(vx, vy)
+		d.Scale(1, 0.42)
+		d.SetAlpha(0.7 - 0.2*float32(i))
+		drawTinted(d, g.art.ring, colorAuraGold, 0, 0, size, float32(t*spin))
+		d.Restore()
+	}
+	rim := float32(1)
+	if m.Mode == sim.ModeWindup {
+		rim = 0.8 + 0.2*float32(math.Abs(math.Sin(t*14)))
+	}
+	d.SetAlpha(0.8)
+	d.SetStrokeColor(colorAuraGold).SetLineWidth(2.5*z).BeginPath().Ellipse(vx, vy, r*1.75*rim, r*0.74*rim).Stroke()
+	d.Restore()
 }
 
 // drawGhost draws a defeated monster shrinking and fading as it dissolves.
@@ -583,7 +648,7 @@ func (g *orbitGame) drawGhost(d *core.Drawing, p projection, gh ghost) {
 	sy := scale * float32(1+0.15*k)
 	d.Save()
 	d.SetAlpha(float32(1 - k))
-	drawFrame(d, a.src, f, x, y, sx, sy, 0)
+	drawArtFrame(d, a, f, x, y, sx, sy, 0)
 	d.Restore()
 	drawFlash(d, a, f, x, y, sx, sy, 0, float32(1-k)*0.8)
 }
