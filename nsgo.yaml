@@ -14,8 +14,11 @@ linux:
 # Match the first frame so iOS and Android 12+ do not flash a platform default splash.
 launch_screen:
   background: "#0b1020"
+  # The web loading page's progress bar, in the gold of the title's buttons.
+  progress: "#f2c14e"
   dark:
     background: "#0b1020"
+    progress: "#f2c14e"
 # macOS and iOS use assets/AppIcon.icon, or assets/AppIcon.icns on macOS; the other targets, and Apple ones without those, use assets/Icon.png.
 # icon:
 #   apple: assets/AppIcon.icon  # an Icon Composer .icon; macOS also takes .icns

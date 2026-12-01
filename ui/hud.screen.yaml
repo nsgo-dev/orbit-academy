@@ -576,3 +576,37 @@ nodes:
         textColor: '#ffffff'
         background: '#101a33e6'
         cornerRadius: 11
+  - id: map_phone
+    type: color_rect
+    anchor: top_right
+    offset:
+      x: 8
+      "y": 58
+    width: 44
+    height: 44
+    deviceClasses:
+      - phone
+    background: '#00000000'
+  - id: map_tablet
+    type: color_rect
+    anchor: top_right
+    offset:
+      x: 12
+      "y": 200
+    width: 168
+    height: 168
+    deviceClasses:
+      - tablet
+    background: '#00000000'
+  - id: map_desktop
+    type: color_rect
+    anchor: top_right
+    offset:
+      x: 12
+      "y": 200
+    width: 160
+    height: 160
+    deviceClasses:
+      - desktop
+      - ultrawide
+    background: '#00000000'

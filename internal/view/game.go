@@ -190,6 +190,11 @@ type orbitGame struct {
 	bars        []hpBar
 	leaderboard []sim.PlayerState
 
+	// mapExpanded is whether the phone's map button has opened the radar; blips are the radar's marks this frame, and mapSaid its last screen reader summary.
+	mapExpanded bool
+	blips       []mapBlip
+	mapSaid     mapSaid
+
 	frame *core.Signal[uint64]
 }
 
@@ -549,6 +554,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.dash = dashState{images: g.dash.images[:0]}
 	g.tooltipUntil = 0
 	g.boardExpanded = false
+	g.mapExpanded = false
 	h, _ := g.run.view.Player(human)
 	g.heroTier, g.hpChip = h.Tier, h.HP
 	g.cam.Height = heightFor(g.class)

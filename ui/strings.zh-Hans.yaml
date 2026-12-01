@@ -16,6 +16,14 @@ strings:
   confirm.cancel: 继续冒险
   confirm.quit: 放弃本局
   confirm.title: 放弃本局？
+  dir.e: 东
+  dir.n: 北
+  dir.ne: 东北
+  dir.nw: 西北
+  dir.s: 南
+  dir.se: 东南
+  dir.sw: 西南
+  dir.w: 西
   hint.boss: 首领出现：保持移动，击败它可得宝箱
   hint.clash: 法器相撞会互相弹开
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
@@ -46,6 +54,16 @@ strings:
   hud.hp: 生命 {hp}/{max}
   hud.kills: 击败 {kills}
   hud.magnet: 引力护符 {seconds} 秒
+  hud.map: 小地图：{items}
+  hud.map.boss: 首领 {name} {dir}方向 距离 {dist}
+  hud.map.collapse: 收起小地图
+  hud.map.even: 势均力敌
+  hud.map.expand: 展开小地图
+  hud.map.none: 附近没有同学和首领
+  hud.map.rival: 最近的同学 {name}（{standing}）{dir}方向 距离 {dist}
+  hud.map.sep: ；
+  hud.map.stronger: 比你强
+  hud.map.weaker: 比你弱
   hud.pause: 暂停
   hud.row: '{rank}. {name} {score}'
   hud.run: 试炼进度 {time} / {total}
