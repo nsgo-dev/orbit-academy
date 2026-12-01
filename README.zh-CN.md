@@ -1,0 +1,123 @@
+# 星环学院 Orbit Academy
+
+[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+
+[![CI](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/ci.yml/badge.svg)](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/ci.yml)
+[![Pages](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/pages.yml/badge.svg)](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/pages.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Assets: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-lightgrey)](LICENSE-ASSETS.md)
+
+一款以二次元魔法学院为舞台的俯视角竞技场生存游戏。法器会自己环绕着你出击，你只需要走位。魔物从四面八方涌来，其他学员也在同一张无尽地图上游荡，捡到的东西会让你的法器越来越强。坚持十五分钟，然后迎战最终首领。
+
+**在浏览器里直接玩：https://orbit-academy.nsgo.games**（每次推送到 `main` 都会自动构建）。桌面端和移动端用的是同一份代码，目前还没有发布安装包。
+
+游戏目前只有简体中文。整个游戏用 Go 编写，基于 [NSGo](https://github.com/nsgo-dev/nsgo) 及其游戏层 [`nsgo-dev/game`](https://github.com/nsgo-dev/game)。
+
+> 本文译自英文版 [README.md](README.md)，两者不一致时以英文版为准。
+
+![标题画面](docs/screenshots/title-desktop.jpg)
+
+| 激烈的混战 | 最终首领登场 |
+| --- | --- |
+| ![学院中庭里的战斗](docs/screenshots/fight-desktop.jpg) | ![星蚀巨像登场](docs/screenshots/final-desktop.jpg) |
+
+![手机上两名学员的法器相撞](docs/screenshots/clash-phone.jpg)
+
+## 一局是怎样的
+
+- **你只管走，法器负责打。** 法器环绕在你身边，碰到什么就打什么，并把它击退。开局只有星刃，之后找到新的法器就会加入，最多六个槽位。
+- **捡东西。** 符文碎片给一件法器升级，宝箱给一种新法器或一次升级，药水回血，引力护符把附近的掉落物吸过来，四种强化道具会提升你拥有的所有法器。
+- **走得越远越危险。** 地图没有尽头。离起点每 1500 个单位就进入一个更高的危险层，依次经过学院中庭、魔法森林和水晶遗迹：魔物更强，掉落也更好。
+- **其他学员也在玩。** 大约八名 AI 对手会刷怪、追打弱者、躲开强者。两名玩家的法器相碰时会拼刀并互相弹开；排行榜按战力给所有人排名。
+- **十五分钟。** 4:30 之后，魔物潮每两分钟换一批，每三分钟来一只巨型暗影史莱姆；15:00 时星蚀巨像会来找你。打败它就算通关，中途倒下则本局结束。游戏会保留最好的五局成绩。
+
+### 法器
+
+| | 法器 | 打法 |
+| --- | --- | --- |
+| <img src="resources/sprites/weapons/star.png" width="36" alt=""> | 星刃 | 小刀刃，轨道近、转得快；开局法器，也是内圈护卫，能扫到贴身的魔物 |
+| <img src="resources/sprites/weapons/bubble.png" width="36" alt=""> | 奥术法球 | 大法球，轨道远、转得慢；伤害低，击退强 |
+| <img src="resources/sprites/weapons/yoyo.png" width="36" alt=""> | 回旋轮 | 轨道半径一收一放，扫过一整圈环带 |
+| <img src="resources/sprites/weapons/lolly.png" width="36" alt=""> | 魔导书 | 沉重的书本，中距离轨道；转得慢、伤害高，命中时轻微震屏 |
+| <img src="resources/sprites/weapons/zap.png" width="36" alt=""> | 雷晶 | 慢速环绕的晶体，会电击范围内最近的敌人，并连锁到更多目标 |
+
+每种法器有八个等级，数值表在 [`sim/data.yaml`](sim/data.yaml)。
+
+### 掉落物
+
+| | 掉落物 | 效果 |
+| --- | --- | --- |
+| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 | 随机一件未满 8 级的法器 +1 级 |
+| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 | 多半是一种你还没有的法器，否则 +1 级 |
+| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治愈药水 | 生命 +30 |
+| <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力护符 | 10 秒内，200 单位内的掉落物都会飞向你 |
+| <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量结晶 | 所有法器伤害 +15%，最多 6 层 |
+| <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾风徽章 | 转速 +10%，最多 5 层 |
+| <img src="resources/sprites/pickups/reach.png" height="32" alt=""> | 扩环 | 轨道半径 +8%，最多 5 层 |
+| <img src="resources/sprites/pickups/multi.png" height="32" alt=""> | 分身星饰 | 每件法器 +1 个，最多 2 层 |
+
+强化效果一直持续到你倒下。倒下的玩家会掉落部分法器，其他人可以捡走。
+
+## 操作
+
+| | 键盘 | 手柄 | 触屏 | 鼠标 |
+| --- | --- | --- | --- | --- |
+| 移动 | WASD 或方向键 | 左摇杆或十字键 | 浮动摇杆：在屏幕左侧任意位置按下拇指 | 按住左键，朝光标方向走 |
+| 暂停、继续 | Esc 或 P | Start | 右上角的暂停按钮 | 右上角的暂停按钮 |
+| 法器属性（桌面端） | 1–6 | | | 鼠标悬停在法器栏上 |
+| 菜单 | 方向键、Enter 或空格、Backspace | 十字键、下键、右键（South、East） | 点按 | 点击 |
+
+键盘和手柄的按键映射在 `game.yaml` 的输入配置里，触屏摇杆在 `ui/controls.touch.yaml`。设置里可以调整音乐和音效音量、触屏设备上的震动，以及"减少动态"（其中包括关闭屏幕震动）。
+
+## 从源码构建
+
+需要 Go 1.27（见 `go.mod`）。NSGo 和游戏工具都是本模块的 Go tool，克隆下来就能直接用 `go tool nsgo`。只有构建对应平台时才需要该平台的 SDK（macOS 和 iOS 需要 Xcode，Android 需要 Android SDK）。
+
+```sh
+go tool nsgo dev                      # 在本机桌面运行，支持热重载
+go tool nsgo dev -target web          # 或在浏览器里运行，也可以换成其他平台
+go tool nsgo build -target web        # 构建网页版到 dist/
+go tool nsgo check                    # 静态检查
+go tool nsgo test ./...               # 规则、AI 和画面的测试，无需窗口
+go tool game check                    # 检查界面、图集和文件引用
+```
+
+`nsgo.yaml` 列出了构建目标（Windows、Linux、Android、网页，以及在 Mac 上的 macOS 和 iOS），`game.yaml` 里是导出预设。
+
+### 测试
+
+所有测试都不需要窗口。除了单元测试，`sim/balance_test.go` 和 `bot/bot_test.go` 会用多个随机种子完整地模拟对局，用具体数字约束游戏手感：第一分钟有多难、屏幕上有多热闹、法器成长多快、一局通常能不能撑到第十分钟、最终首领被打败的比例。模拟是确定性的，但对初始条件很敏感，在 amd64 和 arm64 上会走出不同的路径，所以 CI 在两种架构上都会跑（Linux 和 macOS）。
+
+`internal/view/` 里的 `TestRenderScreens`（`go tool nsgo test -run TestRenderScreens ./internal/view`）会用 `gametest.RenderOps` 把标题、游戏中、混战、拼刀、最终首领、通关、暂停菜单和结算画面，按手机（844x390，左侧有刘海）、平板（1180x820）和桌面（1440x900）三种尺寸画到 `.game/shots/` 里。设置 `SHOTS_TEXT=1` 时，如果平台有自己的渲染器，还会额外输出 `*_text.png`，用来显示中文文字；软件渲染器的位图字体按设计只会用占位方框标出文字位置。本文的截图就是这样生成的。
+
+### 持续集成和部署
+
+- `.github/workflows/ci.yml`：每个 pull request 和每次推送到 `main` 时，在 Linux 和 macOS 上检查、测试和构建，检查网页、Windows 和 Android 目标，并确保 WebAssembly 体积不超过 `benchmarks/web-budget.json`。
+- `.github/workflows/pages.yml`：每次推送到 `main` 时构建网页版，发布到 GitHub Pages（orbit-academy.nsgo.games）。
+
+## 目录结构
+
+- `DESIGN.md`：设计约定。规则、数值、界面和资源都写在这里，测试会让代码和它保持一致（例如 `resources/` 下的每个文件都必须登记在里面）。
+- `sim/`：游戏规则，纯函数式且确定。`World.Step` 根据每名玩家的一份输入推进一个 1/60 秒的帧；所有可调参数都在 `sim/data.yaml`。
+- `bot/`：AI 学员，只根据它们能看到的东西做决定。
+- `internal/view/`：画面层，一个包，只导出 `Root`。
+  - `game.go`：主循环、输入、各个画面、一局的流程，以及世界里的事件如何变成特效、音效和震动。
+  - `camera.go`：跟随主角的镜头，以及世界坐标到画面坐标的投影。
+  - `draw.go`、`looks.go`、`fx.go`、`ground.go`：绘制世界（地面、装饰物、学员、魔物、掉落物、环绕的法器、光效），每个实体的动画状态，飞行中的特效，以及地面纹理和区域之间的过渡。
+  - `view.go`：画布、指针处理、标题画面和浮动摇杆。
+  - `ui.go`：HUD 和菜单，由 `gameui` 根据 `ui/*.screen.yaml` 和 `ui/strings.zh-Hans.yaml` 按设备分别布局，并在参考尺寸下检查。
+  - `art.go`、`audio.go`、`profile.go`：`resources/` 里的美术和音效，以及保存的设置、已看过的提示和最佳成绩。
+- `main.go`、`project.go`、`files.go`：入口、解析后的 `game.yaml`，以及画面层启动时读取的内嵌数据（`ui/`、图集 JSON、地面纹理）。这些数据放在根目录，因为游戏工具在那里找它们，而 `internal/view/` 里的 `go:embed` 读不到上层目录。
+- `ui/`：界面文件、文字表和触屏布局 `ui/controls.touch.yaml`。
+- `resources/`、`assets/`：美术和音频，登记在 `DESIGN.md`，来源记录在 `resources/CREDITS.md`。
+- `docs/screenshots/`：本文中的图片。
+
+## 当前状态
+
+在桌面端、移动端和网页上，都可以从标题画面一路玩到通关或失败。接下来的工作按里程碑记录在 [issues](https://github.com/nsgo-dev/orbit-academy-game/issues) 里：先做完整的一局（升级三选一、能撑满十五分钟的成长曲线、能看到配装的结算画面），然后是让人想再来一局的理由、更多内容，最后是正式发布。
+
+提交 pull request 之前，请运行 `AGENTS.md` 里的检查命令，并让 `DESIGN.md` 和代码保持一致。
+
+## 许可证
+
+代码采用 MIT 许可证（`LICENSE`）。`resources/` 和 `assets/` 中的美术、动画、音乐和音效采用 CC BY 4.0 许可证（`LICENSE-ASSETS.md`）；它们由 AI 模型生成并经过后期处理，每个文件的生成方式记录在 `resources/CREDITS.md`。
