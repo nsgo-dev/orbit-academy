@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"slices"
 	"testing"
 )
 
@@ -174,7 +175,8 @@ func TestClashBouncesBothPlayers(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)
 	a := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponLolly, Level: 1}, WeaponState{Kind: WeaponStar, Level: 1})
-	bID := addAt(t, w, Vec{128, 0}, true, WeaponState{Kind: WeaponLolly, Level: 1}, WeaponState{Kind: WeaponYoyo, Level: 1}).ID
+	// Far enough apart that only the two lollies, each at its orbit radius, meet halfway.
+	bID := addAt(t, w, Vec{2 * d.Level(WeaponLolly, 1).Radius, 0}, true, WeaponState{Kind: WeaponLolly, Level: 1}, WeaponState{Kind: WeaponYoyo, Level: 1}).ID
 	a = w.playerByID(a.ID)
 	b := w.playerByID(bID)
 	a.rt[0].phase = 0
@@ -241,4 +243,57 @@ func TestZapChains(t *testing.T) {
 		t.Fatalf("%d zaps, want one per cloud (%d)", n, lv.Count)
 	}
 	_ = ids
+}
+
+// The star, every hero's first weapon, guards the inner ring: at every level its blades sweep a slime pressed against the player, so pushing weapons out to reach further never leaves a hole the commonest monster can sit in.
+func TestStarReachesSlimeTouchingThePlayer(t *testing.T) {
+	d := DefaultData()
+	i := slices.IndexFunc(d.Monsters, func(m MonsterData) bool { return m.ID == "blob" })
+	if i < 0 {
+		t.Fatal("no blob")
+	}
+	far := d.Player.Radius + 2*d.Monsters[i].Radius
+	for level := 1; level <= MaxLevel; level++ {
+		lv := d.Level(WeaponStar, level)
+		if inner := lv.Radius - lv.Size; inner >= far {
+			t.Errorf("star level %d sweeps from %.0f out, past a touching slime's far edge at %.0f", level, inner, far)
+		}
+	}
+}
+
+// Boosts raise every weapon: damage, spin, orbit radius and items, each up to its most stacks.
+func TestStatsApplyBoosts(t *testing.T) {
+	d := DefaultData()
+	ws := WeaponState{Kind: WeaponZap, Level: 3}
+	base := *d.Level(ws.Kind, ws.Level)
+	bt := &d.Pickups.Boosts
+	var b Boosts
+	if got := d.Stats(ws, b); got != base {
+		t.Fatalf("no boosts changed the stats: %+v, want %+v", got, base)
+	}
+	b = Boosts{2, 1, 3, 1}
+	got := d.Stats(ws, b)
+	near := func(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
+	if !near(got.Damage, base.Damage*(1+2*bt.Damage.Step)) || !near(got.ZapDamage, base.ZapDamage*(1+2*bt.Damage.Step)) {
+		t.Errorf("damage %v/%v, want both raised by two stacks", got.Damage, got.ZapDamage)
+	}
+	if !near(got.Speed, base.Speed*(1+bt.Speed.Step)) {
+		t.Errorf("speed %v, want raised by one stack", got.Speed)
+	}
+	if !near(got.Radius, base.Radius*(1+3*bt.Reach.Step)) || !near(got.ZapRange, base.ZapRange*(1+3*bt.Reach.Step)) {
+		t.Errorf("radius %v and zap range %v, want raised by three stacks", got.Radius, got.ZapRange)
+	}
+	if got.Count != base.Count+int(bt.Count.Step) {
+		t.Errorf("count %d, want %d", got.Count, base.Count+int(bt.Count.Step))
+	}
+	if got.Knockback != base.Knockback || got.Size != base.Size {
+		t.Errorf("knockback and size changed: %+v", got)
+	}
+	over := d.Stats(ws, Boosts{BoostDamage: bt.Damage.Max + 5})
+	if !near(over.Damage, base.Damage*(1+float64(bt.Damage.Max)*bt.Damage.Step)) {
+		t.Errorf("damage %v past the most stacks, want capped", over.Damage)
+	}
+	if many := d.Stats(WeaponState{Kind: WeaponStar, Level: MaxLevel}, Boosts{BoostCount: bt.Count.Max}); many.Count > MaxItems {
+		t.Errorf("count %d, more than MaxItems", many.Count)
+	}
 }

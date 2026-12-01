@@ -109,6 +109,7 @@ func TestBotCollectsNearbyPickup(t *testing.T) {
 
 func TestBotFleesMuchStrongerPlayerAtLowHP(t *testing.T) {
 	d := quietData(t, true)
+	ring := d.Level(sim.WeaponStar, 8).Radius
 	for pi, pe := range d.Bots.Personalities {
 		w := newWorld(t, d, 7, false)
 		strong := add(t, w, sim.PlayerSpec{Name: "strong", Skin: "hero", Weapons: []sim.WeaponState{weapon("star", 8), weapon("lolly", 6)}})
@@ -125,9 +126,14 @@ func TestBotFleesMuchStrongerPlayerAtLowHP(t *testing.T) {
 			if n > 30*d.World.TickRate {
 				t.Fatalf("%s: never got hurt: %+v", pe.ID, p)
 			}
+			// Stop on the strong player's star ring: walking on into the middle would leave the bot inside every orbit, where no blade reaches.
 			s := player(t, w, strong)
-			dir := s.Pos.Sub(p.Pos).Normalize()
-			w.Step([]sim.PlayerInput{{Player: weak, Input: sim.Input{MoveX: dir.X, MoveY: dir.Y}}})
+			var in sim.Input
+			if off := s.Pos.Sub(p.Pos); off.Len() > ring {
+				dir := off.Normalize()
+				in = sim.Input{MoveX: dir.X, MoveY: dir.Y}
+			}
+			w.Step([]sim.PlayerInput{{Player: weak, Input: in}})
 		}
 		s := player(t, w, strong)
 		before := player(t, w, weak).Pos.Dist(s.Pos)

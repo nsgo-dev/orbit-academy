@@ -45,58 +45,58 @@ weapons:
   - id: star
     name: 星刃
     levels:
-      - {count: 2, damage: 11, radius: 40, speed: 4.2, size: 9, knockback: 90}
-      - {count: 2, damage: 12, radius: 42, speed: 4.4, size: 9, knockback: 95}
-      - {count: 3, damage: 12, radius: 44, speed: 4.6, size: 10, knockback: 100}
-      - {count: 3, damage: 15, radius: 46, speed: 4.8, size: 10, knockback: 105}
-      - {count: 4, damage: 16, radius: 48, speed: 5, size: 11, knockback: 110}
-      - {count: 4, damage: 19, radius: 50, speed: 5.2, size: 11, knockback: 115}
-      - {count: 5, damage: 20, radius: 52, speed: 5.4, size: 12, knockback: 120}
-      - {count: 6, damage: 23, radius: 54, speed: 5.6, size: 12, knockback: 125}
+      - {count: 2, damage: 11, radius: 56, speed: 4.2, size: 13, knockback: 90}
+      - {count: 2, damage: 12, radius: 57, speed: 4.4, size: 13, knockback: 95}
+      - {count: 3, damage: 12, radius: 58, speed: 4.6, size: 14, knockback: 100}
+      - {count: 3, damage: 15, radius: 59, speed: 4.8, size: 14, knockback: 105}
+      - {count: 4, damage: 16, radius: 60, speed: 5, size: 15, knockback: 110}
+      - {count: 4, damage: 19, radius: 61, speed: 5.2, size: 15, knockback: 115}
+      - {count: 5, damage: 20, radius: 62, speed: 5.4, size: 16, knockback: 120}
+      - {count: 6, damage: 23, radius: 63, speed: 5.6, size: 16, knockback: 125}
   - id: bubble
     name: 奥术法球
     levels:
-      - {count: 2, damage: 10, radius: 80, speed: 1.6, size: 20, knockback: 260}
-      - {count: 2, damage: 12, radius: 82, speed: 1.7, size: 20, knockback: 270}
-      - {count: 2, damage: 12, radius: 84, speed: 1.8, size: 22, knockback: 280}
-      - {count: 3, damage: 12, radius: 86, speed: 1.9, size: 22, knockback: 290}
-      - {count: 3, damage: 14, radius: 88, speed: 2, size: 24, knockback: 300}
-      - {count: 3, damage: 16, radius: 90, speed: 2.1, size: 24, knockback: 315}
-      - {count: 4, damage: 16, radius: 93, speed: 2.2, size: 26, knockback: 330}
-      - {count: 4, damage: 19, radius: 96, speed: 2.3, size: 26, knockback: 345}
+      - {count: 2, damage: 10, radius: 110, speed: 1.6, size: 20, knockback: 260}
+      - {count: 2, damage: 12, radius: 113, speed: 1.7, size: 20, knockback: 270}
+      - {count: 2, damage: 12, radius: 116, speed: 1.8, size: 22, knockback: 280}
+      - {count: 3, damage: 12, radius: 119, speed: 1.9, size: 22, knockback: 290}
+      - {count: 3, damage: 14, radius: 122, speed: 2, size: 24, knockback: 300}
+      - {count: 3, damage: 16, radius: 126, speed: 2.1, size: 24, knockback: 315}
+      - {count: 4, damage: 16, radius: 130, speed: 2.2, size: 26, knockback: 330}
+      - {count: 4, damage: 19, radius: 136, speed: 2.3, size: 26, knockback: 345}
   - id: yoyo
     name: 回旋轮
     levels:
-      - {count: 1, damage: 14, radius: 58, speed: 3, size: 12, knockback: 120, pulse: 30, pulseSpeed: 3}
-      - {count: 1, damage: 16, radius: 60, speed: 3.1, size: 12, knockback: 125, pulse: 32, pulseSpeed: 3.1}
-      - {count: 2, damage: 14, radius: 62, speed: 3.2, size: 13, knockback: 130, pulse: 34, pulseSpeed: 3.2}
-      - {count: 2, damage: 17, radius: 64, speed: 3.3, size: 13, knockback: 135, pulse: 36, pulseSpeed: 3.3}
-      - {count: 3, damage: 18, radius: 66, speed: 3.4, size: 14, knockback: 140, pulse: 38, pulseSpeed: 3.4}
-      - {count: 3, damage: 21, radius: 68, speed: 3.5, size: 14, knockback: 145, pulse: 40, pulseSpeed: 3.5}
-      - {count: 4, damage: 22, radius: 70, speed: 3.6, size: 15, knockback: 150, pulse: 42, pulseSpeed: 3.6}
-      - {count: 4, damage: 26, radius: 72, speed: 3.7, size: 15, knockback: 155, pulse: 45, pulseSpeed: 3.7}
+      - {count: 1, damage: 14, radius: 76, speed: 3, size: 12, knockback: 120, pulse: 30, pulseSpeed: 3}
+      - {count: 1, damage: 16, radius: 78, speed: 3.1, size: 12, knockback: 125, pulse: 32, pulseSpeed: 3.1}
+      - {count: 2, damage: 14, radius: 81, speed: 3.2, size: 13, knockback: 130, pulse: 34, pulseSpeed: 3.2}
+      - {count: 2, damage: 17, radius: 84, speed: 3.3, size: 13, knockback: 135, pulse: 36, pulseSpeed: 3.3}
+      - {count: 3, damage: 18, radius: 87, speed: 3.4, size: 14, knockback: 140, pulse: 38, pulseSpeed: 3.4}
+      - {count: 3, damage: 21, radius: 90, speed: 3.5, size: 14, knockback: 145, pulse: 40, pulseSpeed: 3.5}
+      - {count: 4, damage: 22, radius: 93, speed: 3.6, size: 15, knockback: 150, pulse: 42, pulseSpeed: 3.6}
+      - {count: 4, damage: 26, radius: 96, speed: 3.7, size: 15, knockback: 155, pulse: 45, pulseSpeed: 3.7}
   - id: lolly
     name: 魔导书
     levels:
-      - {count: 1, damage: 26, radius: 64, speed: 2, size: 16, knockback: 220, shake: true}
-      - {count: 1, damage: 32, radius: 65, speed: 2.1, size: 16, knockback: 230, shake: true}
-      - {count: 1, damage: 38, radius: 66, speed: 2.2, size: 17, knockback: 240, shake: true}
-      - {count: 2, damage: 38, radius: 67, speed: 2.2, size: 17, knockback: 250, shake: true}
-      - {count: 2, damage: 44, radius: 68, speed: 2.3, size: 18, knockback: 260, shake: true}
-      - {count: 2, damage: 50, radius: 69, speed: 2.4, size: 19, knockback: 270, shake: true}
-      - {count: 2, damage: 56, radius: 70, speed: 2.5, size: 20, knockback: 280, shake: true}
-      - {count: 2, damage: 64, radius: 72, speed: 2.6, size: 22, knockback: 300, shake: true}
+      - {count: 1, damage: 26, radius: 84, speed: 2, size: 16, knockback: 220, shake: true}
+      - {count: 1, damage: 32, radius: 86, speed: 2.1, size: 16, knockback: 230, shake: true}
+      - {count: 1, damage: 38, radius: 88, speed: 2.2, size: 17, knockback: 240, shake: true}
+      - {count: 2, damage: 38, radius: 90, speed: 2.2, size: 17, knockback: 250, shake: true}
+      - {count: 2, damage: 44, radius: 92, speed: 2.3, size: 18, knockback: 260, shake: true}
+      - {count: 2, damage: 50, radius: 94, speed: 2.4, size: 19, knockback: 270, shake: true}
+      - {count: 2, damage: 56, radius: 97, speed: 2.5, size: 20, knockback: 280, shake: true}
+      - {count: 2, damage: 64, radius: 100, speed: 2.6, size: 22, knockback: 300, shake: true}
   - id: zap
     name: 雷晶
     levels:
-      - {count: 1, damage: 6, radius: 52, speed: 1.2, size: 12, knockback: 40, zapInterval: 1.4, zapRange: 110, zapDamage: 6, zapChain: 1, chainRange: 120}
-      - {count: 1, damage: 7, radius: 54, speed: 1.25, size: 12, knockback: 45, zapInterval: 1.3, zapRange: 115, zapDamage: 7, zapChain: 1, chainRange: 125}
-      - {count: 2, damage: 7, radius: 56, speed: 1.3, size: 13, knockback: 45, zapInterval: 1.3, zapRange: 120, zapDamage: 8, zapChain: 2, chainRange: 130}
-      - {count: 2, damage: 8, radius: 58, speed: 1.35, size: 13, knockback: 50, zapInterval: 1.2, zapRange: 125, zapDamage: 9, zapChain: 2, chainRange: 135}
-      - {count: 2, damage: 9, radius: 60, speed: 1.4, size: 14, knockback: 50, zapInterval: 1.1, zapRange: 130, zapDamage: 10, zapChain: 2, chainRange: 140}
-      - {count: 3, damage: 9, radius: 62, speed: 1.45, size: 14, knockback: 55, zapInterval: 1.1, zapRange: 135, zapDamage: 11, zapChain: 3, chainRange: 145}
-      - {count: 3, damage: 10, radius: 64, speed: 1.5, size: 15, knockback: 55, zapInterval: 1, zapRange: 140, zapDamage: 13, zapChain: 3, chainRange: 150}
-      - {count: 3, damage: 11, radius: 66, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.9, zapRange: 150, zapDamage: 15, zapChain: 3, chainRange: 160}
+      - {count: 1, damage: 6, radius: 70, speed: 1.2, size: 12, knockback: 40, zapInterval: 1.4, zapRange: 140, zapDamage: 6, zapChain: 1, chainRange: 120}
+      - {count: 1, damage: 7, radius: 72, speed: 1.25, size: 12, knockback: 45, zapInterval: 1.3, zapRange: 145, zapDamage: 7, zapChain: 1, chainRange: 125}
+      - {count: 2, damage: 7, radius: 75, speed: 1.3, size: 13, knockback: 45, zapInterval: 1.3, zapRange: 150, zapDamage: 8, zapChain: 2, chainRange: 130}
+      - {count: 2, damage: 8, radius: 78, speed: 1.35, size: 13, knockback: 50, zapInterval: 1.2, zapRange: 155, zapDamage: 9, zapChain: 2, chainRange: 135}
+      - {count: 2, damage: 9, radius: 80, speed: 1.4, size: 14, knockback: 50, zapInterval: 1.1, zapRange: 160, zapDamage: 10, zapChain: 2, chainRange: 140}
+      - {count: 3, damage: 9, radius: 83, speed: 1.45, size: 14, knockback: 55, zapInterval: 1.1, zapRange: 170, zapDamage: 11, zapChain: 3, chainRange: 145}
+      - {count: 3, damage: 10, radius: 85, speed: 1.5, size: 15, knockback: 55, zapInterval: 1, zapRange: 180, zapDamage: 13, zapChain: 3, chainRange: 150}
+      - {count: 3, damage: 11, radius: 88, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.9, zapRange: 190, zapDamage: 15, zapChain: 3, chainRange: 160}
 monsters:
   - id: blob
     name: 暗影史莱姆
@@ -188,6 +188,19 @@ pickups:
   weaponDropDown: 2
   playerWeapon: p_weapon
   playerCandy: p_candy
+  boosts:
+    damage:
+      step: 0.15
+      max: 6
+    speed:
+      step: 0.1
+      max: 5
+    reach:
+      step: 0.08
+      max: 5
+    count:
+      step: 1
+      max: 2
 chunks:
   decorations:
     min: 6
@@ -230,57 +243,57 @@ tiers:
           groups:
             - enemy: blob
               count: 1000000
-              interval: 2.5
+              interval: 1.62
               ringRadius: 40
         - at: 30
           groups:
             - enemy: jelly
               count: 1000000
-              interval: 3.5
+              interval: 2.27
               ringRadius: 40
         - at: 60
           groups:
             - enemy: blob
               count: 1000000
-              interval: 1.2
+              interval: 0.78
               ringRadius: 40
             - enemy: shroom
               count: 1000000
-              interval: 6
+              interval: 3.9
               ringRadius: 40
         - at: 120
           groups:
             - enemy: jelly
               count: 1000000
-              interval: 1.6
+              interval: 1.04
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 4
+              interval: 2.6
               ringRadius: 40
         - at: 180
           groups:
             - enemy: blob
               count: 1000000
-              interval: 0.7
+              interval: 0.45
               ringRadius: 40
             - enemy: shroom
               count: 1000000
-              interval: 3
+              interval: 1.95
               ringRadius: 40
         - at: 270
           groups:
             - enemy: blob
               count: 1000000
-              interval: 0.45
+              interval: 0.29
               ringRadius: 40
             - enemy: jelly
               count: 1000000
-              interval: 0.8
+              interval: 0.52
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 2
+              interval: 1.3
               ringRadius: 40
   - tint: '#dcf0c0'
     hpScale: 1.6
@@ -296,41 +309,41 @@ tiers:
           groups:
             - enemy: blob
               count: 1000000
-              interval: 1.2
+              interval: 0.78
               ringRadius: 40
             - enemy: jelly
               count: 1000000
-              interval: 2.5
+              interval: 1.62
               ringRadius: 40
         - at: 60
           groups:
             - enemy: shroom
               count: 1000000
-              interval: 3
+              interval: 1.95
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 4
+              interval: 2.6
               ringRadius: 40
         - at: 180
           groups:
             - enemy: blob
               count: 1000000
-              interval: 0.6
+              interval: 0.39
               ringRadius: 40
             - enemy: jelly
               count: 1000000
-              interval: 1
+              interval: 0.65
               ringRadius: 40
         - at: 270
           groups:
             - enemy: shroom
               count: 1000000
-              interval: 1.5
+              interval: 0.98
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 1.5
+              interval: 0.98
               ringRadius: 40
   - tint: '#fde3c8'
     hpScale: 2.4
@@ -346,35 +359,35 @@ tiers:
           groups:
             - enemy: blob
               count: 1000000
-              interval: 1
+              interval: 0.65
               ringRadius: 40
             - enemy: shroom
               count: 1000000
-              interval: 3
+              interval: 1.95
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 3
+              interval: 1.95
               ringRadius: 40
         - at: 120
           groups:
             - enemy: jelly
               count: 1000000
-              interval: 0.8
+              interval: 0.52
               ringRadius: 40
             - enemy: blob
               count: 1000000
-              interval: 0.8
+              interval: 0.52
               ringRadius: 40
         - at: 240
           groups:
             - enemy: shroom
               count: 1000000
-              interval: 1.2
+              interval: 0.78
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 1.2
+              interval: 0.78
               ringRadius: 40
   - tint: '#f9d3dc'
     hpScale: 3.4
@@ -390,25 +403,25 @@ tiers:
           groups:
             - enemy: blob
               count: 1000000
-              interval: 0.8
+              interval: 0.52
               ringRadius: 40
             - enemy: jelly
               count: 1000000
-              interval: 1.2
+              interval: 0.78
               ringRadius: 40
             - enemy: shroom
               count: 1000000
-              interval: 2
+              interval: 1.3
               ringRadius: 40
         - at: 120
           groups:
             - enemy: puff
               count: 1000000
-              interval: 1
+              interval: 0.65
               ringRadius: 40
             - enemy: blob
               count: 1000000
-              interval: 0.6
+              interval: 0.39
               ringRadius: 40
   - tint: '#e4d6f6'
     hpScale: 4.6
@@ -424,21 +437,21 @@ tiers:
           groups:
             - enemy: blob
               count: 1000000
-              interval: 0.6
+              interval: 0.39
               ringRadius: 40
             - enemy: shroom
               count: 1000000
-              interval: 1.2
+              interval: 0.78
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 1.2
+              interval: 0.78
               ringRadius: 40
         - at: 120
           groups:
             - enemy: jelly
               count: 1000000
-              interval: 0.6
+              interval: 0.39
               ringRadius: 40
   - tint: '#cbbfee'
     hpScale: 6
@@ -454,19 +467,19 @@ tiers:
           groups:
             - enemy: blob
               count: 1000000
-              interval: 0.45
+              interval: 0.29
               ringRadius: 40
             - enemy: jelly
               count: 1000000
-              interval: 0.7
+              interval: 0.45
               ringRadius: 40
             - enemy: shroom
               count: 1000000
-              interval: 0.9
+              interval: 0.59
               ringRadius: 40
             - enemy: puff
               count: 1000000
-              interval: 0.9
+              interval: 0.59
               ringRadius: 40
 bots:
   target: 8
@@ -516,29 +529,45 @@ loot:
     - name: m_small
       entries:
         - item: candy
-          weight: 6
+          weight: 4
         - item: heart
           weight: 5
         - item: box
-          weight: 1.5
+          weight: 1
         - item: magnet
           weight: 2.5
+        - item: might
+          weight: 1.5
+        - item: haste
+          weight: 1.5
+        - item: reach
+          weight: 1.5
+        - item: multi
+          weight: 0.5
         - nothing: true
           weight: 85
       pity:
         - name: candy
           item: candy
-          guaranteeAt: 12
+          guaranteeAt: 16
     - name: m_tough
       entries:
         - item: candy
-          weight: 10
+          weight: 7
         - item: heart
           weight: 8
         - item: box
-          weight: 4
+          weight: 3
         - item: magnet
           weight: 4
+        - item: might
+          weight: 3
+        - item: haste
+          weight: 3
+        - item: reach
+          weight: 3
+        - item: multi
+          weight: 1
         - nothing: true
           weight: 74
     - name: m_boss
@@ -552,6 +581,8 @@ loot:
         - item: heart
           count: 2
         - item: magnet
+        - item: might
+        - item: multi
     - name: p_weapon
       entries:
         - item: drop
@@ -577,6 +608,14 @@ loot:
           weight: 4
         - item: magnet
           weight: 6
+        - item: might
+          weight: 2
+        - item: haste
+          weight: 2
+        - item: reach
+          weight: 2
+        - item: multi
+          weight: 0.7
         - nothing: true
           weight: 15
     - name: chunk1
@@ -592,6 +631,14 @@ loot:
           weight: 5
         - item: magnet
           weight: 6
+        - item: might
+          weight: 2
+        - item: haste
+          weight: 2
+        - item: reach
+          weight: 2
+        - item: multi
+          weight: 0.7
         - nothing: true
           weight: 25
     - name: chunk2
@@ -607,6 +654,14 @@ loot:
           weight: 6
         - item: magnet
           weight: 7
+        - item: might
+          weight: 2
+        - item: haste
+          weight: 2
+        - item: reach
+          weight: 2
+        - item: multi
+          weight: 0.7
         - nothing: true
           weight: 30
     - name: chunk3
@@ -622,6 +677,14 @@ loot:
           weight: 7
         - item: magnet
           weight: 7
+        - item: might
+          weight: 2
+        - item: haste
+          weight: 2
+        - item: reach
+          weight: 2
+        - item: multi
+          weight: 0.7
         - nothing: true
           weight: 30
     - name: chunk4
@@ -637,6 +700,14 @@ loot:
           weight: 8
         - item: magnet
           weight: 8
+        - item: might
+          weight: 2
+        - item: haste
+          weight: 2
+        - item: reach
+          weight: 2
+        - item: multi
+          weight: 0.7
         - nothing: true
           weight: 30
     - name: chunk5
@@ -652,5 +723,13 @@ loot:
           weight: 9
         - item: magnet
           weight: 8
+        - item: might
+          weight: 2
+        - item: haste
+          weight: 2
+        - item: reach
+          weight: 2
+        - item: multi
+          weight: 0.7
         - nothing: true
           weight: 30

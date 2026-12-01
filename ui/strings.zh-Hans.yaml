@@ -5,6 +5,10 @@ strings:
   area.courtyard: 学院中庭
   area.forest: 魔法森林
   area.ruins: 水晶遗迹
+  boost.count: 数量 +{count}
+  boost.damage: 伤害 +{percent}%
+  boost.reach: 距离 +{percent}%
+  boost.speed: 转速 +{percent}%
   confirm.body: 本局不会计入最佳纪录
   confirm.cancel: 继续冒险
   confirm.quit: 放弃本局

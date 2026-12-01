@@ -125,7 +125,25 @@ func (w *World) applyPickup(p *player, pk *PickupState) {
 	case PickupMagnet:
 		p.MagnetTicks = w.t.magnet
 		w.emit(Event{Kind: EventMagnet, Source: p.ID, Pos: p.Pos})
+	default:
+		if b, ok := pk.Kind.Boost(); ok {
+			w.boost(p, b, pk.Kind)
+		}
 	}
+}
+
+// boost adds a stack of b to p, up to its most, and lays out p's weapons again so a reach or count stack moves their items at once. A boost already at its most heals like a rune shard instead.
+func (w *World) boost(p *player, b BoostKind, from PickupKind) {
+	if p.Boosts[b] >= w.data.Pickups.Boosts.Boost(b).Max {
+		w.emit(Event{Kind: EventBoost, Source: p.ID, Pos: p.Pos, Pickup: from, Level: p.Boosts[b]})
+		w.heal(p, w.data.Pickups.CandyHeal)
+		return
+	}
+	p.Boosts[b]++
+	for s := 0; s < p.NumWeapons; s++ {
+		w.layoutWeapon(p, s)
+	}
+	w.emit(Event{Kind: EventBoost, Source: p.ID, Pos: p.Pos, Pickup: from, Level: p.Boosts[b], Amount: 1})
 }
 
 // applyWeaponPickup: owned kind keeps the higher level +1; a new kind joins if a slot is free; otherwise the lowest weapon gains a level.

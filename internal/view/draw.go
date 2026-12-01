@@ -32,6 +32,10 @@ var pickupHeights = [sim.NumPickupKinds]float64{
 	sim.PickupWeapon: 30,
 	sim.PickupHeart:  26,
 	sim.PickupMagnet: 26,
+	sim.PickupMight:  28,
+	sim.PickupHaste:  28,
+	sim.PickupReach:  24,
+	sim.PickupMulti:  28,
 }
 
 // pickupGlow is the light under each pickup kind: gold for growth, cyan for the rest.
@@ -41,6 +45,10 @@ var pickupGlow = [sim.NumPickupKinds]core.Color{
 	sim.PickupWeapon: colorCyan,
 	sim.PickupHeart:  core.RGB(0xff8fb1),
 	sim.PickupMagnet: colorCyan,
+	sim.PickupMight:  core.RGB(0xff5a4a),
+	sim.PickupHaste:  core.RGB(0x5ee08a),
+	sim.PickupReach:  core.RGB(0xb68cff),
+	sim.PickupMulti:  colorGold,
 }
 
 // drawable is one thing of the y-sorted world layer.

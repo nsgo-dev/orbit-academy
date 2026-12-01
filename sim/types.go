@@ -57,10 +57,47 @@ const (
 	PickupWeapon
 	PickupHeart
 	PickupMagnet
+	PickupMight
+	PickupHaste
+	PickupReach
+	PickupMulti
 	NumPickupKinds
 )
 
-var pickupIDs = [NumPickupKinds]string{"candy", "box", "weapon", "heart", "magnet"}
+var pickupIDs = [NumPickupKinds]string{"candy", "box", "weapon", "heart", "magnet", "might", "haste", "reach", "multi"}
+
+// Boost returns the stat a boost pickup raises, and false for the other kinds.
+func (k PickupKind) Boost() (BoostKind, bool) {
+	if k >= PickupMight && k <= PickupMulti {
+		return BoostKind(k - PickupMight), true
+	}
+	return 0, false
+}
+
+// BoostKind is a stat that boost pickups raise for every weapon a player owns.
+type BoostKind uint8
+
+// Boost kinds, in the order of their pickups (PickupMight..PickupMulti).
+const (
+	BoostDamage BoostKind = iota
+	BoostSpeed
+	BoostReach
+	BoostCount
+	NumBoostKinds
+)
+
+var boostIDs = [NumBoostKinds]string{"damage", "speed", "reach", "count"}
+
+// String returns the boost kind's id, the key it has under pickups.boosts in data.yaml.
+func (k BoostKind) String() string {
+	if k < NumBoostKinds {
+		return boostIDs[k]
+	}
+	return "unknown"
+}
+
+// Boosts counts the stacks of each boost a player holds.
+type Boosts [NumBoostKinds]int
 
 // String returns the pickup kind's id.
 func (k PickupKind) String() string {

@@ -236,6 +236,35 @@ type PickupData struct {
 	WeaponDropDown int     `yaml:"weaponDropDown"`
 	PlayerWeapon   string  `yaml:"playerWeapon"`
 	PlayerCandy    string  `yaml:"playerCandy"`
+	// Boosts tunes the boost pickups (might, haste, reach, multi).
+	Boosts BoostTable `yaml:"boosts"`
+}
+
+// BoostTable tunes each boost: what one stack adds and how many stacks a player can hold.
+type BoostTable struct {
+	Damage BoostData `yaml:"damage"`
+	Speed  BoostData `yaml:"speed"`
+	Reach  BoostData `yaml:"reach"`
+	Count  BoostData `yaml:"count"`
+}
+
+// BoostData is one boost: Step is the fraction one stack adds to the stat (damage, spin speed, orbit radius), or the items it adds (count); Max is the most stacks.
+type BoostData struct {
+	Step float64 `yaml:"step"`
+	Max  int     `yaml:"max"`
+}
+
+// Boost returns the tuning of boost k.
+func (t *BoostTable) Boost(k BoostKind) BoostData {
+	switch k {
+	case BoostDamage:
+		return t.Damage
+	case BoostSpeed:
+		return t.Speed
+	case BoostReach:
+		return t.Reach
+	}
+	return t.Count
 }
 
 // ChunkData tunes chunk generation.
@@ -556,10 +585,15 @@ func (d *Data) compile() (*compiled, error) {
 	if !positive(pk.Radius, pk.DropLifetime, pk.MagnetSpeed, pk.DropFriction) || !nonNegative(pk.ReadySeconds, pk.DropScatter, pk.DropPopSpeed, pk.CandyHeal, pk.HeartHeal) || pk.BoxNewChance < 0 || pk.BoxNewChance > 1 || pk.WeaponDropDown < 0 {
 		return nil, errors.New("pickups values must be positive")
 	}
+	for k := BoostKind(0); k < NumBoostKinds; k++ {
+		if b := pk.Boosts.Boost(k); b.Step <= 0 || b.Max < 1 || k == BoostCount && b.Step != math.Trunc(b.Step) {
+			return nil, fmt.Errorf("pickups.boosts: every boost needs a positive step and max, and count a whole step")
+		}
+	}
 	if !lib.Has(pk.PlayerWeapon) || !lib.Has(pk.PlayerCandy) {
 		return nil, errors.New("pickups.playerWeapon and pickups.playerCandy must name loot tables")
 	}
-	for _, name := range []string{"candy", "box", "heart", "magnet"} {
+	for _, name := range []string{"candy", "box", "heart", "magnet", "might", "haste", "reach", "multi"} {
 		k, _ := PickupKindByID(name)
 		c.pickupItems[name] = pickupItem{kind: k}
 	}
@@ -690,4 +724,22 @@ func (d *Data) Level(k WeaponKind, level int) *WeaponLevel {
 		level = MaxLevel
 	}
 	return &d.Weapons[k].Levels[level-1]
+}
+
+// Stats returns what weapon ws does for a player holding boosts b: its level's stats with damage (orbit and zap), spin speed, orbit radius (with the yoyo's pulse and the zap's range) and item count raised by the stacks.
+func (d *Data) Stats(ws WeaponState, b Boosts) WeaponLevel {
+	lv := *d.Level(ws.Kind, ws.Level)
+	t := &d.Pickups.Boosts
+	scale := func(k BoostKind) float64 { return 1 + t.Boost(k).Step*float64(min(b[k], t.Boost(k).Max)) }
+	dmg, spd, reach := scale(BoostDamage), scale(BoostSpeed), scale(BoostReach)
+	lv.Damage *= dmg
+	lv.ZapDamage *= dmg
+	lv.Speed *= spd
+	lv.PulseSpeed *= spd
+	lv.Radius *= reach
+	lv.Pulse *= reach
+	lv.ZapRange *= reach
+	lv.ChainRange *= reach
+	lv.Count = min(lv.Count+int(t.Count.Step)*min(b[BoostCount], t.Count.Max), MaxItems)
+	return lv
 }

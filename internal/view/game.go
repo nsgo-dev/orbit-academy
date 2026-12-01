@@ -33,10 +33,10 @@ const (
 	// actionSlotPrev and actionSlotNext are the controller's shoulder buttons, which step the weapon tooltip through the slots.
 	actionSlotPrev = "slotPrev"
 	actionSlotNext = "slotNext"
-	axisMoveX     = "moveX"
-	axisMoveY     = "moveY"
-	axisTouchX    = "touchX"
-	axisTouchY    = "touchY"
+	axisMoveX      = "moveX"
+	axisMoveY      = "moveY"
+	axisTouchX     = "touchX"
+	axisTouchY     = "touchY"
 )
 
 // touchFile is the on-screen joystick: it floats to where the left thumb lands in the left part of the screen.
@@ -116,7 +116,7 @@ type orbitGame struct {
 	settingsOpen bool
 	// confirmOpen is whether the pause menu asks whether to give the run up.
 	confirmOpen bool
-	musicOn      bool
+	musicOn     bool
 
 	seed  uint64
 	runs  uint64
@@ -1027,6 +1027,16 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 					g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - 30, text: fmt.Sprintf("+%d", int(math.Round(e.Amount))), size: 16, color: colorHeal, icon: &icon})
 				}
 			}
+		case sim.EventBoost:
+			if p, ok := r.view.Player(e.Source); ok && e.Amount > 0 && contains(view, p.Pos.X, p.Pos.Y, 80) {
+				g.fx.rings = append(g.fx.rings, ring{player: e.Source, x: p.Pos.X, y: p.Pos.Y, color: pickupGlow[e.Pickup]})
+				g.fx.motes(p.Pos.X, p.Pos.Y, 10, pickupGlow[e.Pickup], 24, 14, true)
+			}
+			if byHero && e.Amount > 0 {
+				g.sounds.play(sfxLevelUp, 1.1)
+				g.haptics.Success()
+				g.boostPopup(e)
+			}
 		case sim.EventMagnet:
 			if p, ok := r.view.Player(e.Source); ok && contains(view, p.Pos.X, p.Pos.Y, 80) {
 				g.fx.rings = append(g.fx.rings, ring{player: e.Source, x: p.Pos.X, y: p.Pos.Y, color: colorCyan})
@@ -1166,6 +1176,29 @@ func (g *orbitGame) contact(e *sim.Event) (at, motion, push sim.Vec, item itemKe
 	}
 	return center.AddScaled(push, -min(radius, math.Sqrt(best))), motion, push, itemKey{it.Owner, it.Slot, it.Index}, true
 }
+
+// boostPopup floats a boost's icon over the hero with what it now adds to every weapon ("伤害 +30%"); a boost already at its most says nothing, as the heal that follows does.
+func (g *orbitGame) boostPopup(e *sim.Event) {
+	h, ok := g.run.view.Player(g.run.human)
+	b, isBoost := e.Pickup.Boost()
+	if !ok || !isBoost || e.Amount == 0 {
+		return
+	}
+	icon := g.art.pickups[e.Pickup]
+	g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: g.boostText(b, e.Level), size: 17, color: pickupGlow[e.Pickup], icon: &icon, life: 1.6})
+}
+
+// boostText says what n stacks of boost b add to every weapon.
+func (g *orbitGame) boostText(b sim.BoostKind, n int) string {
+	step := g.data.Pickups.Boosts.Boost(b).Step
+	if b == sim.BoostCount {
+		return g.ui.t("boost.count", l10n.Param("count", int(step)*n))
+	}
+	return g.ui.t(boostKeys[b], l10n.Param("percent", int(math.Round(step*float64(n)*100))))
+}
+
+// boostKeys are the strings naming each boost's total.
+var boostKeys = [sim.NumBoostKinds]string{"boost.damage", "boost.speed", "boost.reach", "boost.count"}
 
 // pickupPopup floats a chest's or a charm's icon over the hero. A rune shard, a dropped weapon and a potion show nothing of their own: the level-up, new weapon or heal that follows names what they gave.
 func (g *orbitGame) pickupPopup(e *sim.Event) {
