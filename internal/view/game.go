@@ -143,6 +143,7 @@ type orbitGame struct {
 	slotPulse     [sim.MaxWeapons]float64
 
 	drawables   []drawable
+	bars        []hpBar
 	leaderboard []sim.PlayerState
 
 	frame *core.Signal[uint64]

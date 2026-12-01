@@ -240,6 +240,8 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		}
 	}
 
+	g.drawMonsterBars(d, p, alpha)
+
 	// Light: weapon trails and zaps add onto what is under them; bursts flash over it.
 	d.Save()
 	d.SetComposite(core.CompositeLighter)
@@ -797,4 +799,128 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 func formatClock(seconds float64) string {
 	s := int(seconds)
 	return fmt.Sprintf("%d:%02d", s/60, s%60)
+}
+
+// Monster health bars. A monster shows its bar once it has been hurt, fully for barShow seconds after its last hit and fading out over barFade more, so a swarm at full health stays clean; a boss always shows a wider, thicker one. Sizes are world units, so the bars follow each device's camera.
+const (
+	barShow       = 2.4
+	barFade       = 0.6
+	barWidthScale = 1.9
+	barMinWidth   = 24
+	barMaxWidth   = 40
+	barHeight     = 3.2
+	bossBarWidth  = 112
+	bossBarHeight = 6
+	// barAlphaSteps is how many levels a fading bar's alpha is rounded to, so the bars draw in a few batched paths rather than one each.
+	barAlphaSteps = 4
+)
+
+// Monster bar colours: the enemies' crimson to violet, never the players' green.
+var (
+	colorBarBack = core.RGBA(0x1a0820, 0.8)
+	colorBarChip = core.RGB(0xffc2d4)
+	colorBarFill = core.RGB(0xe0386b)
+	colorBossBar = core.RGB(0xb64cf0)
+	colorBossRim = core.RGB(0xf3dcff)
+)
+
+// hpBar is one monster health bar to draw, in view points.
+type hpBar struct {
+	id         sim.MonsterID
+	x, y, w, h float32
+	frac, chip float32
+	level      int
+	boss       bool
+}
+
+// drawMonsterBars draws the health bars of the monsters on screen, batched by colour and alpha level: one path for every bar's back, chip and fill at each level.
+func (g *orbitGame) drawMonsterBars(d *core.Drawing, p projection, alpha float64) {
+	bars := g.monsterBars(p, alpha)
+	if len(bars) == 0 {
+		return
+	}
+	for level := 1; level <= barAlphaSteps; level++ {
+		d.SetAlpha(float32(level) / barAlphaSteps)
+		for pass := range 3 {
+			some := false
+			d.BeginPath()
+			for _, b := range bars {
+				if b.level != level {
+					continue
+				}
+				l := b.x - b.w/2
+				switch pass {
+				case 0:
+					d.RoundRect(l-1, b.y-1, b.w+2, b.h+2, (b.h+2)/2)
+				case 1:
+					if b.chip > b.frac {
+						d.Rect(l+b.w*b.frac, b.y, b.w*(b.chip-b.frac), b.h)
+					}
+				case 2:
+					if !b.boss && b.frac > 0 {
+						d.RoundRect(l, b.y, max(b.w*b.frac, b.h), b.h, b.h/2)
+					}
+				}
+				some = true
+			}
+			if !some {
+				continue
+			}
+			d.SetFillColor([...]core.Color{colorBarBack, colorBarChip, colorBarFill}[pass]).Fill()
+		}
+	}
+	// A boss's bar is violet with a light rim, over the batched ones.
+	d.SetAlpha(1)
+	for _, b := range bars {
+		if !b.boss {
+			continue
+		}
+		l := b.x - b.w/2
+		if b.frac > 0 {
+			d.SetFillColor(colorBossBar).BeginPath().RoundRect(l, b.y, max(b.w*b.frac, b.h), b.h, b.h/2).Fill()
+		}
+		d.SetStrokeColor(colorBossRim).SetLineWidth(1.2).BeginPath().RoundRect(l-1, b.y-1, b.w+2, b.h+2, (b.h+2)/2).Stroke()
+	}
+}
+
+// monsterBars returns the health bars of the monsters on screen as projection p shows them, alpha of the way between the last two steps, in a slice the next call reuses.
+func (g *orbitGame) monsterBars(p projection, alpha float64) []hpBar {
+	v := g.run.view
+	view := p.worldRect()
+	z := float32(p.zoom)
+	tick := g.looks.tick
+	bars := g.bars[:0]
+	for i := range v.MonsterCount() {
+		m := v.MonsterAt(i)
+		lk := g.looks.monsters[m.ID]
+		if lk == nil || m.MaxHP <= 0 || !contains(view, m.Pos.X, m.Pos.Y, 60) {
+			continue
+		}
+		level := barAlphaSteps
+		if !m.Boss {
+			if lk.hitTick == 0 || m.HP >= m.MaxHP {
+				continue
+			}
+			since := float64(tick-lk.hitTick) / stepRate
+			if since >= barShow+barFade {
+				continue
+			}
+			if since > barShow {
+				level = int(math.Ceil((1 - (since-barShow)/barFade) * barAlphaSteps))
+			}
+		}
+		md := &g.data.Monsters[m.Kind]
+		x, y := lerp(m.Prev, m.Pos, alpha)
+		vx, vy := p.toView(x, y+m.Radius*0.6)
+		top := vy - g.art.monsters[md.ID].height*float32(m.Radius/md.Radius)*z*0.86 - 3
+		b := hpBar{id: m.ID, x: vx, y: top, frac: float32(m.HP / m.MaxHP), chip: float32(min(lk.chip, m.MaxHP) / m.MaxHP), level: level, boss: m.Boss}
+		if m.Boss {
+			b.w, b.h = bossBarWidth*z, max(5, bossBarHeight*z)
+		} else {
+			b.w, b.h = float32(min(max(m.Radius*barWidthScale, barMinWidth), barMaxWidth))*z, max(3, barHeight*z)
+		}
+		bars = append(bars, b)
+	}
+	g.bars = bars
+	return bars
 }

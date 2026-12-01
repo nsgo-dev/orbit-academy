@@ -115,7 +115,7 @@ HUD is built with the game layer's `gameui` (anchors, safe area, `deviceClasses`
 Common to all:
 
 - Title: the name 星环学院 rendered with a font over a key art background, a ring of orbiting blades around the logo, a start button, settings (sound, haptics on touch devices, reduce motion), best scores.
-- Play: name tag and HP bar above every player; damage numbers; an arrow at the screen edge pointing to the nearest weapon box off screen.
+- Play: name tag and HP bar above every player; a small health bar over a monster once it is hurt, in the enemy crimson with a pale chip of the health just lost draining behind it, shown for 2.4 s after its last hit and fading out over 0.6 s (monsters at full health stay clean), and a wider violet bar with a light rim over a boss at all times; bars are sized in world units so they follow each device's camera, and drawn in a few batched paths; damage numbers; an arrow at the screen edge pointing to the nearest weapon box off screen.
 - Pause: resume, settings, quit to title; the world stops (fixed step not advanced).
 - Result: survival time, kills, best weapon, furthest tier, best scores saved; retry and title buttons.
 - Touch controls hide when a keyboard or gamepad is used and come back on the next touch (the game layer's `input` touch controls already do this).

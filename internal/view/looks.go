@@ -16,6 +16,9 @@ type actorLook struct {
 	// right is whether it faces right, the way it last moved sideways; animated.mirrored turns that into whether its art is mirrored.
 	right bool
 	seen  int64
+	// hp is a monster's health at the last step, hitTick the step of looks it last lost some, and chip the health its bar shows draining behind the real one.
+	hp, chip float64
+	hitTick  int64
 }
 
 // itemKey names one orbiting weapon item across steps.
@@ -58,6 +61,12 @@ func newLooks() *looks {
 	}
 }
 
+// A monster's health bar: the chip of health just lost waits chipDelay steps after a hit, then drains at chipDrain of the monster's full health a second.
+const (
+	chipDelay = 18
+	chipDrain = 1.5
+)
+
 // Speeds, in units a second, under which a body counts as standing.
 const (
 	walkSpeed  = 14
@@ -96,10 +105,19 @@ func (l *looks) update(v sim.View, dt time.Duration) {
 		lk := l.monsters[m.ID]
 		if lk == nil {
 			// Spread the clocks so a wave does not bob in step.
-			lk = &actorLook{t: time.Duration(m.ID%16) * 97 * time.Millisecond}
+			lk = &actorLook{t: time.Duration(m.ID%16) * 97 * time.Millisecond, hp: m.HP, chip: m.HP}
 			l.monsters[m.ID] = lk
 		}
 		lk.t += dt
+		if m.HP < lk.hp {
+			lk.hitTick = l.tick
+		}
+		lk.hp = m.HP
+		// The chip waits a moment after a hit, then drains to the health left.
+		if l.tick-lk.hitTick > chipDelay {
+			lk.chip = max(m.HP, lk.chip-m.MaxHP*chipDrain*dt.Seconds())
+		}
+		lk.chip = max(lk.chip, m.HP)
 		switch {
 		case m.Vel.X > walkSpeed:
 			lk.right = true

@@ -670,3 +670,83 @@ func TestCharactersFaceWhereTheyMove(t *testing.T) {
 		t.Errorf("checked %d students and %d sideways monsters", students, monsters)
 	}
 }
+
+// TestMonsterHealthBars fights for a while and checks the monster health bars: a hurt monster shows one, a monster at full health shows none, a bar fades and goes a few seconds after the last hit, and gathering the bars allocates nothing once warm.
+func TestMonsterHealthBars(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	var shown, fading, onScreen int
+	for range 60 * 40 {
+		app.Advance(stepTime)
+		if g.screen != screenPlay {
+			break
+		}
+		p := g.projection(g.viewSize(), 1)
+		bars := g.monsterBars(p, 1)
+		byID := map[sim.MonsterID]hpBar{}
+		for _, b := range bars {
+			byID[b.id] = b
+		}
+		v := g.run.view
+		for i := range v.MonsterCount() {
+			m := v.MonsterAt(i)
+			if !contains(p.worldRect(), m.Pos.X, m.Pos.Y, 0) {
+				continue
+			}
+			onScreen++
+			b, ok := byID[m.ID]
+			lk := g.looks.monsters[m.ID]
+			since := float64(g.looks.tick-lk.hitTick) / stepRate
+			switch {
+			case m.Boss:
+				if !ok {
+					t.Fatal("a boss on screen has no health bar")
+				}
+			case m.HP >= m.MaxHP && ok:
+				t.Fatalf("a monster at full health shows a bar: %+v", b)
+			case ok && since >= barShow+barFade:
+				t.Fatalf("a monster last hit %.1f s ago still shows a bar", since)
+			case !ok && m.HP < m.MaxHP && since < barShow:
+				t.Fatalf("a monster hurt %.1f s ago shows no bar", since)
+			}
+			if ok && !m.Boss {
+				shown++
+				if b.frac >= 1 || b.chip < b.frac {
+					t.Fatalf("a bar shows %.2f health with %.2f chip", b.frac, b.chip)
+				}
+				if fading == 0 {
+					// Age this monster's last hit to see its bar fade and go, then put it back.
+					hit := lk.hitTick
+					lk.hitTick = g.looks.tick - int64((barShow+barFade/2)*stepRate)
+					if b := barOf(g.monsterBars(p, 1), m.ID); b == nil || b.level <= 0 || b.level >= barAlphaSteps {
+						t.Fatalf("half way through its fade a bar is %+v", b)
+					}
+					lk.hitTick = g.looks.tick - int64((barShow+barFade)*stepRate)
+					if b := barOf(g.monsterBars(p, 1), m.ID); b != nil {
+						t.Fatalf("after its fade a bar is still %+v", b)
+					}
+					lk.hitTick = hit
+					fading++
+				}
+			}
+		}
+	}
+	if shown == 0 || fading == 0 || onScreen == 0 {
+		t.Fatalf("over the fight %d bars showed, %d of them fading, for %d monsters on screen", shown, fading, onScreen)
+	}
+	p := g.projection(g.viewSize(), 1)
+	if n := testing.AllocsPerRun(20, func() { g.monsterBars(p, 1) }); n > 0 {
+		t.Errorf("gathering the health bars allocates %v times a frame", n)
+	}
+}
+
+// barOf returns the bar of monster id among bars, or nil.
+func barOf(bars []hpBar, id sim.MonsterID) *hpBar {
+	for i := range bars {
+		if bars[i].id == id {
+			return &bars[i]
+		}
+	}
+	return nil
+}
