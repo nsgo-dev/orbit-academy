@@ -177,7 +177,7 @@ spawning:
 pickups:
   radius: 10
   readySeconds: 0.35
-  dropLifetime: 40
+  dropLifetime: 30
   dropScatter: 10
   dropPopSpeed: 120
   dropFriction: 360
@@ -516,40 +516,42 @@ loot:
     - name: m_small
       entries:
         - item: candy
-          weight: 4
+          weight: 6
         - item: heart
-          weight: 1.5
+          weight: 5
         - item: box
-          weight: 1.2
+          weight: 1.5
         - item: magnet
-          weight: 0.6
+          weight: 2.5
         - nothing: true
-          weight: 92.7
+          weight: 85
       pity:
         - name: candy
           item: candy
-          guaranteeAt: 20
+          guaranteeAt: 12
     - name: m_tough
       entries:
         - item: candy
-          weight: 8
+          weight: 10
         - item: heart
-          weight: 4
+          weight: 8
         - item: box
-          weight: 3
+          weight: 4
         - item: magnet
-          weight: 1
+          weight: 4
         - nothing: true
-          weight: 84
+          weight: 74
     - name: m_boss
       guaranteed:
         - item: box
-          count: 2
+          count: 3
         - item: candy
           count:
-            min: 3
-            max: 5
+            min: 4
+            max: 6
         - item: heart
+          count: 2
+        - item: magnet
     - name: p_weapon
       entries:
         - item: drop

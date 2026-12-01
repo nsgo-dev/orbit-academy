@@ -66,7 +66,10 @@ type popup struct {
 	color     core.Color
 	// icon, when set, is drawn left of the text.
 	icon *imageRef
-	vx   float64
+	// vx and vy drift it, in units a second, slowing as it fades.
+	vx, vy float64
+	// pop makes it a damage number: it springs in with a scale bounce and flies off along (vx, vy), away from the weapon that hit.
+	pop bool
 }
 
 // ghost is a defeated monster dissolving where it fell.
@@ -103,12 +106,36 @@ type burst struct {
 	color  core.Color
 }
 
+// impact is a hit's directional burst at the contact point: streaks of light thrown along the weapon's motion, a flash and a ring.
+type impact struct {
+	x, y float64
+	// dx, dy is the weapon's direction of motion, a unit vector.
+	dx, dy    float64
+	age, life float64
+	size      float64
+	color     core.Color
+	// streaks is how many lines it throws; seed lays them out.
+	streaks int
+	seed    uint32
+	// kill makes it a defeat's white pop: a fuller flash and ring.
+	kill bool
+}
+
 // Lifetimes in seconds.
 const (
 	popupLife = 0.75
 	ghostLife = 0.45
 	ringLife  = 0.9
 	boltLife  = 0.22
+	// popupDrag slows a damage number's flight by this fraction a second.
+	popupDrag = 4
+)
+
+// Impact streak counts: a light hit, a heavy hit and a defeat.
+const (
+	lightStreaks = 4
+	heavyStreaks = 6
+	killStreaks  = 8
 )
 
 // fxState holds every effect in flight.
@@ -119,6 +146,7 @@ type fxState struct {
 	rings     []ring
 	bolts     []bolt
 	bursts    []burst
+	impacts   []impact
 	rng       uint64
 }
 
@@ -127,6 +155,8 @@ const (
 	maxParticles = 700
 	maxPopups    = 48
 	maxGhosts    = 60
+	// maxImpacts keeps a swarm's hits from covering the screen in streaks: past it a light hit adds none, and a heavy hit or a defeat takes the oldest one's place.
+	maxImpacts = 40
 )
 
 // rand returns a number in [0, 1) from the effects' own xorshift stream, which leaves the simulation's streams alone.
@@ -162,6 +192,31 @@ func (f *fxState) sparks(x, y float64, n int, c core.Color, speed, size float64)
 	}
 }
 
+// sparksAlong throws n sparks of colour c from (x, y) within spread radians either side of the direction (dx, dy), at about speed units a second.
+func (f *fxState) sparksAlong(x, y, dx, dy float64, n int, c core.Color, speed, size, spread float64) {
+	base := math.Atan2(dy, dx)
+	for range n {
+		a := base + f.spread()*spread
+		v := speed * (0.6 + 0.8*f.rand())
+		f.add(particle{kind: particleSpark, x: x, y: y, vx: math.Cos(a) * v, vy: math.Sin(a) * v,
+			life: 0.18 + 0.16*f.rand(), size: size * (0.7 + 0.6*f.rand()), rot: a, spin: f.spread() * 6,
+			color: c, drag: 6})
+	}
+}
+
+// impact adds a directional hit burst, unless the cap is reached by a light one.
+func (f *fxState) impact(im impact) {
+	if len(f.impacts) >= maxImpacts {
+		if !im.kill && im.streaks < heavyStreaks {
+			return
+		}
+		copy(f.impacts, f.impacts[1:])
+		f.impacts = f.impacts[:len(f.impacts)-1]
+	}
+	im.seed = uint32(f.rand() * (1 << 32))
+	f.impacts = append(f.impacts, im)
+}
+
 // motes lifts n soft motes of colour c from around (x, y).
 func (f *fxState) motes(x, y float64, n int, c core.Color, radius, size float64, additive bool) {
 	for range n {
@@ -192,7 +247,9 @@ func (f *fxState) popup(p popup) {
 	if p.life == 0 {
 		p.life = popupLife
 	}
-	p.vx = f.spread() * 14
+	if !p.pop {
+		p.vx = f.spread() * 14
+	}
 	f.popups = append(f.popups, p)
 }
 
@@ -229,6 +286,11 @@ func (f *fxState) update(dt float64) {
 		p.age += dt
 		if p.age < p.life {
 			p.x += p.vx * dt
+			p.y += p.vy * dt
+			if p.pop {
+				k := math.Max(0, 1-popupDrag*dt)
+				p.vx, p.vy = p.vx*k, p.vy*k
+			}
 			pops = append(pops, p)
 		}
 	}
@@ -265,6 +327,14 @@ func (f *fxState) update(dt float64) {
 		}
 	}
 	f.bursts = us
+	ims := f.impacts[:0]
+	for _, im := range f.impacts {
+		im.age += dt
+		if im.age < im.life {
+			ims = append(ims, im)
+		}
+	}
+	f.impacts = ims
 }
 
 // clear drops every effect, as a new run starts.
@@ -275,4 +345,5 @@ func (f *fxState) clear() {
 	f.rings = f.rings[:0]
 	f.bolts = f.bolts[:0]
 	f.bursts = f.bursts[:0]
+	f.impacts = f.impacts[:0]
 }

@@ -1,6 +1,7 @@
 package view
 
 import (
+	"math"
 	"time"
 
 	"github.com/nsgo-dev/orbit-academy/sim"
@@ -13,9 +14,45 @@ const trailLen = 7
 type actorLook struct {
 	t      time.Duration
 	moving bool
-	// right is whether it faces right; the art faces left.
+	// right is whether it faces right, the way it last moved sideways; animated.mirrored turns that into whether its art is mirrored.
 	right bool
 	seen  int64
+	// hp is a monster's health at the last step, hitTick the step of looks it last lost some, and chip the health its bar shows draining behind the real one.
+	hp, chip float64
+	hitTick  int64
+	// kick is a monster's recoil from its last hit: the direction it was struck in, scaled by how hard, and how long ago, in seconds, which recoilTime ends.
+	kick    sim.Vec
+	kickAge float64
+}
+
+// recoilTime is how long a struck monster's sprite recoils and wobbles, in seconds.
+const recoilTime = 0.18
+
+// recoil returns how far a struck monster's sprite is pushed along its kick, in world units, and how much it stretches along that line (negative: squashes), from its look; zero once the recoil is over.
+func (lk *actorLook) recoil() (push, stretch float64) {
+	if lk == nil || lk.kickAge >= recoilTime {
+		return 0, 0
+	}
+	u := lk.kickAge / recoilTime
+	strength := lk.kick.Len()
+	push = recoilPush * strength * (1 - u) * (1 - u)
+	stretch = recoilStretch * strength * (1 - u) * math.Cos(u*3*math.Pi)
+	return push, stretch
+}
+
+// A recoil's size for a hit of strength 1: how far the sprite is pushed, in world units, and its stretch along the hit.
+const (
+	recoilPush    = 5
+	recoilStretch = 0.2
+)
+
+// strike starts a monster's recoil: it was struck in direction dir (a unit vector), hard for a heavy hit.
+func (lk *actorLook) strike(dir sim.Vec, heavy bool) {
+	strength := 1.0
+	if heavy {
+		strength = 1.6
+	}
+	lk.kick, lk.kickAge = dir.Scale(strength), 0
 }
 
 // itemKey names one orbiting weapon item across steps.
@@ -31,7 +68,12 @@ type trail struct {
 	n    int
 	kind sim.WeaponKind
 	seen int64
+	// smear is the bright slash along the trail's head as the item connects, from 1 on the hit down to 0 over smearTime.
+	smear float64
 }
+
+// smearTime is how long a weapon's slash smear shows after it connects, in seconds.
+const smearTime = 0.16
 
 // arc is where a pickup was when a magnet started pulling it, so it can fly to the player along a curve.
 type arc struct {
@@ -57,6 +99,12 @@ func newLooks() *looks {
 		arcs:     map[sim.PickupID]*arc{},
 	}
 }
+
+// A monster's health bar: the chip of health just lost waits chipDelay steps after a hit, then drains at chipDrain of the monster's full health a second.
+const (
+	chipDelay = 18
+	chipDrain = 1.5
+)
 
 // Speeds, in units a second, under which a body counts as standing.
 const (
@@ -96,10 +144,20 @@ func (l *looks) update(v sim.View, dt time.Duration) {
 		lk := l.monsters[m.ID]
 		if lk == nil {
 			// Spread the clocks so a wave does not bob in step.
-			lk = &actorLook{t: time.Duration(m.ID%16) * 97 * time.Millisecond}
+			lk = &actorLook{t: time.Duration(m.ID%16) * 97 * time.Millisecond, hp: m.HP, chip: m.HP, kickAge: recoilTime}
 			l.monsters[m.ID] = lk
 		}
 		lk.t += dt
+		lk.kickAge += dt.Seconds()
+		if m.HP < lk.hp {
+			lk.hitTick = l.tick
+		}
+		lk.hp = m.HP
+		// The chip waits a moment after a hit, then drains to the health left.
+		if l.tick-lk.hitTick > chipDelay {
+			lk.chip = max(m.HP, lk.chip-m.MaxHP*chipDrain*dt.Seconds())
+		}
+		lk.chip = max(lk.chip, m.HP)
 		switch {
 		case m.Vel.X > walkSpeed:
 			lk.right = true
@@ -123,6 +181,7 @@ func (l *looks) update(v sim.View, dt time.Duration) {
 		copy(tr.off[1:], tr.off[:trailLen-1])
 		tr.off[0] = it.Pos.Sub(owner.Pos)
 		tr.n = min(tr.n+1, trailLen)
+		tr.smear = max(0, tr.smear-dt.Seconds()/smearTime)
 		tr.seen = l.tick
 	}
 	for i := range v.PickupCount() {

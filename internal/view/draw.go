@@ -240,6 +240,8 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		}
 	}
 
+	g.drawMonsterBars(d, p, alpha)
+
 	// Light: weapon trails and zaps add onto what is under them; bursts flash over it.
 	d.Save()
 	d.SetComposite(core.CompositeLighter)
@@ -257,8 +259,117 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		d.SetStrokeColor(b.color).SetLineWidth(2.5*z*float32(1-t)).BeginPath().Ellipse(x, y, size*0.42, size*0.42).Stroke()
 	}
 	d.SetAlpha(1)
+	g.drawSmears(d, p, alpha)
+	g.drawImpacts(d, p)
 	g.drawParticles(d, p)
 }
+
+// drawImpacts draws each hit's burst at its contact point: a flash, a ring opening out, and streaks of light thrown along the weapon's motion, white cored over the weapon's colour; a defeat's streaks go all round and its flash is fuller.
+func (g *orbitGame) drawImpacts(d *core.Drawing, p projection) {
+	z := float32(p.zoom)
+	d.SetLineCap(core.CapRound)
+	for _, im := range g.fx.impacts {
+		t := im.age / im.life
+		fade := float32(1 - t)
+		x, y := p.toView(im.x, im.y)
+		size := float32(im.size) * z
+		// The flash: brightest at the hit and gone in a few frames, small enough that a crowd of kills does not wash the hero out.
+		if flash := 1 - t/0.4; flash > 0 {
+			d.SetAlpha(float32(flash) * 0.85)
+			k := float32(0.5)
+			if im.kill {
+				k = 0.6
+			}
+			drawTinted(d, g.art.mote, colorWhite, x, y, size*k*(1+0.5*float32(t)), 0)
+		}
+		r := size * float32(0.25+0.6*math.Sqrt(t))
+		d.SetAlpha(fade * 0.85)
+		d.SetStrokeColor(im.color).SetLineWidth(max(1, 3*z*fade)).BeginPath().Ellipse(x, y, r, r*0.8).Stroke()
+		// Streaks fly out from the contact point, longest early, shrinking to their tips as they fade.
+		base := math.Atan2(im.dy, im.dx)
+		seed := im.seed | 1
+		next := func() float64 {
+			seed ^= seed << 13
+			seed ^= seed >> 17
+			seed ^= seed << 5
+			return float64(seed) / (1 << 32)
+		}
+		ease := 1 - (1-t)*(1-t)
+		for pass := range 2 {
+			c, w := im.color, 4*z*fade+1
+			if pass == 1 {
+				c, w = colorWhite, 1.6*z*fade+0.4
+			}
+			d.SetStrokeColor(c).SetLineWidth(w).BeginPath()
+			s := seed
+			for i := range im.streaks {
+				a := base + (next()*2-1)*0.75
+				if im.kill {
+					a = base + (float64(i)+next()*0.6)*2*math.Pi/float64(im.streaks)
+				}
+				l := im.size * (0.6 + 0.7*next())
+				from := l * (0.15 + 0.85*ease)
+				to := from + l*0.7*(1-t)
+				ca, sa := math.Cos(a), math.Sin(a)
+				x0, y0 := p.toView(im.x+ca*from, im.y+sa*from)
+				x1, y1 := p.toView(im.x+ca*to, im.y+sa*to)
+				d.MoveTo(x0, y0).LineTo(x1, y1)
+			}
+			d.Stroke()
+			seed = s
+		}
+	}
+	d.SetAlpha(1)
+}
+
+// drawSmears draws the bright slash along a weapon's trail where it just connected: a wide stroke in its colour under a white core, over the head of its orbit, fading in smearTime.
+func (g *orbitGame) drawSmears(d *core.Drawing, p projection, alpha float64) {
+	v := g.run.view
+	z := float32(p.zoom)
+	d.SetLineCap(core.CapRound).SetLineJoin(core.JoinRound)
+	for k, tr := range g.looks.trails {
+		if tr.smear <= 0 || tr.n < 2 {
+			continue
+		}
+		owner, ok := v.Player(k.owner)
+		if !ok || !owner.Alive {
+			continue
+		}
+		ox, oy := lerp(owner.Prev, owner.Pos, alpha)
+		n := min(tr.n, smearLen)
+		for i := 1; i < n; i++ {
+			if tr.off[i-1].Sub(tr.off[i]).LenSq() > 60*60 {
+				n = i
+				break
+			}
+		}
+		if n < 2 {
+			continue
+		}
+		s := float32(tr.smear)
+		for pass := range 2 {
+			c, w := weaponColors[tr.kind], 10*z*s+2
+			if pass == 1 {
+				c, w = colorWhite, 4*z*s+1
+			}
+			d.SetAlpha(0.85 * s)
+			d.SetStrokeColor(c).SetLineWidth(w).BeginPath()
+			for i := range n {
+				x, y := p.toView(ox+tr.off[i].X, oy+tr.off[i].Y)
+				if i == 0 {
+					d.MoveTo(x, y)
+				} else {
+					d.LineTo(x, y)
+				}
+			}
+			d.Stroke()
+		}
+	}
+	d.SetAlpha(1)
+}
+
+// smearLen is how many of a trail's points, newest first, a slash smear covers.
+const smearLen = 5
 
 // drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border.
 func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
@@ -371,7 +482,7 @@ func (g *orbitGame) drawPlayer(d *core.Drawing, p projection, pl sim.PlayerState
 		sqx, sqy = 1.08, 0.92
 	}
 	sx := scale * sqx
-	if right {
+	if a.mirrored(right) {
 		sx = -sx
 	}
 	d.Save()
@@ -406,11 +517,24 @@ func (g *orbitGame) drawMonster(d *core.Drawing, p projection, m sim.MonsterStat
 	case sim.ModeCharge:
 		sqx, sqy = 1.12, 0.92
 	}
-	if m.HitFlashTicks > 0 {
+	// A hit knocks the sprite back along the blow and stretches it that way, then it springs back through a squash. Stretching follows the blow's main axis, as a sprite only scales along the screen's.
+	if push, stretch := lk.recoil(); push != 0 || stretch != 0 {
+		dir := lk.kick.Normalize()
+		vx += float32(dir.X*push) * z
+		vy += float32(dir.Y*push) * z
+		axis := dir.X*dir.X - dir.Y*dir.Y
+		if axis >= 0 {
+			axis = max(axis, 0.5)
+		} else {
+			axis = min(axis, -0.5)
+		}
+		sqx *= float32(1 + stretch*axis)
+		sqy *= float32(1 - stretch*axis)
+	} else if m.HitFlashTicks > 0 {
 		sqx, sqy = sqx*1.1, sqy*0.9
 	}
 	sx := scale * sqx
-	if right {
+	if a.mirrored(right) {
 		sx = -sx
 	}
 	drawFrame(d, a.src, f, vx, vy, sx, scale*sqy, 0)
@@ -709,10 +833,15 @@ func (g *orbitGame) drawLabels(d *core.Drawing, p projection, alpha float64) {
 	for _, pp := range g.fx.popups {
 		k := pp.age / pp.life
 		x, y := p.toView(pp.x, pp.y)
-		y -= float32(18*k+6*math.Sin(min(k*4, 1)*math.Pi/2)) * 1.4
 		size := pp.size
-		if k < 0.15 {
-			size *= float32(0.6 + 0.4*k/0.15*1.25)
+		if pp.pop {
+			// A damage number springs in past its size and settles with a bounce, as it flies off.
+			size *= float32(1 + 0.6*math.Exp(-pp.age*13)*math.Cos(pp.age*30))
+		} else {
+			y -= float32(18*k+6*math.Sin(min(k*4, 1)*math.Pi/2)) * 1.4
+			if k < 0.15 {
+				size *= float32(0.6 + 0.4*k/0.15*1.25)
+			}
 		}
 		d.Save()
 		d.SetAlpha(float32(min(1, (1-k)*2.5)))
@@ -797,4 +926,128 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 func formatClock(seconds float64) string {
 	s := int(seconds)
 	return fmt.Sprintf("%d:%02d", s/60, s%60)
+}
+
+// Monster health bars. A monster shows its bar once it has been hurt, fully for barShow seconds after its last hit and fading out over barFade more, so a swarm at full health stays clean; a boss always shows a wider, thicker one. Sizes are world units, so the bars follow each device's camera.
+const (
+	barShow       = 2.4
+	barFade       = 0.6
+	barWidthScale = 1.9
+	barMinWidth   = 24
+	barMaxWidth   = 40
+	barHeight     = 3.2
+	bossBarWidth  = 112
+	bossBarHeight = 6
+	// barAlphaSteps is how many levels a fading bar's alpha is rounded to, so the bars draw in a few batched paths rather than one each.
+	barAlphaSteps = 4
+)
+
+// Monster bar colours: the enemies' crimson to violet, never the players' green.
+var (
+	colorBarBack = core.RGBA(0x1a0820, 0.8)
+	colorBarChip = core.RGB(0xffc2d4)
+	colorBarFill = core.RGB(0xe0386b)
+	colorBossBar = core.RGB(0xb64cf0)
+	colorBossRim = core.RGB(0xf3dcff)
+)
+
+// hpBar is one monster health bar to draw, in view points.
+type hpBar struct {
+	id         sim.MonsterID
+	x, y, w, h float32
+	frac, chip float32
+	level      int
+	boss       bool
+}
+
+// drawMonsterBars draws the health bars of the monsters on screen, batched by colour and alpha level: one path for every bar's back, chip and fill at each level.
+func (g *orbitGame) drawMonsterBars(d *core.Drawing, p projection, alpha float64) {
+	bars := g.monsterBars(p, alpha)
+	if len(bars) == 0 {
+		return
+	}
+	for level := 1; level <= barAlphaSteps; level++ {
+		d.SetAlpha(float32(level) / barAlphaSteps)
+		for pass := range 3 {
+			some := false
+			d.BeginPath()
+			for _, b := range bars {
+				if b.level != level {
+					continue
+				}
+				l := b.x - b.w/2
+				switch pass {
+				case 0:
+					d.RoundRect(l-1, b.y-1, b.w+2, b.h+2, (b.h+2)/2)
+				case 1:
+					if b.chip > b.frac {
+						d.Rect(l+b.w*b.frac, b.y, b.w*(b.chip-b.frac), b.h)
+					}
+				case 2:
+					if !b.boss && b.frac > 0 {
+						d.RoundRect(l, b.y, max(b.w*b.frac, b.h), b.h, b.h/2)
+					}
+				}
+				some = true
+			}
+			if !some {
+				continue
+			}
+			d.SetFillColor([...]core.Color{colorBarBack, colorBarChip, colorBarFill}[pass]).Fill()
+		}
+	}
+	// A boss's bar is violet with a light rim, over the batched ones.
+	d.SetAlpha(1)
+	for _, b := range bars {
+		if !b.boss {
+			continue
+		}
+		l := b.x - b.w/2
+		if b.frac > 0 {
+			d.SetFillColor(colorBossBar).BeginPath().RoundRect(l, b.y, max(b.w*b.frac, b.h), b.h, b.h/2).Fill()
+		}
+		d.SetStrokeColor(colorBossRim).SetLineWidth(1.2).BeginPath().RoundRect(l-1, b.y-1, b.w+2, b.h+2, (b.h+2)/2).Stroke()
+	}
+}
+
+// monsterBars returns the health bars of the monsters on screen as projection p shows them, alpha of the way between the last two steps, in a slice the next call reuses.
+func (g *orbitGame) monsterBars(p projection, alpha float64) []hpBar {
+	v := g.run.view
+	view := p.worldRect()
+	z := float32(p.zoom)
+	tick := g.looks.tick
+	bars := g.bars[:0]
+	for i := range v.MonsterCount() {
+		m := v.MonsterAt(i)
+		lk := g.looks.monsters[m.ID]
+		if lk == nil || m.MaxHP <= 0 || !contains(view, m.Pos.X, m.Pos.Y, 60) {
+			continue
+		}
+		level := barAlphaSteps
+		if !m.Boss {
+			if lk.hitTick == 0 || m.HP >= m.MaxHP {
+				continue
+			}
+			since := float64(tick-lk.hitTick) / stepRate
+			if since >= barShow+barFade {
+				continue
+			}
+			if since > barShow {
+				level = int(math.Ceil((1 - (since-barShow)/barFade) * barAlphaSteps))
+			}
+		}
+		md := &g.data.Monsters[m.Kind]
+		x, y := lerp(m.Prev, m.Pos, alpha)
+		vx, vy := p.toView(x, y+m.Radius*0.6)
+		top := vy - g.art.monsters[md.ID].height*float32(m.Radius/md.Radius)*z*0.86 - 3
+		b := hpBar{id: m.ID, x: vx, y: top, frac: float32(m.HP / m.MaxHP), chip: float32(min(lk.chip, m.MaxHP) / m.MaxHP), level: level, boss: m.Boss}
+		if m.Boss {
+			b.w, b.h = bossBarWidth*z, max(5, bossBarHeight*z)
+		} else {
+			b.w, b.h = float32(min(max(m.Radius*barWidthScale, barMinWidth), barMaxWidth))*z, max(3, barHeight*z)
+		}
+		bars = append(bars, b)
+	}
+	g.bars = bars
+	return bars
 }

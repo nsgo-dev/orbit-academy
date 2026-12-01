@@ -199,7 +199,8 @@ func TestLootDropsOnMonsterDeath(t *testing.T) {
 			boxes++
 		}
 	}
-	if boxes != 2 || len(w.pickups)-before < 6 {
+	// m_boss guarantees three chests, four to six rune shards, two potions and a charm.
+	if boxes != 3 || len(w.pickups)-before < 10 {
 		t.Fatalf("boss dropped %d pickups with %d boxes", len(w.pickups)-before, boxes)
 	}
 	blob, _ := d.MonsterKindByID("blob")

@@ -99,6 +99,8 @@ type orbitGame struct {
 	sounds  *sounds
 	loop    *game.Loop
 
+	// desktop is whether the game runs in a desktop window, which caps and throttles its drawing (followLifecycle).
+	desktop      bool
 	screen       screenID
 	paused       bool
 	settingsOpen bool
@@ -120,9 +122,11 @@ type orbitGame struct {
 	hitStop int
 	// lastFreeze is when the last hit-stop began, on the play clock, so a crowd of hits does not hold the world still for long.
 	lastFreeze float64
-	shake      float64
-	shakeX     float64
-	shakeY     float64
+	// lastKillShake is when a kill last shook the screen, on the play clock.
+	lastKillShake float64
+	shake         float64
+	shakeX        float64
+	shakeY        float64
 	// hurt is the red edge flash after the hero takes a hit, from 1 down to 0.
 	hurt float64
 	// banner is a line shown across the top for a moment, such as the boss arriving.
@@ -143,6 +147,7 @@ type orbitGame struct {
 	slotPulse     [sim.MaxWeapons]float64
 
 	drawables   []drawable
+	bars        []hpBar
 	leaderboard []sim.PlayerState
 
 	frame *core.Signal[uint64]
@@ -156,6 +161,7 @@ func Root(cx *core.Scope, proj *project.File, files fs.FS) core.Node {
 // root builds the game under cx and hands it to ready, when not nil, as the tests take it.
 func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 	desktop.SetTitle(cx, opts.project.Title())
+	maximizeOnce(cx)
 	// The world is wider than tall on every device: a phone turns sideways.
 	cx.RequestOrientation(core.OrientationLandscape)
 	g, err := newOrbitGame(cx, opts)
@@ -172,6 +178,33 @@ func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 		ready(g)
 	}
 	return g.view()
+}
+
+// maximizeOnce maximizes a desktop window once, as it first shows, unless it opens maximized or in full screen already. A window starts in the app's environment with its own state cleared (Maximized, FullScreen and Frame zero) until its platform first reports it, so the decision waits for that report, which the frame turning non-zero marks; ToggleMaximize then reads the native state again as it acts. After that one decision nothing watches the window, so a player who restores it keeps it that size.
+func maximizeOnce(cx *core.Scope) {
+	if !desktop.IsAvailable(cx) {
+		return
+	}
+	var stop func()
+	done := false
+	stop = cx.Effect(func() {
+		if done {
+			return
+		}
+		if f := desktop.Frame(cx); f.Width <= 0 || f.Height <= 0 {
+			return
+		}
+		done = true
+		if !desktop.Maximized(cx) && !desktop.FullScreen(cx) {
+			cx.Untrack(func() { desktop.ToggleMaximize(cx) })
+		}
+		if stop != nil {
+			stop()
+		}
+	})
+	if done {
+		stop()
+	}
 }
 
 // newOrbitGame loads the art, data, screens and controls and starts the loop on the title screen.
@@ -226,12 +259,6 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.applySettings()
 	g.showTitle()
 
-	// A run pauses as the app goes to the background, so the player comes back to the pause menu rather than into a swarm.
-	cx.Effect(func() {
-		if cx.Env().Lifecycle() == core.LifecycleBackground {
-			g.setPaused(true)
-		}
-	})
 	g.loop = &game.Loop{
 		Rate:      stepRate,
 		Immersive: true,
@@ -241,8 +268,38 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 			g.frame.Update(func(n uint64) uint64 { return n + 1 })
 		},
 	}
+	g.desktop = desktop.IsAvailable(cx)
+	if g.desktop {
+		g.loop.DrawRate = desktopDrawRate
+	}
+	cx.Effect(func() {
+		lc := cx.Env().Lifecycle()
+		cx.Untrack(func() { g.followLifecycle(lc) })
+	})
 	g.loop.Run(cx)
 	return g, nil
+}
+
+// Draw rates on desktops, in frames a second. The world steps 60 times a second, so drawing a full Retina window faster than that on a 120 Hz display only redraws the same step interpolated, at twice the GPU work; a window the player is not using draws a few frames a second, enough to show the pause menu, and none once it is hidden, minimized or covered, where the loop stops.
+const (
+	desktopDrawRate  = stepRate
+	inactiveDrawRate = 4
+)
+
+// followLifecycle pauses a run and slows the drawing as the app stops being used: a run pauses as the app goes to the background, so the player comes back to the pause menu rather than into a swarm, and on a desktop also as its window loses the focus, where the drawing drops to inactiveDrawRate until the window has the focus again.
+func (g *orbitGame) followLifecycle(lc core.Lifecycle) {
+	away := lc == core.LifecycleBackground || g.desktop && lc != core.LifecycleActive
+	if away {
+		g.setPaused(true)
+	}
+	if !g.desktop {
+		return
+	}
+	if away {
+		g.loop.DrawRate = inactiveDrawRate
+	} else {
+		g.loop.DrawRate = desktopDrawRate
+	}
 }
 
 // classify returns the HUD layout for a pointer and a view size: phones and tablets by their short side, desktops by their shape, a window narrower than 4:3 taking the tablet layout and one of 21:9 or wider the ultrawide one.
@@ -674,6 +731,7 @@ const (
 	shakeHeavy = 5
 	shakeClash = 4
 	shakeBoss  = 9
+	shakeKill  = 2.5
 )
 
 // kick shakes the screen by amount, unless motion is reduced.
@@ -683,8 +741,28 @@ func (g *orbitGame) kick(amount float64) {
 	}
 }
 
+// killShakeGap is the least time between two kills' shakes, in seconds, so a swarm mown down at once does not rattle the screen unreadable.
+const killShakeGap = 0.35
+
+// killShake shakes the screen a little for one of the hero's kills, unless motion is reduced or the last kill shook it a moment ago.
+func (g *orbitGame) killShake() {
+	now := g.playClock.Seconds()
+	if g.lastKillShake != 0 && now-g.lastKillShake < killShakeGap {
+		return
+	}
+	g.lastKillShake = now
+	g.kick(shakeKill)
+}
+
 // freezeGap is the least time between two hit-stops, in seconds.
 const freezeGap = 0.4
+
+// Hit-stop lengths in steps, shorter for the events that come often: orbiting weapons land many light hits a second, so those never stop the world; a kill (about one a second) stops it for 1 step, a heavy hit for 2, and the rare, decisive ones (a clash between students, a boss kill) for 4.
+const (
+	freezeKill   = 1
+	freezeHeavy  = 2
+	freezeDecide = 4
+)
 
 // freeze holds the world still for steps, unless motion is reduced or the last hit-stop was a moment ago.
 func (g *orbitGame) freeze(steps int) {
@@ -719,24 +797,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 		case sim.EventHit:
 			toHero := e.Target.Kind == sim.RefPlayer && sim.PlayerID(e.Target.ID) == r.human
 			if seen {
-				c := colorCrimson
-				if e.Source != 0 {
-					c = weaponColors[e.Weapon]
-				}
-				n, size, burst := 3, 12.0, 14.0
-				if e.Heavy {
-					n, size, burst = 9, 18, 26
-				}
-				g.fx.sparks(e.Pos.X, e.Pos.Y, n, c, 130, size)
-				g.fx.burst(e.Pos.X, e.Pos.Y, burst, 0.16, c)
-				col, pt := colorWhite, float32(15)
-				if e.Heavy {
-					col, pt = colorGold, 22
-				}
-				if toHero {
-					col = core.RGB(0xff6b81)
-				}
-				g.fx.popup(popup{x: e.Pos.X, y: e.Pos.Y - 12, text: fmt.Sprint(max(1, int(math.Round(e.Amount)))), size: pt, color: col})
+				g.showHit(e, toHero)
 			}
 			switch {
 			case toHero:
@@ -749,7 +810,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.sounds.play(sfxHit, float32(0.92+0.16*g.fx.rand()))
 			}
 			if e.Heavy && (byHero || toHero) {
-				g.freeze(3)
+				g.freeze(freezeHeavy)
 				g.kick(shakeHeavy)
 			}
 		case sim.EventKill:
@@ -757,12 +818,14 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				md := &g.data.Monsters[e.Monster]
 				gh := ghost{monster: md.ID, x: e.Pos.X, y: e.Pos.Y + md.Radius*0.6, scale: 1}
 				if lk := g.looks.monsters[sim.MonsterID(e.Target.ID)]; lk != nil {
-					gh.flip, gh.t = lk.right, lk.t.Seconds()
+					gh.flip, gh.t = g.art.monsters[md.ID].mirrored(lk.right), lk.t.Seconds()
 				}
 				g.fx.ghost(gh)
 				g.fx.motes(e.Pos.X, e.Pos.Y, 9, core.RGB(0x3a1450), md.Radius, 16, false)
 				g.fx.motes(e.Pos.X, e.Pos.Y, 4, colorViolet, md.Radius, 12, true)
-				g.fx.burst(e.Pos.X, e.Pos.Y, md.Radius*1.8, 0.3, colorWhite)
+				g.fx.motes(e.Pos.X, e.Pos.Y, 5, colorWhite, md.Radius*0.8, 11, false)
+				// The kill pop: a white flash, a ring and streaks all round.
+				g.fx.impact(impact{x: e.Pos.X, y: e.Pos.Y, dy: -1, life: 0.3, size: md.Radius * 2.8, color: colorViolet, streaks: killStreaks, kill: true})
 				if e.Boss {
 					g.fx.sparks(e.Pos.X, e.Pos.Y, 24, colorGold, 220, 22)
 					g.kick(shakeBoss)
@@ -770,6 +833,12 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 			if byHero {
 				g.sounds.play(sfxSwish, float32(0.95+0.1*g.fx.rand()))
+				if e.Boss {
+					g.freeze(freezeDecide)
+				} else {
+					g.freeze(freezeKill)
+				}
+				g.killShake()
 			}
 		case sim.EventDeath:
 			if seen {
@@ -839,7 +908,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.sounds.play(sfxClang, float32(0.95+0.1*g.fx.rand()))
 			}
 			if hero {
-				g.freeze(2)
+				g.freeze(freezeDecide)
 				g.kick(shakeClash)
 				g.haptics.Medium()
 			}
@@ -867,6 +936,103 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 		}
 	}
+}
+
+// showHit shows one hit where it lands. A monster's bite flashes crimson on the student. A weapon's hit bursts at the contact point, its streaks and sparks thrown along the weapon's motion, smears a slash along the weapon's trail, knocks the struck monster's sprite back with a squash, and pops a damage number that flies off away from the weapon; a heavy hit's is bigger and gold, and the bots' fights elsewhere show a little smaller so the hero's own read first.
+func (g *orbitGame) showHit(e *sim.Event, toHero bool) {
+	amount := fmt.Sprint(max(1, int(math.Round(e.Amount))))
+	if e.Source == 0 {
+		g.fx.sparks(e.Pos.X, e.Pos.Y, 3, colorCrimson, 130, 12)
+		g.fx.burst(e.Pos.X, e.Pos.Y, 14, 0.16, colorCrimson)
+		g.fx.popup(popup{x: e.Pos.X, y: e.Pos.Y - 12, text: amount, size: 15, color: colorHurt})
+		return
+	}
+	c := weaponColors[e.Weapon]
+	at, motion, push, item, smear := g.contact(e)
+	mine := e.Source == g.run.human || toHero
+	streaks, size, life, sparks, sparkSize := lightStreaks, 26.0, 0.2, 3, 12.0
+	if e.Heavy {
+		streaks, size, life, sparks, sparkSize = heavyStreaks, 42, 0.26, 8, 17
+	}
+	if !mine {
+		streaks, size, sparks = streaks-1, size*0.75, sparks-1
+	}
+	g.fx.impact(impact{x: at.X, y: at.Y, dx: motion.X, dy: motion.Y, life: life, size: size, color: c, streaks: streaks})
+	g.fx.sparksAlong(at.X, at.Y, motion.X, motion.Y, sparks, c, 170, sparkSize, 0.55)
+	if smear {
+		if tr := g.looks.trails[item]; tr != nil {
+			tr.smear = 1
+		}
+	}
+	if e.Target.Kind == sim.RefMonster {
+		if lk := g.looks.monsters[sim.MonsterID(e.Target.ID)]; lk != nil {
+			lk.strike(push, e.Heavy)
+		}
+	}
+	col, pt := colorWhite, float32(16)
+	if e.Heavy {
+		col, pt = colorGold, 24
+	}
+	if toHero {
+		col = colorHurt
+	}
+	if !mine {
+		pt *= 0.85
+	}
+	g.fx.popup(popup{x: e.Pos.X + push.X*6, y: e.Pos.Y - 14, text: amount, size: pt, color: col, pop: true,
+		vx: push.X*popupFling + g.fx.spread()*10, vy: push.Y*popupFling*0.6 - popupRise})
+}
+
+// How fast a damage number flies off, in units a second: along the hit, away from the weapon, and upward.
+const (
+	popupFling = 75
+	popupRise  = 40
+)
+
+// colorHurt is the hero's own damage taken.
+var colorHurt = core.RGB(0xff6b81)
+
+// contact works out where weapon hit e landed: the point on the target's body the weapon touched, the weapon's direction of motion there, and the direction the target was struck in (from the weapon through the target's centre), each a unit vector; and, for an orbiting item, the item that connected. A zap reaches from its crystal through the air, so it strikes from its owner and smears nothing.
+func (g *orbitGame) contact(e *sim.Event) (at, motion, push sim.Vec, item itemKey, found bool) {
+	v := g.run.view
+	center := e.Pos
+	radius := g.data.Player.Radius
+	if e.Target.Kind == sim.RefMonster {
+		radius = g.data.Monsters[e.Monster].Radius
+	}
+	owner, ok := v.Player(e.Source)
+	push = sim.Vec{Y: 1}
+	if ok {
+		if d := center.Sub(owner.Pos); d.LenSq() > 1e-6 {
+			push = d.Normalize()
+		}
+	}
+	motion = push
+	if !ok || e.Weapon == sim.WeaponZap {
+		return center.AddScaled(push, -radius*0.5), motion, push, item, false
+	}
+	best := math.Inf(1)
+	var it sim.ItemState
+	for i := range v.ItemCount() {
+		c := v.ItemAt(i)
+		if c.Owner != e.Source || c.Kind != e.Weapon {
+			continue
+		}
+		if d := c.Pos.DistSq(center); d < best {
+			best, it, found = d, c, true
+		}
+	}
+	if !found {
+		return center.AddScaled(push, -radius*0.5), motion, push, item, false
+	}
+	if d := center.Sub(it.Pos); d.LenSq() > 1e-6 {
+		push = d.Normalize()
+	}
+	motion = push.Perp()
+	if m := it.Pos.Sub(it.Prev).Sub(owner.Pos.Sub(owner.Prev)); m.LenSq() > 1e-6 {
+		motion = m.Normalize()
+	}
+	return center.AddScaled(push, -min(radius, math.Sqrt(best))), motion, push, itemKey{it.Owner, it.Slot, it.Index}, true
 }
 
 // pickupPopup floats a pickup's icon and what it gave over the hero.

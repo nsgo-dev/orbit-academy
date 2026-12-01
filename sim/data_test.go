@@ -69,7 +69,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"bot smoothing": {"smoothing: 0.2", "smoothing: 1.5"},
 		"hunt ramp":     {"huntFullSeconds: 240", "huntFullSeconds: 30"},
 		"hunt ratio":    {"huntRatio: 1.6", "huntRatio: 0.5"},
-		"drop misplace": {"        - item: heart\n          weight: 1.5\n", "        - item: drop\n          weight: 1.5\n"},
+		"drop misplace": {"        - item: heart\n          weight: 5\n", "        - item: drop\n          weight: 5\n"},
 	}
 	for name, c := range cases {
 		src := strings.Replace(string(EmbeddedData()), c[0], c[1], 1)

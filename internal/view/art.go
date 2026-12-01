@@ -99,6 +99,43 @@ type animated struct {
 	walk, idle clip
 	// height is how tall the art is drawn, in world units, at the size the data gives the body.
 	height float32
+	// facing is which way the source frames face, from artFacing.
+	facing facing
+}
+
+// facing is which way an atlas's source frames face on screen.
+type facing uint8
+
+const (
+	// faceFront faces the camera, so mirroring would change nothing but the art's small asymmetries: it is never mirrored.
+	faceFront facing = iota
+	faceRight
+	faceLeft
+)
+
+// artFacing is which way each atlas's frames face, by character skin or monster id, as the frames show them: every student walks in a three-quarter turn to the screen's right (hair, scarves and cloaks trail to the left, the feet step right), the winged imp turns its head and eyes to the right, and the slimes, the golem and the wraith face the camera. loadArt refuses an atlas missing here.
+var artFacing = map[string]facing{
+	"hero":    faceRight,
+	"frog":    faceRight,
+	"bear":    faceRight,
+	"cat":     faceRight,
+	"bunny":   faceRight,
+	"blob":    faceFront,
+	"jelly":   faceRight,
+	"shroom":  faceFront,
+	"puff":    faceFront,
+	"bigblob": faceFront,
+}
+
+// mirrored reports whether the atlas is drawn mirrored for a body that faces right, or left when right is false, so the art faces where the body goes.
+func (a *animated) mirrored(right bool) bool {
+	switch a.facing {
+	case faceRight:
+		return !right
+	case faceLeft:
+		return right
+	}
+	return false
 }
 
 // art is every picture the game draws.
@@ -204,7 +241,11 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		a.chars[skin] = &animated{src: src, uri: "asset:" + file + ".png", walk: walk, idle: idle, height: charHeight}
+		face, ok := artFacing[skin]
+		if !ok {
+			return nil, fmt.Errorf("%s has no facing", file)
+		}
+		a.chars[skin] = &animated{src: src, uri: "asset:" + file + ".png", walk: walk, idle: idle, height: charHeight, facing: face}
 	}
 	for _, m := range d.Monsters {
 		atlas, src, err := loadAnimated(files, "sprites/monsters/"+m.ID)
@@ -219,7 +260,11 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 		if !ok {
 			return nil, fmt.Errorf("monster %s has no drawn height", m.ID)
 		}
-		a.monsters[m.ID] = &animated{src: src, uri: "asset:sprites/monsters/" + m.ID + ".png", walk: move, idle: move, height: h}
+		face, ok := artFacing[m.ID]
+		if !ok {
+			return nil, fmt.Errorf("monster %s has no facing", m.ID)
+		}
+		a.monsters[m.ID] = &animated{src: src, uri: "asset:sprites/monsters/" + m.ID + ".png", walk: move, idle: move, height: h, facing: face}
 	}
 	for k := range sim.NumWeaponKinds {
 		a.weapons[k] = loadImage("sprites/weapons/" + k.String() + ".png")

@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path"
 	"strings"
@@ -536,5 +537,371 @@ func TestFightingMakesFeedback(t *testing.T) {
 	}
 	if hero(t, g).Power > 1 && rings == 0 {
 		t.Error("the hero levelled up without a rune circle")
+	}
+}
+
+// TestDesktopStartsMaximized checks that a desktop window is maximized once as the game first shows, that one already maximized or in full screen is left as it is, that phones are not asked, and that a player who restores the window keeps it so.
+func TestDesktopStartsMaximized(t *testing.T) {
+	toggles := func(app *nsgotest.App) int {
+		n := 0
+		for _, r := range app.Window {
+			if r.Action == nsgotest.WindowToggleMaximize {
+				n++
+			}
+		}
+		return n
+	}
+	// The platform reports the window's frame with its state; before that report the window's state is unknown.
+	frame := core.WindowFrame{X: 80, Y: 60, Width: 1440, Height: 900, Move: true}
+	mac := func(env core.Environment) nsgotest.Option {
+		env.OS, env.WindowFrame = core.OSMacOS, frame
+		return nsgotest.Environment(env)
+	}
+	app, _ := startGame(t, desktopDev, mac(core.Environment{}))
+	if n := toggles(app); n != 1 {
+		t.Fatalf("a desktop window opening restored was asked to maximize %d times, want once", n)
+	}
+	// The player restores the window, then it is laid out again: the game does not maximize it a second time.
+	env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, WindowFrame: frame, Maximized: true}
+	app.SetEnvironment(env)
+	app.Advance(stepTime)
+	env.Maximized = false
+	app.SetEnvironment(env)
+	app.Resize(1100, 700)
+	app.Advance(stepTime)
+	if n := toggles(app); n != 1 {
+		t.Errorf("after the player restored the window it was asked to maximize %d times in all, want once", n)
+	}
+	for name, env := range map[string]core.Environment{"maximized": {Maximized: true}, "in full screen": {FullScreen: true}} {
+		app, _ := startGame(t, desktopDev, mac(env))
+		if n := toggles(app); n != 0 {
+			t.Errorf("a window opening %s was asked to toggle maximize %d times", name, n)
+		}
+	}
+	// Until the platform reports the window, its state is unknown and nothing is asked; the report decides.
+	app, _ = startGame(t, desktopDev, nsgotest.Environment(core.Environment{OS: core.OSMacOS}))
+	if n := toggles(app); n != 0 {
+		t.Fatalf("a window the platform had not reported yet was asked to toggle maximize %d times", n)
+	}
+	app.SetEnvironment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, WindowFrame: frame, Maximized: true})
+	app.Advance(stepTime)
+	if n := toggles(app); n != 0 {
+		t.Errorf("a window reported maximized was asked to toggle maximize %d times", n)
+	}
+	app, _ = startGame(t, phone)
+	if n := toggles(app); n != 0 {
+		t.Errorf("a phone was asked to maximize %d times", n)
+	}
+}
+
+// drawnFacesRight reports whether a's art, drawn for a body facing right (or left), shows it facing the screen's right, and whether it faces a side at all.
+func drawnFacesRight(a *animated, right bool) (faces, sideways bool) {
+	if a.facing == faceFront {
+		return false, false
+	}
+	faces = a.facing == faceRight
+	if a.mirrored(right) {
+		faces = !faces
+	}
+	return faces, true
+}
+
+// TestCharactersFaceWhereTheyMove walks the hero left and then right and checks that the drawn sprite faces each way, then lets the bots and monsters move and checks every student and every sideways monster on the screen faces the way it goes.
+func TestCharactersFaceWhereTheyMove(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	for _, key := range []string{"left", "right"} {
+		app.KeyDown(key)
+		app.Advance(time.Second / 2)
+		lk := g.looks.players[g.run.human]
+		faces, _ := drawnFacesRight(g.art.chars["hero"], lk.right)
+		if want := key == "right"; faces != want || !lk.moving {
+			t.Errorf("walking %s the hero is drawn facing right %v (moving %v)", key, faces, lk.moving)
+		}
+		app.KeyUp(key)
+	}
+	for _, skin := range g.data.Bots.Skins {
+		for _, right := range []bool{false, true} {
+			if faces, _ := drawnFacesRight(g.art.chars[skin], right); faces != right {
+				t.Errorf("the %s student facing right %v is drawn facing right %v", skin, right, faces)
+			}
+		}
+	}
+	var students, monsters int
+	for range 240 {
+		if students > 20 && monsters > 20 || g.screen != screenPlay {
+			break
+		}
+		app.Advance(time.Second / 2)
+		v := g.run.view
+		for i := range v.PlayerCount() {
+			p := v.PlayerAt(i)
+			lk := g.looks.players[p.ID]
+			if !p.Alive || lk == nil || math.Abs(p.Facing.X) < 0.5 {
+				continue
+			}
+			a := g.art.chars[p.Skin]
+			if a == nil {
+				a = g.art.chars["hero"]
+			}
+			if faces, _ := drawnFacesRight(a, lk.right); faces != (p.Facing.X > 0) {
+				t.Fatalf("%s heading %v is drawn facing right %v", p.Name, p.Facing, faces)
+			}
+			students++
+		}
+		for i := range v.MonsterCount() {
+			m := v.MonsterAt(i)
+			lk := g.looks.monsters[m.ID]
+			if lk == nil || math.Abs(m.Vel.X) <= walkSpeed {
+				continue
+			}
+			faces, sideways := drawnFacesRight(g.art.monsters[g.data.Monsters[m.Kind].ID], lk.right)
+			if !sideways {
+				continue
+			}
+			if faces != (m.Vel.X > 0) {
+				t.Fatalf("a %s moving at %v is drawn facing right %v", g.data.Monsters[m.Kind].ID, m.Vel, faces)
+			}
+			monsters++
+		}
+	}
+	if students == 0 || monsters == 0 {
+		t.Errorf("checked %d students and %d sideways monsters", students, monsters)
+	}
+}
+
+// TestMonsterHealthBars fights for a while and checks the monster health bars: a hurt monster shows one, a monster at full health shows none, a bar fades and goes a few seconds after the last hit, and gathering the bars allocates nothing once warm.
+func TestMonsterHealthBars(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	var shown, fading, onScreen int
+	for range 60 * 40 {
+		app.Advance(stepTime)
+		if g.screen != screenPlay {
+			break
+		}
+		p := g.projection(g.viewSize(), 1)
+		bars := g.monsterBars(p, 1)
+		byID := map[sim.MonsterID]hpBar{}
+		for _, b := range bars {
+			byID[b.id] = b
+		}
+		v := g.run.view
+		for i := range v.MonsterCount() {
+			m := v.MonsterAt(i)
+			if !contains(p.worldRect(), m.Pos.X, m.Pos.Y, 0) {
+				continue
+			}
+			onScreen++
+			b, ok := byID[m.ID]
+			lk := g.looks.monsters[m.ID]
+			since := float64(g.looks.tick-lk.hitTick) / stepRate
+			switch {
+			case m.Boss:
+				if !ok {
+					t.Fatal("a boss on screen has no health bar")
+				}
+			case m.HP >= m.MaxHP && ok:
+				t.Fatalf("a monster at full health shows a bar: %+v", b)
+			case ok && since >= barShow+barFade:
+				t.Fatalf("a monster last hit %.1f s ago still shows a bar", since)
+			case !ok && m.HP < m.MaxHP && since < barShow:
+				t.Fatalf("a monster hurt %.1f s ago shows no bar", since)
+			}
+			if ok && !m.Boss {
+				shown++
+				if b.frac >= 1 || b.chip < b.frac {
+					t.Fatalf("a bar shows %.2f health with %.2f chip", b.frac, b.chip)
+				}
+				if fading == 0 {
+					// Age this monster's last hit to see its bar fade and go, then put it back.
+					hit := lk.hitTick
+					lk.hitTick = g.looks.tick - int64((barShow+barFade/2)*stepRate)
+					if b := barOf(g.monsterBars(p, 1), m.ID); b == nil || b.level <= 0 || b.level >= barAlphaSteps {
+						t.Fatalf("half way through its fade a bar is %+v", b)
+					}
+					lk.hitTick = g.looks.tick - int64((barShow+barFade)*stepRate)
+					if b := barOf(g.monsterBars(p, 1), m.ID); b != nil {
+						t.Fatalf("after its fade a bar is still %+v", b)
+					}
+					lk.hitTick = hit
+					fading++
+				}
+			}
+		}
+	}
+	if shown == 0 || fading == 0 || onScreen == 0 {
+		t.Fatalf("over the fight %d bars showed, %d of them fading, for %d monsters on screen", shown, fading, onScreen)
+	}
+	p := g.projection(g.viewSize(), 1)
+	if n := testing.AllocsPerRun(20, func() { g.monsterBars(p, 1) }); n > 0 {
+		t.Errorf("gathering the health bars allocates %v times a frame", n)
+	}
+}
+
+// barOf returns the bar of monster id among bars, or nil.
+func barOf(bars []hpBar, id sim.MonsterID) *hpBar {
+	for i := range bars {
+		if bars[i].id == id {
+			return &bars[i]
+		}
+	}
+	return nil
+}
+
+// TestDesktopDrawRateFollowsFocus checks that a desktop window draws at most at the world's 60 steps a second, that a run pauses and the drawing drops to a few frames a second as the window loses the focus and stops once it is hidden, and that the drawing comes back with the focus while the run waits on the pause menu; and that a phone draws as fast as its display and keeps playing while only inactive.
+func TestDesktopDrawRateFollowsFocus(t *testing.T) {
+	env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, WindowFrame: core.WindowFrame{Width: 1440, Height: 900}}
+	app, g := startGame(t, desktopDev, nsgotest.Environment(env))
+	draws := func(d time.Duration) uint64 {
+		var before, after uint64
+		app.Post(func() { before = g.frame.GetUntracked() })
+		app.Settle()
+		app.Advance(d)
+		app.Post(func() { after = g.frame.GetUntracked() })
+		app.Settle()
+		return after - before
+	}
+	if g.loop.DrawRate != stepRate {
+		t.Fatalf("a desktop window draws at most %d frames a second, want %d", g.loop.DrawRate, stepRate)
+	}
+	app.Key("enter")
+	app.Advance(stepTime)
+	if n := draws(time.Second); n < stepRate*9/10 || n > stepRate {
+		t.Errorf("a focused desktop window drew %d frames in a second", n)
+	}
+	env.Lifecycle = core.LifecycleInactive
+	app.SetEnvironment(env)
+	if !g.paused || g.screen != screenPlay {
+		t.Fatal("the run did not pause as the window lost the focus")
+	}
+	if n := draws(time.Second); n > inactiveDrawRate+1 {
+		t.Errorf("a window without the focus drew %d frames in a second", n)
+	}
+	env.Lifecycle = core.LifecycleBackground
+	app.SetEnvironment(env)
+	if n := draws(time.Second); n != 0 {
+		t.Errorf("a hidden window drew %d frames in a second", n)
+	}
+	env.Lifecycle = core.LifecycleActive
+	app.SetEnvironment(env)
+	if n := draws(time.Second); n < stepRate*9/10 {
+		t.Errorf("the window drew %d frames in a second once it had the focus again", n)
+	}
+	if !g.paused {
+		t.Error("the run resumed by itself as the window got the focus back; the player resumes it from the pause menu")
+	}
+
+	app, g = startGame(t, phone)
+	if g.loop.DrawRate != 0 {
+		t.Errorf("a phone caps its drawing at %d frames a second", g.loop.DrawRate)
+	}
+	tap(t, app, g.ui.title, "start")
+	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Lifecycle: core.LifecycleInactive})
+	if g.paused {
+		t.Error("a phone paused the run while only inactive")
+	}
+	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Lifecycle: core.LifecycleBackground})
+	if !g.paused {
+		t.Error("a phone did not pause the run in the background")
+	}
+}
+
+// TestHitsLandWithImpact fights for a while and checks the hit feedback: every hit the hero lands bursts at the weapon's contact point with streaks along its motion, a connecting orbiting weapon smears, a struck monster's sprite recoils away from the weapon, damage numbers pop and fly off, kills pop and shake the screen no more often than killShakeGap, and the effects stay within their caps; with reduced motion nothing shakes or freezes.
+func TestHitsLandWithImpact(t *testing.T) {
+	for _, reduce := range []bool{false, true} {
+		app, g := startGame(t, desktopDev, nsgotest.Environment(core.Environment{ReduceMotion: reduce}))
+		app.Key("enter")
+		app.Advance(stepTime)
+		var impacts, kills, smears, recoils, pops, shakes, freezes int
+		lastShake := -1.0
+		for range 60 * 30 {
+			shookBefore := g.lastKillShake
+			app.Advance(stepTime)
+			if g.screen != screenPlay {
+				break
+			}
+			if g.hitStop > 0 {
+				freezes++
+			}
+			if g.shake > 0 {
+				shakes++
+			}
+			if g.lastKillShake != shookBefore {
+				if lastShake >= 0 && g.lastKillShake-lastShake < killShakeGap {
+					t.Fatalf("kills shook the screen %.2f s apart", g.lastKillShake-lastShake)
+				}
+				lastShake = g.lastKillShake
+			}
+			for _, im := range g.fx.impacts {
+				if im.age <= 1.0/stepRate+1e-9 {
+					impacts++
+					if im.kill {
+						kills++
+					} else if l := math.Hypot(im.dx, im.dy); math.Abs(l-1) > 1e-6 {
+						t.Fatalf("an impact's direction %v,%v is not a unit vector", im.dx, im.dy)
+					}
+				}
+			}
+			for _, tr := range g.looks.trails {
+				if tr.smear > 0 {
+					smears++
+				}
+			}
+			for _, lk := range g.looks.monsters {
+				if push, _ := lk.recoil(); push > 0 {
+					recoils++
+				}
+			}
+			for _, pp := range g.fx.popups {
+				if pp.pop {
+					pops++
+				}
+			}
+			if len(g.fx.impacts) > maxImpacts || len(g.fx.particles) > maxParticles || len(g.fx.popups) > maxPopups {
+				t.Fatalf("%d impacts, %d particles and %d popups are in flight", len(g.fx.impacts), len(g.fx.particles), len(g.fx.popups))
+			}
+		}
+		if impacts == 0 || kills == 0 || smears == 0 || recoils == 0 || pops == 0 {
+			t.Errorf("reduce motion %v: %d impacts, %d kill pops, %d smears, %d recoils, %d popping numbers", reduce, impacts, kills, smears, recoils, pops)
+		}
+		if reduce && (shakes > 0 || freezes > 0) {
+			t.Errorf("with reduced motion the screen shook for %d steps and froze for %d", shakes, freezes)
+		}
+		if !reduce && (shakes == 0 || freezes == 0) {
+			t.Errorf("the hero's kills neither shook the screen (%d steps) nor froze it (%d steps)", shakes, freezes)
+		}
+	}
+}
+
+// TestHitStopFollowsHowOftenEventsCome pins the hit-stop lengths: light hits never stop the world, the hero's kills stop it for freezeKill steps, heavy hits for freezeHeavy, and clashes and boss kills for freezeDecide.
+func TestHitStopFollowsHowOftenEventsCome(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	r := g.run
+	h, ok := r.view.Player(r.human)
+	if !ok {
+		t.Fatal("no hero")
+	}
+	monster := sim.Ref{Kind: sim.RefMonster, ID: 1 << 30}
+	for _, tc := range []struct {
+		name string
+		ev   sim.Event
+		want int
+	}{
+		{"light hit", sim.Event{Kind: sim.EventHit, Source: r.human, Target: monster, Pos: h.Pos, Amount: 3}, 0},
+		{"heavy hit", sim.Event{Kind: sim.EventHit, Source: r.human, Target: monster, Pos: h.Pos, Amount: 30, Heavy: true}, freezeHeavy},
+		{"kill", sim.Event{Kind: sim.EventKill, Source: r.human, Target: monster, Pos: h.Pos}, freezeKill},
+		{"boss kill", sim.Event{Kind: sim.EventKill, Source: r.human, Target: monster, Pos: h.Pos, Boss: true}, freezeDecide},
+		{"clash", sim.Event{Kind: sim.EventClash, Source: r.human, Pos: h.Pos}, freezeDecide},
+	} {
+		g.hitStop, g.lastFreeze = 0, 0
+		g.handleEvents([]sim.Event{tc.ev})
+		if g.hitStop != tc.want {
+			t.Errorf("%s: hit-stop = %d steps, want %d", tc.name, g.hitStop, tc.want)
+		}
 	}
 }

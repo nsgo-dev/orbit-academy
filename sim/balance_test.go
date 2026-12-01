@@ -18,7 +18,19 @@ type balanceStats struct {
 	kinds      [NumPickupKinds]int
 	levelUps   int
 	mobDamage  float64
+	// at holds the human's running totals at the end of minutes 1, 3 and 5, for the runs that last that long.
+	at [3]progress
+	// drops counts the pickups the defeated dropped anywhere; maxDrops is the most dropped pickups lying in the world at once, and maxDropsNear the most within 600 units of the human, about a screen.
+	drops, maxDrops, maxDropsNear int
 }
+
+// progress is how far the human got by some minute.
+type progress struct {
+	pickups, kills, levelUps int
+}
+
+// progressMinutes are the minutes balanceStats.at reports.
+var progressMinutes = [3]int{1, 3, 5}
 
 // fighter plays like a casual human: grab a nearby pickup, otherwise walk into the nearest monster so the orbit sweeps it, keep away from crowds when hurt, otherwise roam in a slow circle.
 type fighter struct {
@@ -91,6 +103,7 @@ func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats
 	h := w.AddPlayer(HumanSpec("me"))
 	st := balanceStats{minHP: d.Player.MaxHP}
 	last := int64(0)
+	var lastDrop PickupID
 	var f fighter
 	var in []PlayerInput
 	for n := 0; n < seconds*d.World.TickRate; n++ {
@@ -119,6 +132,27 @@ func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats
 		}
 		p, _ := w.View().Player(h)
 		st.minHP = min(st.minHP, p.HP)
+		lying, near := 0, 0
+		for i := range w.View().PickupCount() {
+			pk := w.View().PickupAt(i)
+			if !pk.Dropped {
+				continue
+			}
+			if pk.ID > lastDrop {
+				st.drops++
+				lastDrop = pk.ID
+			}
+			lying++
+			if pk.Pos.DistSq(p.Pos) < 600*600 {
+				near++
+			}
+		}
+		st.maxDrops, st.maxDropsNear = max(st.maxDrops, lying), max(st.maxDropsNear, near)
+		for i, m := range progressMinutes {
+			if n+1 == m*60*d.World.TickRate {
+				st.at[i] = progress{pickups: st.pickups, kills: p.Kills, levelUps: st.levelUps}
+			}
+		}
 		if last := seconds * d.World.TickRate; n >= last-60*d.World.TickRate && n%30 == 0 {
 			st.nearby += float64(len(w.View().MonstersNear(p.Pos, 600, nil))) / float64(2*min(60, seconds))
 		}
@@ -178,5 +212,45 @@ func TestBalanceBusyByMinuteFive(t *testing.T) {
 	}
 	if mean := total / seeds; mean < 20 {
 		t.Fatalf("only %.1f monsters around the human on average in minute 5 over %d seeds", mean, seeds)
+	}
+}
+
+// TestBalanceDropsReward checks that killing pays: over five minutes the human picks up something every few seconds and levels up steadily, without the dropped pickups piling up on the screen. It logs the human's pickups, kills and level-ups at minutes 1, 3 and 5.
+func TestBalanceDropsReward(t *testing.T) {
+	if testing.Short() {
+		t.Skip("five minutes")
+	}
+	const seeds = 4
+	var sum [3]progress
+	var drops, maxNear float64
+	for seed := uint64(1); seed <= seeds; seed++ {
+		st := balanceRun(t, seed, 5*60, 1e6)
+		t.Logf("seed %d: at minutes 1/3/5 %+v; %d drops, at most %d lying, %d near the human", seed, st.at, st.drops, st.maxDrops, st.maxDropsNear)
+		for i := range sum {
+			sum[i].pickups += st.at[i].pickups
+			sum[i].kills += st.at[i].kills
+			sum[i].levelUps += st.at[i].levelUps
+		}
+		drops += float64(st.drops) / seeds
+		maxNear = max(maxNear, float64(st.maxDropsNear))
+	}
+	for i, m := range progressMinutes {
+		t.Logf("minute %d on average: %.1f pickups (%.1f a minute), %.1f kills, %.1f level-ups", m, float64(sum[i].pickups)/seeds, float64(sum[i].pickups)/seeds/float64(m), float64(sum[i].kills)/seeds, float64(sum[i].levelUps)/seeds)
+	}
+	t.Logf("%.1f drops a run on average, at most %.0f dropped pickups near the human", drops, maxNear)
+	// Monsters drop something about one kill in seven (one in four for the tough ones), so after the quiet first minute the human picks up something every few seconds: before the richer drop tables it was about 21 by minute 3 and 54 by minute 5.
+	if got := float64(sum[1].pickups) / seeds; got < 24 {
+		t.Errorf("%.1f pickups by minute 3 on average, want at least 24", got)
+	}
+	if got := float64(sum[2].pickups) / seeds / 5; got < 14 {
+		t.Errorf("%.1f pickups a minute over five minutes on average, want at least 14", got)
+	}
+	// Most drops are potions and charms, so the weapons still have room to grow after minute 3 (all five kinds at level 8 take 39 level-ups).
+	if got := float64(sum[1].levelUps) / seeds; got > 25 {
+		t.Errorf("%.1f level-ups by minute 3 on average, want at most 25", got)
+	}
+	// Drops expire after dropLifetime seconds, so the ground around the human stays readable.
+	if maxNear > 30 {
+		t.Errorf("up to %.0f dropped pickups lay within 600 units of the human", maxNear)
 	}
 }
