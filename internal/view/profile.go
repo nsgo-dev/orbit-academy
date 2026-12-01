@@ -17,8 +17,8 @@ const (
 	profilePrefix = "orbitacademy"
 	// profileSlot is the save slot that holds the player's settings and best runs.
 	profileSlot = "profile"
-	// profileVersion is the version of profile's saved form; bump it and register a save.Migration when the form changes.
-	profileVersion = 2
+	// profileVersion is the version of profile's saved form; bump it and register a save.Migration in newProfileStore when the form changes.
+	profileVersion = 3
 	// maxBest is how many best runs the profile keeps.
 	maxBest = 5
 )
@@ -70,15 +70,46 @@ func sortBest(best []score) {
 
 // profile is what the game keeps between launches.
 type profile struct {
-	// Sound and Haptics are on unless the player turned them off.
-	SoundOff   bool `json:"soundOff,omitempty"`
+	// Music and Sound are the volumes of the music and the sound effects the player chose, in percent of the mix game.yaml's buses set, 0 to 100.
+	Music int `json:"music"`
+	Sound int `json:"sound"`
+	// Haptics are on unless the player turned them off.
 	HapticsOff bool `json:"hapticsOff,omitempty"`
 	// ReduceMotion is the player's choice, or nil to follow the system setting.
 	ReduceMotion *bool `json:"reduceMotion,omitempty"`
 	// Runs counts the runs started, so the desktop movement hint shows on the first only.
 	Runs int `json:"runs"`
+	// Hints are the one-time hints already shown.
+	Hints hintSet `json:"hints,omitempty"`
 	// Best holds the best runs, best first.
 	Best []score `json:"best,omitempty"`
+}
+
+// fullVolume is the volume a new profile starts with, in percent.
+const fullVolume = 100
+
+// newProfile returns the profile of a player who has never played: full volumes, nothing else set.
+func newProfile() profile { return profile{Music: fullVolume, Sound: fullVolume} }
+
+// migrateProfile2 upgrades a version 2 profile to version 3. Version 2 had a sound switch for everything, soundOff, where version 3 has a volume each for the music and the sound effects: a profile with the sound off keeps it off as both volumes at 0, any other starts at full volume.
+func migrateProfile2(data json.RawMessage) (json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	var off bool
+	if raw, ok := m["soundOff"]; ok {
+		if err := json.Unmarshal(raw, &off); err != nil {
+			return nil, err
+		}
+	}
+	delete(m, "soundOff")
+	vol := json.RawMessage("100")
+	if off {
+		vol = json.RawMessage("0")
+	}
+	m["music"], m["sound"] = vol, vol
+	return json.Marshal(m)
 }
 
 // record adds s to the best runs and reports whether it is the new best.
@@ -108,7 +139,7 @@ type profileStore struct {
 
 func newProfileStore(storage core.Storage, d *sim.Data) *profileStore {
 	backend := save.StorageBackend(storage, profilePrefix)
-	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)))}
+	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)), save.WithMigration(2, migrateProfile2))}
 }
 
 // migrateProfile1 upgrades a version 1 profile to version 2: it scores the best runs saved before runs had a score, from their survival time and furthest tier as d scores them now, and puts them in the order scores give. The other fields pass through untouched.
@@ -143,18 +174,18 @@ func migrateProfile1(d *sim.Data) save.Migration {
 //   - a profile from a newer version of the game (or one this build has no migration for) is left untouched: the store turns read-only for the session and the game plays with defaults;
 //   - any other unreadable profile is copied raw to profileUnreadableSlot first, and the game starts afresh over it; if that copy fails, the store turns read-only instead, so nothing is lost.
 func (s *profileStore) load() (profile, error) {
-	var p profile
+	p := newProfile()
 	err := s.store.Load(profileSlot, &p)
 	switch {
 	case err == nil:
 	case errors.Is(err, save.ErrNotFound):
 		err = nil
 	case errors.Is(err, save.ErrFutureVersion), errors.Is(err, save.ErrMissingMigration):
-		p = profile{}
+		p = newProfile()
 		s.readOnly = true
 		err = fmt.Errorf("the stored profile is from another version of the game; playing with defaults and leaving it untouched: %w", err)
 	default:
-		p = profile{}
+		p = newProfile()
 		if berr := s.setAside(); berr != nil {
 			s.readOnly = true
 			err = fmt.Errorf("the stored profile is unreadable and could not be set aside (%w); playing with defaults and leaving it untouched: %w", berr, err)
@@ -162,7 +193,8 @@ func (s *profileStore) load() (profile, error) {
 			err = fmt.Errorf("the stored profile is unreadable; set it aside in slot %q and started afresh: %w", profileUnreadableSlot, err)
 		}
 	}
-	// A save edited by hand may hold anything: keep only plausible runs.
+	// A save edited by hand may hold anything: keep the volumes in range and only plausible runs.
+	p.Music, p.Sound = min(max(p.Music, 0), fullVolume), min(max(p.Sound, 0), fullVolume)
 	p.Best = slices.DeleteFunc(p.Best, func(s score) bool { return s.Ticks < 0 || s.Kills < 0 || s.Knockouts < 0 || s.Tier < 0 || s.Points < 0 })
 	if len(p.Best) > maxBest {
 		p.Best = p.Best[:maxBest]

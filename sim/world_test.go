@@ -195,6 +195,46 @@ func TestMonsterChaseAndContact(t *testing.T) {
 	}
 }
 
+// TestEarlyContactRamp checks that a monster's bite is softened as a run starts, held at combat.earlyContact.scale and then rising evenly to full, and that it is full afterwards.
+func TestEarlyContactRamp(t *testing.T) {
+	d := quietData(t)
+	ec := d.Combat.EarlyContact
+	if ec.Scale >= 1 || ec.HoldSeconds <= 0 || ec.RampSeconds <= 0 {
+		t.Fatalf("the data has no early ramp: %+v", ec)
+	}
+	w := newWorld(t, d, 1, false)
+	rate := float64(d.World.TickRate)
+	for _, c := range []struct {
+		at, want float64
+	}{
+		{0, ec.Scale},
+		{ec.HoldSeconds, ec.Scale},
+		{ec.HoldSeconds + ec.RampSeconds/2, (ec.Scale + 1) / 2},
+		{ec.HoldSeconds + ec.RampSeconds, 1},
+		{10 * 60, 1},
+	} {
+		w.tick = int64(c.at * rate)
+		if got := w.contactScale(); !near(got, c.want, 1e-9) {
+			t.Errorf("contact damage at %.0f s is scaled by %v, want %v", c.at, got, c.want)
+		}
+	}
+	// A bite in the first seconds does the scaled damage.
+	w.tick = 0
+	p := addAt(t, w, Vec{}, false)
+	p.NumWeapons, p.InvulnTicks = 0, 0
+	m := spawnAt(t, w, "blob", Vec{p.Radius + 10, 0})
+	full := m.Damage
+	for n := 0; p.HP >= p.MaxHP; n++ {
+		if n > 5*d.World.TickRate {
+			t.Fatal("the blob never bit")
+		}
+		w.Step(nil)
+	}
+	if got, want := p.MaxHP-p.HP, full*ec.Scale; !near(got, want, 1e-9) {
+		t.Errorf("an early bite took %v, want %v", got, want)
+	}
+}
+
 func TestMonsterChasesItsOwnerPastNearerPlayers(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)

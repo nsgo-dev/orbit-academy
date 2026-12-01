@@ -166,6 +166,8 @@ type orbitGame struct {
 	heroTier int
 	// hpChip is the hero's health the HUD bar's pale chip shows, draining after a hit down to the health left.
 	hpChip float64
+	// toasts are the one-time hints of this run, the one showing first.
+	toasts toasts
 
 	size  core.Size
 	class gameui.DeviceClass
@@ -176,9 +178,11 @@ type orbitGame struct {
 		walking bool
 	}
 	boardExpanded bool
-	tooltipSlot   int
-	tooltipUntil  float64
-	slotPulse     [sim.MaxWeapons]float64
+	// sliding is the menu whose slider a finger or the mouse is dragging, nil when none is.
+	sliding      *gameui.BuiltScreen
+	tooltipSlot  int
+	tooltipUntil float64
+	slotPulse    [sim.MaxWeapons]float64
 
 	drawables   []drawable
 	bars        []hpBar
@@ -268,6 +272,8 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.haptics = input.NewHaptics(cx)
 	g.sounds = newSounds(cx, opts.project)
 	g.actions.Mixer = g.sounds.mixer
+	g.ui.music.OnChange = func(v float32) { g.setVolume(&g.prof.Music, v) }
+	g.ui.sound.OnChange = func(v float32) { g.setVolume(&g.prof.Sound, v) }
 	g.applySettings()
 	g.showTitle()
 	g.loadCore()
@@ -348,7 +354,6 @@ func (g *orbitGame) clicks() map[string]func() {
 		"quit":             g.askQuit,
 		"confirm_cancel":   g.closeConfirm,
 		"confirm_quit":     g.abandonRun,
-		"sound":            g.toggleSound,
 		"haptics":          g.toggleHaptics,
 		"motion":           g.toggleMotion,
 		"settings_back":    g.closeSettings,
@@ -394,7 +399,7 @@ func (g *orbitGame) touchDevice() bool { return g.cx.Env().Pointer() == core.Poi
 
 // applySettings makes the sound and haptics follow the profile, and the settings menu show them.
 func (g *orbitGame) applySettings() {
-	g.sounds.setEnabled(!g.prof.SoundOff)
+	g.sounds.setVolumes(g.prof.Music, g.prof.Sound)
 	g.haptics.SetEnabled(!g.prof.HapticsOff && g.touchDevice())
 	state := func(on bool) l10n.Arg {
 		if on {
@@ -403,7 +408,7 @@ func (g *orbitGame) applySettings() {
 		return l10n.Param("state", g.ui.t("settings.off"))
 	}
 	s := g.ui.settings
-	button(s, "sound").Text = g.ui.t("settings.sound", state(!g.prof.SoundOff))
+	g.ui.music.Value, g.ui.sound.Value = float32(g.prof.Music), float32(g.prof.Sound)
 	// Haptics follow the pointer, not the layout: a desktop window narrow enough for the tablet layout still has no touch screen to buzz.
 	hap := button(s, "haptics")
 	hap.Text = g.ui.t("settings.haptics", state(!g.prof.HapticsOff))
@@ -420,8 +425,13 @@ func (g *orbitGame) saveProfile() bool {
 	return err == nil
 }
 
-func (g *orbitGame) toggleSound() {
-	g.prof.SoundOff = !g.prof.SoundOff
+// setVolume sets one of the profile's volumes from its slider, in percent, saves the profile and plays the volumes at once.
+func (g *orbitGame) setVolume(vol *int, v float32) {
+	p := int(math.Round(float64(v)))
+	if p == *vol {
+		return
+	}
+	*vol = p
 	g.saveProfile()
 	g.applySettings()
 }
@@ -458,6 +468,7 @@ func (g *orbitGame) clearInput() {
 	g.actions.Reset()
 	g.touch.Reset()
 	g.mouse.walking = false
+	g.sliding = nil
 }
 
 // showTitle shows the title screen with the best run.
@@ -530,6 +541,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.looks = newLooks()
 	g.fx.clear()
 	g.hitStop, g.shake, g.hurt, g.banner, g.areaBanner, g.victoryUntil = 0, 0, 0, "", "", 0
+	g.toasts = toasts{}
 	g.slotPulse = [sim.MaxWeapons]float64{}
 	g.tooltipUntil = 0
 	g.boardExpanded = false
@@ -779,6 +791,7 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 	r := g.run
 	sec := dt.Seconds()
 	g.playClock += dt
+	g.ageToasts()
 	g.decayShake()
 	g.hurt = max(0, g.hurt-sec*3)
 	if g.hitStop > 0 {
@@ -797,6 +810,9 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 	g.looks.update(r.view, dt)
 	g.fx.update(sec)
 	g.followHero(sec)
+	if h, ok := r.view.Player(r.human); ok {
+		g.watchHints(h)
+	}
 	g.syncHUD()
 	if r.world.Over() {
 		r.overTicks++
@@ -852,6 +868,7 @@ func (g *orbitGame) followHero(sec float64) {
 		g.heroTier = h.Tier
 		g.areaBanner = g.areaText(h.Tier)
 		g.areaBannerUntil = g.playClock.Seconds() + bannerTime
+		g.showHint(hintTier)
 	}
 	if h.HP >= g.hpChip {
 		g.hpChip = h.HP
@@ -1028,6 +1045,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.fx.sparks(e.Pos.X, e.Pos.Y, 4, pickupGlow[e.Pickup], 90, 10)
 			}
 			if byHero {
+				g.showHint(pickupHint(e.Pickup))
 				switch e.Pickup {
 				case sim.PickupBox:
 					g.sounds.play(sfxChest, 1)
@@ -1099,6 +1117,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.freeze(freezeDecide)
 				g.kick(shakeClash)
 				g.haptics.Medium()
+				g.showHint(hintClash)
 			}
 		case sim.EventZap:
 			if seen {
@@ -1134,8 +1153,12 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.bannerUntil = g.playClock.Seconds() + bannerTime
 				g.sounds.play(sfxHeavy, 0.7)
 				g.kick(shakeBoss)
+				g.showHint(hintBoss)
 			} else if e.Target.Kind == sim.RefPlayer && seen {
 				g.fx.motes(e.Pos.X, e.Pos.Y, 10, colorCyan, 20, 14, true)
+			}
+			if e.Target.Kind == sim.RefMonster {
+				g.showHint(hintMove)
 			}
 		}
 	}

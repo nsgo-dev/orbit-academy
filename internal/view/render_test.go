@@ -165,7 +165,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, play at the start, a busy fight, the pause menu over it, a clash, the pause menu with a full build, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -174,9 +174,30 @@ func TestRenderScreens(t *testing.T) {
 			app.Advance(700 * time.Millisecond)
 			shoot(t, app, g, dev, "title")
 
+			// The settings with the music turned down.
+			g.openSettings()
+			g.ui.music.SetValue(60)
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "settings")
+			g.closeSettings()
+
+			// Play at the start of the first run, with its move hint.
 			g.startRun()
 			app.Advance(1500 * time.Millisecond)
 			shoot(t, app, g, dev, "play")
+
+			// A pickup's hint, once the move hint has had its time.
+			pickUp(g, sim.PickupMagnet)
+			for range 10 * stepRate {
+				if showing(g) == pickupHint(sim.PickupMagnet) && g.playClock.Seconds()-g.toasts.shownAt > 1 {
+					break
+				}
+				app.Advance(stepTime)
+			}
+			if showing(g) != pickupHint(sim.PickupMagnet) {
+				t.Fatalf("the magnet's hint did not show; hint %d does", showing(g))
+			}
+			shoot(t, app, g, dev, "hint")
 
 			// A busy fight: a hero holding their ground while the swarm closes in, drawn once it fills the screen. It has no bots, so the render is the same from run to run whatever the bots decide.
 			spec := sim.HumanSpec(g.ui.t("you"))
