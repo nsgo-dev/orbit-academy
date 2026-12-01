@@ -371,19 +371,35 @@ func (g *orbitGame) drawSmears(d *core.Drawing, p projection, alpha float64) {
 // smearLen is how many of a trail's points, newest first, a slash smear covers.
 const smearLen = 5
 
-// drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border.
+// drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border, and bakes the border tiles a margin beyond the view ahead of their coming into view.
 func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
+	gr := g.art.ground
+	gr.begin(g.clock.Seconds())
 	z := float32(p.zoom)
 	// Tiles overlap by a fraction of a point so no background shows between them.
 	size := groundTile*z + 0.75
 	x0, y0 := int(math.Floor(view.Min.X/groundTile)), int(math.Floor(view.Min.Y/groundTile))
-	for ty := y0; float64(ty*groundTile) < view.Max.Y; ty++ {
-		for tx := x0; float64(tx*groundTile) < view.Max.X; tx++ {
+	x1, y1 := int(math.Ceil(view.Max.X/groundTile)), int(math.Ceil(view.Max.Y/groundTile))
+	for ty := y0; ty < y1; ty++ {
+		for tx := x0; tx < x1; tx++ {
 			vx, vy := p.toView(float64(tx*groundTile), float64(ty*groundTile))
-			d.DrawImageIn(g.art.ground.tile(tx, ty), vx, vy, size, size)
+			base, blend, alpha := gr.tile(tx, ty)
+			d.DrawImageIn(base, vx, vy, size, size)
+			if blend.Pixels != nil {
+				d.SetAlpha(alpha)
+				d.DrawImageIn(blend, vx, vy, size, size)
+				d.SetAlpha(1)
+			}
 		}
 	}
-	g.art.ground.evict()
+	for ty := y0 - groundMargin; ty < y1+groundMargin; ty++ {
+		for tx := x0 - groundMargin; tx < x1+groundMargin; tx++ {
+			if tx < x0 || tx >= x1 || ty < y0 || ty >= y1 {
+				gr.ahead(tx, ty)
+			}
+		}
+	}
+	gr.evict()
 }
 
 // landmarkKinds are the decorations that read as landmarks (magic circles and ponds, rune stones and statues, lantern posts) rather than filler like flowers and trees.
