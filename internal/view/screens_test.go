@@ -1,10 +1,11 @@
-package main
+package view
 
 import (
 	"bytes"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"io/fs"
 	"os"
 	"path"
 	"strings"
@@ -18,9 +19,10 @@ import (
 
 // TestScreensAreCanonical checks that every screen file is in the form gameui.EncodeScreen writes, as game check expects; with UPDATE_SCREENS=1 it rewrites them so.
 func TestScreensAreCanonical(t *testing.T) {
+	fsys := projectFS(t)
 	for _, name := range screenFiles {
 		file := "ui/" + name + ".screen.yaml"
-		data, err := uiFS.ReadFile(file)
+		data, err := fs.ReadFile(fsys, file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -36,14 +38,14 @@ func TestScreensAreCanonical(t *testing.T) {
 			continue
 		}
 		if os.Getenv("UPDATE_SCREENS") != "" {
-			if err := os.WriteFile(file, canonical, 0o644); err != nil {
+			if err := os.WriteFile(path.Join(projectDir, file), canonical, 0o644); err != nil {
 				t.Fatal(err)
 			}
 			continue
 		}
 		t.Errorf("%s is not canonical; run the test with UPDATE_SCREENS=1", file)
 	}
-	data, err := uiFS.ReadFile("ui/strings." + uiLocale + ".yaml")
+	data, err := fs.ReadFile(fsys, "ui/strings."+uiLocale+".yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,14 +60,15 @@ func TestScreensAreCanonical(t *testing.T) {
 
 // TestScreensPassTheLayoutCheck runs gameui's reference-size layout check on the HUD and every menu, with the game's strings and theme: touch targets of at least 44 pt, no text overflowing its box or the safe area at the phone (with notch), tablet, desktop and ultrawide reference sizes, no missing strings, and readable contrast.
 func TestScreensPassTheLayoutCheck(t *testing.T) {
-	cat, err := loadCatalog()
+	fsys := projectFS(t)
+	cat, err := loadCatalog(fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
 	table, _ := cat.StringTable(uiLocale)
 	th := uiTheme()
 	for _, name := range screenFiles {
-		doc, err := loadScreenDoc(name)
+		doc, err := loadScreenDoc(fsys, name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -81,8 +84,9 @@ func TestScreensPassTheLayoutCheck(t *testing.T) {
 
 // TestScreensBuildForEveryDevice builds every screen for each device class and checks that the HUD shows one set of its per-device nodes, inside the safe area of the reference devices.
 func TestScreensBuildForEveryDevice(t *testing.T) {
+	fsys := projectFS(t)
 	for _, dev := range gameui.ReferenceDevices() {
-		s, err := buildScreens(dev.Class, nil)
+		s, err := buildScreens(fsys, dev.Class, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -120,6 +124,10 @@ func contains2(a, b core.Bounds) bool {
 
 // TestJoystickCoversTheLeftOfTheScreen checks that the floating joystick takes thumbs over about the left 45% of a phone and a tablet, inside the safe area.
 func TestJoystickCoversTheLeftOfTheScreen(t *testing.T) {
+	touchYAML, err := fs.ReadFile(projectFS(t), touchFile)
+	if err != nil {
+		t.Fatal(err)
+	}
 	layout, err := input.ParseTouchLayout(touchYAML)
 	if err != nil {
 		t.Fatal(err)

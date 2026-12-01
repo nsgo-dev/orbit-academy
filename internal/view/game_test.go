@@ -1,13 +1,17 @@
-package main
+package view
 
 import (
 	"fmt"
+	"io/fs"
+	"os"
+	"path"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/l10n"
+	"github.com/nsgo-dev/game/pkg/project"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/gamepad"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -16,6 +20,32 @@ import (
 
 // TestMain gives the platform the main thread under nsgo test -target.
 func TestMain(m *testing.M) { nsgotest.Main(m) }
+
+// projectDir is the project root, which holds game.yaml, ui/ and resources/, from this package's directory, where the tests run.
+const projectDir = "../.."
+
+// projectFS returns the project root, skipping the test where it is not readable, as on a phone, a simulator or the web under nsgo test -target: the data the root package embeds and hands to Root cannot be embedded here, as go:embed does not reach parent directories.
+func projectFS(t *testing.T) fs.FS {
+	t.Helper()
+	if _, err := os.Stat(path.Join(projectDir, "resources")); err != nil {
+		t.Skipf("the project directory is not readable here: %v", err)
+	}
+	return os.DirFS(projectDir)
+}
+
+// projectFile returns the project's parsed game.yaml, as the root package passes it to Root.
+func projectFile(t *testing.T, fsys fs.FS) *project.File {
+	t.Helper()
+	data, err := fs.ReadFile(fsys, project.FileName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := project.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
 
 // stepTime is one fixed step of the game loop.
 const stepTime = time.Second / stepRate
@@ -45,6 +75,8 @@ func startWith(t *testing.T, root func(*core.Scope) core.Node, opts ...nsgotest.
 // startGame starts the game on dev with a fixed seed and returns it on the title screen.
 func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App, *orbitGame) {
 	t.Helper()
+	files := projectFS(t)
+	proj := projectFile(t, files)
 	var g *orbitGame
 	all := append([]nsgotest.Option{
 		nsgotest.Size(dev.w, dev.h),
@@ -52,7 +84,7 @@ func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App
 		nsgotest.Environment(core.Environment{SafeArea: dev.safe}),
 	}, opts...)
 	app := startWith(t, func(cx *core.Scope) core.Node {
-		return root(cx, gameOptions{seed: 20261130}, func(gg *orbitGame) { g = gg })
+		return root(cx, gameOptions{seed: 20261130, project: proj, files: files}, func(gg *orbitGame) { g = gg })
 	}, all...)
 	if g == nil {
 		t.Fatal("the game did not start")

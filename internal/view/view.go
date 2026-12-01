@@ -1,4 +1,4 @@
-package main
+package view
 
 import (
 	"image"
@@ -42,7 +42,7 @@ func (g *orbitGame) view() core.Node {
 		Children: []core.Node{
 			core.Canvas{
 				TestID: "game-canvas",
-				Label:  Project.Title(),
+				Label:  g.project.Title(),
 				Style:  core.Style{Position: core.Absolute, Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0)},
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = g.frame.Get()
@@ -290,7 +290,7 @@ func (g *orbitGame) drawLogo(d *core.Drawing, cx, cy, size float32) {
 	d.SetTextAlign(core.TextAlignCenter)
 	d.SetTextBaseline(core.BaselineMiddle)
 	font := core.Font{Size: core.Points(size), Weight: core.FontWeightBold}
-	textOutlined(d, Project.Name, cx, cy, font, colorGold, colorNavy, max(4, size/9))
+	textOutlined(d, g.project.Name, cx, cy, font, colorGold, colorNavy, max(4, size/9))
 	drawBlades(true)
 	// The subtitle sits on the ring's front arc, so it goes over the front blades: a blade passing under it must not hide its letters.
 	sub := core.Font{Size: core.Points(max(11, size*0.24)), Weight: core.FontWeightSemibold}
