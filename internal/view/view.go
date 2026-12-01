@@ -28,7 +28,7 @@ var titleShade = func() *image.RGBA {
 func (g *orbitGame) view() core.Node {
 	gameView := core.View{
 		TestID: "game-view",
-		Style:  core.Style{FlexGrow: 1, FlexShrink: 1, Background: colorNavy},
+		Style:  core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Background: colorNavy},
 		// The view is no Tab stop: keys and controllers play through the actions.
 		NoFocus: true,
 		OnLayout: func(b core.Bounds) {
