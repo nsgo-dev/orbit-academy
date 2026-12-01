@@ -99,6 +99,8 @@ type orbitGame struct {
 	sounds  *sounds
 	loop    *game.Loop
 
+	// desktop is whether the game runs in a desktop window, which caps and throttles its drawing (followLifecycle).
+	desktop      bool
 	screen       screenID
 	paused       bool
 	settingsOpen bool
@@ -255,12 +257,6 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.applySettings()
 	g.showTitle()
 
-	// A run pauses as the app goes to the background, so the player comes back to the pause menu rather than into a swarm.
-	cx.Effect(func() {
-		if cx.Env().Lifecycle() == core.LifecycleBackground {
-			g.setPaused(true)
-		}
-	})
 	g.loop = &game.Loop{
 		Rate:      stepRate,
 		Immersive: true,
@@ -270,8 +266,38 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 			g.frame.Update(func(n uint64) uint64 { return n + 1 })
 		},
 	}
+	g.desktop = desktop.IsAvailable(cx)
+	if g.desktop {
+		g.loop.DrawRate = desktopDrawRate
+	}
+	cx.Effect(func() {
+		lc := cx.Env().Lifecycle()
+		cx.Untrack(func() { g.followLifecycle(lc) })
+	})
 	g.loop.Run(cx)
 	return g, nil
+}
+
+// Draw rates on desktops, in frames a second. The world steps 60 times a second, so drawing a full Retina window faster than that on a 120 Hz display only redraws the same step interpolated, at twice the GPU work; a window the player is not using draws a few frames a second, enough to show the pause menu, and none once it is hidden, minimized or covered, where the loop stops.
+const (
+	desktopDrawRate  = stepRate
+	inactiveDrawRate = 4
+)
+
+// followLifecycle pauses a run and slows the drawing as the app stops being used: a run pauses as the app goes to the background, so the player comes back to the pause menu rather than into a swarm, and on a desktop also as its window loses the focus, where the drawing drops to inactiveDrawRate until the window has the focus again.
+func (g *orbitGame) followLifecycle(lc core.Lifecycle) {
+	away := lc == core.LifecycleBackground || g.desktop && lc != core.LifecycleActive
+	if away {
+		g.setPaused(true)
+	}
+	if !g.desktop {
+		return
+	}
+	if away {
+		g.loop.DrawRate = inactiveDrawRate
+	} else {
+		g.loop.DrawRate = desktopDrawRate
+	}
 }
 
 // classify returns the HUD layout for a pointer and a view size: phones and tablets by their short side, desktops by their shape, a window narrower than 4:3 taking the tablet layout and one of 21:9 or wider the ultrawide one.

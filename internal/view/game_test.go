@@ -750,3 +750,61 @@ func barOf(bars []hpBar, id sim.MonsterID) *hpBar {
 	}
 	return nil
 }
+
+// TestDesktopDrawRateFollowsFocus checks that a desktop window draws at most at the world's 60 steps a second, that a run pauses and the drawing drops to a few frames a second as the window loses the focus and stops once it is hidden, and that the drawing comes back with the focus while the run waits on the pause menu; and that a phone draws as fast as its display and keeps playing while only inactive.
+func TestDesktopDrawRateFollowsFocus(t *testing.T) {
+	env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, WindowFrame: core.WindowFrame{Width: 1440, Height: 900}}
+	app, g := startGame(t, desktopDev, nsgotest.Environment(env))
+	draws := func(d time.Duration) uint64 {
+		var before, after uint64
+		app.Post(func() { before = g.frame.GetUntracked() })
+		app.Settle()
+		app.Advance(d)
+		app.Post(func() { after = g.frame.GetUntracked() })
+		app.Settle()
+		return after - before
+	}
+	if g.loop.DrawRate != stepRate {
+		t.Fatalf("a desktop window draws at most %d frames a second, want %d", g.loop.DrawRate, stepRate)
+	}
+	app.Key("enter")
+	app.Advance(stepTime)
+	if n := draws(time.Second); n < stepRate*9/10 || n > stepRate {
+		t.Errorf("a focused desktop window drew %d frames in a second", n)
+	}
+	env.Lifecycle = core.LifecycleInactive
+	app.SetEnvironment(env)
+	if !g.paused || g.screen != screenPlay {
+		t.Fatal("the run did not pause as the window lost the focus")
+	}
+	if n := draws(time.Second); n > inactiveDrawRate+1 {
+		t.Errorf("a window without the focus drew %d frames in a second", n)
+	}
+	env.Lifecycle = core.LifecycleBackground
+	app.SetEnvironment(env)
+	if n := draws(time.Second); n != 0 {
+		t.Errorf("a hidden window drew %d frames in a second", n)
+	}
+	env.Lifecycle = core.LifecycleActive
+	app.SetEnvironment(env)
+	if n := draws(time.Second); n < stepRate*9/10 {
+		t.Errorf("the window drew %d frames in a second once it had the focus again", n)
+	}
+	if !g.paused {
+		t.Error("the run resumed by itself as the window got the focus back; the player resumes it from the pause menu")
+	}
+
+	app, g = startGame(t, phone)
+	if g.loop.DrawRate != 0 {
+		t.Errorf("a phone caps its drawing at %d frames a second", g.loop.DrawRate)
+	}
+	tap(t, app, g.ui.title, "start")
+	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Lifecycle: core.LifecycleInactive})
+	if g.paused {
+		t.Error("a phone paused the run while only inactive")
+	}
+	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Lifecycle: core.LifecycleBackground})
+	if !g.paused {
+		t.Error("a phone did not pause the run in the background")
+	}
+}
