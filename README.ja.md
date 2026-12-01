@@ -1,0 +1,123 @@
+# 星環学院 Orbit Academy
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **日本語**
+
+[![CI](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/ci.yml/badge.svg)](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/ci.yml)
+[![Pages](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/pages.yml/badge.svg)](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/pages.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Assets: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-lightgrey)](LICENSE-ASSETS.md)
+
+アニメ調の魔法学院を舞台にした、見下ろし型のアリーナ・サバイバルゲームです。武器は自動であなたの周りを回って攻撃するので、あなたは移動するだけ。四方から魔物の群れが押し寄せ、ほかの学生たちも同じ果てのないマップを歩き回ります。拾ったアイテムで武器はどんどん強くなります。15 分生き延びたら、最後のボスとの決戦です。
+
+**ブラウザですぐに遊べます：https://orbit-academy.nsgo.games**（`main` へのプッシュごとに自動ビルド）。デスクトップ版とモバイル版も同じコードから作られますが、配布パッケージはまだありません。
+
+現在、ゲーム内のテキストは簡体字中国語のみです。ゲームはすべて Go で書かれており、[NSGo](https://github.com/nsgo-dev/nsgo) とそのゲーム層 [`nsgo-dev/game`](https://github.com/nsgo-dev/game) を使っています。
+
+> この文書は英語版の [README.md](README.md) の翻訳です。内容が食い違う場合は英語版が正となります。
+
+![タイトル画面](docs/screenshots/title-desktop.jpg)
+
+| 乱戦 | 最終ボスの登場 |
+| --- | --- |
+| ![学院の中庭での戦闘](docs/screenshots/fight-desktop.jpg) | ![星蝕の巨像の登場](docs/screenshots/final-desktop.jpg) |
+
+![スマートフォンで 2 人の学生の武器がぶつかり合う様子](docs/screenshots/clash-phone.jpg)
+
+## 1 回のプレイの流れ
+
+- **歩くだけ、攻撃は武器まかせ。** 武器はあなたの周りを回り、触れたものに攻撃してノックバックさせます。最初は星刃だけですが、新しい武器を見つけるたびに加わり、最大 6 スロットまで持てます。
+- **アイテムを拾う。** ルーンの欠片は武器のレベルを上げ、宝箱は新しい武器かレベルアップをくれます。ポーションで回復し、引力の護符は周りのアイテムを引き寄せ、4 種類の強化アイテムは持っている武器すべてを強くします。
+- **遠くへ行くほど危険に。** マップに果てはありません。スタート地点から 1500 単位ごとに危険度が上がり、学院の中庭、魔法の森、水晶の遺跡と進んでいきます。魔物は強くなり、ドロップも良くなります。
+- **ほかの学生もプレイしています。** 約 8 人の AI のライバルが魔物を狩り、弱い相手を追い、強い相手からは逃げます。2 人の武器が触れ合うと打ち合って弾かれ、ランキングは全員を戦力で並べます。
+- **15 分。** 4:30 以降、魔物の群れは 2 分ごとに顔ぶれが変わり、3 分ごとに巨大なシャドウスライムが現れます。15:00 になると星蝕の巨像（星蚀巨像）があなたを狙ってやって来ます。倒せばクリア、途中で倒れればそこで終了です。ベスト 5 の記録が残ります。
+
+### 武器
+
+| | 武器 | 戦い方 |
+| --- | --- | --- |
+| <img src="resources/sprites/weapons/star.png" width="36" alt=""> | 星刃 | 近くを速く回る小さな刃。最初の武器で、密着した魔物も切り払う内側の守り |
+| <img src="resources/sprites/weapons/bubble.png" width="36" alt=""> | 奥術法球 | 遠くをゆっくり回る大きな魔法の球。ダメージは低いがノックバックが強い |
+| <img src="resources/sprites/weapons/yoyo.png" width="36" alt=""> | 回旋輪 | 軌道の半径が伸び縮みし、輪状の帯を一掃するチャクラム |
+| <img src="resources/sprites/weapons/lolly.png" width="36" alt=""> | 魔導書 | 中距離を回る重い本。遅いが高ダメージで、当たると画面が少し揺れる |
+| <img src="resources/sprites/weapons/zap.png" width="36" alt=""> | 雷晶 | ゆっくり回る結晶。範囲内で最も近い敵に電撃を放ち、さらに連鎖する |
+
+どの武器にも 8 段階のレベルがあり、数値表は [`sim/data.yaml`](sim/data.yaml) にあります。
+
+### アイテム
+
+| | アイテム | 効果 |
+| --- | --- | --- |
+| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | ルーンの欠片（符文碎片） | レベル 8 未満の武器をランダムに 1 つ +1 レベル |
+| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 | 多くはまだ持っていない武器、そうでなければ +1 レベル |
+| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治癒のポーション（治愈药水） | HP +30 |
+| <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力の護符（引力护符） | 10 秒間、200 単位以内のアイテムが飛んでくる |
+| <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力の結晶（力量结晶） | 全武器のダメージ +15%、最大 6 スタック |
+| <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾風の徽章（疾风徽章） | 回転速度 +10%、最大 5 スタック |
+| <img src="resources/sprites/pickups/reach.png" height="32" alt=""> | 拡環（扩环） | 軌道の半径 +8%、最大 5 スタック |
+| <img src="resources/sprites/pickups/multi.png" height="32" alt=""> | 分身の星飾り（分身星饰） | 全武器の数 +1、最大 2 スタック |
+
+強化は倒れるまで続きます。倒れたプレイヤーは武器の一部を落とし、ほかのプレイヤーが拾えます。
+
+## 操作
+
+| | キーボード | ゲームコントローラー | タッチ | マウス |
+| --- | --- | --- | --- | --- |
+| 移動 | WASD または矢印キー | 左スティックまたは十字キー | フローティングジョイスティック：画面左側のどこにでも親指を置く | 左ボタンを押したままカーソルの方向へ歩く |
+| 一時停止・再開 | Esc または P | Start | 右上の一時停止ボタン | 右上の一時停止ボタン |
+| 武器の詳細（デスクトップ） | 1–6 | | | 武器スロットにカーソルを合わせる |
+| メニュー | 矢印キー、Enter または Space、Backspace | 十字キー、South、East | タップ | クリック |
+
+キーボードとコントローラーの割り当ては `game.yaml` の入力設定に、タッチ操作のジョイスティックは `ui/controls.touch.yaml` にあります。設定では、音楽と効果音の音量、タッチ端末での振動、「視覚効果を減らす」（画面の揺れをオフにするなど）を変更できます。
+
+## ソースからのビルド
+
+Go 1.27 が必要です（`go.mod` を参照）。NSGo とゲームツールはこのモジュールの Go tool なので、クローンしてすぐに `go tool nsgo` が使えます。各プラットフォームの SDK は、そのターゲットをビルドするときだけ必要です（macOS と iOS には Xcode、Android には Android SDK）。
+
+```sh
+go tool nsgo dev                      # このデスクトップでホットリロード付きで実行
+go tool nsgo dev -target web          # ブラウザや他のターゲットで実行
+go tool nsgo build -target web        # Web 版を dist/ にビルド
+go tool nsgo check                    # 静的チェック
+go tool nsgo test ./...               # ルール、AI、画面のテスト（ウィンドウ不要）
+go tool game check                    # 画面、アトラス、ファイル参照のチェック
+```
+
+ビルドターゲット（Windows、Linux、Android、Web、Mac 上では macOS と iOS）は `nsgo.yaml` に、エクスポートのプリセットは `game.yaml` に書かれています。
+
+### テスト
+
+テストはすべてウィンドウなしで動きます。単体テストに加えて、`sim/balance_test.go` と `bot/bot_test.go` は複数のシードで対戦を丸ごとシミュレーションし、ゲームの手触りを数値で保証します：最初の 1 分の難しさ、画面のにぎわい、武器の成長の速さ、典型的なプレイが 10 分目まで届くか、最終ボスがどのくらいの割合で倒されるか。シミュレーションは決定的ですが初期条件に敏感で、amd64 と arm64 では異なる展開になるため、CI は両方のアーキテクチャ（Linux と macOS）で実行します。
+
+`internal/view/` の `TestRenderScreens`（`go tool nsgo test -run TestRenderScreens ./internal/view`）は、タイトル、プレイ中、乱戦、打ち合い、最終ボス、クリア、一時停止メニュー、リザルトを、スマートフォン（844x390、左にノッチ）、タブレット（1180x820）、デスクトップ（1440x900）の 3 サイズで `gametest.RenderOps` により `.game/shots/` に描画します。`SHOTS_TEXT=1` を付けると、プラットフォーム自身のレンダラーがある場合は `*_text.png` も出力し、中国語の文字を表示します。ソフトウェアレンダラーのビットマップフォントは、仕様上、文字の位置を四角で示すだけです。この README のスクリーンショットはこのテストで作られています。
+
+### 継続的インテグレーションとデプロイ
+
+- `.github/workflows/ci.yml`：プルリクエストごと、および `main` へのプッシュごとに Linux と macOS でチェック・テスト・ビルドを行い、Web、Windows、Android ターゲットをチェックし、WebAssembly のサイズを `benchmarks/web-budget.json` の範囲に収めます。
+- `.github/workflows/pages.yml`：`main` へのプッシュごとに Web 版をビルドし、GitHub Pages（orbit-academy.nsgo.games）に公開します。
+
+## ディレクトリ構成
+
+- `DESIGN.md`：設計の取り決め。ルール、数値、画面、リソースはここに書かれており、テストがコードとの一致を保ちます（たとえば `resources/` のすべてのファイルはここに記載されている必要があります）。
+- `sim/`：ゲームのルール。純粋かつ決定的です。`World.Step` はプレイヤーごとの入力 1 つから 1/60 秒を 1 ティック進めます。調整可能な値はすべて `sim/data.yaml` にあります。
+- `bot/`：AI の学生。見えている情報だけで判断します。
+- `internal/view/`：画面層。1 つのパッケージで、公開しているのは `Root` だけです。
+  - `game.go`：ループ、入力、各画面、プレイの流れ、そして世界のイベントをエフェクト・効果音・振動に変える処理。
+  - `camera.go`：主人公を追うカメラと、ワールド座標から画面座標への投影。
+  - `draw.go`、`looks.go`、`fx.go`、`ground.go`：世界の描画（地面、装飾、学生、魔物、アイテム、周回する武器、光）、エンティティごとのアニメーション状態、飛んでいるエフェクト、地面のテクスチャとエリア間のブレンド。
+  - `view.go`：キャンバス、ポインター処理、タイトル画面、フローティングジョイスティック。
+  - `ui.go`：HUD とメニュー。`gameui` が `ui/*.screen.yaml` と `ui/strings.zh-Hans.yaml` から端末の種類ごとにレイアウトし、基準サイズでチェックします。
+  - `art.go`、`audio.go`、`profile.go`：`resources/` の画像と音、保存される設定・表示済みのヒント・ベスト記録。
+- `main.go`、`project.go`、`files.go`：エントリーポイント、解析済みの `game.yaml`、画面層が起動時に読む埋め込みデータ（`ui/`、アトラスの JSON、地面のテクスチャ）。これらはゲームツールが探すルートに置かれており、`internal/view/` の `go:embed` からは上の階層を参照できないため、ここにあります。
+- `ui/`：画面ファイル、文字列テーブル、タッチ操作のレイアウト `ui/controls.touch.yaml`。
+- `resources/`、`assets/`：画像と音声。`DESIGN.md` に記載され、出典は `resources/CREDITS.md` にあります。
+- `docs/screenshots/`：この README の画像。
+
+## 現在の状況
+
+デスクトップ、モバイル、Web のどれでも、タイトルからクリアまたは敗北まで通して遊べます。今後の予定は [issues](https://github.com/nsgo-dev/orbit-academy-game/issues) でマイルストーンごとに管理しています。まずは 1 回のプレイを完成させ（3 択のアップグレード、15 分間続く成長カーブ、構成が分かるリザルト画面）、次にもう一度遊びたくなる仕組み、コンテンツの追加、そして正式リリースへと進みます。
+
+プルリクエストを出す前に `AGENTS.md` のチェックを実行し、`DESIGN.md` をコードと一致させてください。
+
+## ライセンス
+
+コードは MIT ライセンス（`LICENSE`）です。`resources/` と `assets/` の画像、アニメーション、音楽、効果音は CC BY 4.0（`LICENSE-ASSETS.md`）です。これらは AI モデルで生成し後処理を加えたもので、各ファイルの作り方は `resources/CREDITS.md` に記録されています。
