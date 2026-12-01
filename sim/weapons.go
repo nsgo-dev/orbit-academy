@@ -12,7 +12,7 @@ func (w *World) grantWeapon(p *player, k WeaponKind, level int) int {
 	*rt = weaponRuntime{}
 	// Spread the starting phases so a new weapon does not line up with the others.
 	rt.phase = wrapAngle(float64(s) * 1.9)
-	lv := w.data.Level(k, level)
+	lv := w.stats(p, s)
 	rt.zapTicks = int(lv.ZapInterval * w.t.rate)
 	p.NumWeapons++
 	w.layoutWeapon(p, s)
@@ -21,6 +21,11 @@ func (w *World) grantWeapon(p *player, k WeaponKind, level int) int {
 }
 
 // setLevel changes a weapon's level and lays out its items again; new items appear without a trail.
+// stats returns what p's weapon in slot does now, with p's boosts.
+func (w *World) stats(p *player, slot int) WeaponLevel {
+	return w.data.Stats(p.Weapons[slot], p.Boosts)
+}
+
 func (w *World) setLevel(p *player, slot, level int) {
 	p.Weapons[slot].Level = min(max(level, 1), MaxLevel)
 	w.layoutWeapon(p, slot)
@@ -57,10 +62,9 @@ func orbitRadius(lv *WeaponLevel, rt *weaponRuntime) float64 {
 
 // layoutWeapon places a weapon's items at its current phase without moving the old positions into prev, except for items that did not exist before.
 func (w *World) layoutWeapon(p *player, slot int) {
-	ws := &p.Weapons[slot]
 	rt := &p.rt[slot]
-	lv := w.data.Level(ws.Kind, ws.Level)
-	r := orbitRadius(lv, rt)
+	lv := w.stats(p, slot)
+	r := orbitRadius(&lv, rt)
 	for i := 0; i < lv.Count; i++ {
 		off, _ := itemOffset(rt.phase, i, lv.Count, r)
 		rt.pos[i] = p.Pos.Add(off)
@@ -83,7 +87,7 @@ func (w *World) advanceWeapons() {
 		for s := 0; s < p.NumWeapons; s++ {
 			ws := &p.Weapons[s]
 			rt := &p.rt[s]
-			lv := w.data.Level(ws.Kind, ws.Level)
+			lv := w.stats(p, s)
 			dir := 1.0
 			if ws.ReverseTicks > 0 {
 				dir = -1
@@ -93,7 +97,7 @@ func (w *World) advanceWeapons() {
 			if lv.Pulse > 0 {
 				rt.pulse = wrapAngle(rt.pulse + float64(lv.PulseSpeed*dt))
 			}
-			r := orbitRadius(lv, rt)
+			r := orbitRadius(&lv, rt)
 			for i := 0; i < lv.Count; i++ {
 				off, _ := itemOffset(rt.phase, i, lv.Count, r)
 				if i < rt.items {
@@ -120,7 +124,7 @@ func (w *World) collectItems() {
 		for s := 0; s < p.NumWeapons; s++ {
 			ws := &p.Weapons[s]
 			rt := &p.rt[s]
-			lv := w.data.Level(ws.Kind, ws.Level)
+			lv := w.stats(p, s)
 			for i := 0; i < rt.items; i++ {
 				_, a := itemOffset(rt.phase, i, rt.items, 1)
 				w.items = append(w.items, item{owner: pi, ItemState: ItemState{
@@ -157,7 +161,7 @@ func (w *World) weaponHits() {
 			continue
 		}
 		rt := &owner.rt[it.Slot]
-		lv := w.data.Level(it.Kind, it.Level)
+		lv := w.stats(owner, it.Slot)
 		w.buf = w.monsterHash.QueryCircle(point(it.Pos), float32(it.Radius), w.buf[:0])
 		for _, mi := range w.buf {
 			m := &w.monsters[mi]
@@ -245,7 +249,7 @@ func (w *World) zaps() {
 		}
 		for s := 0; s < p.NumWeapons; s++ {
 			ws := &p.Weapons[s]
-			lv := w.data.Level(ws.Kind, ws.Level)
+			lv := w.stats(p, s)
 			if lv.ZapInterval <= 0 {
 				continue
 			}
@@ -256,7 +260,7 @@ func (w *World) zaps() {
 			}
 			rt.zapTicks = max(1, int(lv.ZapInterval*w.t.rate))
 			for i := 0; i < rt.items; i++ {
-				w.zap(pi, rt.pos[i], ws.Kind, lv)
+				w.zap(pi, rt.pos[i], ws.Kind, &lv)
 			}
 		}
 	}

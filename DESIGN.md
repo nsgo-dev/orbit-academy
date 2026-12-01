@@ -44,7 +44,7 @@ Tunables live in `sim/data.yaml` (embedded, `version: 1`, unknown fields refused
 
 ## Weapons
 
-Weapons orbit their owner and deal damage on contact; they need no input. Each kind has levels 1–8 defined in `sim/data.yaml` (count, damage, orbit radius, angular speed, size, special fields). Hitting the same target again needs a per-weapon-item cooldown of 0.35 s for that target. Damage also applies knockback away from the owner.
+Weapons orbit their owner and deal damage on contact; they need no input. Each kind has levels 1–8 defined in `sim/data.yaml` (count, damage, orbit radius, angular speed, size, special fields). Hitting the same target again needs a per-weapon-item cooldown of 0.35 s for that target. Damage also applies knockback away from the owner. The orbits sit well out from the owner, so a weapon meets monsters before they reach the body; the star, every hero's first weapon, stays the inner guard: at every level its blades sweep a slime pressed against the hero, while the other kinds reach further out.
 
 | id | Name | Behaviour |
 |---|---|---|
@@ -62,7 +62,7 @@ Defined in `sim/data.yaml`: `blob` (shadow slime, slow, tanky), `jelly` (small f
 
 - Spawning uses the game layer's `spawn.Director` with a document per tier: monsters appear just outside the human's camera (`RingPosition`), live count capped (start 30, up to 160), rate rising with time. Bots far from the human get a lighter local spawn so their part of the world is not empty.
 - Every monster has an owner, the player it was spawned for: the human for the spawns around its camera and the boss, a bot for that bot's local spawns; a boss's split inherits it. A monster chases its owner while the owner is alive within max(520, the distance at which they spawn: view half-diagonal + ring margin + view offset + monster radius) units, so monsters spawned just outside a wide landscape camera still come for the player and the human's swarm reaches the human even past bots roaming nearby; otherwise it chases the nearest player within that radius; otherwise it wanders. Contact deals their damage every 0.5 s. They separate softly from each other (spatial hash) so swarms look like a crowd, not a single dot.
-- On death: a burst of light and dark motes and a `loot` roll from its table, so killing pays: about one kill in seven drops something (one in four for the rune golem), rune shards and potions most often, then charms, rarely a chest, with a rune shard at least every 12 kills of the small kinds; the boss drops three chests, four to six rune shards, two potions and a charm. Dropped pickups vanish after 30 s unless a magnet is pulling them (they blink through their last 4 s, see Feel), so the ground stays readable (a fighting human sees at most about 15 of them around them). Monsters far from every player (> 1400 units) despawn silently.
+- On death: a burst of light and dark motes and a `loot` roll from its table, so killing pays: about one kill in five drops something (one in three for the rune golem), rune shards and potions most often, then charms and boosts, rarely a chest, with a rune shard at least every 12 kills of the small kinds; the boss drops three chests, four to six rune shards, two potions, a charm, a might and a multi. Dropped pickups vanish after 30 s unless a magnet is pulling them (they blink through their last 4 s, see Feel), so the ground stays readable (a fighting human sees at most about 15 of them around them). Monsters far from every player (> 1400 units) despawn silently.
 
 ## Pickups
 
@@ -75,8 +75,14 @@ Lying on the ground (bobbing), collected by touching (radius 22; a `magnet` wide
 | `weapon:<id>` | dropped weapon | That kind at its level: if you own it, keep the higher level +1; else add it if a slot is free, otherwise +1 level to your lowest weapon. |
 | `heart` | 治愈药水 | +30 HP. |
 | `magnet` | 引力护符 | For 10 s, pickups within 200 units fly to you. |
+| `might` | 力量结晶 | One stack of the damage boost: +15% damage for every weapon (orbit and zap), up to 6 stacks. |
+| `haste` | 疾风徽章 | One stack of the speed boost: +10% spin speed for every weapon, up to 5 stacks. |
+| `reach` | 扩环 | One stack of the reach boost: +8% orbit radius (and the yoyo's pulse and the zap's range) for every weapon, up to 5 stacks. |
+| `multi` | 分身星饰 | One stack of the count boost: +1 item on every weapon, up to 2 stacks (at most 8 items). |
 
-Every pickup emits an event the view turns into a pop and a sound, and a short floating label over the hero says what it gave, never a bare number: a level-up names the weapon it raised with its icon ("星刃 Lv3"), a new weapon its name ("获得 奥术法球"), a potion the health it gave ("+30"), a chest and a charm show their icon. While a magnet pulls, its charm sits just left of the weapon slots in a cyan ring that empties as its 10 s run out.
+Boosts belong to the player and raise every weapon they own, the ones they get later included (`sim.Data.Stats`); they are lost on death. A boost already at its most stacks heals 10 HP like a rune shard. Monsters, chunks and the boss drop them (the boss always drops a might and a multi); bots value them like an upgrade.
+
+Every pickup emits an event the view turns into a pop and a sound, and a short floating label over the hero says what it gave, never a bare number: a level-up names the weapon it raised with its icon ("星刃 Lv3"), a new weapon its name ("获得 奥术法球"), a potion the health it gave ("+30"), a chest and a charm show their icon, and a boost its icon with what it now adds ("伤害 +30%"). The hero's boosts sit as small pills with their icon and stacks ("x3") just above the weapon slots, right-aligned to them, gold once at their most. While a magnet pulls, its charm sits just left of the weapon slots in a cyan ring that empties as its 10 s run out.
 
 ## Bots (other players)
 
@@ -177,7 +183,7 @@ Monsters (`resources/sprites/monsters/`, crimson-to-violet family with magenta g
 
 Weapons (`resources/sprites/weapons/`, single orbiting item, max 192 px; the same images serve as hotbar icons): `resources/sprites/weapons/star.png` cyan magic blade (189x192), `resources/sprites/weapons/bubble.png` arcane orb (163x192), `resources/sprites/weapons/yoyo.png` golden chakram (191x192), `resources/sprites/weapons/lolly.png` floating grimoire (192x157), `resources/sprites/weapons/zap.png` storm crystal (106x192).
 
-Pickups (`resources/sprites/pickups/`, max 160 px): `resources/sprites/pickups/candy.png` rune shard (97x160), `resources/sprites/pickups/box.png` treasure chest (160x132), `resources/sprites/pickups/heart.png` healing potion (121x160), `resources/sprites/pickups/magnet.png` lodestone charm (121x160).
+Pickups (`resources/sprites/pickups/`, max 160 px): `resources/sprites/pickups/candy.png` rune shard (97x160), `resources/sprites/pickups/box.png` treasure chest (160x132), `resources/sprites/pickups/heart.png` healing potion (121x160), `resources/sprites/pickups/magnet.png` lodestone charm (121x160), `resources/sprites/pickups/might.png` crimson might crystal (103x160), `resources/sprites/pickups/haste.png` emerald haste medallion (137x160), `resources/sprites/pickups/reach.png` violet reach ring (160x132), `resources/sprites/pickups/multi.png` triple-star charm (102x160).
 
 Effects (`resources/sprites/fx/`, pure white with the shape in alpha, additive, tinted in code): `resources/sprites/fx/spark.png` four-point sparkle (81x96), `resources/sprites/fx/mote.png` soft glow dot (61x64), `resources/sprites/fx/ring.png` rune circle for level-ups (128x128).
 

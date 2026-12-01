@@ -31,6 +31,8 @@ type PlayerSpec struct {
 	Pos         Vec
 	// Weapons is the starting set; empty gives Data.Player.StartWeapon at StartLevel.
 	Weapons []WeaponState
+	// Boosts are the boost stacks the player starts with, each kept to its most.
+	Boosts Boosts
 }
 
 // HumanSpec returns the spec of the human hero: at the origin with the starter weapon.
@@ -366,6 +368,9 @@ func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
 	}}
 	p.FurthestTier = p.Tier
 	p.localTicks = w.t.localInterval
+	for k := range p.Boosts {
+		p.Boosts[k] = min(max(spec.Boosts[k], 0), d.Pickups.Boosts.Boost(BoostKind(k)).Max)
+	}
 	if len(spec.Weapons) == 0 {
 		k, _ := WeaponKindByID(d.Player.StartWeapon)
 		w.grantWeapon(&p, k, d.Player.StartLevel)

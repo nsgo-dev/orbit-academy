@@ -45,7 +45,7 @@ func (g *orbitGame) view() core.Node {
 				Label:  g.project.Title(),
 				// Screen readers press the buttons the canvas names (screenNodes, hudNodes) through here.
 				OnAccessibilityAction: g.onAccessibilityAction,
-				Style:  core.Style{Position: core.Absolute, Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0)},
+				Style:                 core.Style{Position: core.Absolute, Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0)},
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = g.frame.Get()
 					g.draw(d, size)
@@ -239,6 +239,7 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.drawHPBar(d, hero)
 	g.drawSlots(d)
 	g.drawMagnet(d, hero)
+	g.drawBoosts(d, hero)
 	g.drawTooltip(d, safe)
 	screenNodes(d, g.ui.hud)
 	g.hudNodes(d, hero)

@@ -283,3 +283,27 @@ func TestHumanDeathEndsRun(t *testing.T) {
 		t.Fatalf("dead human record: %+v", ps)
 	}
 }
+
+// A boost pickup adds a stack for every weapon at once (a multi stack shows its new item at once), up to its most; past it, it heals like a rune shard.
+func TestPickupBoost(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	p := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: 1})
+	items := p.rt[0].items
+	w.applyPickup(p, &PickupState{Kind: PickupMulti})
+	if p.Boosts[BoostCount] != 1 || p.rt[0].items != items+int(d.Pickups.Boosts.Count.Step) {
+		t.Fatalf("multi: boosts %v, %d items, want one stack and %d items", p.Boosts, p.rt[0].items, items+1)
+	}
+	if countEvents(w, EventBoost, func(e Event) bool { return e.Pickup == PickupMulti && e.Level == 1 && e.Amount == 1 }) != 1 {
+		t.Fatalf("no boost event: %+v", w.Events())
+	}
+	most := d.Pickups.Boosts.Damage.Max
+	for range most {
+		w.applyPickup(p, &PickupState{Kind: PickupMight})
+	}
+	p.HP = 50
+	w.applyPickup(p, &PickupState{Kind: PickupMight})
+	if p.Boosts[BoostDamage] != most || p.HP != 50+d.Pickups.CandyHeal {
+		t.Fatalf("might past its most: %d stacks, HP %v; want %d stacks and a heal", p.Boosts[BoostDamage], p.HP, most)
+	}
+}

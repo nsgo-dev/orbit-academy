@@ -146,6 +146,7 @@ func midRunHero(g *orbitGame) sim.PlayerSpec {
 		{Kind: sim.WeaponYoyo, Level: 2},
 		{Kind: sim.WeaponZap, Level: 1},
 	}
+	spec.Boosts = sim.Boosts{sim.BoostDamage: 2, sim.BoostSpeed: 1, sim.BoostReach: 1, sim.BoostCount: 1}
 	return spec
 }
 

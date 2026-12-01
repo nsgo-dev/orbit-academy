@@ -20,15 +20,17 @@ type PlayerState struct {
 	InvulnTicks   int
 	HitFlashTicks int
 	MagnetTicks   int
-	Kills         int
-	Power         int
-	Weapons       [MaxWeapons]WeaponState
-	NumWeapons    int
-	SpawnTick     int64
-	DeathTick     int64
-	Tier          int
-	FurthestTier  int
-	BestWeapon    WeaponState
+	// Boosts counts the boost pickups collected since spawning; they raise every weapon's stats (Data.Stats).
+	Boosts       Boosts
+	Kills        int
+	Power        int
+	Weapons      [MaxWeapons]WeaponState
+	NumWeapons   int
+	SpawnTick    int64
+	DeathTick    int64
+	Tier         int
+	FurthestTier int
+	BestWeapon   WeaponState
 }
 
 // WeaponState is one owned weapon. ReverseTicks is positive while a clash makes the weapon spin backwards.
@@ -176,6 +178,8 @@ const (
 	EventZap
 	// EventSpawn: Target (a monster or a player) appeared at Pos; Boss marks the boss.
 	EventSpawn
+	// EventBoost: player Source's boost from Pickup rose to Level stacks; Amount is 0 when it was already at its most (Data.Pickups.Boosts).
+	EventBoost
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.

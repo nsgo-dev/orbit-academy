@@ -82,11 +82,11 @@ type candidate struct {
 	radius float64
 }
 
-// threat is a player or monster the bot keeps clear of; targets inside its safe circle lose most of their appeal. Soft threats are other players' orbits the bot politely stays out of.
+// threat is a player or monster the bot keeps clear of; targets inside its safe circle lose most of their appeal, and those around a player none.
 type threat struct {
-	pos  sim.Vec
-	safe float64
-	soft bool
+	pos    sim.Vec
+	safe   float64
+	player bool
 }
 
 // maxPending bounds the decisions waiting out the reaction delay; with three decisions per delay only four are ever pending.
@@ -211,14 +211,14 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 				safe += 160
 				w += 2.5
 			}
-			m.threats = append(m.threats, threat{pos: o.Pos, safe: safe})
+			m.threats = append(m.threats, threat{pos: o.Pos, safe: safe, player: true})
 			push = push.AddScaled(away, float64(w*falloff(dist, safe)))
 		case hunt > 0 && o.InvulnTicks == 0 && myPow > float64(theirs*b.HuntRatio):
 			score := float64(hunt*2.5) * (1 - theirs/myPow) / (1 + dist/300)
 			consider(candidate{key: targetKey{targetPlayer, uint64(o.ID)}, score: score, pos: o.Pos, vel: o.Vel, radius: o.Radius})
 		default:
 			sep := max(theirReach, myReach) + o.Radius + 30
-			m.threats = append(m.threats, threat{pos: o.Pos, safe: sep, soft: true})
+			m.threats = append(m.threats, threat{pos: o.Pos, safe: sep, player: true})
 			push = push.AddScaled(away, float64(3*math.Sqrt(falloff(dist, sep))))
 		}
 	}
@@ -270,7 +270,7 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 		consider(candidate{key: targetKey{targetPickup, uint64(pk.ID)}, score: score, pos: pk.Pos})
 	}
 
-	// Targets inside a threat's safe circle or another player's orbit are mostly ignored; scores get a little noise so equal choices vary.
+	// Targets inside a monster threat's safe circle are mostly ignored, and those around another player not taken at all; scores get a little noise so equal choices vary.
 	var best, kept candidate
 	keptFound := false
 	for _, c := range m.cands {
@@ -310,13 +310,14 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 	return p
 }
 
-// danger returns the factor a target at pos keeps of its score: low inside a threat's safe circle, reduced inside another player's orbit.
+// danger returns the factor a target at pos keeps of its score: low inside a monster threat's safe circle, none around another player.
 func (m *Memory) danger(pos sim.Vec) float64 {
 	f := 1.0
 	for _, t := range m.threats {
 		if pos.DistSq(t.pos) < float64(t.safe*t.safe) {
-			if t.soft {
-				f = min(f, 0.15)
+			if t.player {
+				// Another player's orbit, one the bot spares or one it keeps clear of: the bot never goes for what lies in it, so a monster or a drop next to that player does not draw its orbit over them.
+				f = 0
 			} else {
 				f = min(f, 0.2)
 			}
@@ -426,9 +427,9 @@ func fightBand(d *sim.Data, me *sim.PlayerState, targetRadius float64) (inner, o
 	var best *sim.WeaponLevel
 	bestRate := -1.0
 	for _, w := range me.WeaponList() {
-		lv := d.Level(w.Kind, w.Level)
-		if r := orbitRate(d, lv); r > bestRate {
-			best, bestRate = lv, r
+		lv := d.Stats(w, me.Boosts)
+		if r := orbitRate(d, &lv); r > bestRate {
+			best, bestRate = &lv, r
 		}
 	}
 	minDist := me.Radius + targetRadius + 4
@@ -451,8 +452,8 @@ func orbitRate(d *sim.Data, lv *sim.WeaponLevel) float64 {
 func DamageRate(d *sim.Data, p *sim.PlayerState) float64 {
 	total := 0.0
 	for _, w := range p.WeaponList() {
-		lv := d.Level(w.Kind, w.Level)
-		total += orbitRate(d, lv)
+		lv := d.Stats(w, p.Boosts)
+		total += orbitRate(d, &lv)
 		if lv.ZapInterval > 0 {
 			total += float64(float64(lv.Count)*lv.ZapDamage) / lv.ZapInterval
 		}
@@ -473,7 +474,7 @@ func Strength(d *sim.Data, p *sim.PlayerState) float64 {
 func Reach(d *sim.Data, p *sim.PlayerState) float64 {
 	r := p.Radius
 	for _, w := range p.WeaponList() {
-		lv := d.Level(w.Kind, w.Level)
+		lv := d.Stats(w, p.Boosts)
 		r = max(r, lv.Radius+lv.Pulse+lv.Size)
 		if lv.ZapInterval > 0 {
 			r = max(r, lv.Radius+lv.ZapRange)
@@ -512,6 +513,12 @@ func pickupValue(d *sim.Data, me *sim.PlayerState, pk *sim.PickupState, hpFrac f
 		return 0.15 + float64(2.5*missing)
 	case sim.PickupMagnet:
 		return 0.8
+	}
+	if b, ok := pk.Kind.Boost(); ok {
+		if me.Boosts[b] >= d.Pickups.Boosts.Boost(b).Max {
+			return 0.2 + float64(1.5*missing)
+		}
+		return 1.3
 	}
 	return 0.5
 }

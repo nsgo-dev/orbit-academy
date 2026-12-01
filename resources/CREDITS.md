@@ -74,6 +74,30 @@ Background: transparent. References: ref.png. Kept still: work/static/keep/magne
 
 > A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a lodestone charm pickup: a horseshoe-shaped magnet charm made of polished gold with two bright cyan crystal tips at its ends, a small gold loop at the top, faint golden magnetic sparkle arcs between the tips. Compact, readable at small size. 
 
+#### `resources/sprites/pickups/might.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png` (the boost pickups were added after the first pass, so they take the finished pickups as their style reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a might crystal pickup: a sharp faceted crystal shard glowing bright crimson-red with a hot orange core, small golden setting at its base, a few small flame-like sparks around it. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
+#### `resources/sprites/pickups/haste.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png` (the boost pickups were added after the first pass, so they take the finished pickups as their style reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a haste charm pickup: a round gold-rimmed medallion holding a bright emerald-green whirlwind spiral, two curved green wind streaks sweeping around its rim. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
+#### `resources/sprites/pickups/reach.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png` (the boost pickups were added after the first pass, so they take the finished pickups as their style reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a reach ring pickup: a thin glowing violet-purple halo ring seen at a slight angle, a small golden star travelling on the ring, faint violet sparkle inside. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
+#### `resources/sprites/pickups/multi.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png` (the boost pickups were added after the first pass, so they take the finished pickups as their style reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a multiply charm pickup: three small glowing white-gold stars clustered in a little triangle on a tiny gold clasp, soft golden sparkle. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
 #### `resources/sprites/decor/flowers_courtyard.png`
 
 Background: transparent. References: ref.png. Kept still: work/static/keep/flowers_courtyard.png.

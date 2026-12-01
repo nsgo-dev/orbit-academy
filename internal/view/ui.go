@@ -64,12 +64,12 @@ func loadScreenDoc(files fs.FS, name string) (*gameui.ScreenDoc, error) {
 
 // screens are the built HUD and menus.
 type screens struct {
-	cat                                 *l10n.Catalog
-	theme                               gameui.Theme
-	byName                              map[string]*gameui.BuiltScreen
-	hud, title, pause, confirm          *gameui.BuiltScreen
-	settings, result                    *gameui.BuiltScreen
-	class                               gameui.DeviceClass
+	cat                        *l10n.Catalog
+	theme                      gameui.Theme
+	byName                     map[string]*gameui.BuiltScreen
+	hud, title, pause, confirm *gameui.BuiltScreen
+	settings, result           *gameui.BuiltScreen
+	class                      gameui.DeviceClass
 	// ids are the current class's HUD node ids, built once per class rather than on every step and frame.
 	ids hudIDs
 	// shown is what the HUD labels show now, so a step only formats the ones whose values changed.
@@ -609,6 +609,10 @@ func (g *orbitGame) hudNodes(d *core.Drawing, h sim.PlayerState) {
 		d.Node(core.CanvasNode{ID: "magnet", TestID: "magnet", Bounds: b, Role: core.RoleText,
 			Label: s.t("hud.magnet", l10n.Param("seconds", int(math.Ceil(float64(h.MagnetTicks)/float64(g.data.World.TickRate)))))})
 	}
+	for _, c := range g.boostChips(h) {
+		id := "boost-" + c.kind.String()
+		d.Node(core.CanvasNode{ID: id, TestID: id, Bounds: c.bounds, Role: core.RoleText, Label: g.boostText(c.kind, c.stacks)})
+	}
 	for i, wp := range h.WeaponList() {
 		w := s.hud.Widget(s.ids.slots[i])
 		if w == nil || w.Bounds().Size.Width <= 0 {
@@ -688,6 +692,62 @@ func (g *orbitGame) magnetBounds(h sim.PlayerState) (core.Bounds, bool) {
 	}
 	rb, sz := row.Bounds(), first.Bounds().Size.Height
 	return core.Bounds{Origin: core.Point{X: rb.Origin.X - sz - 10, Y: first.Bounds().Origin.Y}, Size: core.Size{Width: sz, Height: sz}}, true
+}
+
+// boostChips returns where each boost the hero holds sits on the HUD: a row of chips just above the weapon slots, aligned to their right edge, in boost order.
+func (g *orbitGame) boostChips(h sim.PlayerState) []boostChip {
+	if !h.Alive {
+		return nil
+	}
+	row := g.ui.hud.Widget(g.ui.hudID("slots"))
+	first := g.ui.hud.Widget(g.ui.ids.slots[0])
+	if row == nil || first == nil || first.Bounds().Size.Width <= 0 {
+		return nil
+	}
+	rb := row.Bounds()
+	sz := first.Bounds().Size.Height * 0.5
+	var chips []boostChip
+	for b := sim.BoostKind(0); b < sim.NumBoostKinds; b++ {
+		if h.Boosts[b] > 0 {
+			chips = append(chips, boostChip{kind: b, stacks: h.Boosts[b]})
+		}
+	}
+	const width, gap = 2.3, 6
+	x := rb.Origin.X + rb.Size.Width
+	for i := len(chips) - 1; i >= 0; i-- {
+		x -= sz * width
+		chips[i].bounds = core.Bounds{Origin: core.Point{X: x, Y: rb.Origin.Y - sz - 8}, Size: core.Size{Width: sz * width, Height: sz}}
+		x -= gap
+	}
+	return chips
+}
+
+// boostChip is one boost on the HUD: its icon and stack count in bounds.
+type boostChip struct {
+	kind   sim.BoostKind
+	stacks int
+	bounds core.Bounds
+}
+
+// drawBoosts draws the hero's boosts above the weapon slots: each pickup's icon on a navy pill with its stacks ("x3"), gold once at its most.
+func (g *orbitGame) drawBoosts(d *core.Drawing, h sim.PlayerState) {
+	for _, c := range g.boostChips(h) {
+		b := c.bounds
+		x, y, w, ht := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width), float32(b.Size.Height)
+		kind := sim.PickupMight + sim.PickupKind(c.kind)
+		d.SetFillColor(colorNavyPanel).BeginPath().RoundRect(x, y, w, ht, ht/2).Fill()
+		d.SetStrokeColor(pickupGlow[kind]).SetLineWidth(1.25).BeginPath().RoundRect(x+0.6, y+0.6, w-1.2, ht-1.2, ht/2-0.6).Stroke()
+		img := g.art.pickups[kind]
+		icon := ht * 0.86
+		drawImage(d, img, x+ht/2+1, y+ht/2, icon*img.w/img.h, 0, false)
+		color := colorWhite
+		if c.stacks >= g.data.Pickups.Boosts.Boost(c.kind).Max {
+			color = colorGold
+		}
+		d.SetTextAlign(core.TextAlignCenter)
+		d.SetTextBaseline(core.BaselineMiddle)
+		textOutlined(d, fmt.Sprintf("x%d", c.stacks), x+ht+(w-ht)/2-1, y+ht/2+0.5, core.Font{Size: core.Points(ht * 0.62), Weight: core.FontWeightBold}, color, colorNavy, 3)
+	}
 }
 
 // drawMagnet draws the magnet's countdown: the charm in a ring that empties as its time runs out.
