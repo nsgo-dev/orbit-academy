@@ -24,23 +24,39 @@ const groundTexel = float64(groundTile) / groundTexels
 // groundBlend is how wide, in world units, the band is where one area's ground fades into the next.
 const groundBlend = 640
 
-// maxGroundBlends is how many baked border tiles the ground keeps; more than a screen's worth, so walking along a border does not bake the same tiles twice.
-const maxGroundBlends = 48
+// groundBakesPerFrame is how many border tiles the ground bakes in one frame. A bake takes about a millisecond and a mebibyte, and a view that first meets a border on an ultrawide monitor needs a dozen of them, which baked at once stalled a frame for tens of milliseconds.
+const groundBakesPerFrame = 1
 
-// ground draws the tiled ground of the three areas, with the tiles that an area border crosses baked once into pixels that fade from one area into the next.
+// groundMargin is how many tiles beyond the view, all round, the ground bakes ahead, so a walking player finds the border tiles baked before they come into view.
+const groundMargin = 1
+
+// groundKeep is how long, in seconds of the view's clock, the ground keeps a baked tile it has neither drawn nor baked ahead, so walking back over a border soon after does not bake it again.
+const groundKeep = 1.0
+
+// groundFade is how long, in seconds, a border tile that came into view before it was baked takes to fade in over the plain ground drawn in its place.
+const groundFade = 0.25
+
+// ground draws the tiled ground of the three areas, with the tiles that an area border crosses baked into pixels that fade from one area into the next, a few a frame.
 type ground struct {
 	tex [len(areas)]*image.RGBA
 	src [len(areas)]core.ImageSource
 	// edges are the distances from the origin where each area meets the next.
 	edges  [len(areas) - 1]float64
 	blends map[[2]int]*groundBlendTile
-	frame  uint64
+	// now is the view's clock, in seconds, of the frame being drawn; budget is how many tiles the frame may still bake.
+	now    float64
+	budget int
+	// bakes counts every tile baked.
+	bakes int
 }
 
-// groundBlendTile is one baked border tile and the frame it was last drawn in.
+// groundBlendTile is one border tile: its baked pixels, empty until baked, and when it was wanted last.
 type groundBlendTile struct {
-	src   core.ImageSource
-	drawn uint64
+	src  core.ImageSource
+	used float64
+	// late is set when the tile came into view before it was baked; it then fades in from baked, when it was.
+	late  bool
+	baked float64
 }
 
 // loadGround decodes the three ground textures from files; tierDistance places the area borders, every second tier. The game decodes them itself so it can bake the tiles where one area fades into the next: the drawing API has no masks or image patterns, and a fade drawn as many translucent sub-rectangles leaves a visible grid.
@@ -83,25 +99,75 @@ func (gr *ground) mix(dist float64) (int, float64) {
 	return a, t * t * (3 - 2*t)
 }
 
-// tile returns the image of the ground tile whose top-left corner is (tx, ty) tiles from the origin.
-func (gr *ground) tile(tx, ty int) core.ImageSource {
+// begin starts a frame drawn at now seconds of the view's clock, with a fresh budget of bakes.
+func (gr *ground) begin(now float64) {
+	gr.now = now
+	gr.budget = groundBakesPerFrame
+}
+
+// span returns the area the tile whose top-left corner is (tx, ty) tiles from the origin lies in, or the one it fades from into the next when border is set.
+func (gr *ground) span(tx, ty int) (a int, border bool) {
 	wx, wy := float64(tx*groundTile), float64(ty*groundTile)
 	// The nearest and farthest points of the tile from the origin tell whether a border band crosses it. A band is narrower than the gap between two borders, so a tile meets one band at most.
 	near := math.Hypot(max(0, wx, -(wx+groundTile)), max(0, wy, -(wy+groundTile)))
 	far := math.Hypot(max(math.Abs(wx), math.Abs(wx+groundTile)), max(math.Abs(wy), math.Abs(wy+groundTile)))
 	a, wNear := gr.mix(near)
 	b, wFar := gr.mix(far)
-	if a == b && wNear == 0 && wFar == 0 {
-		return gr.src[a]
+	return a, a != b || wNear != 0 || wFar != 0
+}
+
+// plain returns the texture that stands in for border tile (tx, ty) until it is baked: the area that most of the tile's centre shows.
+func (gr *ground) plain(tx, ty int) core.ImageSource {
+	a, w := gr.mix(math.Hypot((float64(tx)+0.5)*groundTile, (float64(ty)+0.5)*groundTile))
+	if w >= 0.5 {
+		a++
 	}
+	return gr.src[a]
+}
+
+// tile returns what the ground draws for the tile whose top-left corner is (tx, ty) tiles from the origin: base, and over it blend at alpha when blend is not empty. A tile no border crosses is its area's texture. A border tile is its baked blend; until that is baked it is the plain texture of the area most of it shows, and the blend then fades in over that.
+func (gr *ground) tile(tx, ty int) (base, blend core.ImageSource, alpha float32) {
+	a, border := gr.span(tx, ty)
+	if !border {
+		return gr.src[a], core.ImageSource{}, 0
+	}
+	bt := gr.want(tx, ty, a)
+	if bt.src.Pixels == nil {
+		bt.late = true
+		return gr.plain(tx, ty), core.ImageSource{}, 0
+	}
+	if bt.late {
+		if t := (gr.now - bt.baked) / groundFade; t < 1 {
+			return gr.plain(tx, ty), bt.src, float32(max(t, 0))
+		}
+		bt.late = false
+	}
+	return bt.src, core.ImageSource{}, 0
+}
+
+// ahead bakes the tile whose top-left corner is (tx, ty) tiles from the origin ahead of its coming into view, when a border crosses it and the frame's budget allows, and keeps it as long as it is wanted.
+func (gr *ground) ahead(tx, ty int) {
+	if a, border := gr.span(tx, ty); border {
+		gr.want(tx, ty, a)
+	}
+}
+
+// want returns border tile (tx, ty), which fades from area a into the next, marked as wanted now, baked when it was not and the frame's budget allows.
+func (gr *ground) want(tx, ty, a int) *groundBlendTile {
 	key := [2]int{tx, ty}
-	bt, ok := gr.blends[key]
-	if !ok {
-		bt = &groundBlendTile{src: core.ImageSource{Pixels: gr.bake(a, wx, wy)}}
+	bt := gr.blends[key]
+	if bt == nil {
+		bt = &groundBlendTile{}
 		gr.blends[key] = bt
 	}
-	bt.drawn = gr.frame
-	return bt.src
+	bt.used = gr.now
+	if bt.src.Pixels == nil && gr.budget > 0 {
+		gr.budget--
+		gr.bakes++
+		bt.src = core.ImageSource{Pixels: gr.bake(a, float64(tx*groundTile), float64(ty*groundTile))}
+		bt.baked = gr.now
+	}
+	return bt
 }
 
 // bake mixes area a's texture with the next area's for the tile at world (wx, wy), pixel by pixel by the distance of each pixel's centre from the origin, so neighbouring tiles meet without a seam.
@@ -133,14 +199,11 @@ func (gr *ground) bake(a int, wx, wy float64) *image.RGBA {
 	return out
 }
 
-// evict drops the baked tiles not drawn this frame once there are more than maxGroundBlends of them, then starts the next frame.
+// evict ends a frame: it drops the border tiles neither drawn nor baked ahead for groundKeep seconds, so the ground holds the view's working set and not every tile a walk along a border has passed.
 func (gr *ground) evict() {
-	if len(gr.blends) > maxGroundBlends {
-		for k, bt := range gr.blends {
-			if bt.drawn != gr.frame {
-				delete(gr.blends, k)
-			}
+	for k, bt := range gr.blends {
+		if gr.now-bt.used > groundKeep {
+			delete(gr.blends, k)
 		}
 	}
-	gr.frame++
 }

@@ -14,7 +14,10 @@ import (
 // groundPixel returns the colour the ground shows at ground texel (x, y), counted from the origin, read from the tile image the ground draws there.
 func groundPixel(gr *ground, x, y int) [3]uint8 {
 	tx, ty := floorDiv(x, groundTexels), floorDiv(y, groundTexels)
-	px := gr.tile(tx, ty).Pixels
+	// A fresh frame's budget bakes the tile at once if it is not baked yet.
+	gr.begin(gr.now)
+	src, _, _ := gr.tile(tx, ty)
+	px := src.Pixels
 	i := (y-ty*groundTexels)*px.Stride + (x-tx*groundTexels)*4
 	return [3]uint8{px.Pix[i], px.Pix[i+1], px.Pix[i+2]}
 }
@@ -28,7 +31,7 @@ func TestGroundBlendIsSeamless(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := gr.tile(0, 0); got.Pixels != gr.tex[0] {
+	if got, _, _ := gr.tile(0, 0); got.Pixels != gr.tex[0] {
 		t.Error("the tile at the origin is not plain courtyard")
 	}
 	for _, edge := range gr.edges {
@@ -50,11 +53,99 @@ func TestGroundBlendIsSeamless(t *testing.T) {
 					}
 				}
 			}
-			gr.evict()
 		}
 	}
-	if len(gr.blends) > maxGroundBlends+32 {
-		t.Errorf("the ground keeps %d baked tiles", len(gr.blends))
+}
+
+// borderTiles returns the first n tiles, going right from the origin's row, that the courtyard's border with the forest crosses.
+func borderTiles(gr *ground, n int) [][2]int {
+	var out [][2]int
+	for tx := 0; len(out) < n; tx++ {
+		for ty := -3; ty <= 3 && len(out) < n; ty++ {
+			if _, border := gr.span(tx, ty); border {
+				out = append(out, [2]int{tx, ty})
+			}
+		}
+	}
+	return out
+}
+
+// TestGroundBakesAFewTilesAFrame comes upon a border with several tiles in view at once and checks that a frame bakes no more than groundBakesPerFrame of them, that a tile not baked yet shows its area's plain ground, and that once baked it fades in over that ground in groundFade seconds instead of popping.
+func TestGroundBakesAFewTilesAFrame(t *testing.T) {
+	gr, err := loadGround(projectFS(t), sim.DefaultData().World.TierDistance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tiles := borderTiles(gr, 4)
+	frame := 1.0 / stepRate
+	now := 0.0
+	draw := func() (baked int) {
+		before := gr.bakes
+		gr.begin(now)
+		for _, k := range tiles {
+			base, blend, alpha := gr.tile(k[0], k[1])
+			if blend.Pixels != nil {
+				if base.Pixels != gr.plain(k[0], k[1]).Pixels {
+					t.Fatalf("tile %v fades in over another texture than its plain area's", k)
+				}
+				if alpha < 0 || alpha >= 1 {
+					t.Fatalf("tile %v fades in at alpha %v", k, alpha)
+				}
+			}
+		}
+		gr.evict()
+		now += frame
+		return gr.bakes - before
+	}
+	if n := draw(); n != groundBakesPerFrame {
+		t.Fatalf("the first frame baked %d tiles", n)
+	}
+	last := tiles[len(tiles)-1]
+	if base, blend, _ := gr.tile(last[0], last[1]); base.Pixels != gr.plain(last[0], last[1]).Pixels || blend.Pixels != nil {
+		t.Fatal("a tile not baked yet does not show its area's plain ground")
+	}
+	for range len(tiles) {
+		if n := draw(); n > groundBakesPerFrame {
+			t.Fatalf("a frame baked %d tiles", n)
+		}
+	}
+	gr.begin(now)
+	if _, blend, alpha := gr.tile(last[0], last[1]); blend.Pixels == nil || alpha >= 0.5 {
+		t.Fatalf("the last tile, baked a frame ago, does not start fading in: alpha %v", alpha)
+	}
+	now += groundFade
+	gr.begin(now)
+	if base, blend, _ := gr.tile(last[0], last[1]); blend.Pixels != nil || base.Pixels == gr.plain(last[0], last[1]).Pixels {
+		t.Fatal("a tile has not faded in after groundFade")
+	}
+}
+
+// TestGroundDropsTilesOutOfView bakes border tiles, keeps drawing one of them, and checks that the others are dropped once they have not been drawn for groundKeep seconds while the drawn one stays.
+func TestGroundDropsTilesOutOfView(t *testing.T) {
+	gr, err := loadGround(projectFS(t), sim.DefaultData().World.TierDistance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tiles := borderTiles(gr, 3)
+	now := 0.0
+	for _, k := range tiles {
+		gr.begin(now)
+		gr.tile(k[0], k[1])
+		gr.evict()
+		now += 1.0 / stepRate
+	}
+	if len(gr.blends) != len(tiles) {
+		t.Fatalf("the ground holds %d tiles after drawing %d", len(gr.blends), len(tiles))
+	}
+	kept := tiles[0]
+	for now < 2*groundKeep {
+		gr.begin(now)
+		gr.tile(kept[0], kept[1])
+		gr.evict()
+		now += 1.0 / stepRate
+	}
+	if bt := gr.blends[kept]; len(gr.blends) != 1 || bt == nil || bt.src.Pixels == nil {
+		t.Fatalf("the ground holds %d tiles, want only the one still drawn", len(gr.blends))
 	}
 }
 

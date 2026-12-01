@@ -371,19 +371,35 @@ func (g *orbitGame) drawSmears(d *core.Drawing, p projection, alpha float64) {
 // smearLen is how many of a trail's points, newest first, a slash smear covers.
 const smearLen = 5
 
-// drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border.
+// drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border, and bakes the border tiles a margin beyond the view ahead of their coming into view.
 func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
+	gr := g.art.ground
+	gr.begin(g.clock.Seconds())
 	z := float32(p.zoom)
 	// Tiles overlap by a fraction of a point so no background shows between them.
 	size := groundTile*z + 0.75
 	x0, y0 := int(math.Floor(view.Min.X/groundTile)), int(math.Floor(view.Min.Y/groundTile))
-	for ty := y0; float64(ty*groundTile) < view.Max.Y; ty++ {
-		for tx := x0; float64(tx*groundTile) < view.Max.X; tx++ {
+	x1, y1 := int(math.Ceil(view.Max.X/groundTile)), int(math.Ceil(view.Max.Y/groundTile))
+	for ty := y0; ty < y1; ty++ {
+		for tx := x0; tx < x1; tx++ {
 			vx, vy := p.toView(float64(tx*groundTile), float64(ty*groundTile))
-			d.DrawImageIn(g.art.ground.tile(tx, ty), vx, vy, size, size)
+			base, blend, alpha := gr.tile(tx, ty)
+			d.DrawImageIn(base, vx, vy, size, size)
+			if blend.Pixels != nil {
+				d.SetAlpha(alpha)
+				d.DrawImageIn(blend, vx, vy, size, size)
+				d.SetAlpha(1)
+			}
 		}
 	}
-	g.art.ground.evict()
+	for ty := y0 - groundMargin; ty < y1+groundMargin; ty++ {
+		for tx := x0 - groundMargin; tx < x1+groundMargin; tx++ {
+			if tx < x0 || tx >= x1 || ty < y0 || ty >= y1 {
+				gr.ahead(tx, ty)
+			}
+		}
+	}
+	gr.evict()
 }
 
 // landmarkKinds are the decorations that read as landmarks (magic circles and ponds, rune stones and statues, lantern posts) rather than filler like flowers and trees.
@@ -771,32 +787,48 @@ func (g *orbitGame) drawBolt(d *core.Drawing, p projection, b bolt) {
 	d.SetAlpha(1)
 }
 
-// drawParticles draws sparks, motes and confetti.
+// drawParticles draws sparks, motes and confetti, in order. One Save and Restore holds them all: each sets its own alpha, the composite changes only between an additive particle and a normal one, the fill colour only between confetti of different colours, and only a turned particle saves the transform. This draws the same pixels as a Save and Restore around every particle with about two-thirds fewer operations for motes and a quarter fewer for sparks.
 func (g *orbitGame) drawParticles(d *core.Drawing, p projection) {
 	z := float32(p.zoom)
+	d.Save()
+	additive, filled := false, false
+	var fill core.Color
 	for _, pt := range g.fx.particles {
 		k := pt.age / pt.life
 		x, y := p.toView(pt.x, pt.y)
-		d.Save()
-		if pt.additive {
-			d.SetComposite(core.CompositeLighter)
+		if pt.additive != additive {
+			additive = pt.additive
+			if additive {
+				d.SetComposite(core.CompositeLighter)
+			} else {
+				d.SetComposite(core.CompositeSourceOver)
+			}
 		}
 		switch pt.kind {
 		case particleSpark:
 			d.SetAlpha(float32(1 - k))
 			drawTinted(d, g.art.spark, pt.color, x, y, float32(pt.size)*z*float32(1-0.5*k), float32(pt.rot))
 		case particleMote:
+			// A mote does not turn, so it is drawn in place without a transform of its own.
 			d.SetAlpha(float32(1-k) * 0.9)
-			drawTinted(d, g.art.mote, pt.color, x, y, float32(pt.size)*z, 0)
+			s := float32(pt.size) * z
+			h := s * g.art.mote.h / g.art.mote.w
+			d.DrawTintedImageIn(g.art.mote.src, pt.color, x-s/2, y-h/2, s, h)
 		case particleConfetti:
 			d.SetAlpha(float32(min(1, (1-k)*2)))
+			if !filled || fill != pt.color {
+				fill, filled = pt.color, true
+				d.SetFillColor(fill)
+			}
+			s := float32(pt.size) * z
+			d.Save()
 			d.Translate(x, y)
 			d.Rotate(float32(pt.rot))
-			s := float32(pt.size) * z
-			d.SetFillColor(pt.color).FillRect(-s, -s*0.5, 2*s, s)
+			d.FillRect(-s, -s*0.5, 2*s, s)
+			d.Restore()
 		}
-		d.Restore()
 	}
+	d.Restore()
 }
 
 // drawLabels draws, in view points, a name tag and health bar over every student and the floating numbers and labels.
