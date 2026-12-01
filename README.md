@@ -1,8 +1,58 @@
 # 星环学院 Orbit Academy
 
-A top-down 2D arena survival game on an endless map, built with [NSGo](https://github.com/nsgo-dev/nsgo) and [`github.com/nsgo-dev/game`](https://github.com/nsgo-dev/game). You walk an academy mage through sunlit courtyards, enchanted woods and crystal ruins while enchanted weapons orbit you on their own; monsters swarm in, other students roam the same map, and pickups grow your orbiting arsenal. `DESIGN.md` is the design contract (module `github.com/nsgo-dev/orbit-academy`).
+[![CI](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/ci.yml/badge.svg)](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/ci.yml)
+[![Pages](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/pages.yml/badge.svg)](https://github.com/nsgo-dev/orbit-academy-game/actions/workflows/pages.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Assets: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-lightgrey)](LICENSE-ASSETS.md)
 
-Play it in the browser at https://orbit-academy.nsgo.games, built from `main` by `.github/workflows/pages.yml`.
+A top-down arena survival game in an anime magic academy. Your weapons orbit you on their own: you only walk. Monsters swarm in from every side, other students roam the same endless map, and what you pick up grows your arsenal. Survive fifteen minutes, then face the final boss.
+
+**Play in the browser: https://orbit-academy.nsgo.games** (built from `main` on every push). Desktop and mobile builds come from the same code; there are no released packages yet.
+
+The game text is Simplified Chinese for now. The game is written entirely in Go with [NSGo](https://github.com/nsgo-dev/nsgo) and its game layer [`nsgo-dev/game`](https://github.com/nsgo-dev/game).
+
+![Title screen](docs/screenshots/title-desktop.jpg)
+
+| A busy fight | The final boss arrives |
+| --- | --- |
+| ![A fight in the academy courtyard](docs/screenshots/fight-desktop.jpg) | ![The eclipse colossus arrives](docs/screenshots/final-desktop.jpg) |
+
+![Two students' weapons clash on a phone](docs/screenshots/clash-phone.jpg)
+
+## How a run goes
+
+- **Walk; your weapons do the rest.** They orbit you and hit whatever they touch, with knockback. You start with the star blades; more kinds join as you find them, up to six slots.
+- **Pick things up.** Rune shards level a weapon, chests give a new weapon kind or a level, potions heal, the lodestone charm pulls pickups to you, and four boosts raise every weapon you own.
+- **Go further for more danger.** The map is endless. Every 1500 units from the start is a danger tier, through the academy courtyard (学院中庭), the enchanted forest (魔法森林) and the crystal ruins (水晶遗迹): tougher monsters and better drops.
+- **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other; the leaderboard ranks everyone by power.
+- **Fifteen minutes.** The swarm changes every two minutes after 4:30, a great slime arrives every three minutes, and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The five best runs are kept.
+
+### Weapons
+
+| | Weapon | How it fights |
+| --- | --- | --- |
+| <img src="resources/sprites/weapons/star.png" width="36" alt=""> | 星刃 star blades | Small blades on a close, fast orbit; the starter, and the inner guard that sweeps monsters pressed against you |
+| <img src="resources/sprites/weapons/bubble.png" width="36" alt=""> | 奥术法球 arcane orbs | Big orbs on a wide, slow orbit; low damage, strong knockback |
+| <img src="resources/sprites/weapons/yoyo.png" width="36" alt=""> | 回旋轮 chakrams | An orbit that pulses in and out, sweeping a ring band |
+| <img src="resources/sprites/weapons/lolly.png" width="36" alt=""> | 魔导书 grimoires | Heavy books on a mid orbit; slow, high damage, a small screen shake |
+| <img src="resources/sprites/weapons/zap.png" width="36" alt=""> | 雷晶 storm crystals | Slow crystals that zap the nearest enemy in range and chain to more |
+
+Every weapon has eight levels; the tables are in [`sim/data.yaml`](sim/data.yaml).
+
+### Pickups
+
+| | Pickup | Effect |
+| --- | --- | --- |
+| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 rune shard | +1 level to a random weapon below level 8 |
+| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 chest | Often a weapon kind you lack, otherwise a level |
+| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治愈药水 potion | +30 HP |
+| <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力护符 lodestone charm | Pickups within 200 units fly to you for 10 s |
+| <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量结晶 might | +15% damage for every weapon, up to 6 stacks |
+| <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾风徽章 haste | +10% spin speed, up to 5 stacks |
+| <img src="resources/sprites/pickups/reach.png" height="32" alt=""> | 扩环 reach | +8% orbit radius, up to 5 stacks |
+| <img src="resources/sprites/pickups/multi.png" height="32" alt=""> | 分身星饰 multi | +1 item on every weapon, up to 2 stacks |
+
+Boosts last until you fall. A player who falls drops some of their weapons for others to take.
 
 ## Controls
 
@@ -13,35 +63,57 @@ Play it in the browser at https://orbit-academy.nsgo.games, built from `main` by
 | Weapon stats (desktop) | 1–6 | | | Hover a hotbar slot |
 | Menus | Arrows, Enter or Space, Backspace | D-pad, South, East | Tap | Click |
 
-The keyboard and controller bindings are the input map in `game.yaml`; the touch joystick is `ui/controls.touch.yaml`.
+The keyboard and controller bindings are the input map in `game.yaml`; the touch joystick is `ui/controls.touch.yaml`. Settings hold the music and sound volumes, haptics on touch devices, and reduce motion, which among other things turns off screen shake.
 
-## Running and testing
+## Building from source
+
+You need Go 1.27 (see `go.mod`). NSGo and the game tools are Go tools of this module, so `go tool nsgo` works right after cloning. Platform SDKs are only needed for their targets (Xcode for macOS and iOS, the Android SDK for Android).
 
 ```sh
 go tool nsgo dev                      # run with hot reload on this desktop
-go tool nsgo dev -target web          # or another target
+go tool nsgo dev -target web          # or in the browser, or another target
+go tool nsgo build -target web        # a web build in dist/
 go tool nsgo check                    # vet
 go tool nsgo test ./...               # the rules, the bots and the view, headless
 go tool game check                    # screens, atlases and file references
 ```
 
-`TestRenderScreens` in `internal/view/` (`go tool nsgo test -run TestRenderScreens ./internal/view`) draws the title, play at the start, a busy fight, a clash, the pause menu and the result on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`; with `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text that the software renderer's bitmap font, by design, only marks with placeholder boxes.
+`nsgo.yaml` lists the build targets (Windows, Linux, Android, web, and macOS and iOS on a Mac) and `game.yaml` the export presets.
 
-## Layout
+### Tests
 
+The tests run without a window. Besides the unit tests, `sim/balance_test.go` and `bot/bot_test.go` play whole matches over several seeds and hold the game's feel to numbers: how hard the first minute is, how crowded the screen gets, how fast weapons grow, whether a typical run reaches minute ten and how often the final boss falls. The simulation is deterministic but chaotic, and runs take different paths on amd64 and arm64, so CI runs them on both (Linux and macOS).
+
+`TestRenderScreens` in `internal/view/` (`go tool nsgo test -run TestRenderScreens ./internal/view`) draws the title, play, a busy fight, a clash, the final boss, a victory, the pause menu and the results on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`. With `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text that the software renderer's bitmap font, by design, only marks with placeholder boxes. The screenshots in this README come from it.
+
+### Continuous integration and deployment
+
+- `.github/workflows/ci.yml` checks, tests and builds on Linux and macOS for every pull request and every push to `main`, checks the web, Windows and Android targets, and keeps the WebAssembly within `benchmarks/web-budget.json`.
+- `.github/workflows/pages.yml` builds the web version on every push to `main` and publishes it to GitHub Pages at orbit-academy.nsgo.games.
+
+## Project layout
+
+- `DESIGN.md`: the design contract. Rules, numbers, screens and resources are described there, and tests hold the code to it (for example, every file in `resources/` must be listed).
 - `sim/`: the rules, pure and deterministic. `World.Step` advances one 1/60 s tick from one input per player; `sim/data.yaml` holds every tunable.
 - `bot/`: the AI students, deciding from what they could see.
 - `internal/view/`: the view, one package with one export, `Root`.
-  - `game.go`: the game: the loop, the input, the screens, the run and how the world's events turn into effects, sounds and haptics.
+  - `game.go`: the loop, the input, the screens, the run and how the world's events turn into effects, sounds and haptics.
   - `camera.go`: the camera that follows the hero and the world-to-view projection.
   - `draw.go`, `looks.go`, `fx.go`, `ground.go`: drawing the world (ground, decorations, students, monsters, pickups, orbiting weapons, light), the per-entity animation state, the effects in flight, and the ground textures with the blends between areas.
   - `view.go`: the canvas, its pointer handling, the title screen and the floating joystick.
   - `ui.go`: the HUD and menus, laid out by `gameui` from `ui/*.screen.yaml` and `ui/strings.zh-Hans.yaml` with per-device nodes and checked at its reference sizes.
-  - `art.go`, `audio.go`, `profile.go`: the art and sounds in `resources/`, and the saved settings and best runs.
+  - `art.go`, `audio.go`, `profile.go`: the art and sounds in `resources/`, and the saved settings, hints and best runs.
 - `main.go`, `project.go`, `files.go`: the entry point, the parsed `game.yaml`, and the embedded data the view reads as it starts (`ui/`, the atlases' JSON, the ground textures), which stays at the root where the game tools expect it and which `go:embed` cannot reach from `internal/view/`.
 - `ui/`: the screen files, the string table and the touch layout `ui/controls.touch.yaml`.
 - `resources/`, `assets/`: the art and audio, listed in `DESIGN.md` and credited in `resources/CREDITS.md`.
+- `docs/screenshots/`: the images in this README.
+
+## Status
+
+Playable from the title to a cleared or lost run on desktop, mobile and the web. What comes next is tracked in the [issues](https://github.com/nsgo-dev/orbit-academy-game/issues), milestone by milestone: a complete run first (choosing upgrades, a growth curve that lasts fifteen minutes, results that show your build), then reasons to come back, more content, and a release.
+
+Before a pull request, run the checks in `AGENTS.md` and keep `DESIGN.md` in step with the code.
 
 ## License
 
-The code is MIT (`LICENSE`). The art, animation, music and sound effects in `resources/` and `assets/` are CC BY 4.0 (`LICENSE-ASSETS.md`); `resources/CREDITS.md` records how each was made.
+The code is MIT (`LICENSE`). The art, animation, music and sound effects in `resources/` and `assets/` are CC BY 4.0 (`LICENSE-ASSETS.md`); they were generated with AI models and post-processed, and `resources/CREDITS.md` records how each was made.
