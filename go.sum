@@ -57,6 +57,8 @@ github.com/nsgo-dev/goja v0.1.0-nsgo.2.0.20261122032045-fee2b34506fc h1:+NcUDZPr
 github.com/nsgo-dev/goja v0.1.0-nsgo.2.0.20261122032045-fee2b34506fc/go.mod h1:a8RchL/4Hq7YGP5XrWPTMOEFFyo2J6qe8GLHZQNRxxo=
 github.com/nsgo-dev/nsgo v0.4.1-0.20261201044534-8d1308396a8a h1:Bv/pmcf56JsAOBUJwNoOyE8GuVc+RJfKj7iqZT09HjY=
 github.com/nsgo-dev/nsgo v0.4.1-0.20261201044534-8d1308396a8a/go.mod h1:Smk9YPIEtxTxFroiB669qbvhBa1qDNRLnBDH5ksKv0g=
+github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261201120657-bbe6a134dab9 h1:YyUsGYqg9jQXX7DSk+4jWm5GOpbX8vGRQQxkHE5M/KM=
+github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261201120657-bbe6a134dab9/go.mod h1:Smk9YPIEtxTxFroiB669qbvhBa1qDNRLnBDH5ksKv0g=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/quic-go/go-ossfuzz-seeds v0.1.0 h1:APacT+iIaNF6fd8AGEiN3bT/Jtkd2jz4v4TzM7MFjy0=
 github.com/quic-go/go-ossfuzz-seeds v0.1.0/go.mod h1:3IOHRbJIc+L6YKMwfDtJAM9Vj9k0YY4muhuyUYk5tbk=
