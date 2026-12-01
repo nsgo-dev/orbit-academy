@@ -11,7 +11,7 @@ Original names, characters and art; nothing from any existing game or franchise.
 The approved target is concept `n4_academy` ("magic academy fantasy"): bright western-fantasy anime, sunny castle courtyards, magic circles, crystals, vivid blue-gold. In production it is executed as clean anime cel shading so it stays readable and consistent:
 
 - Characters: original anime students with normal anime proportions (about 5-6 heads tall, never chibi, never childish), clean confident line art, flat cel shadows with one soft gradient, a crisp rim light. Drawn in a top-down three-quarter view (seen from slightly above, facing the camera), so they sit on the ground plane.
-- Palette discipline, which is what keeps a 160-monster screen readable: the ground is light and neutral (cream stone, soft green grass, pale crystal-blue ruins); the player side is blue, white and gold; all monsters share one hue family (deep crimson to violet) so they read as "enemy" at a glance; pickups are gold or bright cyan; damage numbers are white/gold with a dark outline.
+- Palette discipline, which is what keeps a 160-monster screen readable: the ground is light and neutral (cream stone, soft green grass, pale crystal-blue ruins); the player side is blue, white and gold; each monster kind has its own colour so a swarm reads as a mix and the kinds are told apart at a glance (shadow slime teal-green, winged imp fiery orange-red, wraith ash grey, rune golem grey-brown stone; the bosses deep violet), and every monster shares one enemy cue: near-black violet shading and outline, glowing eyes, mouth or runes (lime, hot yellow-orange, magenta, molten orange) and its health bar; no monster is blue or cyan, the player side's and the pickups' colours; pickups are gold or bright cyan; damage numbers are white/gold with a dark outline.
 - Decoration is sparse: magic circles, crystals and statues appear as landmarks, not as wallpaper, so they never compete with weapon effects.
 - Weapons and effects glow (additive light trails, sparks) and are the brightest things on screen after pickups.
 - UI: dark navy panels with thin gold trim and rounded corners, white text, gold highlights, matching the concept.
@@ -47,7 +47,7 @@ Tunables live in `sim/data.yaml` (embedded, `version: 1`, unknown fields refused
 
 A run lasts 15 minutes (`run.lengthSeconds: 900` in `sim/data.yaml`). When they have passed, every spawn stops (the tier waves, the event timeline, whose boss still on its way is called off, and the local spawns around far bots) and the final boss, `run.finalBoss`, appears once near the human, just outside the camera. Defeating it while the hero stands wins the run: the sim emits `EventVictory`, dispels every other monster at once (each with an `EventKill` credited to no one, dropping nothing), and from then on nothing can hurt the human; `World.Won()` reports it next to `Over()`. A hero who falls first loses, even if the boss falls after.
 
-The final boss is the eclipse colossus `colossus` (星蚀巨像): a rune golem grown to boss size that walks, winds up and charges. Unlike every other monster it grows with the danger tier it appears in but not with match time (its data is its strength at the run's end), it hunts the human from any distance and it never despawns. In the view it is drawn with the rune golem's atlas, larger, multiplied by a cold violet tint, over a code-drawn aura (a breathing violet glow, two gold rune circles turning against each other flat on the ground and a gold rim that shakes as it winds up), so it reads as a different, final threat; gold marks the exceptional enemies: only the elites (a gold rim) and the final boss wear it.
+The final boss is the eclipse colossus `colossus` (星蚀巨像): a rune golem grown to boss size that walks, winds up and charges. Unlike every other monster it grows with the danger tier it appears in but not with match time (its data is its strength at the run's end), it hunts the human from any distance and it never despawns. In the view it is drawn with the rune golem's atlas, larger, recoloured violet (multiplied by a cold violet, then lit by a deeper violet added over it, so the grey-brown stone turns violet rather than charcoal), over a code-drawn aura (a breathing violet glow, two gold rune circles turning against each other flat on the ground and a gold rim that shakes as it winds up), so it reads as a different, final threat; gold marks the exceptional enemies: only the elites (a gold rim) and the final boss wear it.
 
 The victory plays for 3 s before the result: a gold "试炼通关！" banner, the music stops for a win stinger (the level-up chime played as a rising arpeggio: root, third, fifth, octave), confetti over the hero and in bursts around them, then the result. A cleared result says so in its title and time ("试炼通关", "通关时间 15:42") and paper confetti falls behind its panel (holding still with "reduce motion").
 
@@ -182,7 +182,7 @@ The profile (the music and sound volumes in percent, the other settings, runs st
 
 Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n4_academy.png` as a style reference through `/v1/images/edits` so every asset shares its look (characters, the title and the icon also use the approved heroine sheet as a second reference); `doubao-seedance-2.0` image-to-video for the animated characters and monsters, looped and keyed from a flat green background; ElevenLabs `music_v2_5` for music and `eleven_text_to_sound_v2` for effects. Post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Sprites have transparent backgrounds, no text, no cast shadows (the game draws soft contact shadows itself).
 
-`resources/CREDITS.md` records the model, exact prompt, references and post-processing of every file. `resources_test.go` loads every atlas through `sprite.LoadAtlas` and checks that this section names every file in `resources/` and `assets/` and nothing else. Budget: `resources/` under 20 MB (MB of 2^20 bytes; `TestResourcesStayUnderBudget` reads this number); it is 10.7 MB now (sprites 8.3 MB, of which monsters 4.0 MB, decorations 2.4 MB and characters 1.5 MB; audio 1.9 MB; title 0.4 MB; ground 0.1 MB).
+`resources/CREDITS.md` records the model, exact prompt, references and post-processing of every file. `resources_test.go` loads every atlas through `sprite.LoadAtlas` and checks that this section names every file in `resources/` and `assets/` and nothing else. Budget: `resources/` under 20 MB (MB of 2^20 bytes; `TestResourcesStayUnderBudget` reads this number); it is 10.7 MB now (sprites 8.2 MB, of which monsters 3.8 MB, decorations 2.4 MB and characters 1.5 MB; audio 1.9 MB; title 0.4 MB; ground 0.1 MB).
 
 ### Animated atlases
 
@@ -198,17 +198,17 @@ Characters (`resources/sprites/chars/`, original academy students, top-down thre
 | dark-haired warlock in a deep teal cloak | `resources/sprites/chars/bot_cat.png`, `resources/sprites/chars/bot_cat.json` | 94x180 | 143 / 102 | `resources/sprites/chars/bot_cat_portrait.png` |
 | green-cloaked archer girl | `resources/sprites/chars/bot_bunny.png`, `resources/sprites/chars/bot_bunny.json` | 72x180 | 81 / 102 | `resources/sprites/chars/bot_bunny_portrait.png` |
 
-Monsters (`resources/sprites/monsters/`, crimson-to-violet family with magenta glows; tag `move` frames 0-15; 8x2 grid; RGBA PNG):
+Monsters (`resources/sprites/monsters/`, a colour per kind over shared near-black violet shading, recoloured offline from the generated crimson-to-violet art (see `resources/CREDITS.md`); tag `move` frames 0-15; 8x2 grid; RGBA PNG):
 
 | Monster | Atlas | Frame | move ms | Motion |
 |---|---|---|---|---|
-| `blob` shadow slime | `resources/sprites/monsters/blob.png`, `resources/sprites/monsters/blob.json` | 150x160 | 146 | bounces and squishes |
-| `jelly` winged imp | `resources/sprites/monsters/jelly.png`, `resources/sprites/monsters/jelly.json` | 243x160 | 104 | hovers, flaps |
-| `shroom` rune golem | `resources/sprites/monsters/shroom.png`, `resources/sprites/monsters/shroom.json` | 191x160 | 182 | stomps, runes pulse |
-| `puff` wraith | `resources/sprites/monsters/puff.png`, `resources/sprites/monsters/puff.json` | 185x160 | 156 | floats, cloak tails ripple |
-| `bigblob` great shadow slime (boss) | `resources/sprites/monsters/bigblob.png`, `resources/sprites/monsters/bigblob.json` | 244x240 | 148 | wobbles and pulses, crystal crown |
+| `blob` shadow slime | `resources/sprites/monsters/blob.png`, `resources/sprites/monsters/blob.json` | 150x160 | 146 | bounces and squishes; teal-green ooze, lime eyes and grin |
+| `jelly` winged imp | `resources/sprites/monsters/jelly.png`, `resources/sprites/monsters/jelly.json` | 243x160 | 104 | hovers, flaps; fiery orange-red, hot yellow-orange eyes and rim |
+| `shroom` rune golem | `resources/sprites/monsters/shroom.png`, `resources/sprites/monsters/shroom.json` | 191x160 | 182 | stomps, runes pulse; grey-brown stone, molten orange runes |
+| `puff` wraith | `resources/sprites/monsters/puff.png`, `resources/sprites/monsters/puff.json` | 185x160 | 156 | floats, cloak tails ripple; ash-grey cloak, magenta eyes and cloak edges |
+| `bigblob` great shadow slime (boss) | `resources/sprites/monsters/bigblob.png`, `resources/sprites/monsters/bigblob.json` | 244x240 | 148 | wobbles and pulses, crystal crown; deep violet, magenta glows |
 
-The phantom lord `phantom` and the final boss `colossus` have no atlas of their own: the view draws them with `puff`'s and `shroom`'s, larger and tinted, the colossus with its aura in code (`monsterAtlases` and `monsterTints` in `internal/view/art.go`).
+The phantom lord `phantom` and the final boss `colossus` have no atlas of their own: the view draws them with `puff`'s and `shroom`'s, larger and recoloured violet (each multiplied by a cold violet, then lit by a deeper violet added over it), the colossus with its aura in code (`monsterAtlases` and `monsterTints` in `internal/view/art.go`).
 
 ### Static sprites
 

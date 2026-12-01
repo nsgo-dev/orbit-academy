@@ -110,9 +110,9 @@ type animated struct {
 	height float32
 	// facing is which way the source frames face, from artFacing.
 	facing facing
-	// tint multiplies the art's colours when tinted is set (monsterTints).
-	tint   core.Color
-	tinted bool
+	// tint multiplies the art's colours and light is then added over them as the art multiplied by it, when tinted is set (monsterTints).
+	tint, light core.Color
+	tinted      bool
 }
 
 // facing is which way an atlas's source frames face on screen.
@@ -199,16 +199,21 @@ var monsterHeights = map[string]float32{
 	"colossus": 206,
 }
 
-// monsterAtlases names the atlas of a monster drawn with another monster's art, by monster id; the others use their own (sprites/monsters/<id>). The final boss, the eclipse colossus, is the rune golem grown to boss size, darkened by its monsterTints entry and wrapped in an aura drawn in code (drawFinalAura), so it reads as a different, final threat without art of its own. The mid-run phantom lord is the wraith grown to boss size and tinted the same way.
+// monsterAtlases names the atlas of a monster drawn with another monster's art, by monster id; the others use their own (sprites/monsters/<id>). The final boss, the eclipse colossus, is the rune golem grown to boss size, turned violet by its monsterTints entry and wrapped in an aura drawn in code (drawFinalAura), so it reads as a different, final threat without art of its own. The mid-run phantom lord is the wraith grown to boss size and turned violet the same way.
 var monsterAtlases = map[string]string{
 	"phantom":  "puff",
 	"colossus": "shroom",
 }
 
-// monsterTints are the colours a monster's art is multiplied by, by monster id, for the monsters that borrow another's atlas.
-var monsterTints = map[string]core.Color{
-	"phantom":  core.RGB(0xc7a6ff),
-	"colossus": core.RGB(0x9d8cff),
+// monsterTint recolours a monster's art in the view: its colours are multiplied by mul, then the art multiplied by light is added over them. A multiply alone can only darken, and it turns the golem's grey-brown stone and the wraith's ash grey a dark charcoal; the added light lifts them into the bosses' clear violet while the dark outlines stay dark.
+type monsterTint struct {
+	mul, light core.Color
+}
+
+// monsterTints are how a monster's art is recoloured, by monster id, for the monsters that borrow another's atlas.
+var monsterTints = map[string]monsterTint{
+	"phantom":  {mul: core.RGB(0x9a78ff), light: core.RGB(0x5a2aa8)},
+	"colossus": {mul: core.RGB(0x8a70ff), light: core.RGB(0x6a30b0)},
 }
 
 // loadImage returns the image at path under resources/ with its size from staticSizes.
@@ -299,7 +304,9 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 			return nil, fmt.Errorf("monster %s has no facing", m.ID)
 		}
 		an := &animated{src: src, uri: "asset:sprites/monsters/" + file + ".png", walk: move, idle: move, height: h, facing: face}
-		an.tint, an.tinted = monsterTints[m.ID]
+		if t, ok := monsterTints[m.ID]; ok {
+			an.tint, an.light, an.tinted = t.mul, t.light, true
+		}
 		a.monsters[m.ID] = an
 	}
 	for k := range sim.NumWeaponKinds {

@@ -7,7 +7,7 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// Effect colours. The player side is blue, white and gold; enemies are crimson to violet; pickups are gold or cyan.
+// Effect colours. The player side is blue, white and gold; pickups are gold or cyan. Each monster kind has its own body colour, but the enemy side's effects keep one colour for every kind, as part of the cue all monsters share: a monster's bite flashes crimson and a kill pops a violet ring and motes, never blue or cyan.
 var (
 	colorGold      = core.RGB(0xffd76a)
 	colorGoldDeep  = core.RGB(0xf2a93b)
