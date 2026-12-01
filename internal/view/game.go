@@ -785,7 +785,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				md := &g.data.Monsters[e.Monster]
 				gh := ghost{monster: md.ID, x: e.Pos.X, y: e.Pos.Y + md.Radius*0.6, scale: 1}
 				if lk := g.looks.monsters[sim.MonsterID(e.Target.ID)]; lk != nil {
-					gh.flip, gh.t = lk.right, lk.t.Seconds()
+					gh.flip, gh.t = g.art.monsters[md.ID].mirrored(lk.right), lk.t.Seconds()
 				}
 				g.fx.ghost(gh)
 				g.fx.motes(e.Pos.X, e.Pos.Y, 9, core.RGB(0x3a1450), md.Radius, 16, false)

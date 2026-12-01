@@ -371,7 +371,7 @@ func (g *orbitGame) drawPlayer(d *core.Drawing, p projection, pl sim.PlayerState
 		sqx, sqy = 1.08, 0.92
 	}
 	sx := scale * sqx
-	if right {
+	if a.mirrored(right) {
 		sx = -sx
 	}
 	d.Save()
@@ -410,7 +410,7 @@ func (g *orbitGame) drawMonster(d *core.Drawing, p projection, m sim.MonsterStat
 		sqx, sqy = sqx*1.1, sqy*0.9
 	}
 	sx := scale * sqx
-	if right {
+	if a.mirrored(right) {
 		sx = -sx
 	}
 	drawFrame(d, a.src, f, vx, vy, sx, scale*sqy, 0)

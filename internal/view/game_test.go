@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path"
 	"strings"
@@ -590,5 +591,82 @@ func TestDesktopStartsMaximized(t *testing.T) {
 	app, _ = startGame(t, phone)
 	if n := toggles(app); n != 0 {
 		t.Errorf("a phone was asked to maximize %d times", n)
+	}
+}
+
+// drawnFacesRight reports whether a's art, drawn for a body facing right (or left), shows it facing the screen's right, and whether it faces a side at all.
+func drawnFacesRight(a *animated, right bool) (faces, sideways bool) {
+	if a.facing == faceFront {
+		return false, false
+	}
+	faces = a.facing == faceRight
+	if a.mirrored(right) {
+		faces = !faces
+	}
+	return faces, true
+}
+
+// TestCharactersFaceWhereTheyMove walks the hero left and then right and checks that the drawn sprite faces each way, then lets the bots and monsters move and checks every student and every sideways monster on the screen faces the way it goes.
+func TestCharactersFaceWhereTheyMove(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	for _, key := range []string{"left", "right"} {
+		app.KeyDown(key)
+		app.Advance(time.Second / 2)
+		lk := g.looks.players[g.run.human]
+		faces, _ := drawnFacesRight(g.art.chars["hero"], lk.right)
+		if want := key == "right"; faces != want || !lk.moving {
+			t.Errorf("walking %s the hero is drawn facing right %v (moving %v)", key, faces, lk.moving)
+		}
+		app.KeyUp(key)
+	}
+	for _, skin := range g.data.Bots.Skins {
+		for _, right := range []bool{false, true} {
+			if faces, _ := drawnFacesRight(g.art.chars[skin], right); faces != right {
+				t.Errorf("the %s student facing right %v is drawn facing right %v", skin, right, faces)
+			}
+		}
+	}
+	var students, monsters int
+	for range 240 {
+		if students > 20 && monsters > 20 || g.screen != screenPlay {
+			break
+		}
+		app.Advance(time.Second / 2)
+		v := g.run.view
+		for i := range v.PlayerCount() {
+			p := v.PlayerAt(i)
+			lk := g.looks.players[p.ID]
+			if !p.Alive || lk == nil || math.Abs(p.Facing.X) < 0.5 {
+				continue
+			}
+			a := g.art.chars[p.Skin]
+			if a == nil {
+				a = g.art.chars["hero"]
+			}
+			if faces, _ := drawnFacesRight(a, lk.right); faces != (p.Facing.X > 0) {
+				t.Fatalf("%s heading %v is drawn facing right %v", p.Name, p.Facing, faces)
+			}
+			students++
+		}
+		for i := range v.MonsterCount() {
+			m := v.MonsterAt(i)
+			lk := g.looks.monsters[m.ID]
+			if lk == nil || math.Abs(m.Vel.X) <= walkSpeed {
+				continue
+			}
+			faces, sideways := drawnFacesRight(g.art.monsters[g.data.Monsters[m.Kind].ID], lk.right)
+			if !sideways {
+				continue
+			}
+			if faces != (m.Vel.X > 0) {
+				t.Fatalf("a %s moving at %v is drawn facing right %v", g.data.Monsters[m.Kind].ID, m.Vel, faces)
+			}
+			monsters++
+		}
+	}
+	if students == 0 || monsters == 0 {
+		t.Errorf("checked %d students and %d sideways monsters", students, monsters)
 	}
 }

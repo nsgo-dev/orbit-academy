@@ -13,7 +13,7 @@ const trailLen = 7
 type actorLook struct {
 	t      time.Duration
 	moving bool
-	// right is whether it faces right; the art faces left.
+	// right is whether it faces right, the way it last moved sideways; animated.mirrored turns that into whether its art is mirrored.
 	right bool
 	seen  int64
 }

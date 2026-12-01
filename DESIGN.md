@@ -90,7 +90,7 @@ Anime action-game impact, not toy bounciness:
 
 - Hits: a white hit flash on the target, a short knockback, sparks, and stylish damage numbers that pop up and fade (bigger and gold for heavy hits). Heavy hits and clashes add a 2-3 frame hit-stop and a tiny screen shake (both off with "reduce motion").
 - Weapons leave additive light trails along their orbit; level-ups play a brief radial glow and a rune circle under the owner.
-- Movement: students play their `walk` clip while moving and `idle` while standing, flip to face where they walk, and add a light step bob and a lean into the walking direction in code; monsters play `move`. The view evens out clip paces (the two 81 ms walks play slower). Squash on hit, the hit flash and the dissolve come from code.
+- Movement: students play their `walk` clip while moving and `idle` while standing, are drawn facing where they walk (mirrored from the way their frames face: every student's frames and the winged imp's face right, the slimes, the golem and the wraith face the camera and are never mirrored; the view's `artFacing` table records it per atlas), and add a light step bob and a lean into the walking direction in code; monsters play `move`. The view evens out clip paces (the two 81 ms walks play slower). Squash on hit, the hit flash and the dissolve come from code.
 - Kills: monsters dissolve into dark motes with a burst of light; pickups spring out and drift to the player under a magnet with an arc.
 - Sound: crisp magical impacts, sword swishes, crystal chimes, a level-up fanfare, and an adventurous, light fantasy orchestral loop.
 - Light haptics on mobile for hits taken, clashes and level-ups if NSGo offers them; settings for sound, haptics and reduced motion are saved.
@@ -136,7 +136,7 @@ Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n
 
 Each atlas is a PNG plus an Aseprite-style JSON (array of frames, `meta.frameTags`, per-frame `duration` in ms, no trimming, pivot at the bottom centre, x 0.5 and y 0.97 of the frame) that `sprite.LoadAtlas` reads; all clips of one atlas share one frame size so switching clips does not jump. Every tag is a forward loop of 16 frames played at the source video's real speed. Code may override durations.
 
-Characters (`resources/sprites/chars/`, original academy students, top-down three-quarter view facing the camera; frame height 180 px; tags `walk` frames 0-15 and `idle` frames 16-31; 8x4 grid; palette PNG with alpha). Each also has a 256x256 true-colour head-and-shoulders portrait with a transparent background. The hero's portrait leans in beside the result panel; the bots' portraits are reserved for later screens and are not drawn yet.
+Characters (`resources/sprites/chars/`, original academy students, top-down three-quarter view facing the camera, turned a little to the screen's right as they walk; frame height 180 px; tags `walk` frames 0-15 and `idle` frames 16-31; 8x4 grid; palette PNG with alpha). Each also has a 256x256 true-colour head-and-shoulders portrait with a transparent background. The hero's portrait leans in beside the result panel; the bots' portraits are reserved for later screens and are not drawn yet.
 
 | Character | Atlas | Frame | walk / idle ms | Portrait |
 |---|---|---|---|---|
