@@ -34,9 +34,15 @@ func (g *orbitGame) view() core.Node {
 		OnLayout: func(b core.Bounds) {
 			g.setSize(b.Size)
 		},
-		OnPress:      g.onPress,
-		OnMouseDown:  g.onMouseDown,
-		OnMouseUp:    func(ev core.MouseButtonEvent) { g.mouse.walking = g.mouse.walking && ev.Button != core.MouseButtonLeft },
+		OnPress:     g.onPress,
+		OnMouseDown: g.onMouseDown,
+		OnMouseUp: func(ev core.MouseButtonEvent) {
+			g.mouse.walking = g.mouse.walking && ev.Button != core.MouseButtonLeft
+			if ev.Button == core.MouseButtonLeft {
+				g.endSlide(ev.Position)
+			}
+		},
+		OnTouch:      g.onTouch,
 		OnMouseMove:  g.onMouseMove,
 		OnMouseLeave: func(core.MouseEvent) { g.mouse.inside, g.mouse.walking = false, false },
 		Children: []core.Node{
@@ -98,13 +104,10 @@ func (g *orbitGame) toggleBoard() {
 	g.syncHUD()
 }
 
-// onAccessibilityAction presses what a screen reader activates: a button of the menu on show or of the HUD, a weapon slot, or the phone's leaderboard.
+// onAccessibilityAction presses what a screen reader activates, a button of the menu on show or of the HUD, a weapon slot, or the phone's leaderboard, and moves the settings' volume sliders as it adjusts them.
 func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
-	if ev.Action != core.ActionActivate {
-		return
-	}
 	m := g.activeMenu()
-	if m == nil && g.screen == screenPlay {
+	if m == nil && g.screen == screenPlay && ev.Action == core.ActionActivate {
 		m = g.ui.hud
 		if ev.NodeID == boardToggle {
 			g.toggleBoard()
@@ -120,14 +123,85 @@ func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
 	if m == nil {
 		return
 	}
+	if sl, ok := m.Widget(ev.NodeID).(*gameui.Slider); ok && !sl.Hidden {
+		switch {
+		case ev.HasValue:
+			sl.SetValue(ev.Value)
+		case ev.Action == core.ActionIncrement:
+			sl.SetValue(sl.Value + sl.Step)
+		case ev.Action == core.ActionDecrement:
+			sl.SetValue(sl.Value - sl.Step)
+		}
+		return
+	}
+	if ev.Action != core.ActionActivate {
+		return
+	}
 	if b := button(m, ev.NodeID); b != nil && !b.Hidden && b.OnClick != nil {
 		b.OnClick()
 	}
 }
 
-// onMouseDown starts walking toward the cursor while the left button is held over the world.
+// beginSlide starts dragging a slider of the menu on show when pos is over one, and reports whether it did. A tap on a slider sets it through onPress as well; the drag lets the finger or the mouse slide it.
+func (g *orbitGame) beginSlide(pos core.Point) bool {
+	m := g.activeMenu()
+	if m == nil {
+		return false
+	}
+	if _, ok := m.Root.HitTest(pos).(*gameui.Slider); !ok {
+		return false
+	}
+	g.sliding = m
+	m.Root.OnPointerDown(pos)
+	return true
+}
+
+// moveSlide follows the finger dragging a slider.
+func (g *orbitGame) moveSlide(pos core.Point) {
+	if g.sliding != nil {
+		g.sliding.Root.OnPointerMove(pos)
+	}
+}
+
+// endSlide lets go of the slider being dragged.
+func (g *orbitGame) endSlide(pos core.Point) {
+	if g.sliding != nil {
+		g.sliding.Root.OnPointerUp(pos)
+		g.sliding = nil
+	}
+}
+
+// onTouch drags the menus' sliders with a finger.
+func (g *orbitGame) onTouch(ev core.TouchEvent) {
+	var pos core.Point
+	found := false
+	for _, t := range ev.Touches {
+		if t.Changed {
+			pos, found = t.Position, true
+			break
+		}
+	}
+	if !found {
+		return
+	}
+	switch ev.Phase {
+	case core.TouchStart:
+		if g.sliding == nil {
+			g.beginSlide(pos)
+		}
+	case core.TouchMove:
+		g.moveSlide(pos)
+	case core.TouchEnd, core.TouchCancel:
+		g.endSlide(pos)
+	}
+}
+
+// onMouseDown starts dragging a menu's slider under the cursor, or walking toward the cursor while the left button is held over the world.
 func (g *orbitGame) onMouseDown(ev core.MouseButtonEvent) {
 	g.mouse.pos = ev.Position
+	if ev.Button == core.MouseButtonLeft && g.beginSlide(ev.Position) {
+		return
+	}
 	if ev.Button != core.MouseButtonLeft || g.screen != screenPlay || g.activeMenu() != nil {
 		return
 	}
@@ -148,7 +222,9 @@ func (g *orbitGame) onMouseMove(ev core.MouseEvent) {
 	if ev.PressedButton != core.MouseButtonLeft {
 		g.mouse.walking = false
 	}
-	if m := g.activeMenu(); m != nil {
+	if g.sliding != nil {
+		g.moveSlide(ev.Position)
+	} else if m := g.activeMenu(); m != nil {
 		m.Root.OnPointerMove(ev.Position)
 	} else if g.screen == screenPlay {
 		g.ui.hud.Root.OnPointerMove(ev.Position)
@@ -184,7 +260,7 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		if m == g.ui.result {
 			g.drawResultPortrait(d)
 		}
-		screenNodes(d, m)
+		g.ui.screenNodes(d, m)
 	}
 }
 
@@ -234,6 +310,7 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.drawBoxArrow(d, p, safe)
 	g.drawBanner(d, "banner-area", g.areaBanner, g.areaBannerUntil, w/2, float32(safe.Top)+h*0.14, 22, colorGold)
 	g.drawBanner(d, "banner-boss", g.banner, g.bannerUntil, w/2, float32(safe.Top)+h*0.22, 26, core.RGB(0xff7aa8))
+	g.drawToast(d, w, h)
 	g.ui.hud.SetSafeArea(safe)
 	g.ui.hud.Draw(d, core.Bounds{Size: size})
 	g.drawHPBar(d, hero)
@@ -241,7 +318,7 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.drawMagnet(d, hero)
 	g.drawBoosts(d, hero)
 	g.drawTooltip(d, safe)
-	screenNodes(d, g.ui.hud)
+	g.ui.screenNodes(d, g.ui.hud)
 	g.hudNodes(d, hero)
 	g.drawStick(d)
 }
@@ -329,7 +406,7 @@ func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) 
 	cy := areaTop + (top-areaTop)*0.46
 	g.drawLogo(d, cx, cy, logoSize)
 	menu.Draw(d, core.Bounds{Size: size})
-	screenNodes(d, menu)
+	g.ui.screenNodes(d, menu)
 }
 
 // drawLogo draws 星环学院 at (cx, cy) with a ring of glowing blades orbiting it in perspective.
