@@ -72,7 +72,14 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"drop misplace": {"        - item: heart\n          weight: 5\n", "        - item: drop\n          weight: 5\n"},
 		"run length":    {"lengthSeconds: 900", "lengthSeconds: 0"},
 		"final unknown": {"finalBoss: colossus", "finalBoss: dragon"},
-		"final is boss": {"finalBoss: colossus", "finalBoss: bigblob"},
+		"final is boss": {"finalBoss: colossus", "finalBoss: phantom"},
+		"final splits":  {"finalBoss: colossus", "finalBoss: bigblob"},
+		"event kind":    {"kind: horde", "kind: stampede"},
+		"event order":   {"{at: 210, kind: elite", "{at: 100, kind: elite"},
+		"boss count":    {"kind: boss, monster: bigblob}", "kind: boss, monster: bigblob, count: 2}"},
+		"horde count":   {"kind: horde, monster: blob, count: 18}", "kind: horde, monster: blob}"},
+		"elite loot":    {"loot: m_elite", "loot: m_none"},
+		"final event":   {"monster: phantom}", "monster: colossus}"},
 		"final in wave": {"            - enemy: jelly\n", "            - enemy: colossus\n"},
 		"final local":   {"local: [blob, jelly]", "local: [blob, colossus]"},
 	}
@@ -100,7 +107,7 @@ func TestDataLookups(t *testing.T) {
 			t.Fatal("Level does not clamp")
 		}
 	}
-	for _, id := range []string{"blob", "jelly", "shroom", "puff", "bigblob", "colossus"} {
+	for _, id := range []string{"blob", "jelly", "shroom", "puff", "bigblob", "phantom", "colossus"} {
 		if _, ok := d.MonsterKindByID(id); !ok {
 			t.Fatalf("monster %s missing", id)
 		}

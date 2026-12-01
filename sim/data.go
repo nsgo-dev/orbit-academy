@@ -2,11 +2,13 @@ package sim
 
 import (
 	"bytes"
+	"cmp"
 	_ "embed"
 	"errors"
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/nsgo-dev/game/pkg/loot"
@@ -58,7 +60,7 @@ type Data struct {
 	Combat   CombatData    `yaml:"combat"`
 	Weapons  []WeaponData  `yaml:"weapons"`
 	Monsters []MonsterData `yaml:"monsters"`
-	Boss     BossData      `yaml:"boss"`
+	Events   EventsData    `yaml:"events"`
 	Run      RunData       `yaml:"run"`
 	Spawning SpawnData     `yaml:"spawning"`
 	Pickups  PickupData    `yaml:"pickups"`
@@ -209,11 +211,53 @@ type MonsterData struct {
 	SplitCount     int     `yaml:"splitCount,omitempty"`
 }
 
-// BossData schedules the boss near the human player.
-type BossData struct {
-	Monster         string  `yaml:"monster"`
-	IntervalSeconds float64 `yaml:"intervalSeconds"`
-	RingMargin      float64 `yaml:"ringMargin"`
+// Timeline event kinds.
+const (
+	// EventHorde surrounds the human with Count monsters at once, evenly spaced on a ring just outside its camera.
+	EventHorde = "horde"
+	// EventElite sends Count elite variants of the monster from just outside the camera.
+	EventElite = "elite"
+	// EventBoss warns of a boss WarnSeconds ahead, then the boss arrives where the warning showed.
+	EventBoss = "boss"
+)
+
+// EventsData is the run's timeline of peaks around the human: hordes, elites and bosses, each at a fixed match time, so a run has the same rhythm every time.
+type EventsData struct {
+	// WarnSeconds is how long before a boss arrives its warning shows.
+	WarnSeconds float64 `yaml:"warnSeconds"`
+	// RingMargin is how far beyond the human's camera the events' monsters appear (and the final boss).
+	RingMargin float64   `yaml:"ringMargin"`
+	Elite      EliteData `yaml:"elite"`
+	// Timeline lists the events in order of their time.
+	Timeline []TimedEvent `yaml:"timeline"`
+}
+
+// EliteData tunes every elite variant against its monster: its health, size (radius and mass) and damage multipliers, and the loot table it drops on top of its monster's, which should hold a chest.
+type EliteData struct {
+	HPScale     float64 `yaml:"hpScale"`
+	SizeScale   float64 `yaml:"sizeScale"`
+	DamageScale float64 `yaml:"damageScale"`
+	Loot        string  `yaml:"loot"`
+}
+
+// TimedEvent is one entry of the timeline: at At seconds of match time, Kind (EventHorde, EventElite or EventBoss) of Monster; Count is how many for a horde or elites, and unset for a boss. Events from the run's length on never come: every spawn has stopped by then.
+type TimedEvent struct {
+	At      float64 `yaml:"at"`
+	Kind    string  `yaml:"kind"`
+	Monster string  `yaml:"monster"`
+	Count   int     `yaml:"count,omitempty"`
+}
+
+type timedEventYAML TimedEvent
+
+// MarshalYAML writes a timeline entry in flow style so the timeline reads as one line per event.
+func (e TimedEvent) MarshalYAML() (any, error) {
+	var n yaml.Node
+	if err := n.Encode(timedEventYAML(e)); err != nil {
+		return nil, err
+	}
+	n.Style = yaml.FlowStyle
+	return &n, nil
 }
 
 // RunData sets the run's goal: after LengthSeconds of match time every spawn stops and FinalBoss appears near the human; defeating it wins the run.
@@ -374,13 +418,24 @@ type compiled struct {
 	pickupItems  map[string]pickupItem
 	decorWeights []float64
 	names        []string
-	bossKind     MonsterKind
 	finalKind    MonsterKind
-	splitKinds   []int
-	tierLocal    [MaxTiers][]MonsterKind
-	maxMonsterR  float64
+	// timeline is Data.Events.Timeline as monster kinds, and schedule its entries in the order they fire: a boss's at its warning, WarnSeconds early.
+	timeline    []timedEvent
+	schedule    []int
+	splitKinds  []int
+	tierLocal   [MaxTiers][]MonsterKind
+	maxMonsterR float64
 	// maxRingMargin is the widest margin any spawn ring adds beyond the camera.
 	maxRingMargin float64
+}
+
+// timedEvent is a timeline entry with its monster looked up.
+type timedEvent struct {
+	kind    string
+	monster MonsterKind
+	count   int
+	// fire is when the entry fires, in seconds: a boss's warning comes WarnSeconds before it.
+	fire float64
 }
 
 type behavior uint8
@@ -591,19 +646,17 @@ func (d *Data) compile() (*compiled, error) {
 		}
 		c.splitKinds[i] = int(k)
 	}
-	bk, ok := c.monsterIndex[d.Boss.Monster]
-	if !ok || !positive(d.Boss.IntervalSeconds) || !nonNegative(d.Boss.RingMargin) {
-		return nil, errors.New("boss needs a known monster and a positive interval")
-	}
-	c.bossKind = bk
 	fk, ok := c.monsterIndex[d.Run.FinalBoss]
 	if !ok || !positive(d.Run.LengthSeconds) {
 		return nil, errors.New("run needs a positive lengthSeconds and a known finalBoss monster")
 	}
-	if fk == bk || d.Monsters[fk].SplitInto != "" {
-		return nil, errors.New("run.finalBoss must be its own monster, not the recurring boss, and must not split")
+	if d.Monsters[fk].SplitInto != "" {
+		return nil, errors.New("run.finalBoss must not split")
 	}
 	c.finalKind = fk
+	if err := c.compileEvents(d, lib); err != nil {
+		return nil, err
+	}
 	s := d.Spawning
 	if s.CapStart < 0 || s.CapMax < s.CapStart || s.CapMax > w.MaxMonsters || !nonNegative(s.CapPerMinute, s.HPPerMinute, s.DamagePerMinute, s.SplitScatter) {
 		return nil, errors.New("spawning: need 0 <= capStart <= capMax <= world.maxMonsters and non-negative growth")
@@ -611,7 +664,7 @@ func (d *Data) compile() (*compiled, error) {
 	if s.MaxPerTick < 1 {
 		return nil, errors.New("spawning.maxPerTick must be positive")
 	}
-	c.maxRingMargin = max(d.Boss.RingMargin, s.Local.RingMargin)
+	c.maxRingMargin = max(d.Events.RingMargin, s.Local.RingMargin)
 	if s.DespawnCheckTicks < 1 {
 		return nil, errors.New("spawning.despawnCheckTicks must be positive")
 	}
@@ -754,6 +807,51 @@ func (d *Data) RunScore(survivalTicks int64, furthestTier int) int {
 	secs := min(max(survivalTicks, 0)/int64(d.World.TickRate), int64(d.Run.LengthSeconds))
 	m := d.Score.TierMultipliers[min(max(furthestTier, 0), len(d.Score.TierMultipliers)-1)]
 	return int(math.Round(float64(float64(secs*int64(d.Score.PointsPerSecond)) * m)))
+}
+
+// compileEvents checks the timeline and looks up its monsters.
+func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
+	ev := &d.Events
+	el := &ev.Elite
+	if !positive(ev.WarnSeconds, el.HPScale, el.SizeScale, el.DamageScale) || !nonNegative(ev.RingMargin) {
+		return errors.New("events: warnSeconds and the elite scales must be positive, ringMargin not negative")
+	}
+	if !lib.Has(el.Loot) {
+		return fmt.Errorf("events.elite: loot table %q does not exist", el.Loot)
+	}
+	last := 0.0
+	for i, e := range ev.Timeline {
+		k, ok := c.monsterIndex[e.Monster]
+		if !ok || k == c.finalKind {
+			return fmt.Errorf("events.timeline[%d]: monster %q does not exist or is the final boss", i, e.Monster)
+		}
+		if !nonNegative(e.At) || e.At < last {
+			return fmt.Errorf("events.timeline[%d]: at must not be negative and the timeline must be in order", i)
+		}
+		last = e.At
+		te := timedEvent{kind: e.Kind, monster: k, count: e.Count, fire: e.At}
+		switch e.Kind {
+		case EventHorde, EventElite:
+			if e.Count < 1 {
+				return fmt.Errorf("events.timeline[%d]: a %s needs a positive count", i, e.Kind)
+			}
+		case EventBoss:
+			if e.Count != 0 || e.At < ev.WarnSeconds {
+				return fmt.Errorf("events.timeline[%d]: a boss takes no count and comes no sooner than warnSeconds", i)
+			}
+			te.fire = e.At - ev.WarnSeconds
+		default:
+			return fmt.Errorf("events.timeline[%d]: unknown kind %q (use horde, elite or boss)", i, e.Kind)
+		}
+		if e.Kind == EventElite {
+			c.maxMonsterR = max(c.maxMonsterR, d.Monsters[k].Radius*el.SizeScale)
+		}
+		c.timeline = append(c.timeline, te)
+		c.schedule = append(c.schedule, i)
+	}
+	// A boss fires at its warning, so the order of firing can differ from the timeline's; keep the timeline's among ties.
+	slices.SortStableFunc(c.schedule, func(a, b int) int { return cmp.Compare(c.timeline[a].fire, c.timeline[b].fire) })
+	return nil
 }
 
 // MonsterKindByID returns the monster kind with the given id.

@@ -9,8 +9,17 @@ import (
 // minutes returns the simulated time in minutes.
 func (w *World) minutes() float64 { return float64(w.tick) / w.t.ticksPerMinute }
 
-// spawnMonster creates a monster of kind k at pos for player owner, scaled for the tier at pos and the elapsed time. It returns false when the world is full.
-func (w *World) spawnMonster(k MonsterKind, pos Vec, boss bool, owner PlayerID) bool {
+// rank is what a spawned monster is: one of the swarm, an elite variant or a boss.
+type rank uint8
+
+const (
+	rankNormal rank = iota
+	rankElite
+	rankBoss
+)
+
+// spawnMonster creates a monster of kind k and rank r at pos for player owner, scaled for the tier at pos and the elapsed time, and for an elite by Data.Events.Elite. It returns false when the world is full.
+func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) bool {
 	if len(w.monsters) >= cap(w.monsters) {
 		return false
 	}
@@ -25,26 +34,34 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, boss bool, owner PlayerID) 
 	}
 	hp := float64(md.HP*td.HPScale) * (1 + float64(sp.HPPerMinute*mins))
 	dmg := float64(md.Damage*td.DamageScale) * (1 + float64(sp.DamagePerMinute*mins))
+	radius, mass := md.Radius, md.Mass
+	if r == rankElite {
+		el := &w.data.Events.Elite
+		hp *= el.HPScale
+		dmg *= el.DamageScale
+		radius *= el.SizeScale
+		mass *= el.SizeScale
+	}
 	id := w.nextMonster
 	w.nextMonster++
 	m := monster{
 		MonsterState: MonsterState{
-			ID: id, Kind: k, Tier: tier, Boss: boss,
-			Pos: pos, Prev: pos, Radius: md.Radius,
+			ID: id, Kind: k, Tier: tier, Boss: r == rankBoss, Elite: r == rankElite,
+			Pos: pos, Prev: pos, Radius: radius,
 			HP: hp, MaxHP: hp, Damage: dmg, Speed: float64(md.Speed * td.SpeedScale),
 			SpawnTick: w.tick, Owner: owner,
 		},
-		mass:     md.Mass,
+		mass:     mass,
 		behavior: w.data.c.behaviors[k],
 		ghost:    md.Ghost,
 		alive:    true,
 		wobble:   float64(id%17) * 0.37,
 	}
 	if m.behavior == behaviorHop {
-		m.modeTicks = int(md.HopInterval*w.t.rate) / 2
+		m.ModeTicks = int(md.HopInterval*w.t.rate) / 2
 	}
 	w.monsters = append(w.monsters, m)
-	w.emit(Event{Kind: EventSpawn, Target: MonsterRef(id), Pos: pos, Monster: k, Boss: boss})
+	w.emit(Event{Kind: EventSpawn, Target: MonsterRef(id), Pos: pos, Monster: k, Boss: m.Boss, Elite: m.Elite})
 	return true
 }
 
@@ -122,9 +139,9 @@ func (w *World) moveMonsters() {
 			want := dir.Scale(speed).AddScaled(dir.Perp(), float64(md.Wobble*s))
 			m.Vel = m.Vel.MoveTowards(want, float64(cb.MonsterAccel*dt))
 		case behaviorHop:
-			m.modeTicks--
-			if m.modeTicks <= 0 {
-				m.modeTicks = max(1, int(md.HopInterval*w.t.rate))
+			m.ModeTicks--
+			if m.ModeTicks <= 0 {
+				m.ModeTicks = max(1, int(md.HopInterval*w.t.rate))
 				hop := md.HopSpeed
 				if !chasing {
 					hop = float64(hop * cb.WanderSpeed)
@@ -155,20 +172,20 @@ func (w *World) chargeStep(m *monster, md *MonsterData, dir Vec, dist float64, c
 		m.Vel = m.Vel.MoveTowards(dir.Scale(speed), float64(cb.MonsterAccel*dt))
 		if chasing && dist <= md.ChargeRange && m.cooldown == 0 {
 			m.Mode = ModeWindup
-			m.modeTicks = max(1, int(md.Windup*w.t.rate))
-			m.chargeDir = dir
+			m.ModeTicks = max(1, int(md.Windup*w.t.rate))
+			m.Aim = dir
 		}
 	case ModeWindup:
 		m.Vel = m.Vel.MoveTowards(Vec{}, float64(cb.MonsterFriction*dt))
-		m.modeTicks--
-		if m.modeTicks <= 0 {
+		m.ModeTicks--
+		if m.ModeTicks <= 0 {
 			m.Mode = ModeCharge
-			m.modeTicks = max(1, int(md.ChargeSeconds*w.t.rate))
-			m.Vel = m.chargeDir.Scale(float64(md.ChargeSpeed * m.Speed / md.Speed))
+			m.ModeTicks = max(1, int(md.ChargeSeconds*w.t.rate))
+			m.Vel = m.Aim.Scale(float64(md.ChargeSpeed * m.Speed / md.Speed))
 		}
 	case ModeCharge:
-		m.modeTicks--
-		if m.modeTicks <= 0 {
+		m.ModeTicks--
+		if m.ModeTicks <= 0 {
 			m.Mode = ModeWalk
 			m.cooldown = max(1, int(md.ChargeCooldown*w.t.rate))
 		}
@@ -260,16 +277,19 @@ func (w *World) killMonster(mi int, src *player) {
 	m := &w.monsters[mi]
 	m.alive = false
 	m.HP = 0
-	pos, kind, boss, id, owner := m.Pos, m.Kind, m.Boss, m.ID, m.Owner
+	pos, kind, boss, elite, id, owner := m.Pos, m.Kind, m.Boss, m.Elite, m.ID, m.Owner
 	if src != nil {
 		src.Kills++
 	}
-	ev := Event{Kind: EventKill, Target: MonsterRef(id), Pos: pos, Monster: kind, Boss: boss}
+	ev := Event{Kind: EventKill, Target: MonsterRef(id), Pos: pos, Monster: kind, Boss: boss, Elite: elite}
 	if src != nil {
 		ev.Source = src.ID
 	}
 	w.emit(ev)
 	w.dropLoot(w.data.Monsters[kind].Loot, pos)
+	if elite {
+		w.dropLoot(w.data.Events.Elite.Loot, pos)
+	}
 	if kind == w.data.c.finalKind {
 		w.winRun(id, pos, src)
 	}
@@ -277,7 +297,7 @@ func (w *World) killMonster(mi int, src *player) {
 		n := w.data.Monsters[kind].SplitCount
 		for i := 0; i < n; i++ {
 			off, _ := itemOffset(float64(id%7), i, n, w.data.Spawning.SplitScatter)
-			w.spawnMonster(MonsterKind(sk), pos.Add(off), false, owner)
+			w.spawnMonster(MonsterKind(sk), pos.Add(off), rankNormal, owner)
 		}
 	}
 }
@@ -302,7 +322,7 @@ func (w *World) winRun(id MonsterID, pos Vec, src *player) {
 		}
 		m.alive = false
 		m.HP = 0
-		w.emit(Event{Kind: EventKill, Target: MonsterRef(m.ID), Pos: m.Pos, Monster: m.Kind, Boss: m.Boss})
+		w.emit(Event{Kind: EventKill, Target: MonsterRef(m.ID), Pos: m.Pos, Monster: m.Kind, Boss: m.Boss, Elite: m.Elite})
 	}
 }
 
@@ -348,15 +368,16 @@ func (w *World) enterTier(t int) {
 	dir.SkipDue()
 }
 
-// spawnMonsters runs the director of the human's tier, the boss timer and the local spawns around far bots until the run's length has passed; then every spawn stops and the final boss appears near the human, once.
+// spawnMonsters runs the director of the human's tier, the event timeline and the local spawns around far bots until the run's length has passed; then every spawn stops, any boss still on its way is called off, and the final boss appears near the human, once.
 func (w *World) spawnMonsters() {
 	h := w.humanPlayer()
 	if w.tick >= w.t.runLength {
+		w.warnings = w.warnings[:0]
 		if !w.finalSpawned && h != nil {
 			centre := h.Pos.Add(w.viewOffset)
-			p := spawn.RingPosition(w.bossRand, spawn.Vec2{X: centre.X, Y: centre.Y}, w.viewRect(centre), w.data.Boss.RingMargin)
+			p := spawn.RingPosition(w.eventRand, spawn.Vec2{X: centre.X, Y: centre.Y}, w.viewRect(centre), w.data.Events.RingMargin)
 			// A world full of monsters tries again next tick.
-			w.finalSpawned = w.spawnMonster(w.data.c.finalKind, Vec{p.X, p.Y}, true, h.ID)
+			w.finalSpawned = w.spawnMonster(w.data.c.finalKind, Vec{p.X, p.Y}, rankBoss, h.ID)
 		}
 		return
 	}
@@ -385,16 +406,57 @@ func (w *World) spawnMonsters() {
 		for _, s := range w.spawnBuf {
 			k, ok := w.data.c.monsterIndex[s.Enemy]
 			if ok {
-				w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, false, h.ID)
+				w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, rankNormal, h.ID)
 			}
 		}
-		if w.tick >= w.bossNext {
-			w.bossNext += w.t.bossInterval
-			p := spawn.RingPosition(w.bossRand, target, view, w.data.Boss.RingMargin)
-			w.spawnMonster(w.data.c.bossKind, Vec{p.X, p.Y}, true, h.ID)
-		}
+		w.runTimeline(h, centre, view)
 	}
 	w.localSpawns(h)
+}
+
+// runTimeline fires the timeline's entries that have come due and lands the bosses whose warning has run out, around the human h whose camera, centred on centre, shows view.
+func (w *World) runTimeline(h *player, centre Vec, view spawn.Rect) {
+	c := w.data.c
+	target := spawn.Vec2{X: centre.X, Y: centre.Y}
+	margin := w.data.Events.RingMargin
+	for w.eventNext < len(c.schedule) {
+		e := &c.timeline[c.schedule[w.eventNext]]
+		if w.tick < int64(math.Round(e.fire*w.t.rate)) {
+			break
+		}
+		w.eventNext++
+		switch e.kind {
+		case EventHorde:
+			// The horde closes in from every side: a ring around the whole camera, at an angle of its own each time.
+			r := math.Sqrt(float64(w.t.viewHalfW*w.t.viewHalfW)+float64(w.t.viewHalfH*w.t.viewHalfH)) + margin
+			base := float64(w.eventRand.Float64() * twoPi)
+			for i := range e.count {
+				off, _ := itemOffset(base, i, e.count, r)
+				w.spawnMonster(e.monster, centre.Add(off), rankNormal, h.ID)
+			}
+		case EventElite:
+			for range e.count {
+				p := spawn.RingPosition(w.eventRand, target, view, margin)
+				w.spawnMonster(e.monster, Vec{p.X, p.Y}, rankElite, h.ID)
+			}
+		case EventBoss:
+			// The boss's place is chosen as its warning starts, so the rune on the ground there tells the truth.
+			p := spawn.RingPosition(w.eventRand, target, view, margin)
+			wn := WarningState{Monster: e.monster, Pos: Vec{p.X, p.Y}, Start: w.tick, Tick: w.tick + int64(math.Round(w.data.Events.WarnSeconds*w.t.rate))}
+			w.warnings = append(w.warnings, wn)
+			w.emit(Event{Kind: EventWarning, Target: PlayerRef(h.ID), Pos: wn.Pos, Monster: e.monster, Boss: true})
+		}
+	}
+	n := 0
+	for _, wn := range w.warnings {
+		// A world full of monsters keeps the warning and tries again next tick.
+		if w.tick >= wn.Tick && w.spawnMonster(wn.Monster, wn.Pos, rankBoss, h.ID) {
+			continue
+		}
+		w.warnings[n] = wn
+		n++
+	}
+	w.warnings = w.warnings[:n]
 }
 
 // localSpawns gives bots far from the human a light trickle of monsters of their own tier.
@@ -429,7 +491,7 @@ func (w *World) localSpawns(h *player) {
 		local := w.data.c.tierLocal[w.TierAt(p.Pos)]
 		k := local[w.localRand.Intn(len(local))]
 		pos := spawn.RingPosition(w.localRand, spawn.Vec2{X: p.Pos.X, Y: p.Pos.Y}, w.viewRect(p.Pos), l.RingMargin)
-		w.spawnMonster(k, Vec{pos.X, pos.Y}, false, p.ID)
+		w.spawnMonster(k, Vec{pos.X, pos.Y}, rankNormal, p.ID)
 	}
 }
 

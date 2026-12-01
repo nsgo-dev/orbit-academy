@@ -12,7 +12,7 @@ func noBossData(t *testing.T) *Data {
 	t.Helper()
 	d := DefaultData()
 	d.Player.MaxHP = 1e9
-	d.Boss.IntervalSeconds = 1e6
+	d.Events.Timeline = nil
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,11 @@ func TestChecksumCoversHiddenState(t *testing.T) {
 	}
 	for name, change := range map[string]func(w *World){
 		"local stream":   func(w *World) { w.localRand.Uint64() },
-		"boss stream":    func(w *World) { w.bossRand.Uint64() },
+		"event stream":   func(w *World) { w.eventRand.Uint64() },
+		"event clock":    func(w *World) { w.eventNext++ },
+		"warning":        func(w *World) { w.warnings = append(w.warnings, WarningState{Tick: 9}) },
+		"elite":          func(w *World) { w.monsters[0].Elite = true },
+		"aim":            func(w *World) { w.monsters[0].Aim = Vec{1, 0} },
 		"director clock": func(w *World) { w.directors[3].Step(w.t.dt, w.viewRect(Vec{}), spawn.Vec2{}) },
 		"taken pickups":  func(w *World) { w.taken[ChunkKey{X: 40, Y: -3}] |= 1 },
 		"monster timer":  func(w *World) { w.monsters[0].cooldown++ },

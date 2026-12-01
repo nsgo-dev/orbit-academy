@@ -61,6 +61,12 @@ func (v View) MonsterCount() int { return len(v.w.monsters) }
 // MonsterAt returns the i-th monster in spawn order.
 func (v View) MonsterAt(i int) MonsterState { return v.w.monsters[i].MonsterState }
 
+// WarningCount returns the number of bosses on their way (Data.Events.WarnSeconds).
+func (v View) WarningCount() int { return len(v.w.warnings) }
+
+// WarningAt returns the i-th boss on its way, the earliest warned first.
+func (v View) WarningAt(i int) WarningState { return v.w.warnings[i] }
+
 // PickupCount returns the number of pickups on the ground.
 func (v View) PickupCount() int { return len(v.w.pickups) }
 

@@ -150,15 +150,35 @@ monsters:
     wobbleSpeed: 3
   - id: bigblob
     name: 巨型暗影史莱姆
-    behavior: chase
+    behavior: charge
     radius: 46
     hp: 500
     speed: 36
     damage: 6
     mass: 6
     loot: m_boss
+    chargeRange: 200
+    windup: 1.1
+    chargeSpeed: 250
+    chargeSeconds: 0.5
+    chargeCooldown: 3.4
     splitInto: blob
     splitCount: 2
+  - id: phantom
+    name: 幽冥领主
+    behavior: charge
+    radius: 38
+    hp: 440
+    speed: 48
+    damage: 6
+    mass: 5
+    loot: m_boss
+    ghost: true
+    chargeRange: 300
+    windup: 1
+    chargeSpeed: 400
+    chargeSeconds: 0.6
+    chargeCooldown: 3.2
   - id: colossus
     name: 星蚀巨像
     behavior: charge
@@ -173,10 +193,28 @@ monsters:
     chargeSpeed: 330
     chargeSeconds: 0.6
     chargeCooldown: 2.6
-boss:
-  monster: bigblob
-  intervalSeconds: 180
+events:
+  warnSeconds: 3
   ringMargin: 60
+  elite:
+    hpScale: 6
+    sizeScale: 1.45
+    damageScale: 1.5
+    loot: m_elite
+  timeline:
+    - {at: 180, kind: boss, monster: bigblob}
+    - {at: 210, kind: elite, monster: shroom, count: 1}
+    - {at: 255, kind: horde, monster: blob, count: 18}
+    - {at: 330, kind: elite, monster: blob, count: 2}
+    - {at: 360, kind: boss, monster: phantom}
+    - {at: 400, kind: horde, monster: jelly, count: 24}
+    - {at: 480, kind: elite, monster: shroom, count: 2}
+    - {at: 540, kind: boss, monster: bigblob}
+    - {at: 600, kind: horde, monster: puff, count: 24}
+    - {at: 630, kind: elite, monster: puff, count: 2}
+    - {at: 720, kind: boss, monster: phantom}
+    - {at: 810, kind: elite, monster: shroom, count: 3}
+    - {at: 840, kind: horde, monster: blob, count: 30}
 run:
   lengthSeconds: 900
   finalBoss: colossus
@@ -976,6 +1014,9 @@ loot:
         - item: magnet
         - item: might
         - item: multi
+    - name: m_elite
+      guaranteed:
+        - item: box
     - name: p_weapon
       entries:
         - item: drop

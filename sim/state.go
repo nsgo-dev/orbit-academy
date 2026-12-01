@@ -88,19 +88,25 @@ const (
 
 // MonsterState is the plain-data state of one monster.
 type MonsterState struct {
-	ID            MonsterID
-	Kind          MonsterKind
-	Tier          int
-	Boss          bool
-	Pos           Vec
-	Prev          Vec
-	Vel           Vec
-	Radius        float64
-	HP            float64
-	MaxHP         float64
-	Damage        float64
-	Speed         float64
-	Mode          MonsterMode
+	ID   MonsterID
+	Kind MonsterKind
+	Tier int
+	Boss bool
+	// Elite marks an elite variant: tougher, larger and sure to drop a chest (Data.Events.Elite).
+	Elite  bool
+	Pos    Vec
+	Prev   Vec
+	Vel    Vec
+	Radius float64
+	HP     float64
+	MaxHP  float64
+	Damage float64
+	Speed  float64
+	Mode   MonsterMode
+	// ModeTicks is how many ticks are left in the current mode: of a wind-up or a charge, or until a hopper's next hop.
+	ModeTicks int
+	// Aim is the direction a charging monster locked in as its wind-up began and charges along: the lane its wind-up telegraphs.
+	Aim           Vec
 	HitFlashTicks int
 	SpawnTick     int64
 	// Owner is the player the monster was spawned for: the human for the spawns around the camera and the boss, a bot for its local spawns, inherited by a boss's split. Zero for none.
@@ -197,6 +203,8 @@ const (
 	EventBoost
 	// EventVictory: the final boss (Monster) fell at Pos while the human (Target) stood, which wins the run; Source is the player who struck the last blow, or zero. Every other monster is dispelled in the same step, each with an EventKill whose Source is zero.
 	EventVictory
+	// EventWarning: a boss (Monster) arrives at Pos in Data.Events.WarnSeconds; the world lists it in View.Warnings until then.
+	EventWarning
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.
@@ -216,9 +224,19 @@ type Event struct {
 	Pickup   PickupKind
 	Monster  MonsterKind
 	// Heavy marks hits that shake the screen.
-	Heavy     bool
+	Heavy bool
+	// Boss marks a boss's spawn, kill or warning; Elite an elite's spawn or kill.
 	Boss      bool
+	Elite     bool
 	ChainN    int
 	Chain     [MaxZapTargets]Vec
 	ChainRefs [MaxZapTargets]Ref
+}
+
+// WarningState is a boss on its way: Monster arrives at Pos on tick Tick, which the view telegraphs with a rune on the ground there.
+type WarningState struct {
+	Monster MonsterKind
+	Pos     Vec
+	// Start is the tick the warning began on, Tick the one the boss arrives on.
+	Start, Tick int64
 }
