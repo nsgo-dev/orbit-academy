@@ -243,7 +243,7 @@ func TestMonsterChasesItsOwnerPastNearerPlayers(t *testing.T) {
 	bystander := addAt(t, w, Vec{400, 0}, true)
 	bystander.NumWeapons = 0
 	k := MonsterKind(0)
-	if !w.spawnMonster(k, Vec{460, 0}, false, owner.ID) || !w.spawnMonster(k, Vec{460, 40}, false, 0) {
+	if !w.spawnMonster(k, Vec{460, 0}, rankNormal, owner.ID) || !w.spawnMonster(k, Vec{460, 40}, rankNormal, 0) {
 		t.Fatal("no room to spawn")
 	}
 	owned, free := w.monsters[len(w.monsters)-2].ID, w.monsters[len(w.monsters)-1].ID
@@ -287,6 +287,14 @@ func TestMonstersSeparate(t *testing.T) {
 func TestSpawnCaps(t *testing.T) {
 	d := DefaultData()
 	d.Player.MaxHP = 1e9
+	// Hordes and elites come on top of the cap, as a peak; keep the bosses only, which are told apart from the swarm.
+	var bossEvents []TimedEvent
+	for _, e := range d.Events.Timeline {
+		if e.Kind == EventBoss {
+			bossEvents = append(bossEvents, e)
+		}
+	}
+	d.Events.Timeline = bossEvents
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -294,14 +302,13 @@ func TestSpawnCaps(t *testing.T) {
 	h := addAt(t, w, Vec{}, false)
 	h.NumWeapons = 0
 	w.collectItems()
-	boss, _ := d.MonsterKindByID("bigblob")
 	// Run until the cap has reached its maximum, plus half a minute to fill it.
 	full := math.Ceil(float64(d.Spawning.CapMax-d.Spawning.CapStart)/d.Spawning.CapPerMinute*60) + 30
 	for n := 0; n < int(full)*d.World.TickRate; n++ {
 		w.Step(nil)
 		normal := 0
 		for _, m := range w.monsters {
-			if m.Kind != boss {
+			if !m.Boss {
 				normal++
 			}
 		}
@@ -322,8 +329,14 @@ func TestSpawnCaps(t *testing.T) {
 		}
 	}
 	// The human has no weapons, so no boss dies.
-	if want := int(full / d.Boss.IntervalSeconds); bosses != want {
-		t.Fatalf("%d bosses after %v s, want %d (every %v s)", bosses, full, want, d.Boss.IntervalSeconds)
+	want := 0
+	for _, e := range bossEvents {
+		if e.At <= full {
+			want++
+		}
+	}
+	if want == 0 || bosses != want {
+		t.Fatalf("%d bosses after %v s, want %d (the timeline's)", bosses, full, want)
 	}
 }
 

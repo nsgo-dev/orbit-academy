@@ -306,6 +306,7 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	w, h := float32(size.Width), float32(size.Height)
 	hero, _ := g.run.view.Player(g.run.human)
 	g.drawDanger(d, w, h, hero)
+	g.drawWarningGlow(d, w, h)
 	if g.hurt > 0 {
 		// A red glow along the edges when the hero is hit.
 		for i := range 4 {
@@ -318,8 +319,9 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 		return
 	}
 	g.drawBoxArrow(d, p, safe)
+	g.drawBossArrows(d, p, safe)
 	g.drawBanner(d, "banner-area", g.areaBanner, g.areaBannerUntil, w/2, float32(safe.Top)+h*0.14, 22, colorGold)
-	g.drawBanner(d, "banner-boss", g.banner, g.bannerUntil, w/2, float32(safe.Top)+h*0.22, 26, core.RGB(0xff7aa8))
+	g.drawBanner(d, "banner-boss", g.banner, g.bannerUntil, w/2, float32(safe.Top)+h*bossBannerY, bossBannerSize, colorBossPink)
 	g.drawBanner(d, "banner-victory", g.ui.t("banner.victory"), g.victoryUntil, w/2, float32(safe.Top)+h*0.32, 40, colorGold)
 	g.drawToast(d, w, h)
 	g.ui.hud.SetSafeArea(safe)
@@ -334,6 +336,12 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.hudNodes(d, hero)
 	g.drawStick(d)
 }
+
+// The boss banner's height on the screen, as a fraction of the view's height below the safe area's top, and its text size.
+const (
+	bossBannerY    = 0.22
+	bossBannerSize = 26
+)
 
 // drawBanner draws a line of text, named id for screen readers, centred at (x, y) while the play clock is before until, fading in and out at its ends.
 func (g *orbitGame) drawBanner(d *core.Drawing, id, text string, until float64, x, y, size float32, c core.Color) {

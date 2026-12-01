@@ -76,11 +76,9 @@ type monster struct {
 	ghost        bool
 	alive        bool
 	contactTicks int
-	modeTicks    int
 	cooldown     int
 	wanderTicks  int
 	wander       Vec
-	chargeDir    Vec
 	wobble       float64
 }
 
@@ -129,7 +127,9 @@ type World struct {
 	autoBots    bool
 	stepping    bool
 	botQueue    []int64
-	bossNext    int64
+	// eventNext indexes the next entry of Data's event schedule to fire; warnings are the bosses on their way.
+	eventNext int
+	warnings  []WarningState
 	// finalSpawned is set once the run's length has passed and the final boss has appeared; won once it fell while the human stood.
 	finalSpawned bool
 	won          bool
@@ -145,7 +145,7 @@ type World struct {
 	pickupRand *random.Stream
 	dropRand   *random.Stream
 	botRand    *random.Stream
-	bossRand   *random.Stream
+	eventRand  *random.Stream
 	localRand  *random.Stream
 	chunkRand  *random.Stream
 
@@ -176,7 +176,6 @@ type tuned struct {
 	earlyEnd       int64
 	pickupReady    int64
 	dropLife       int64
-	bossInterval   int64
 	runLength      int64
 	localInterval  int
 	botReplace     int64
@@ -221,6 +220,7 @@ func New(cfg Config) (*World, error) {
 		items:      make([]item, 0, d.World.MaxPlayers*MaxWeapons*MaxItems),
 		chunks:     make([]chunk, 0, 512),
 		botQueue:   make([]int64, 0, d.World.MaxPlayers),
+		warnings:   make([]WarningState, 0, 4),
 		dropBuf:    make([]loot.Drop, 0, 64),
 		buf:        make([]uint32, 0, 512),
 		buf2:       make([]uint32, 0, 512),
@@ -239,7 +239,6 @@ func New(cfg Config) (*World, error) {
 		earlyEnd:       int64(ticks(d.Combat.EarlyContact.HoldSeconds + d.Combat.EarlyContact.RampSeconds)),
 		pickupReady:    int64(ticks(d.Pickups.ReadySeconds)),
 		dropLife:       int64(ticks(d.Pickups.DropLifetime)),
-		bossInterval:   int64(ticks(d.Boss.IntervalSeconds)),
 		runLength:      int64(ticks(d.Run.LengthSeconds)),
 		localInterval:  ticks(d.Spawning.Local.IntervalSeconds),
 		botReplace:     int64(ticks(d.Bots.ReplaceSeconds)),
@@ -259,13 +258,12 @@ func New(cfg Config) (*World, error) {
 		ticksPerMinute: 60 * rate,
 	}
 	w.setView(d.World.CameraWidth/2, d.World.CameraHeight/2, Vec{})
-	w.bossNext = w.t.bossInterval
 	streams := random.NewStreams(cfg.Seed)
 	w.aiRand = streams.Stream("ai")
 	w.pickupRand = streams.Stream("pickup")
 	w.dropRand = streams.Stream("drop")
 	w.botRand = streams.Stream("bots")
-	w.bossRand = streams.Stream("boss")
+	w.eventRand = streams.Stream("events")
 	w.localRand = streams.Stream("local")
 	w.chunkRand = random.New(0)
 	lib, err := loot.New(&d.Loot)

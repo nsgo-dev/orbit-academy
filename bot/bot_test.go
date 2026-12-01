@@ -15,7 +15,7 @@ func quietData(t testing.TB, noPickups bool) *sim.Data {
 	d := sim.DefaultData()
 	d.Spawning.CapStart, d.Spawning.CapMax = 0, 0
 	d.Spawning.Local.Cap = 0
-	d.Boss.IntervalSeconds = 1e6
+	d.Events.Timeline = nil
 	if noPickups {
 		for i := range d.Loot.Tables {
 			if strings.HasPrefix(d.Loot.Tables[i].Name, "chunk") {

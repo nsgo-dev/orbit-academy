@@ -22,18 +22,27 @@ func finalBoss(w *World) *monster {
 	return nil
 }
 
-// TestSpawnsStopAndTheFinalBossComes checks that when the run's length has passed every spawn stops, the recurring boss's included, and the final boss appears once, for the human, outside its camera, as a boss with its banner event.
+// TestSpawnsStopAndTheFinalBossComes checks that when the run's length has passed every spawn stops, the timeline's included and a boss still on its way called off, and the final boss appears once, for the human, outside its camera, as a boss with its banner event.
 func TestSpawnsStopAndTheFinalBossComes(t *testing.T) {
 	d := DefaultData()
-	d.Boss.IntervalSeconds = 20
+	d.Events.Timeline = []TimedEvent{
+		{At: 20, Kind: EventBoss, Monster: "bigblob"},
+		{At: 24, Kind: EventHorde, Monster: "jelly", Count: 6},
+		{At: 26, Kind: EventElite, Monster: "shroom", Count: 1},
+		// Warned at 29 s, due after the run's end: it must never come.
+		{At: 32, Kind: EventBoss, Monster: "phantom"},
+	}
 	d = shortRun(t, d, 30)
 	w := newWorld(t, d, 3, true)
 	h := w.AddPlayer(HumanSpec("me"))
 	w.playerByID(h).MaxHP, w.playerByID(h).HP = 1e9, 1e9
-	before, after, finals := 0, 0, 0
+	before, after, finals, warned := 0, 0, 0, 0
 	for n := 0; n < 50*d.World.TickRate; n++ {
 		w.Step(nil)
 		for _, e := range w.Events() {
+			if e.Kind == EventWarning {
+				warned++
+			}
 			if e.Kind != EventSpawn || e.Target.Kind != RefMonster {
 				continue
 			}
@@ -62,6 +71,9 @@ func TestSpawnsStopAndTheFinalBossComes(t *testing.T) {
 	if before == 0 || after != 0 || finals != 1 {
 		t.Fatalf("%d spawns before the run's end, %d after it and %d final bosses, want some, none and one", before, after, finals)
 	}
+	if warned != 2 || w.View().WarningCount() != 0 {
+		t.Fatalf("%d boss warnings and %d still on their way after the run's end, want 2 and none", warned, w.View().WarningCount())
+	}
 }
 
 // TestFinalBossHuntsAndStays checks that the final boss goes for the human from any distance and never despawns, that only the danger tier scales it, not match time, and that it ends no run while it lives.
@@ -72,7 +84,7 @@ func TestFinalBossHuntsAndStays(t *testing.T) {
 	p.NumWeapons = 0
 	p.HP, p.MaxHP = 1e9, 1e9
 	far := Vec{d.Combat.DespawnDistance + 600, 0}
-	if !w.spawnMonster(d.FinalBoss(), far, true, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(), far, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	w.rebuildMonsterHash()
@@ -86,7 +98,7 @@ func TestFinalBossHuntsAndStays(t *testing.T) {
 		t.Fatalf("the final boss at %v targets %d, want it coming for the human %d", m.Pos, m.Target, p.ID)
 	}
 	w.tick += 10 * int64(w.t.ticksPerMinute)
-	if !w.spawnMonster(d.FinalBoss(), Vec{X: -far.X}, true, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(), Vec{X: -far.X}, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	if late := w.monsters[len(w.monsters)-1].MaxHP; late != early {
@@ -102,7 +114,7 @@ func TestFinalBossFallWinsTheRun(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)
 	p := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: MaxLevel})
-	if !w.spawnMonster(d.FinalBoss(), Vec{X: 60}, true, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(), Vec{X: 60}, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	boss := w.monsters[len(w.monsters)-1].ID
@@ -157,7 +169,7 @@ func TestFinalBossFallAfterTheHeroDoesNotWin(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)
 	p := addAt(t, w, Vec{}, false)
-	if !w.spawnMonster(d.FinalBoss(), Vec{X: 500}, true, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(), Vec{X: 500}, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	w.rebuildMonsterHash()

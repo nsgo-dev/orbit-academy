@@ -13,7 +13,7 @@ func quietData(t testing.TB) *Data {
 	d := DefaultData()
 	d.Spawning.CapStart, d.Spawning.CapMax = 0, 0
 	d.Spawning.Local.Cap = 0
-	d.Boss.IntervalSeconds = 1e6
+	d.Events.Timeline = nil
 	for i := range d.Loot.Tables {
 		if strings.HasPrefix(d.Loot.Tables[i].Name, "chunk") {
 			d.Loot.Tables[i].Rolls = loot.Exactly(0)
@@ -70,7 +70,7 @@ func spawnAt(t testing.TB, w *World, id string, pos Vec) *monster {
 	if !ok {
 		t.Fatalf("no monster %s", id)
 	}
-	if !w.spawnMonster(k, pos, false, 0) {
+	if !w.spawnMonster(k, pos, rankNormal, 0) {
 		t.Fatal("monsters full")
 	}
 	w.rebuildMonsterHash()

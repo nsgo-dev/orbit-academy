@@ -51,7 +51,14 @@ func (w *World) Checksum() uint64 {
 	h.u(uint64(w.nextMonster))
 	h.u(w.nextPickup)
 	h.u(uint64(w.human))
-	h.u(uint64(w.bossNext))
+	h.u(uint64(w.eventNext))
+	h.u(uint64(len(w.warnings)))
+	for _, wn := range w.warnings {
+		h.u(uint64(wn.Monster))
+		h.v(wn.Pos)
+		h.u(uint64(wn.Start))
+		h.u(uint64(wn.Tick))
+	}
 	h.b(w.finalSpawned)
 	h.b(w.won)
 	h.u(uint64(w.spawnTier))
@@ -103,16 +110,20 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(m.ID))
 		h.u(uint64(m.Kind))
 		h.b(m.alive)
+		h.b(m.Elite)
+		h.f(m.Radius)
+		h.f(m.Damage)
+		h.f(m.mass)
 		h.v(m.Pos)
 		h.v(m.Vel)
 		h.f(m.HP)
 		h.u(uint64(m.Mode))
 		h.u(uint64(m.contactTicks))
-		h.u(uint64(m.modeTicks))
+		h.u(uint64(m.ModeTicks))
 		h.u(uint64(m.cooldown))
 		h.u(uint64(m.wanderTicks))
 		h.v(m.wander)
-		h.v(m.chargeDir)
+		h.v(m.Aim)
 		h.f(m.wobble)
 		h.u(uint64(m.HitFlashTicks))
 		h.u(uint64(m.Owner))
@@ -148,7 +159,7 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(uint32(k.X))<<32 | uint64(uint32(k.Y)))
 		h.u(uint64(w.taken[k]))
 	}
-	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.dropRand, w.botRand, w.bossRand, w.localRand, w.chunkRand, w.roller.Stream()} {
+	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.dropRand, w.botRand, w.eventRand, w.localRand, w.chunkRand, w.roller.Stream()} {
 		h.stream(s.State())
 	}
 	for ti := range w.data.Tiers {

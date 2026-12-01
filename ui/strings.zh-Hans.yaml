@@ -7,6 +7,7 @@ strings:
   area.ruins: 水晶遗迹
   banner.final: 最终试炼 · {name}
   banner.victory: 试炼通关！
+  banner.warning: 警告 · {name} 即将降临
   boost.count: 数量 +{count}
   boost.damage: 伤害 +{percent}%
   boost.reach: 距离 +{percent}%
