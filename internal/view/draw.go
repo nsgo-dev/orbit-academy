@@ -787,32 +787,48 @@ func (g *orbitGame) drawBolt(d *core.Drawing, p projection, b bolt) {
 	d.SetAlpha(1)
 }
 
-// drawParticles draws sparks, motes and confetti.
+// drawParticles draws sparks, motes and confetti, in order. One Save and Restore holds them all: each sets its own alpha, the composite changes only between an additive particle and a normal one, the fill colour only between confetti of different colours, and only a turned particle saves the transform. This draws the same pixels as a Save and Restore around every particle with about two-thirds fewer operations for motes and a quarter fewer for sparks.
 func (g *orbitGame) drawParticles(d *core.Drawing, p projection) {
 	z := float32(p.zoom)
+	d.Save()
+	additive, filled := false, false
+	var fill core.Color
 	for _, pt := range g.fx.particles {
 		k := pt.age / pt.life
 		x, y := p.toView(pt.x, pt.y)
-		d.Save()
-		if pt.additive {
-			d.SetComposite(core.CompositeLighter)
+		if pt.additive != additive {
+			additive = pt.additive
+			if additive {
+				d.SetComposite(core.CompositeLighter)
+			} else {
+				d.SetComposite(core.CompositeSourceOver)
+			}
 		}
 		switch pt.kind {
 		case particleSpark:
 			d.SetAlpha(float32(1 - k))
 			drawTinted(d, g.art.spark, pt.color, x, y, float32(pt.size)*z*float32(1-0.5*k), float32(pt.rot))
 		case particleMote:
+			// A mote does not turn, so it is drawn in place without a transform of its own.
 			d.SetAlpha(float32(1-k) * 0.9)
-			drawTinted(d, g.art.mote, pt.color, x, y, float32(pt.size)*z, 0)
+			s := float32(pt.size) * z
+			h := s * g.art.mote.h / g.art.mote.w
+			d.DrawTintedImageIn(g.art.mote.src, pt.color, x-s/2, y-h/2, s, h)
 		case particleConfetti:
 			d.SetAlpha(float32(min(1, (1-k)*2)))
+			if !filled || fill != pt.color {
+				fill, filled = pt.color, true
+				d.SetFillColor(fill)
+			}
+			s := float32(pt.size) * z
+			d.Save()
 			d.Translate(x, y)
 			d.Rotate(float32(pt.rot))
-			s := float32(pt.size) * z
-			d.SetFillColor(pt.color).FillRect(-s, -s*0.5, 2*s, s)
+			d.FillRect(-s, -s*0.5, 2*s, s)
+			d.Restore()
 		}
-		d.Restore()
 	}
+	d.Restore()
 }
 
 // drawLabels draws, in view points, a name tag and health bar over every student and the floating numbers and labels.
