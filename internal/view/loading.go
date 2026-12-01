@@ -56,7 +56,10 @@ const (
 // titleSmallFile is a 64x36 thumbnail of the title art, blurred, which the binary embeds: the title shows it under a navy veil from its first frame until the art itself has loaded.
 const titleSmallFile = "resources/ui/title_small.jpg"
 
-// loadTitleSmall decodes the embedded thumbnail of the title art.
+// titleSmallScale is how many times larger than the thumbnail loadTitleSmall makes the stand-in: stretched over a whole view, 64 pixels show the platform's bilinear filtering as a grid of soft squares, which a stand-in this size, upscaled and blurred once here, does not.
+const titleSmallScale = 5
+
+// loadTitleSmall decodes the embedded thumbnail of the title art and makes the stand-in from it: titleSmallScale times larger, upscaled bilinearly and blurred.
 func loadTitleSmall(files fs.FS) (*image.RGBA, error) {
 	data, err := fs.ReadFile(files, titleSmallFile)
 	if err != nil {
@@ -67,9 +70,62 @@ func loadTitleSmall(files fs.FS) (*image.RGBA, error) {
 		return nil, fmt.Errorf("%s: %w", titleSmallFile, err)
 	}
 	b := img.Bounds()
-	rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(rgba, rgba.Bounds(), img, b.Min, draw.Src)
-	return rgba, nil
+	src := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(src, src.Bounds(), img, b.Min, draw.Src)
+	out := image.NewRGBA(image.Rect(0, 0, b.Dx()*titleSmallScale, b.Dy()*titleSmallScale))
+	sw, sh := src.Rect.Dx(), src.Rect.Dy()
+	for y := range out.Rect.Dy() {
+		fy := min(max((float64(y)+0.5)/titleSmallScale-0.5, 0), float64(sh-1))
+		y0 := int(fy)
+		y1, ty := min(y0+1, sh-1), fy-float64(y0)
+		for x := range out.Rect.Dx() {
+			fx := min(max((float64(x)+0.5)/titleSmallScale-0.5, 0), float64(sw-1))
+			x0 := int(fx)
+			x1, tx := min(x0+1, sw-1), fx-float64(x0)
+			for c := range 3 {
+				at := func(x, y int) float64 { return float64(src.Pix[y*src.Stride+4*x+c]) }
+				top := at(x0, y0)*(1-tx) + at(x1, y0)*tx
+				bottom := at(x0, y1)*(1-tx) + at(x1, y1)*tx
+				out.Pix[y*out.Stride+4*x+c] = uint8(top*(1-ty) + bottom*ty + 0.5)
+			}
+			out.Pix[y*out.Stride+4*x+3] = 255
+		}
+	}
+	// Two passes of a box blur each way come close to a Gaussian.
+	for range 2 {
+		boxBlur(out, titleSmallScale/2+1, true)
+		boxBlur(out, titleSmallScale/2+1, false)
+	}
+	return out, nil
+}
+
+// boxBlur averages each colour of the opaque img over the 2r+1 pixels around it along a row, or a column when horizontal is false, the edge pixels repeated beyond the edge.
+func boxBlur(img *image.RGBA, r int, horizontal bool) {
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	lines, length, step := h, w, 4
+	if !horizontal {
+		lines, length, step = w, h, img.Stride
+	}
+	line := make([]int, length)
+	for l := range lines {
+		base := l * img.Stride
+		if !horizontal {
+			base = 4 * l
+		}
+		for c := range 3 {
+			for i := range length {
+				line[i] = int(img.Pix[base+i*step+c])
+			}
+			sum := 0
+			for i := -r; i <= r; i++ {
+				sum += line[min(max(i, 0), length-1)]
+			}
+			for i := range length {
+				img.Pix[base+i*step+c] = uint8((sum + r) / (2*r + 1))
+				sum += line[min(i+r+1, length-1)] - line[max(i-r, 0)]
+			}
+		}
+	}
 }
 
 // loadKiB is the size in KiB of each image the title loads, by its path under resources/, so the start button's progress follows the bytes: the platform reports only whether an image has loaded, and the core images range from 2 KiB to 1.3 MiB. TestLoadWeightsMatchFiles checks them against the files.
@@ -275,7 +331,7 @@ var loadingVeil = func() *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, 1, h))
 	for y := range h {
 		k := float64(y) / (h - 1)
-		a := 0.5 + 0.3*math.Pow(2*math.Abs(k-0.45), 2)
+		a := 0.38 + 0.32*math.Pow(2*math.Abs(k-0.45), 2)
 		img.Pix[4*y], img.Pix[4*y+1], img.Pix[4*y+2], img.Pix[4*y+3] = uint8(0x0b*a+0.5), uint8(0x14*a+0.5), uint8(0x30*a+0.5), uint8(255*a+0.5)
 	}
 	return img
@@ -465,7 +521,7 @@ func (g *orbitGame) drawReadyGlow(d *core.Drawing, b core.Bounds, radius float32
 	if !g.reduceMotion() {
 		d.BeginPath().RoundRect(x, y, w, h, r).Clip()
 		sx := x - w*0.3 + (w*1.6)*t
-		d.SetFillColor(core.RGBA(0xffffff, 0.45*(1-t)))
+		d.SetFillColor(core.RGBA(0xffffff, 0.6*(1-t)))
 		d.BeginPath().MoveTo(sx, y).LineTo(sx+h*0.5, y).LineTo(sx+h*0.1, y+h).LineTo(sx-h*0.4, y+h).ClosePath().Fill()
 	}
 	d.Restore()
