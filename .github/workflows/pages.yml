@@ -43,6 +43,14 @@ jobs:
             exit 1
           fi
           mv "$bundle" _site
+      - name: Add the page description and share card
+        # The generated index.html carries no description, canonical URL or Open Graph tags, and nsgo.yaml has no field for them (https://github.com/nsgo-dev/nsgo/issues/2893), so they are inserted here before </head>. Remove this step once the build writes them.
+        run: |
+          set -euo pipefail
+          grep -q '</head>' _site/index.html
+          awk 'FNR == NR { head = head $0 "\n"; next } /<\/head>/ && !done { printf "%s", head; done = 1 } { print }' .github/pages/head.html _site/index.html > _site/index.tmp
+          mv _site/index.tmp _site/index.html
+          cp .github/pages/og.jpg _site/og.jpg
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
 

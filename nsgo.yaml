@@ -1,7 +1,15 @@
 name: 星环学院
-id: dev.nsgo.orbitacademy
+id: games.nsgo.orbitacademy
 version: 0.1.0
+copyright: © 2026 nsgo-dev
 game: true
+macos:
+  category: public.app-category.action-games
+windows:
+  publisher: nsgo-dev
+linux:
+  summary: Top-down arena survival in a magic academy, with weapons that orbit you
+  categories: [Game, ActionGame]
 # Match the first frame so iOS and Android 12+ do not flash a platform default splash.
 launch_screen:
   background: "#0b1020"
