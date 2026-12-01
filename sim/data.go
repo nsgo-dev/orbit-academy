@@ -128,6 +128,15 @@ type CombatData struct {
 	Separation      float64 `yaml:"separation"`
 	MaxNeighbours   int     `yaml:"maxNeighbours"`
 	DespawnDistance float64 `yaml:"despawnDistance"`
+	// EarlyContact softens monster contact damage as a run starts, so a new player learns to move and grow their weapons before the swarm bites in full.
+	EarlyContact EarlyContactData `yaml:"earlyContact"`
+}
+
+// EarlyContactData is the ramp of monster contact damage at a run's start: contact damage is scaled by Scale for the first HoldSeconds of the run, then rises evenly to full over the next RampSeconds.
+type EarlyContactData struct {
+	Scale       float64 `yaml:"scale"`
+	HoldSeconds float64 `yaml:"holdSeconds"`
+	RampSeconds float64 `yaml:"rampSeconds"`
 }
 
 // WeaponData is one weapon kind with its level table, level 1 first.
@@ -492,6 +501,9 @@ func (d *Data) compile() (*compiled, error) {
 	}
 	if cb.MaxNeighbours < 1 {
 		return nil, errors.New("combat.maxNeighbours must be positive")
+	}
+	if ec := cb.EarlyContact; ec.Scale < 0 || ec.Scale > 1 || !nonNegative(ec.HoldSeconds, ec.RampSeconds) {
+		return nil, errors.New("combat.earlyContact.scale must be in [0, 1] and its seconds not negative")
 	}
 	if len(d.Weapons) != int(NumWeaponKinds) {
 		return nil, fmt.Errorf("weapons must list exactly %d kinds", NumWeaponKinds)
