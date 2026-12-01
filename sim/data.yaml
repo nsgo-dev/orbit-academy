@@ -1122,3 +1122,12 @@ loot:
           weight: 0.7
         - nothing: true
           weight: 30
+score:
+  pointsPerSecond: 10
+  tierMultipliers:
+    - 1
+    - 1.5
+    - 2
+    - 2.5
+    - 3
+    - 4

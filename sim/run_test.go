@@ -132,6 +132,9 @@ func TestFinalBossFallWinsTheRun(t *testing.T) {
 	if kills := w.playerByID(p.ID).Kills; kills != 1 {
 		t.Fatalf("the human has %d kills, want only the final boss credited", kills)
 	}
+	if hp := w.playerByID(p.ID); hp.Rank != 1 || hp.RankOf != 1 || hp.KilledBy != (Killer{}) {
+		t.Fatalf("the winner finished #%d of %d, killed by %+v; want #1 of 1 and no killer", hp.Rank, hp.RankOf, hp.KilledBy)
+	}
 	steps(w, 1)
 	if len(w.monsters) != 0 {
 		t.Fatalf("%d monsters left after the victory", len(w.monsters))
@@ -158,7 +161,7 @@ func TestFinalBossFallAfterTheHeroDoesNotWin(t *testing.T) {
 		t.Fatal("monsters full")
 	}
 	w.rebuildMonsterHash()
-	w.killPlayer(w.playerIndex(p.ID), nil)
+	w.killPlayer(w.playerIndex(p.ID), nil, 0)
 	w.killMonster(len(w.monsters)-1, nil)
 	if w.Won() || !w.Over() {
 		t.Fatalf("won %v, over %v: a fallen hero's run must stay lost", w.Won(), w.Over())

@@ -21,8 +21,10 @@ type PlayerState struct {
 	HitFlashTicks int
 	MagnetTicks   int
 	// Boosts counts the boost pickups collected since spawning; they raise every weapon's stats (Data.Stats).
-	Boosts       Boosts
+	Boosts Boosts
+	// Kills counts the monsters the player defeated; Knockouts the other students.
 	Kills        int
+	Knockouts    int
 	Power        int
 	Weapons      [MaxWeapons]WeaponState
 	NumWeapons   int
@@ -31,6 +33,19 @@ type PlayerState struct {
 	Tier         int
 	FurthestTier int
 	BestWeapon   WeaponState
+	// KilledBy is what defeated the player, the zero Killer while it stands or when nothing in particular did.
+	KilledBy Killer
+	// Rank is the player's place in the standings (1 for the top) out of RankOf ranked players when its run ended: at its fall, or for the human at the victory too. Both are 0 before.
+	Rank, RankOf int
+}
+
+// Killer is what defeated a player: another player, by id with the name and skin it had then (a fallen bot leaves the world), or a kind of monster.
+type Killer struct {
+	Kind    RefKind
+	Player  PlayerID
+	Name    string
+	Skin    string
+	Monster MonsterKind
 }
 
 // WeaponState is one owned weapon. ReverseTicks is positive while a clash makes the weapon spin backwards.

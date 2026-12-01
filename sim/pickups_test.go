@@ -219,7 +219,7 @@ func TestLootDropsOnPlayerDeath(t *testing.T) {
 	before := len(w.pickups)
 	w.hitPlayer(vi, 1e6, killer, WeaponStar, 0, false, Vec{}, 0)
 	v := w.playerByID(vid)
-	if v.Alive || killer.Kills != 1 {
+	if v.Alive || killer.Knockouts != 1 || killer.Kills != 0 {
 		t.Fatal("victim not dead or no kill credit")
 	}
 	if countEvents(w, EventDeath, func(e Event) bool { return e.Target == PlayerRef(vid) && e.Source == killer.ID }) != 1 {

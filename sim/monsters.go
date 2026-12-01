@@ -277,6 +277,7 @@ func (w *World) winRun(id MonsterID, pos Vec, src *player) {
 		return
 	}
 	w.won = true
+	w.recordRank(w.playerIndex(h.ID))
 	ev := Event{Kind: EventVictory, Target: PlayerRef(h.ID), Pos: pos, Monster: w.data.c.finalKind, Boss: true}
 	if src != nil {
 		ev.Source = src.ID

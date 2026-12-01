@@ -369,6 +369,6 @@ func (w *World) hitPlayer(pj int, dmg float64, src *player, kind WeaponKind, kno
 	}
 	w.emit(ev)
 	if t.HP <= 0 {
-		w.killPlayer(pj, src)
+		w.killPlayer(pj, src, attacker)
 	}
 }
