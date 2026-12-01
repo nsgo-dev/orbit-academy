@@ -62,8 +62,6 @@ input:
           button: east
     - name: pause
       bindings:
-        - kind: key
-          key: escape
         - kind: keyCode
           code: KeyP
         - kind: gamepadButton

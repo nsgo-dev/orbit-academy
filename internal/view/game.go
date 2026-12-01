@@ -192,10 +192,8 @@ func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 	if _, err := mcp.Attach(cx, mcp.Config{Loop: g.loop}); err != nil {
 		panic(err)
 	}
-	// Android's back button and gesture and the browser's back pause a run and leave the menus; on the title back is the platform's, which closes the app.
+	// Back (Escape on a keyboard, Android's back button and gesture, the browser's back) pauses a run and leaves the menus; on the title it is the platform's, which closes the app. Escape is not bound to the pause action as well, or one press would pause and go back at once.
 	cx.OnBackPressWith(g.systemBack, core.BackOptions{Takes: g.takesBack})
-	// Escape is the pause action, which the game reads from the held keys. Bound here it goes no further, where it would also go back and undo its own pause.
-	cx.OnKey("escape", func() {})
 	if ready != nil {
 		ready(g)
 	}
