@@ -27,7 +27,7 @@ func TestMain(m *testing.M) { nsgotest.Main(m) }
 const projectDir = "../.."
 
 // projectFS returns the project root, skipping the test where it is not readable, as on a phone, a simulator or the web under nsgo test -target: the data the root package embeds and hands to Root cannot be embedded here, as go:embed does not reach parent directories.
-func projectFS(t *testing.T) fs.FS {
+func projectFS(t testing.TB) fs.FS {
 	t.Helper()
 	if _, err := os.Stat(path.Join(projectDir, "resources")); err != nil {
 		t.Skipf("the project directory is not readable here: %v", err)
@@ -36,7 +36,7 @@ func projectFS(t *testing.T) fs.FS {
 }
 
 // projectFile returns the project's parsed game.yaml, as the root package passes it to Root.
-func projectFile(t *testing.T, fsys fs.FS) *project.File {
+func projectFile(t testing.TB, fsys fs.FS) *project.File {
 	t.Helper()
 	data, err := fs.ReadFile(fsys, project.FileName)
 	if err != nil {
@@ -69,13 +69,13 @@ var (
 )
 
 // startWith starts a headless app of root.
-func startWith(t *testing.T, root func(*core.Scope) core.Node, opts ...nsgotest.Option) *nsgotest.App {
+func startWith(t testing.TB, root func(*core.Scope) core.Node, opts ...nsgotest.Option) *nsgotest.App {
 	t.Helper()
 	return nsgotest.Start(t, root, opts...)
 }
 
 // startGame starts the game on dev with a fixed seed and returns it on the title screen.
-func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App, *orbitGame) {
+func startGame(t testing.TB, dev device, opts ...nsgotest.Option) (*nsgotest.App, *orbitGame) {
 	t.Helper()
 	files := projectFS(t)
 	proj := projectFile(t, files)
@@ -98,7 +98,7 @@ func startGame(t *testing.T, dev device, opts ...nsgotest.Option) (*nsgotest.App
 }
 
 // imagesLoad makes every image in the project's resources/ load in the headless app, as the platform loads them, so the title's start button waits for nothing.
-func imagesLoad(t *testing.T, files fs.FS) nsgotest.Option {
+func imagesLoad(t testing.TB, files fs.FS) nsgotest.Option {
 	t.Helper()
 	sizes := map[string]core.Size{}
 	err := fs.WalkDir(files, "resources", func(name string, d fs.DirEntry, err error) error {
@@ -124,7 +124,7 @@ func imagesLoad(t *testing.T, files fs.FS) nsgotest.Option {
 }
 
 // waitBaked waits, for a few real seconds at most, until the art has baked its hit-flash silhouettes and faded portrait, which it does on another goroutine, so renders show them, and the core images have answered.
-func waitBaked(t *testing.T, app *nsgotest.App, g *orbitGame) {
+func waitBaked(t testing.TB, app *nsgotest.App, g *orbitGame) {
 	t.Helper()
 	// The art belongs to the app's graph; read it there.
 	state := func() (n int, err error) {
