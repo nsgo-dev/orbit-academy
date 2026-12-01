@@ -52,6 +52,8 @@ func (w *World) Checksum() uint64 {
 	h.u(w.nextPickup)
 	h.u(uint64(w.human))
 	h.u(uint64(w.bossNext))
+	h.b(w.finalSpawned)
+	h.b(w.won)
 	h.u(uint64(w.spawnTier))
 	h.f(w.t.viewHalfW)
 	h.f(w.t.viewHalfH)

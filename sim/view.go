@@ -26,6 +26,12 @@ func (v View) Human() (PlayerID, bool) { return v.w.Human() }
 // Over reports whether the human has died.
 func (v View) Over() bool { return v.w.Over() }
 
+// Won reports whether the final boss has fallen while the human stood.
+func (v View) Won() bool { return v.w.Won() }
+
+// RunTicks returns the run's length in ticks, after which the final boss appears.
+func (v View) RunTicks() int64 { return v.w.RunTicks() }
+
 // TierAt returns the danger tier at pos.
 func (v View) TierAt(pos Vec) int { return v.w.TierAt(pos) }
 
