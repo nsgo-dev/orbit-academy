@@ -226,7 +226,7 @@ func TestMinimapClearsTheHUD(t *testing.T) {
 					}
 				}
 				for _, ch := range g.boostChips(h) {
-					hud = append(hud, part{"boost " + ch.kind.String(), ch.bounds})
+					hud = append(hud, part{"pill " + ch.pickup.String(), ch.bounds})
 				}
 				if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 {
 					r := core.Points(db.Radius)
