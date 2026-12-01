@@ -238,7 +238,7 @@ func TestBalanceDropsReward(t *testing.T) {
 		t.Logf("minute %d on average: %.1f pickups (%.1f a minute), %.1f kills, %.1f level-ups", m, float64(sum[i].pickups)/seeds, float64(sum[i].pickups)/seeds/float64(m), float64(sum[i].kills)/seeds, float64(sum[i].levelUps)/seeds)
 	}
 	t.Logf("%.1f drops a run on average, at most %.0f dropped pickups near the human", drops, maxNear)
-	// Monsters drop something about one kill in five (one in three for the tough ones), so after the quiet first minute the human picks up something every few seconds: before the richer drop tables it was about 21 by minute 3 and 54 by minute 5.
+	// Monsters drop something about one kill in six (one in three for the tough ones), so after the quiet first minute the human picks up something every few seconds: before the richer drop tables it was about 21 by minute 3 and 54 by minute 5.
 	if got := float64(sum[1].pickups) / seeds; got < 24 {
 		t.Errorf("%.1f pickups by minute 3 on average, want at least 24", got)
 	}
