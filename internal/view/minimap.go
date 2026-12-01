@@ -11,7 +11,7 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// The minimap is a round radar on the HUD, centred on the hero with north up, showing minimapRange world units around them: the other students as dots coloured by whether the hero can take them, the leader ringed in gold, bosses and chests as icons, and the danger tiers' edges as rings. What lies beyond its rim clamps to the rim as a pip in its direction. It reads the sim's view each frame and keeps nothing but its reused blip list and its screen reader summary.
+// The minimap is a round radar on the HUD, centred on the hero with north up, showing minimapRange world units around them: the other students as dots coloured by whether the hero can take them, the leader ringed in gold, bosses, elites and chests as icons, and the danger tiers' edges as rings. What lies beyond its rim clamps to the rim as a pip in its direction. It reads the sim's view each frame and keeps nothing but its reused blip list and its screen reader summary.
 const (
 	// minimapRange is how far from the hero the radar's rim reaches, in world units: about a screen's width each way, so the radar spans about two screens.
 	minimapRange = 1000
@@ -78,13 +78,15 @@ func standing(d *sim.Data, hero, rival *sim.PlayerState) blipKind {
 	return blipEven
 }
 
-// monsterBlip returns the radar mark of a monster, and false for the swarm, which the radar leaves out. Elites (#27) are marked here with blipElite once MonsterState carries them.
+// monsterBlip returns the radar mark of a monster, and false for the swarm, which the radar leaves out.
 func (g *orbitGame) monsterBlip(m *sim.MonsterState) (blipKind, bool) {
 	switch {
 	case m.Kind == g.data.FinalBoss():
 		return blipFinal, true
 	case m.Boss:
 		return blipBoss, true
+	case m.Elite:
+		return blipElite, true
 	}
 	return 0, false
 }
@@ -143,7 +145,7 @@ func (g *orbitGame) onMap(pos core.Point) bool {
 // toggleMap opens or closes the phone's radar.
 func (g *orbitGame) toggleMap() { g.mapExpanded = !g.mapExpanded }
 
-// gatherBlips fills g.blips with the radar's marks around the hero at c, for a radar of radius rad points: every other student and boss, in range or at the rim, every chest in range and, when none is, the nearest beyond it at the rim.
+// gatherBlips fills g.blips with the radar's marks around the hero at c, for a radar of radius rad points: every other student, boss and elite, in range or at the rim, every chest in range and, when none is, the nearest beyond it at the rim.
 func (g *orbitGame) gatherBlips(h *sim.PlayerState, c sim.Vec, rad float32, alpha float64) {
 	v := g.run.view
 	scale := float64(rad) / minimapRange
@@ -366,7 +368,7 @@ func (g *orbitGame) drawMapButton(d *core.Drawing, b core.Bounds) {
 	d.BeginPath()
 	for i := range v.MonsterCount() {
 		m := v.MonsterAt(i)
-		if _, ok := g.monsterBlip(&m); !ok {
+		if kind, ok := g.monsterBlip(&m); !ok || kind == blipElite {
 			continue
 		}
 		dx, dy := m.Pos.X-h.Pos.X, m.Pos.Y-h.Pos.Y
@@ -420,7 +422,7 @@ func (g *orbitGame) mapSummary(h *sim.PlayerState, c sim.Vec) string {
 	best = math.Inf(1)
 	for i := range v.MonsterCount() {
 		m := v.MonsterAt(i)
-		if _, ok := g.monsterBlip(&m); !ok {
+		if kind, ok := g.monsterBlip(&m); !ok || kind == blipElite {
 			continue
 		}
 		if dd := m.Pos.DistSq(c); dd < best {

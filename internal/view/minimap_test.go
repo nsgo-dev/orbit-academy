@@ -16,17 +16,18 @@ type mapScene struct {
 	weak, strong, far sim.PlayerID
 }
 
-// minimapScene starts a run for the radar: it finds a run whose world has a chest around its start, starts the same world again with the hero beside it, adds three students who stand still (they are not bots, so the render is the same from run to run) and plays until the boss has come.
+// minimapScene starts a run for the radar: it finds a run whose world has a chest around its start, starts the same world again with the hero beside it, adds three students who stand still (they are not bots, so the render is the same from run to run) and plays until a boss and an elite, brought forward on the timeline, have come.
 func minimapScene(t *testing.T, app *nsgotest.App, g *orbitGame) mapScene {
 	t.Helper()
-	interval := g.data.Boss.IntervalSeconds
-	g.data.Boss.IntervalSeconds = 2
+	ev := g.data.Events
+	g.data.Events.WarnSeconds = 0.5
+	g.data.Events.Timeline = []sim.TimedEvent{{At: 1, Kind: sim.EventBoss, Monster: "bigblob"}, {At: 1, Kind: sim.EventElite, Monster: "shroom", Count: 1}}
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	// Back to the real interval once the boss has come, so later runs meet it as usual.
+	// Back to the real timeline once they have come, so later runs meet it as usual.
 	defer func() {
-		g.data.Boss.IntervalSeconds = interval
+		g.data.Events = ev
 		if err := g.data.Validate(); err != nil {
 			t.Error(err)
 		}
@@ -63,14 +64,17 @@ func minimapScene(t *testing.T, app *nsgotest.App, g *orbitGame) mapScene {
 		Weapons: []sim.WeaponState{{Kind: sim.WeaponYoyo, Level: 3}, {Kind: sim.WeaponStar, Level: 2}}})
 	for range 6 * stepRate {
 		app.Advance(stepTime)
+		boss, elite := false, false
 		for i := range g.run.view.MonsterCount() {
-			if g.run.view.MonsterAt(i).Boss {
-				app.Advance(500 * time.Millisecond)
-				return sc
-			}
+			m := g.run.view.MonsterAt(i)
+			boss, elite = boss || m.Boss, elite || m.Elite
+		}
+		if boss && elite {
+			app.Advance(500 * time.Millisecond)
+			return sc
 		}
 	}
-	t.Fatal("the boss did not come")
+	t.Fatal("the boss and the elite did not come")
 	return sc
 }
 
@@ -85,7 +89,7 @@ func blipsOf(g *orbitGame, kind blipKind) []mapBlip {
 	return out
 }
 
-// TestMinimapMarksRivalsBossesAndChests checks on a desktop that the radar marks the weaker and the stronger student as such where they stand, the far one at its rim in its direction, the boss and the chest; that its screen reader text names the nearest student and the boss; and that it draws without allocating.
+// TestMinimapMarksRivalsBossesAndChests checks on a desktop that the radar marks the weaker and the stronger student as such where they stand, the far one at its rim in its direction, the boss, the elite and the chest; that its screen reader text names the nearest student and the boss; and that it draws without allocating.
 func TestMinimapMarksRivalsBossesAndChests(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	sc := minimapScene(t, app, g)
@@ -124,6 +128,12 @@ func TestMinimapMarksRivalsBossesAndChests(t *testing.T) {
 	}
 	if len(blipsOf(g, blipBoss)) == 0 {
 		t.Errorf("the boss has no mark among %+v", g.blips)
+	}
+	if _, ok := eliteOf(g); !ok {
+		t.Fatal("the elite fell before the radar was checked")
+	}
+	if len(blipsOf(g, blipElite)) == 0 {
+		t.Errorf("the elite has no mark among %+v", g.blips)
 	}
 	inRange := false
 	for _, b := range blipsOf(g, blipChest) {
