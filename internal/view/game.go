@@ -183,6 +183,8 @@ type orbitGame struct {
 	tooltipSlot  int
 	tooltipUntil float64
 	slotPulse    [sim.MaxWeapons]float64
+	// dash is the hero's dash as the view follows it: a press waiting for it, its dial's flash and the afterimages of dashing students.
+	dash dashState
 
 	drawables   []drawable
 	bars        []hpBar
@@ -469,6 +471,7 @@ func (g *orbitGame) clearInput() {
 	g.touch.Reset()
 	g.mouse.walking = false
 	g.sliding = nil
+	g.dash.buffer = 0
 }
 
 // showTitle shows the title screen with the best run.
@@ -543,6 +546,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.hitStop, g.shake, g.hurt, g.banner, g.areaBanner, g.victoryUntil = 0, 0, 0, "", "", 0
 	g.toasts = toasts{}
 	g.slotPulse = [sim.MaxWeapons]float64{}
+	g.dash = dashState{images: g.dash.images[:0]}
 	g.tooltipUntil = 0
 	g.boardExpanded = false
 	h, _ := g.run.view.Player(human)
@@ -678,6 +682,9 @@ func (g *orbitGame) update(dt time.Duration) {
 		if g.actions.JustPressed(actionSlotPrev) {
 			g.cycleTooltip(-1)
 		}
+		if g.actions.JustPressed(actionDash) {
+			g.queueDash()
+		}
 		if !g.paused && g.screen == screenPlay {
 			g.stepPlay(dt)
 		}
@@ -764,7 +771,7 @@ func (g *orbitGame) cycleTooltip(step int) {
 	g.showTooltip(slot, tooltipTime)
 }
 
-// humanInput reads the hero's move for this step from the keys, the left stick, the touch joystick and a held mouse button.
+// humanInput reads the hero's move for this step from the keys, the left stick, the touch joystick and a held mouse button, and the dash from a press waiting for it.
 func (g *orbitGame) humanInput(h sim.PlayerState) sim.Input {
 	a := g.actions
 	x := a.Axis(axisMoveX) + a.Axis(axisTouchX)
@@ -783,7 +790,7 @@ func (g *orbitGame) humanInput(h sim.PlayerState) sim.Input {
 	if l := math.Hypot(x, y); l > 1 {
 		x, y = x/l, y/l
 	}
-	return sim.Input{MoveX: x, MoveY: y}
+	return sim.Input{MoveX: x, MoveY: y, Dash: g.dashPressed()}
 }
 
 // stepPlay advances the run one fixed step: the camera follows the hero, the world learns what the camera shows, the bots and the hero decide, the world steps, and its events become effects, sounds and HUD numbers.
@@ -799,7 +806,7 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 		return
 	}
 	h, _ := r.view.Player(r.human)
-	g.cam.follow(h.Pos, h.Vel, sec, !g.reduceMotion() && h.Alive)
+	g.cam.follow(h.Pos, g.cameraVelocity(h), sec, !g.reduceMotion() && h.Alive)
 	r.world.SetView(g.cam.rect(g.viewSize()))
 	r.inputs = r.pool.Inputs(r.view, r.inputs[:0])
 	if h.Alive {
@@ -809,6 +816,7 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 	g.handleEvents(r.view.Events())
 	g.looks.update(r.view, dt)
 	g.fx.update(sec)
+	g.followDash(sec)
 	g.followHero(sec)
 	if h, ok := r.view.Player(r.human); ok {
 		g.watchHints(h)
@@ -1029,6 +1037,8 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				}
 				g.killShake()
 			}
+		case sim.EventDash:
+			g.onDash(e, seen, byHero)
 		case sim.EventDeath:
 			if seen {
 				g.fx.confetti(e.Pos.X, e.Pos.Y, 42)

@@ -39,6 +39,8 @@ const (
 	sfxLose
 	// sfxWin is the victory fanfare's note: the level-up chime again, its own voice so the notes of the rising arpeggio (winStinger) overlap and never wait on a level-up's gap.
 	sfxWin
+	// sfxDash is a dash's whoosh: the swish again, its own voice so it never waits on a kill's.
+	sfxDash
 	numSfx
 )
 
@@ -63,6 +65,7 @@ var effectSpecs = [numSfx]effectSpec{
 	sfxChest:   {"audio/chest.wav", -18.5, 0.95, 1, 300 * time.Millisecond},
 	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second},
 	sfxWin:     {"audio/levelup.wav", -14.1, 1, 4, 0},
+	sfxDash:    {"audio/swish.wav", -18.4, 0.7, 2, 80 * time.Millisecond},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.

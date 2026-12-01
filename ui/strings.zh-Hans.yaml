@@ -35,6 +35,9 @@ strings:
   hud.area: '{area} · 危险 {tier}'
   hud.board.collapse: 收起排行榜
   hud.board.expand: 展开排行榜
+  hud.dash: 冲刺
+  hud.dashCooling: 冲刺 · {seconds} 秒后可用
+  hud.dashKey: 空格
   hud.hint: WASD / 方向键 移动
   hud.hp: 生命 {hp}/{max}
   hud.kills: 击败 {kills}
