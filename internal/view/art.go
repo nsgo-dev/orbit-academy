@@ -7,6 +7,7 @@ import (
 	"image/draw"
 	_ "image/png"
 	"io/fs"
+	"log"
 	"math"
 	"time"
 
@@ -317,7 +318,9 @@ func (a *art) bakeAsset(cx *core.Scope, uri string, bake func(*image.RGBA) *imag
 	fail := func(err error) {
 		a.baking--
 		if a.bakeErr == nil {
+			// Only the first failure is logged: a missing image would otherwise be reported once per atlas.
 			a.bakeErr = fmt.Errorf("%s: %w", uri, err)
+			log.Printf("orbitacademy: baking the hit flashes and portrait: %v", a.bakeErr)
 		}
 	}
 	cx.ReadAsset(uri, func(data []byte, err error) {

@@ -33,8 +33,10 @@ strings:
   settings.sound: 音效：{state}
   settings.title: 设置
   title.best: 最佳 {time} · 击败 {kills}
+  title.loading: 加载中…
   title.more: 其后 {times}
   title.none: 还没有记录
+  title.retry: 加载失败，点按重试
   title.settings: 设置
   title.start: 开始冒险
   title.subtitle: ORBIT ACADEMY

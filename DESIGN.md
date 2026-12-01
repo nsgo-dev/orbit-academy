@@ -114,23 +114,34 @@ HUD is built with the game layer's `gameui` (anchors, safe area, `deviceClasses`
 
 Common to all:
 
-- Title: the name 星环学院 rendered with a font over a key art background, a ring of orbiting blades around the logo, a start button, settings (sound, haptics on touch devices, reduce motion), best scores.
+- Title: the name 星环学院 rendered with a font over a key art background, a ring of orbiting blades around the logo, a start button, settings (sound, haptics on touch devices, reduce motion), best scores. The start button stays disabled, reading 加载中…, until the core images a run draws from its first frame have loaded (every student's and monster's atlas, the weapons and the pickups; on the web each image is fetched the first time it is needed); if any fails it reads 加载失败，点按重试 and pressing it loads them again. The failed images are logged.
 - Play: name tag and HP bar above every player; a small health bar over a monster once it is hurt, in the enemy crimson with a pale chip of the health just lost draining behind it, shown for 2.4 s after its last hit and fading out over 0.6 s (monsters at full health stay clean), and a wider violet bar with a light rim over a boss at all times; bars are sized in world units so they follow each device's camera, and drawn in a few batched paths; damage numbers; an arrow at the screen edge pointing to the nearest weapon box off screen.
 - Pause: resume, settings, quit to title; the world stops (fixed step not advanced).
 - Result: survival time, kills, best weapon, furthest tier, best scores saved; retry and title buttons.
 - Touch controls hide when a keyboard or gamepad is used and come back on the next touch (the game layer's `input` touch controls already do this).
 
+## Saves
+
+The profile (settings, runs started, the five best runs) is one versioned slot of the game layer's `save` package in the app's storage (`orbitacademy.slot.profile`), written whenever a setting changes, a run starts or a run ends. Loading never loses a player's data:
+
+- A profile written by a newer version of the game (`save.ErrFutureVersion`, or a version this build has no migration for) is left untouched: the session plays with default settings and never writes the slot.
+- Any other profile that cannot be read is first copied raw to the slot `profile-unreadable` (and its backup copy to `profile-unreadable-backup`), then the game starts afresh over it. If that copy cannot be written, the session plays with defaults and never writes the slot, as above.
+- Every load and save error goes to the platform log (Go's `log`, which NSGo sends to the unified log on Apple platforms). A run whose best could not be saved is not called a new record. Sound and image load failures are logged too.
+
 ## Tests
 
 - `sim`: data round trip and unknown fields refused; each weapon's orbit positions and hit cooldown; PvP damage and clash; pickup effects for every case in the table; loot drops on death; chunk generation is deterministic and taken pickups stay taken; danger tiers; monster chase and contact; spawn caps; determinism (two runs of 3 minutes with the same seed and inputs are equal); a 10-minute soak with 160 monsters and 8 bots stays under a time budget per tick.
 - `bot`: bots collect a nearby pickup, flee a much stronger player at low HP, chase a weaker one; a match of 8 bots runs 5 minutes without anyone stuck in place; with the 8 bots about, an idle human still has a swarm around it in minute two (on average at least 5 monsters within 300 units, at times 10 or more).
+- Saves: a future-version profile is never overwritten across a run and settings changes, an unreadable one is set aside and a fresh profile then saves and loads, the best runs keep the top 5 with ties broken by kills.
+- Resources: every file the view refers to (atlases, sprites, effects, decorations, ground, title art, portrait, sound effects, theme) exists in `resources/`, and `resources/` stays under its budget below.
+- The title's start button waits for the core images and offers a retry when they fail.
 - View: headless tests drive the human with scripted inputs and check that HUD values follow the world; `gametest.RenderOps` renders the title, play at the start, a busy fight, a clash, pause and the result screen at phone landscape 844x390 (with a 47 pt notch inset on the left), tablet 1180x820 and desktop 1440x900 into PNGs for review, and the gameui layout check passes for every HUD.
 
 ## Resources (`resources/`, `assets/`)
 
 Generated with EveryAPI: `gpt-image-2` for images, using the approved concept `n4_academy.png` as a style reference through `/v1/images/edits` so every asset shares its look (characters, the title and the icon also use the approved heroine sheet as a second reference); `doubao-seedance-2.0` image-to-video for the animated characters and monsters, looped and keyed from a flat green background; ElevenLabs `music_v2_5` for music and `eleven_text_to_sound_v2` for effects. Post-processed with ImageMagick and ffmpeg. One shared style prompt prefix. Sprites have transparent backgrounds, no text, no cast shadows (the game draws soft contact shadows itself).
 
-`resources/CREDITS.md` records the model, exact prompt, references and post-processing of every file. `resources_test.go` loads every atlas through `sprite.LoadAtlas` and checks that this section names every file in `resources/` and `assets/` and nothing else. Budget: `resources/` under 20 MB; it is 10.9 MB now (sprites 8.3 MB, of which monsters 4.0 MB, decorations 2.4 MB and characters 1.5 MB; audio 1.9 MB; title 0.4 MB; ground 0.1 MB).
+`resources/CREDITS.md` records the model, exact prompt, references and post-processing of every file. `resources_test.go` loads every atlas through `sprite.LoadAtlas` and checks that this section names every file in `resources/` and `assets/` and nothing else. Budget: `resources/` under 20 MB (MB of 2^20 bytes; `TestResourcesStayUnderBudget` reads this number); it is 10.7 MB now (sprites 8.3 MB, of which monsters 4.0 MB, decorations 2.4 MB and characters 1.5 MB; audio 1.9 MB; title 0.4 MB; ground 0.1 MB).
 
 ### Animated atlases
 
@@ -183,3 +194,12 @@ UI: panels and slots are drawn in code (navy with gold trim). `resources/ui/titl
 Audio: `resources/audio/theme.m4a` (light adventurous fantasy orchestral loop, AAC-LC 128 kb/s stereo, 72.0 s, 1.17 MB, seamless when the player honours the m4a edit list) and short 16-bit mono 44.1 kHz wavs, peak-normalised to -1 dBFS (loudness varies from -11 to -21 LUFS, so set per-effect volume in code): `resources/audio/hit.wav`, `resources/audio/heavy.wav`, `resources/audio/clang.wav`, `resources/audio/pickup.wav`, `resources/audio/levelup.wav`, `resources/audio/hurt.wav`, `resources/audio/zap.wav`, `resources/audio/swish.wav`, `resources/audio/chest.wav`, `resources/audio/lose.wav` (0.5-1.48 s).
 
 `assets/Icon.png` — 1024x1024 opaque app icon: the hero's face with a ring of cyan blades. `resources/CREDITS.md` — the credits above.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, on GitHub-hosted runners with the Go version `go.mod` names and the module cache kept between runs:
+
+- `Linux` (Ubuntu 24.04): `go tool nsgo check`, `go tool nsgo test ./...`, `go tool game check`, `go tool nsgo check -target web,windows,android`, a web build whose bundle size goes to the run's summary, and `go tool game size`, which builds the WebAssembly and fails when it exceeds `benchmarks/web-budget.json` (30.2 MiB raw and 7.3 MiB gzipped measured, plus 5%).
+- `macOS` (macOS 15): `go tool nsgo check -target macos,ios` and `go tool nsgo test ./...`.
+
+Both are required status checks on `main`.

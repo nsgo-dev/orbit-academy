@@ -1,6 +1,7 @@
 package view
 
 import (
+	"log"
 	"math"
 	"time"
 
@@ -15,6 +16,9 @@ const (
 	sfxBus   = "sfx"
 	musicBus = "music"
 )
+
+// themeFile is the theme's path under resources/.
+const themeFile = "audio/theme.m4a"
 
 // musicFade is how long the theme takes to fade in or out.
 const musicFade = 800 * time.Millisecond
@@ -76,7 +80,7 @@ type sounds struct {
 	now time.Duration
 }
 
-// newSounds loads every effect under cx. A sound that fails to load stays silent; the game plays on without it.
+// newSounds loads every effect under cx. A sound that fails to load is logged and stays silent; the game plays on without it.
 func newSounds(cx *core.Scope, proj *project.File) *sounds {
 	s := &sounds{mixer: sound.NewMixer(cx, "orbitacademy.sound")}
 	proj.ConfigureMixer(s.mixer)
@@ -85,9 +89,11 @@ func newSounds(cx *core.Scope, proj *project.File) *sounds {
 	for i := range numSfx {
 		spec := effectSpecs[i]
 		audio.LoadSound(cx, audio.Source{URI: "asset:" + spec.file}, func(snd *audio.Sound, err error) {
-			if err == nil {
-				s.effects[i] = s.mixer.Effect(snd, sfxBus, spec.limit)
+			if err != nil {
+				log.Printf("orbitacademy: sound %s did not load: %v", spec.file, err)
+				return
 			}
+			s.effects[i] = s.mixer.Effect(snd, sfxBus, spec.limit)
 		})
 	}
 	return s
@@ -112,7 +118,7 @@ func (s *sounds) play(e sfx, rate float32) {
 
 // startMusic fades the theme in, and stopMusic fades it out.
 func (s *sounds) startMusic() {
-	s.music.Play(audio.Source{URI: "asset:audio/theme.m4a"}, musicFade)
+	s.music.Play(audio.Source{URI: "asset:" + themeFile}, musicFade)
 }
 
 func (s *sounds) stopMusic() { s.music.Stop(musicFade) }

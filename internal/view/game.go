@@ -1,8 +1,10 @@
 package view
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"math"
 	"strings"
 	"time"
@@ -89,6 +91,7 @@ type orbitGame struct {
 	project *project.File
 	data    *sim.Data
 	art     *art
+	core    coreLoad
 	ui      *screens
 	store   *profileStore
 	prof    profile
@@ -198,7 +201,11 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 		looks:   newLooks(),
 		frame:   core.NewSignal(cx, uint64(0)),
 	}
-	g.prof, _ = g.store.load()
+	var loadErr error
+	g.prof, loadErr = g.store.load()
+	if loadErr != nil {
+		log.Printf("orbitacademy: %v", loadErr)
+	}
 	g.size = cx.Env().Window()
 	g.class = classify(cx.Env().Pointer(), g.size)
 	g.ui, err = buildScreens(opts.files, g.class, g.clicks())
@@ -230,6 +237,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.actions.Mixer = g.sounds.mixer
 	g.applySettings()
 	g.showTitle()
+	g.loadCore()
 
 	g.loop = &game.Loop{
 		Rate:      stepRate,
@@ -296,7 +304,7 @@ func classify(pointer core.Pointer, size core.Size) gameui.DeviceClass {
 func (g *orbitGame) clicks() map[string]func() {
 	pause := func() { g.setPaused(true) }
 	return map[string]func(){
-		"start":            g.startRun,
+		"start":            g.startFromTitle,
 		"title_settings":   g.openSettings,
 		"pause_phone":      pause,
 		"pause_tablet":     pause,
@@ -368,7 +376,14 @@ func (g *orbitGame) applySettings() {
 	button(s, "motion").Text = g.ui.t("settings.motion", state(g.reduceMotion()))
 }
 
-func (g *orbitGame) saveProfile() { _ = g.store.save(g.prof) }
+// saveProfile saves the profile and reports whether it was written. A failed write is logged; a read-only session (see profileStore.load) writes nothing and was logged as it loaded.
+func (g *orbitGame) saveProfile() bool {
+	err := g.store.save(g.prof)
+	if err != nil && !errors.Is(err, errProfileReadOnly) {
+		log.Printf("orbitacademy: saving the profile: %v", err)
+	}
+	return err == nil
+}
 
 func (g *orbitGame) toggleSound() {
 	g.prof.SoundOff = !g.prof.SoundOff
@@ -584,7 +599,9 @@ func (g *orbitGame) navigate(m *gameui.BuiltScreen) {
 // primary presses a menu's main button.
 func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 	switch m {
-	case g.ui.title, g.ui.result:
+	case g.ui.title:
+		g.startFromTitle()
+	case g.ui.result:
 		g.startRun()
 	case g.ui.pause:
 		g.setPaused(false)
@@ -670,8 +687,8 @@ func (g *orbitGame) finishRun() {
 		Level:  h.BestWeapon.Level,
 	}
 	r.result = s
-	r.newBest = g.prof.record(s)
-	g.saveProfile()
+	// A best that could not be saved is not called a new record: it would be gone on the next launch.
+	r.newBest = g.prof.record(s) && g.saveProfile()
 	g.fillResult()
 	g.screen = screenResult
 	g.ui.result.Root.ClearFocus()
