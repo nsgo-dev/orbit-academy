@@ -757,6 +757,13 @@ func (g *orbitGame) killShake() {
 // freezeGap is the least time between two hit-stops, in seconds.
 const freezeGap = 0.4
 
+// Hit-stop lengths in steps, shorter for the events that come often: orbiting weapons land many light hits a second, so those never stop the world; a kill (about one a second) stops it for 1 step, a heavy hit for 2, and the rare, decisive ones (a clash between students, a boss kill) for 4.
+const (
+	freezeKill   = 1
+	freezeHeavy  = 2
+	freezeDecide = 4
+)
+
 // freeze holds the world still for steps, unless motion is reduced or the last hit-stop was a moment ago.
 func (g *orbitGame) freeze(steps int) {
 	now := g.playClock.Seconds()
@@ -803,7 +810,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.sounds.play(sfxHit, float32(0.92+0.16*g.fx.rand()))
 			}
 			if e.Heavy && (byHero || toHero) {
-				g.freeze(3)
+				g.freeze(freezeHeavy)
 				g.kick(shakeHeavy)
 			}
 		case sim.EventKill:
@@ -826,7 +833,11 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 			if byHero {
 				g.sounds.play(sfxSwish, float32(0.95+0.1*g.fx.rand()))
-				g.freeze(1)
+				if e.Boss {
+					g.freeze(freezeDecide)
+				} else {
+					g.freeze(freezeKill)
+				}
 				g.killShake()
 			}
 		case sim.EventDeath:
@@ -897,7 +908,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.sounds.play(sfxClang, float32(0.95+0.1*g.fx.rand()))
 			}
 			if hero {
-				g.freeze(2)
+				g.freeze(freezeDecide)
 				g.kick(shakeClash)
 				g.haptics.Medium()
 			}

@@ -875,3 +875,33 @@ func TestHitsLandWithImpact(t *testing.T) {
 		}
 	}
 }
+
+// TestHitStopFollowsHowOftenEventsCome pins the hit-stop lengths: light hits never stop the world, the hero's kills stop it for freezeKill steps, heavy hits for freezeHeavy, and clashes and boss kills for freezeDecide.
+func TestHitStopFollowsHowOftenEventsCome(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	r := g.run
+	h, ok := r.view.Player(r.human)
+	if !ok {
+		t.Fatal("no hero")
+	}
+	monster := sim.Ref{Kind: sim.RefMonster, ID: 1 << 30}
+	for _, tc := range []struct {
+		name string
+		ev   sim.Event
+		want int
+	}{
+		{"light hit", sim.Event{Kind: sim.EventHit, Source: r.human, Target: monster, Pos: h.Pos, Amount: 3}, 0},
+		{"heavy hit", sim.Event{Kind: sim.EventHit, Source: r.human, Target: monster, Pos: h.Pos, Amount: 30, Heavy: true}, freezeHeavy},
+		{"kill", sim.Event{Kind: sim.EventKill, Source: r.human, Target: monster, Pos: h.Pos}, freezeKill},
+		{"boss kill", sim.Event{Kind: sim.EventKill, Source: r.human, Target: monster, Pos: h.Pos, Boss: true}, freezeDecide},
+		{"clash", sim.Event{Kind: sim.EventClash, Source: r.human, Pos: h.Pos}, freezeDecide},
+	} {
+		g.hitStop, g.lastFreeze = 0, 0
+		g.handleEvents([]sim.Event{tc.ev})
+		if g.hitStop != tc.want {
+			t.Errorf("%s: hit-stop = %d steps, want %d", tc.name, g.hitStop, tc.want)
+		}
+	}
+}
