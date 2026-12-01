@@ -584,7 +584,7 @@ nodes:
     children:
       - id: objective_phone
         type: label
-        width: 236
+        width: 320
         padding:
           top: 2
           right: 8
@@ -597,7 +597,7 @@ nodes:
         cornerRadius: 10
       - id: final_phone
         type: label
-        width: 236
+        width: 320
         padding:
           top: 2
           right: 8

@@ -94,7 +94,7 @@ func TestFutureProfileIsNeverOverwritten(t *testing.T) {
 	if g.run.newBest {
 		t.Error("an unsaved run is called a new record")
 	}
-	if got, want := label(g.ui.result, "result_best").Text, g.ui.t("result.bestPlain", l10n.Param("score", g.run.result.Points)); got != want {
+	if got, want := label(g.ui.result, "result_best").Text, g.ui.t("result.bestPlain", l10n.Param("score", g.ui.num(g.run.result.Points))); got != want {
 		t.Errorf("the result reads %q, not the plain best %q", got, want)
 	}
 	kept := keep(app)
@@ -164,7 +164,7 @@ func TestProfileMigratesFromVersion1(t *testing.T) {
 	if want[1].Points <= want[2].Points {
 		t.Fatalf("the tier 4 run scores %d, not above the longer tier 1 run's %d", want[1].Points, want[2].Points)
 	}
-	if got, w := label(g.ui.title, "best").Text, g.ui.t("title.bestCleared", l10n.Param("score", want[0].Points), l10n.Param("time", formatClock(float64(want[0].Ticks)/stepRate))); got != w {
+	if got, w := label(g.ui.title, "best").Text, g.ui.t("title.bestCleared", l10n.Param("score", g.ui.num(want[0].Points)), l10n.Param("time", formatClock(float64(want[0].Ticks)/stepRate))); got != w {
 		t.Errorf("the title shows %q, want %q", got, w)
 	}
 	tap(t, app, g.ui.title, "title_settings")

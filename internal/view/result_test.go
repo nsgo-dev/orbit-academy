@@ -16,7 +16,7 @@ func TestResultShowsKillerRankAndBuild(t *testing.T) {
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 	res, h := g.run.result, g.run.hero
-	final := g.ui.t("result.score", l10n.Param("score", res.Points))
+	final := g.ui.t("result.score", l10n.Param("score", g.ui.num(res.Points)))
 	if res.Points <= 0 {
 		t.Fatalf("the run scored %d", res.Points)
 	}
@@ -50,7 +50,7 @@ func TestResultShowsKillerRankAndBuild(t *testing.T) {
 		t.Error("the killer is not named for screen readers")
 	}
 	for i, wp := range h.WeaponList() {
-		want := g.ui.t("hud.weapon", l10n.Param("weapon", g.data.Weapons[wp.Kind].Name), l10n.Param("level", wp.Level))
+		want := g.ui.t("hud.weapon", l10n.Param("weapon", g.ui.weaponName(g.data, wp.Kind)), l10n.Param("level", wp.Level))
 		if n := nodeByID(nodes, fmt.Sprintf("result_build-%d", i)); n == nil || n.Label != want {
 			t.Errorf("build tile %d is %+v, want %q", i, n, want)
 		}
@@ -65,7 +65,7 @@ func TestResultWithReducedMotionShowsItsNumbersAtOnce(t *testing.T) {
 	app.Key("enter")
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
-	if got, want := label(g.ui.result, "result_score").Text, g.ui.t("result.score", l10n.Param("score", g.run.result.Points)); got != want {
+	if got, want := label(g.ui.result, "result_score").Text, g.ui.t("result.score", l10n.Param("score", g.ui.num(g.run.result.Points))); got != want {
 		t.Errorf("with reduced motion the score shows %q, want %q at once", got, want)
 	}
 }
@@ -81,7 +81,7 @@ func TestPauseShowsTheBuild(t *testing.T) {
 			h := hero(t, g)
 			var want []string
 			for _, wp := range h.WeaponList() {
-				want = append(want, g.ui.t("hud.weapon", l10n.Param("weapon", g.data.Weapons[wp.Kind].Name), l10n.Param("level", wp.Level)))
+				want = append(want, g.ui.t("hud.weapon", l10n.Param("weapon", g.ui.weaponName(g.data, wp.Kind)), l10n.Param("level", wp.Level)))
 			}
 			for b := sim.BoostKind(0); b < sim.NumBoostKinds; b++ {
 				if h.Boosts[b] > 0 {

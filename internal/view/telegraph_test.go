@@ -166,7 +166,7 @@ func TestBossWarningComesBeforeTheBoss(t *testing.T) {
 		t.Fatalf("%d warnings 0.5 s after the warning's time", g.run.view.WarningCount())
 	}
 	phantom, _ := g.data.MonsterKindByID("phantom")
-	name := g.data.Monsters[phantom].Name
+	name := g.ui.monsterName(g.data, phantom)
 	if want := g.ui.t("banner.warning", l10n.Param("name", name)); g.banner != want {
 		t.Errorf("the banner reads %q, want %q", g.banner, want)
 	}

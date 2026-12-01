@@ -45,27 +45,46 @@ func TestScreensAreCanonical(t *testing.T) {
 		}
 		t.Errorf("%s is not canonical; run the test with UPDATE_SCREENS=1", file)
 	}
-	data, err := fs.ReadFile(fsys, "ui/strings."+uiLocale+".yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	table, err := l10n.ParseYAML(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if canonical, err := l10n.EncodeYAML(table); err != nil || !bytes.Equal(canonical, data) {
-		t.Errorf("the string table is not canonical (%v):\n%s", err, canonical)
+	for _, l := range languages {
+		file := stringsFile(l.tag)
+		data, err := fs.ReadFile(fsys, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		table, err := l10n.ParseYAML(data)
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		canonical, err := l10n.EncodeYAML(table)
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		if bytes.Equal(canonical, data) {
+			continue
+		}
+		if os.Getenv("UPDATE_SCREENS") != "" {
+			if err := os.WriteFile(path.Join(projectDir, file), canonical, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		t.Errorf("%s is not canonical; run the test with UPDATE_SCREENS=1", file)
 	}
 }
 
-// TestScreensPassTheLayoutCheck runs gameui's reference-size layout check on the HUD and every menu, with the game's strings and theme: touch targets of at least 44 pt, no text overflowing its box or the safe area at the phone (with notch), tablet, desktop and ultrawide reference sizes, no missing strings, and readable contrast.
+// TestScreensPassTheLayoutCheck runs gameui's reference-size layout check on the HUD and every menu, with every language's strings and the game's theme: touch targets of at least 44 pt, no text overflowing its box or the safe area at the phone (with notch), tablet, desktop and ultrawide reference sizes, no missing strings, and readable contrast.
 func TestScreensPassTheLayoutCheck(t *testing.T) {
 	fsys := projectFS(t)
 	cat, err := loadCatalog(fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, _ := cat.StringTable(uiLocale)
+	locales := map[string]map[string]string{}
+	plurals := map[string]map[string]l10n.PluralForms{}
+	for _, l := range languages {
+		table, _ := cat.StringTable(l.tag)
+		locales[l.tag], plurals[l.tag] = table.Strings, table.Plurals
+	}
 	th := uiTheme()
 	for _, name := range screenFiles {
 		doc, err := loadScreenDoc(fsys, name)
@@ -73,7 +92,8 @@ func TestScreensPassTheLayoutCheck(t *testing.T) {
 			t.Fatal(err)
 		}
 		issues := gameui.CheckScreen(doc, gameui.ScreenCheckOptions{
-			Locales: map[string]map[string]string{uiLocale: table.Strings},
+			Locales: locales,
+			Plurals: plurals,
 			Theme:   &th,
 		})
 		for _, is := range issues {
@@ -86,7 +106,7 @@ func TestScreensPassTheLayoutCheck(t *testing.T) {
 func TestScreensBuildForEveryDevice(t *testing.T) {
 	fsys := projectFS(t)
 	for _, dev := range gameui.ReferenceDevices() {
-		s, err := buildScreens(fsys, dev.Class, nil)
+		s, err := buildScreens(fsys, dev.Class, sourceLocale, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
