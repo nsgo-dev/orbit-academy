@@ -174,6 +174,8 @@ type art struct {
 	portraits map[string]imageRef
 	// portraitFaded is the portrait fading out towards its left and bottom edges, where the picture cuts through the hair and coat; empty until bake has made it.
 	portraitFaded core.ImageSource
+	// titleSmall is the embedded, blurred thumbnail of the title art, shown until the art has loaded.
+	titleSmall *image.RGBA
 	// baking counts the images bake is still making; bakeErr is the first one that failed.
 	baking  int
 	bakeErr error
@@ -341,6 +343,9 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 	}
 	a.ground = gr
 	a.title = loadImage("ui/title.jpg")
+	if a.titleSmall, err = loadTitleSmall(files); err != nil {
+		return nil, err
+	}
 	a.portrait = loadImage("sprites/chars/hero_portrait.png")
 	a.portraits = map[string]imageRef{"hero": a.portrait}
 	for _, skin := range d.Bots.Skins {

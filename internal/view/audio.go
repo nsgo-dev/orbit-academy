@@ -88,7 +88,7 @@ type sounds struct {
 	now time.Duration
 }
 
-// newSounds loads every effect under cx. A sound that fails to load is logged and stays silent; the game plays on without it.
+// newSounds makes the mixer and the theme's music; loadEffects loads the effects.
 func newSounds(cx *core.Scope, proj *project.File) *sounds {
 	s := &sounds{mixer: sound.NewMixer(cx, "orbitacademy.sound"), levels: [2]float32{1, 1}}
 	proj.ConfigureMixer(s.mixer)
@@ -103,6 +103,11 @@ func newSounds(cx *core.Scope, proj *project.File) *sounds {
 	}
 	s.music = s.mixer.Music(musicBus)
 	s.music.Loop = true
+	return s
+}
+
+// loadEffects loads every effect under cx. A sound that fails to load is logged and stays silent; the game plays on without it. The title loads them after the core images, which a run cannot start without (loadCore).
+func (s *sounds) loadEffects(cx *core.Scope) {
 	for i := range numSfx {
 		spec := effectSpecs[i]
 		audio.LoadSound(cx, audio.Source{URI: "asset:" + spec.file}, func(snd *audio.Sound, err error) {
@@ -113,7 +118,6 @@ func newSounds(cx *core.Scope, proj *project.File) *sounds {
 			s.effects[i] = s.mixer.Effect(snd, sfxBus, spec.limit)
 		})
 	}
-	return s
 }
 
 // advance moves the sounds' clock on by dt.

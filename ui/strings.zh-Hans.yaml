@@ -111,7 +111,8 @@ strings:
   settings.volume: '{name} {percent}%'
   title.best: 最佳 {score} 分 · {time}
   title.bestCleared: 最佳 通关 {score} 分 · {time}
-  title.loading: 加载中…
+  title.loading: 加载中 {percent}%
+  title.loadingName: 加载中
   title.more: 其后 {scores}
   title.none: 还没有记录
   title.retry: 加载失败，点按重试

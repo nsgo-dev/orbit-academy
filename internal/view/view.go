@@ -495,12 +495,8 @@ func (g *orbitGame) drawStick(d *core.Drawing) {
 // drawTitle draws the key art, the name of the game with blades orbiting it, and the title menu.
 func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) {
 	w, h := float32(size.Width), float32(size.Height)
-	art := g.art.title
-	// Cover the view, keeping the hero on the right in sight.
-	scale := max(w/art.w, h/art.h)
-	iw, ih := art.w*scale, art.h*scale
 	d.SetFillColor(colorNavy).FillRect(0, 0, w, h)
-	d.DrawImageIn(art.src, w-iw, (h-ih)/2, iw, ih)
+	g.drawTitleArt(d, w, h)
 	// Deepen the sky on the left so the name and the menu read.
 	d.DrawImageIn(core.ImageSource{Pixels: titleShade}, 0, 0, w*0.62, h)
 
@@ -519,11 +515,16 @@ func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) 
 	g.drawLogo(d, cx, cy, logoSize)
 	menu.Draw(d, core.Bounds{Size: size})
 	g.ui.screenNodes(d, menu)
+	g.startNode(d)
 }
 
 // drawLogo draws 星环学院 at (cx, cy) with a ring of glowing blades orbiting it in perspective.
 func (g *orbitGame) drawLogo(d *core.Drawing, cx, cy, size float32) {
+	// With reduced motion the blades stand still around the name.
 	t := g.clock.Seconds()
+	if g.reduceMotion() {
+		t = 0
+	}
 	rx, ry := size*2.65, size*0.95
 	const blades = 7
 	type blade struct{ x, y, depth, angle float32 }
@@ -536,22 +537,36 @@ func (g *orbitGame) drawLogo(d *core.Drawing, cx, cy, size float32) {
 		tx, ty := -float64(rx)*math.Sin(a), float64(ry)*math.Cos(a)
 		list[i] = blade{x, y, float32(math.Sin(a)), float32(math.Atan2(ty, tx))}
 	}
+	fade := g.bladeFade()
 	drawBlades := func(front bool) {
 		for _, b := range list {
 			if (b.depth > 0) != front {
 				continue
 			}
 			s := size * (0.62 + 0.18*b.depth)
-			d.Save()
-			d.SetComposite(core.CompositeLighter)
-			d.SetAlpha(0.55 + 0.25*b.depth)
-			drawTinted(d, g.art.mote, colorCyan, b.x, b.y, s*1.7, 0)
-			d.Restore()
-			d.Save()
-			d.SetAlpha(0.75 + 0.25*b.depth)
-			drawImage(d, g.art.weapons[sim.WeaponStar], b.x, b.y, s, b.angle+math.Pi/4, false)
-			d.Restore()
+			// Until the blade's sprite has loaded the blade is drawn in shapes, and the sprite fades in over it.
+			if fade < 1 {
+				d.Save()
+				d.SetAlpha((0.75 + 0.25*b.depth) * (1 - fade))
+				drawCodeBlade(d, b.x, b.y, s*1.25, b.angle)
+				d.Restore()
+			}
+			if fade > 0 {
+				d.Save()
+				d.SetComposite(core.CompositeLighter)
+				d.SetAlpha((0.55 + 0.25*b.depth) * fade)
+				drawTinted(d, g.art.mote, colorCyan, b.x, b.y, s*1.7, 0)
+				d.Restore()
+				d.Save()
+				d.SetAlpha((0.75 + 0.25*b.depth) * fade)
+				drawImage(d, g.art.weapons[sim.WeaponStar], b.x, b.y, s, b.angle+math.Pi/4, false)
+				d.Restore()
+			}
 		}
+	}
+	// While the title art loads the ring is a magic circle, which fades with the art's stand-in.
+	if a := g.titleFade(); a < 1 {
+		drawRuneRing(d, cx, cy+size*0.1, rx, ry, float32(t*0.12), 1-a)
 	}
 	// The ring's light trail.
 	d.Save()
