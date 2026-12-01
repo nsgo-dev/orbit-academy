@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -85,6 +86,13 @@ type run struct {
 	firstRun bool
 	result   score
 	newBest  bool
+	// hero is the hero as the run ended, for the result's killer, rank and build.
+	hero sim.PlayerState
+	// before is the best run before this one was recorded, when there was one (hadBest), for how far the run beat it.
+	before  score
+	hadBest bool
+	// resultSteps counts the steps since the result showed, for its count-up and a new record's stinger.
+	resultSteps int
 }
 
 // gameOptions start the game in a known state, as the tests need.
@@ -220,7 +228,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 		project: opts.project,
 		data:    data,
 		art:     a,
-		store:   newProfileStore(cx.Storage()),
+		store:   newProfileStore(cx.Storage(), data),
 		actions: input.NewActions(),
 		seed:    opts.seed,
 		looks:   newLooks(),
@@ -469,7 +477,7 @@ func (g *orbitGame) showTitle() {
 	g.startMusic()
 }
 
-// fillBest shows the saved best runs on the title: the best with its kills, and the others' survival times.
+// fillBest shows the saved best runs on the title: the best with its score and time, and the others' scores.
 func (g *orbitGame) fillBest() {
 	best := g.ui.t("title.none")
 	if len(g.prof.Best) > 0 {
@@ -478,18 +486,18 @@ func (g *orbitGame) fillBest() {
 		if b.Cleared {
 			key = "title.bestCleared"
 		}
-		best = g.ui.t(key, l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)), l10n.Param("kills", b.Kills))
+		best = g.ui.t(key, l10n.Param("score", b.Points), l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)))
 	}
 	label(g.ui.title, "best").Text = best
-	// The other saved runs, best first, as their survival times.
+	// The other saved runs, best first, as their scores.
 	more := label(g.ui.title, "best_more")
 	more.Hidden = len(g.prof.Best) < 2
 	if !more.Hidden {
-		times := make([]string, 0, len(g.prof.Best)-1)
+		scores := make([]string, 0, len(g.prof.Best)-1)
 		for _, b := range g.prof.Best[1:] {
-			times = append(times, formatClock(float64(b.Ticks)/stepRate))
+			scores = append(scores, strconv.Itoa(b.Points))
 		}
-		more.Text = g.ui.t("title.more", l10n.Param("times", strings.Join(times, " · ")))
+		more.Text = g.ui.t("title.more", l10n.Param("scores", strings.Join(scores, " · ")))
 	}
 }
 
@@ -667,6 +675,7 @@ func (g *orbitGame) update(dt time.Duration) {
 		}
 	case screenResult:
 		g.fx.update(dt.Seconds())
+		g.stepResult()
 	}
 }
 
@@ -867,49 +876,26 @@ func (g *orbitGame) finishRun() {
 		now = r.wonAt
 	}
 	s := score{
-		Ticks:   h.SurvivalTicks(now),
-		Kills:   h.Kills,
-		Tier:    h.FurthestTier,
-		Weapon:  h.BestWeapon.Kind.String(),
-		Level:   h.BestWeapon.Level,
-		Cleared: cleared,
+		Ticks:     h.SurvivalTicks(now),
+		Kills:     h.Kills,
+		Knockouts: h.Knockouts,
+		Tier:      h.FurthestTier,
+		Weapon:    h.BestWeapon.Kind.String(),
+		Level:     h.BestWeapon.Level,
+		Cleared:   cleared,
 	}
-	r.result = s
+	s.Points = g.data.RunScore(s.Ticks, s.Tier)
+	r.result, r.hero, r.resultSteps = s, h, 0
+	r.hadBest = len(g.prof.Best) > 0
+	if r.hadBest {
+		r.before = g.prof.Best[0]
+	}
 	// A best that could not be saved is not called a new record: it would be gone on the next launch.
 	r.newBest = g.prof.record(s) && g.saveProfile()
 	g.fillResult()
 	g.screen = screenResult
 	g.ui.result.Root.ClearFocus()
 	g.clearInput()
-}
-
-// fillResult writes the finished run into the result screen.
-func (g *orbitGame) fillResult() {
-	r := g.run
-	s, ui := r.result, g.ui
-	weapon := g.data.Weapons[0].Name
-	if k, ok := sim.WeaponKindByID(s.Weapon); ok {
-		weapon = g.data.Weapons[k].Name
-	}
-	title, timeKey := ui.t("result.title"), "result.time"
-	if s.Cleared {
-		title, timeKey = ui.t("result.cleared"), "result.clearTime"
-	}
-	label(ui.result, "result_title").Text = title
-	label(ui.result, "result_time").Text = ui.t(timeKey, l10n.Param("time", formatClock(float64(s.Ticks)/stepRate)))
-	label(ui.result, "result_kills").Text = ui.t("result.kills", l10n.Param("kills", s.Kills))
-	label(ui.result, "result_weapon").Text = ui.t("result.weapon", l10n.Param("weapon", weapon), l10n.Param("level", max(s.Level, 1)))
-	label(ui.result, "result_tier").Text = ui.t("result.tier", l10n.Param("area", ui.t("area."+areas[areaOf(s.Tier)])), l10n.Param("tier", s.Tier+1))
-	best := g.prof.Best[0]
-	prefix := ui.t("result.old")
-	if r.newBest {
-		prefix = ui.t("result.new")
-	}
-	bestKey := "result.best"
-	if best.Cleared {
-		bestKey = "result.bestCleared"
-	}
-	label(ui.result, "result_best").Text = ui.t(bestKey, l10n.Param("prefix", prefix), l10n.Param("time", formatClock(float64(best.Ticks)/stepRate)), l10n.Param("kills", best.Kills))
 }
 
 // Screen shake, in view points.

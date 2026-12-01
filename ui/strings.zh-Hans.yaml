@@ -23,29 +23,36 @@ strings:
   hud.kills: 击败 {kills}
   hud.magnet: 引力护符 {seconds} 秒
   hud.pause: 暂停
-  hud.row: '{rank}. {name} ★{power}'
+  hud.row: '{rank}. {name} {score}'
   hud.run: 试炼进度 {time} / {total}
   hud.settings: 设置
   hud.timer: '{time}'
   hud.weapon: '{weapon} Lv{level}'
+  pause.build: 本局构筑
   pause.quit: 返回标题
   pause.resume: 继续
   pause.settings: 设置
   pause.title: 暂停
   popup.new: 获得 {weapon}
-  result.best: '{prefix} {time} · 击败 {kills}'
-  result.bestCleared: '{prefix} 通关 {time} · 击败 {kills}'
+  result.best: 最佳 {score} 分 · 还差 {diff} 分
+  result.bestCleared: 最佳 通关 {score} 分
+  result.bestPlain: 最佳 {score} 分
+  result.build: 本局构筑
   result.clearTime: 通关时间 {time}
   result.cleared: 试炼通关
   result.home: 返回标题
-  result.kills: 击败数 {kills}
-  result.new: 新纪录
-  result.old: 最佳
+  result.killer: 击倒你的是 {name}
+  result.kills: 击败魔物 {kills}
+  result.knockouts: 击倒同学 {knockouts}
+  result.newBest: 新纪录！
+  result.newBestBy: 新纪录！比之前最佳高 {diff} 分
+  result.rank: '名次 #{rank} / {of}'
   result.retry: 再来一局
+  result.score: 得分 {score}
+  result.slain: 你击败了 {name}
   result.tier: 最远到达 {area} 危险 {tier}
   result.time: 存活时间 {time}
   result.title: 挑战结束
-  result.weapon: 最强武器 {weapon} Lv{level}
   settings.back: 返回
   settings.haptics: 震动：{state}
   settings.motion: 减少动态：{state}
@@ -53,10 +60,10 @@ strings:
   settings.on: 开
   settings.sound: 音效：{state}
   settings.title: 设置
-  title.best: 最佳 {time} · 击败 {kills}
-  title.bestCleared: 最佳 通关 {time} · 击败 {kills}
+  title.best: 最佳 {score} 分 · {time}
+  title.bestCleared: 最佳 通关 {score} 分 · {time}
   title.loading: 加载中…
-  title.more: 其后 {times}
+  title.more: 其后 {scores}
   title.none: 还没有记录
   title.retry: 加载失败，点按重试
   title.settings: 设置

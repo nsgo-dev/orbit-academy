@@ -1,7 +1,6 @@
 package view
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -86,6 +85,7 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 	if g.screen != screenResult {
 		t.Fatal("no result after the victory")
 	}
+	settleResult(app)
 	res := g.run.result
 	h := hero(t, g)
 	if !res.Cleared || res.Ticks != g.run.wonAt-h.SpawnTick || !h.Alive {
@@ -98,7 +98,7 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 		t.Errorf("the result's time is %q, want %q", got, want)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
-	if got, want := label(g2.ui.title, "best").Text, g2.ui.t("title.bestCleared", l10n.Param("time", formatClock(float64(res.Ticks)/stepRate)), l10n.Param("kills", res.Kills)); got != want {
+	if got, want := label(g2.ui.title, "best").Text, g2.ui.t("title.bestCleared", l10n.Param("score", res.Points), l10n.Param("time", formatClock(float64(res.Ticks)/stepRate))); got != want {
 		t.Errorf("the title shows %q, want %q", got, want)
 	}
 
@@ -111,19 +111,20 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 	if got := label(g.ui.result, "result_title").Text; got != g.ui.t("result.title") {
 		t.Errorf("a defeat's title is %q", got)
 	}
-	if !g.prof.Best[0].Cleared || !strings.Contains(label(g.ui.result, "result_best").Text, g.ui.t("result.old")) {
-		t.Errorf("the clear is not kept as the best: %+v", g.prof.Best)
+	if want := g.ui.t("result.bestCleared", l10n.Param("score", g.prof.Best[0].Points)); !g.prof.Best[0].Cleared || label(g.ui.result, "result_best").Text != want {
+		t.Errorf("the clear is not kept as the best: %+v, the result reads %q, want %q", g.prof.Best, label(g.ui.result, "result_best").Text, want)
 	}
 }
 
-// TestBestRunsRankClearsFirst checks the best runs' order: any clear before any fall, a faster clear before a slower one, a longer fall before a shorter one.
+// TestBestRunsRankClearsFirst checks the best runs' order: any clear before any fall, then the higher score, a faster clear before a slower one of the same score, a longer fall before a shorter one.
 func TestBestRunsRankClearsFirst(t *testing.T) {
 	var p profile
-	p.record(score{Ticks: 70000, Kills: 900})
-	p.record(score{Ticks: 56000, Kills: 500, Cleared: true})
-	p.record(score{Ticks: 55000, Kills: 400, Cleared: true})
-	p.record(score{Ticks: 30000, Kills: 300})
-	want := []int64{55000, 56000, 70000, 30000}
+	p.record(score{Ticks: 70000, Kills: 900, Tier: 5, Points: 36000})
+	p.record(score{Ticks: 56000, Kills: 500, Cleared: true, Points: 9000})
+	p.record(score{Ticks: 55000, Kills: 400, Cleared: true, Points: 9000})
+	p.record(score{Ticks: 57000, Kills: 400, Cleared: true, Tier: 2, Points: 18000})
+	p.record(score{Ticks: 30000, Kills: 300, Points: 5000})
+	want := []int64{57000, 55000, 56000, 70000, 30000}
 	for i, s := range p.Best {
 		if s.Ticks != want[i] {
 			t.Fatalf("best runs %+v, want ticks in the order %v", p.Best, want)

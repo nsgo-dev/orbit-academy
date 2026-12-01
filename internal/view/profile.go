@@ -2,12 +2,14 @@ package view
 
 import (
 	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 const (
@@ -16,26 +18,33 @@ const (
 	// profileSlot is the save slot that holds the player's settings and best runs.
 	profileSlot = "profile"
 	// profileVersion is the version of profile's saved form; bump it and register a save.Migration when the form changes.
-	profileVersion = 1
+	profileVersion = 2
 	// maxBest is how many best runs the profile keeps.
 	maxBest = 5
 )
 
 // score is one finished run.
 type score struct {
-	Ticks  int64  `json:"ticks"`
-	Kills  int    `json:"kills"`
-	Tier   int    `json:"tier"`
-	Weapon string `json:"weapon"`
-	Level  int    `json:"level"`
+	Ticks int64 `json:"ticks"`
+	// Kills counts the monsters defeated and Knockouts the students; a run saved before version 2 counts both in Kills.
+	Kills     int    `json:"kills"`
+	Knockouts int    `json:"knockouts,omitempty"`
+	Tier      int    `json:"tier"`
+	Weapon    string `json:"weapon"`
+	Level     int    `json:"level"`
 	// Cleared marks a run won by defeating the final boss; Ticks is then the time it fell.
 	Cleared bool `json:"cleared,omitempty"`
+	// Points is the run's score, sim.Data.RunScore of Ticks and Tier; version 2 added it, and migrateProfile1 scores the runs saved before.
+	Points int `json:"score"`
 }
 
-// better reports whether a beats b: a clear beats any fall, a faster clear a slower one, a longer survival a shorter one, then more kills.
+// better reports whether a beats b: a clear beats any fall, then the higher score, then a faster clear or a longer survival, then more students and monsters defeated.
 func (a score) better(b score) bool {
 	if a.Cleared != b.Cleared {
 		return a.Cleared
+	}
+	if a.Points != b.Points {
+		return a.Points > b.Points
 	}
 	if a.Ticks != b.Ticks && a.Cleared {
 		return a.Ticks < b.Ticks
@@ -43,7 +52,20 @@ func (a score) better(b score) bool {
 	if a.Ticks != b.Ticks {
 		return a.Ticks > b.Ticks
 	}
-	return a.Kills > b.Kills
+	return a.Kills+a.Knockouts > b.Kills+b.Knockouts
+}
+
+// sortBest puts runs in order, best first; equal runs keep their order, ties broken by the furthest tier.
+func sortBest(best []score) {
+	slices.SortStableFunc(best, func(a, b score) int {
+		if a.better(b) {
+			return -1
+		}
+		if b.better(a) {
+			return 1
+		}
+		return cmp.Compare(a.Tier, b.Tier)
+	})
 }
 
 // profile is what the game keeps between launches.
@@ -63,15 +85,7 @@ type profile struct {
 func (p *profile) record(s score) bool {
 	first := len(p.Best) == 0 || s.better(p.Best[0])
 	p.Best = append(p.Best, s)
-	slices.SortStableFunc(p.Best, func(a, b score) int {
-		if a.better(b) {
-			return -1
-		}
-		if b.better(a) {
-			return 1
-		}
-		return cmp.Compare(a.Tier, b.Tier)
-	})
+	sortBest(p.Best)
 	if len(p.Best) > maxBest {
 		p.Best = p.Best[:maxBest]
 	}
@@ -92,9 +106,37 @@ type profileStore struct {
 	readOnly bool
 }
 
-func newProfileStore(storage core.Storage) *profileStore {
+func newProfileStore(storage core.Storage, d *sim.Data) *profileStore {
 	backend := save.StorageBackend(storage, profilePrefix)
-	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion))}
+	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)))}
+}
+
+// migrateProfile1 upgrades a version 1 profile to version 2: it scores the best runs saved before runs had a score, from their survival time and furthest tier as d scores them now, and puts them in the order scores give. The other fields pass through untouched.
+func migrateProfile1(d *sim.Data) save.Migration {
+	return func(raw json.RawMessage) (json.RawMessage, error) {
+		var doc map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			return nil, err
+		}
+		b, ok := doc["best"]
+		if !ok {
+			return raw, nil
+		}
+		var best []score
+		if err := json.Unmarshal(b, &best); err != nil {
+			return nil, err
+		}
+		for i := range best {
+			best[i].Points = d.RunScore(best[i].Ticks, best[i].Tier)
+		}
+		sortBest(best)
+		out, err := json.Marshal(best)
+		if err != nil {
+			return nil, err
+		}
+		doc["best"] = out
+		return json.Marshal(doc)
+	}
 }
 
 // load returns the saved profile, or a fresh one when there is none or it cannot be used, with the error that made it fresh so the game still starts:
@@ -121,7 +163,7 @@ func (s *profileStore) load() (profile, error) {
 		}
 	}
 	// A save edited by hand may hold anything: keep only plausible runs.
-	p.Best = slices.DeleteFunc(p.Best, func(s score) bool { return s.Ticks < 0 || s.Kills < 0 || s.Tier < 0 })
+	p.Best = slices.DeleteFunc(p.Best, func(s score) bool { return s.Ticks < 0 || s.Kills < 0 || s.Knockouts < 0 || s.Tier < 0 || s.Points < 0 })
 	if len(p.Best) > maxBest {
 		p.Best = p.Best[:maxBest]
 	}

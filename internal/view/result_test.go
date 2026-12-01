@@ -1,0 +1,105 @@
+package view
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/l10n"
+	"github.com/nsgo-dev/orbit-academy/sim"
+)
+
+// TestResultShowsKillerRankAndBuild lets a rival fell the hero and checks the result: the score counting up to the run's score, who felled the hero, the hero's place in the standings, the monsters and students defeated, and the build named tile by tile for screen readers.
+func TestResultShowsKillerRankAndBuild(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(2 * time.Second)
+	playToTheEnd(t, app, g, overwhelm(g))
+	res, h := g.run.result, g.run.hero
+	final := g.ui.t("result.score", l10n.Param("score", res.Points))
+	if res.Points <= 0 {
+		t.Fatalf("the run scored %d", res.Points)
+	}
+	if got := label(g.ui.result, "result_score").Text; got == final {
+		t.Errorf("the score shows %q at once, without counting up", got)
+	}
+	settleResult(app)
+	if got := label(g.ui.result, "result_score").Text; got != final {
+		t.Errorf("the score shows %q after counting up, want %q", got, final)
+	}
+	if h.KilledBy.Kind != sim.RefPlayer || h.KilledBy.Name != "测试" || h.KilledBy.Skin != "cat" {
+		t.Fatalf("the hero was felled by %+v, want the rival", h.KilledBy)
+	}
+	if got, want := label(g.ui.result, "result_killer").Text, g.ui.t("result.killer", l10n.Param("name", "测试")); got != want {
+		t.Errorf("the killer reads %q, want %q", got, want)
+	}
+	if h.Rank < 1 || h.Rank > h.RankOf || h.RankOf < 2 {
+		t.Fatalf("the hero finished #%d of %d", h.Rank, h.RankOf)
+	}
+	if got, want := label(g.ui.result, "result_rank").Text, g.ui.t("result.rank", l10n.Param("rank", h.Rank), l10n.Param("of", h.RankOf)); got != want {
+		t.Errorf("the rank reads %q, want %q", got, want)
+	}
+	if got, want := label(g.ui.result, "result_kills").Text, g.ui.t("result.kills", l10n.Param("kills", h.Kills)); got != want {
+		t.Errorf("the kills read %q, want %q", got, want)
+	}
+	if got, want := label(g.ui.result, "result_knockouts").Text, g.ui.t("result.knockouts", l10n.Param("knockouts", h.Knockouts)); got != want {
+		t.Errorf("the knockouts read %q, want %q", got, want)
+	}
+	nodes := canvasNodes(t, app)
+	if nodeByID(nodes, "result_killer") == nil {
+		t.Error("the killer is not named for screen readers")
+	}
+	for i, wp := range h.WeaponList() {
+		want := g.ui.t("hud.weapon", l10n.Param("weapon", g.data.Weapons[wp.Kind].Name), l10n.Param("level", wp.Level))
+		if n := nodeByID(nodes, fmt.Sprintf("result_build-%d", i)); n == nil || n.Label != want {
+			t.Errorf("build tile %d is %+v, want %q", i, n, want)
+		}
+	}
+}
+
+// TestResultWithReducedMotionShowsItsNumbersAtOnce checks that with reduced motion the result's numbers do not count up.
+func TestResultWithReducedMotionShowsItsNumbersAtOnce(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	on := true
+	g.prof.ReduceMotion = &on
+	app.Key("enter")
+	app.Advance(2 * time.Second)
+	playToTheEnd(t, app, g, overwhelm(g))
+	if got, want := label(g.ui.result, "result_score").Text, g.ui.t("result.score", l10n.Param("score", g.run.result.Points)); got != want {
+		t.Errorf("with reduced motion the score shows %q, want %q at once", got, want)
+	}
+}
+
+// TestPauseShowsTheBuild pauses a hero with several weapons and boosts and checks the pause menu names each, weapons first, then the boosts in their order.
+func TestPauseShowsTheBuild(t *testing.T) {
+	for _, dev := range devices {
+		t.Run(dev.name, func(t *testing.T) {
+			app, g := startGame(t, dev)
+			g.beginRun(midRunHero(g), false)
+			app.Advance(time.Second)
+			g.setPaused(true)
+			h := hero(t, g)
+			var want []string
+			for _, wp := range h.WeaponList() {
+				want = append(want, g.ui.t("hud.weapon", l10n.Param("weapon", g.data.Weapons[wp.Kind].Name), l10n.Param("level", wp.Level)))
+			}
+			for b := sim.BoostKind(0); b < sim.NumBoostKinds; b++ {
+				if h.Boosts[b] > 0 {
+					want = append(want, g.boostText(b, h.Boosts[b]))
+				}
+			}
+			if len(want) != 8 {
+				t.Fatalf("the hero holds %d things, want 4 weapons and 4 boosts", len(want))
+			}
+			nodes := canvasNodes(t, app)
+			for i, w := range want {
+				if n := nodeByID(nodes, fmt.Sprintf("pause_build-%d", i)); n == nil || n.Label != w {
+					t.Errorf("build tile %d is %+v, want %q", i, n, w)
+				}
+			}
+			if nodeByID(nodes, fmt.Sprintf("pause_build-%d", len(want))) != nil {
+				t.Error("the pause menu shows more than the hero holds")
+			}
+		})
+	}
+}

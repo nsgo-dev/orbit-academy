@@ -184,10 +184,17 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		}
 		m.SetSafeArea(safe)
 		m.Draw(d, bounds)
-		if m == g.ui.result {
-			g.drawResultPortrait(d)
-		}
 		screenNodes(d, m)
+		switch m {
+		case g.ui.result:
+			g.drawResultPortrait(d)
+			g.drawKiller(d)
+			g.drawBuild(d, m, "result_build", g.run.hero)
+		case g.ui.pause:
+			if h, ok := g.run.view.Player(g.run.human); ok {
+				g.drawBuild(d, m, "pause_build", h)
+			}
+		}
 	}
 }
 

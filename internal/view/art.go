@@ -57,6 +57,10 @@ var staticSizes = map[string][2]float32{
 	"sprites/decor/tree_ruins.png":         {283, 384},
 	"ground/courtyard.jpg":                 {512, 512},
 	"sprites/chars/hero_portrait.png":      {256, 256},
+	"sprites/chars/bot_frog_portrait.png":  {256, 256},
+	"sprites/chars/bot_bear_portrait.png":  {256, 256},
+	"sprites/chars/bot_cat_portrait.png":   {256, 256},
+	"sprites/chars/bot_bunny_portrait.png": {256, 256},
 	"ground/forest.jpg":                    {512, 512},
 	"ground/ruins.jpg":                     {512, 512},
 	"ui/title.jpg":                         {1920, 1080},
@@ -161,6 +165,8 @@ type art struct {
 	ground   *ground
 	title    imageRef
 	portrait imageRef
+	// portraits are every student's head-and-shoulders portrait by skin, the hero's included, for the killer on the result screen.
+	portraits map[string]imageRef
 	// portraitFaded is the portrait fading out towards its left and bottom edges, where the picture cuts through the hair and coat; empty until bake has made it.
 	portraitFaded core.ImageSource
 	// baking counts the images bake is still making; bakeErr is the first one that failed.
@@ -321,6 +327,10 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 	a.ground = gr
 	a.title = loadImage("ui/title.jpg")
 	a.portrait = loadImage("sprites/chars/hero_portrait.png")
+	a.portraits = map[string]imageRef{"hero": a.portrait}
+	for _, skin := range d.Bots.Skins {
+		a.portraits[skin] = loadImage("sprites/chars/bot_" + skin + "_portrait.png")
+	}
 	return a, nil
 }
 
