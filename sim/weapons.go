@@ -359,6 +359,7 @@ func (w *World) hitPlayer(pj int, dmg float64, src *player, kind WeaponKind, kno
 		// A won run is over for the hero: nothing hurts them any more.
 		return
 	}
+	dmg *= 1 - w.data.PassiveTotal(PassiveGuard, t.Passives[PassiveGuard])
 	t.HP -= dmg
 	t.HitFlashTicks = w.t.hitFlash
 	n := t.Pos.Sub(from).Normalize()

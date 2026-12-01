@@ -1101,7 +1101,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 					g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - 30, text: fmt.Sprintf("+%d", int(math.Round(e.Amount))), size: 16, color: colorHeal, icon: &icon})
 				}
 			}
-		case sim.EventBoost:
+		case sim.EventBoost, sim.EventPassive:
 			if p, ok := r.view.Player(e.Source); ok && e.Amount > 0 && contains(view, p.Pos.X, p.Pos.Y, 80) {
 				g.fx.rings = append(g.fx.rings, ring{player: e.Source, x: p.Pos.X, y: p.Pos.Y, color: pickupGlow[e.Pickup]})
 				g.fx.motes(p.Pos.X, p.Pos.Y, 10, pickupGlow[e.Pickup], 24, 14, true)
@@ -1110,6 +1110,10 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.sounds.play(sfxLevelUp, 1.1)
 				g.haptics.Success()
 				g.boostPopup(e)
+			}
+		case sim.EventShard:
+			if byHero {
+				g.shardPopup(e)
 			}
 		case sim.EventMagnet:
 			if p, ok := r.view.Player(e.Source); ok && contains(view, p.Pos.X, p.Pos.Y, 80) {
@@ -1278,15 +1282,40 @@ func (g *orbitGame) contact(e *sim.Event) (at, motion, push sim.Vec, item itemKe
 	return center.AddScaled(push, -min(radius, math.Sqrt(best))), motion, push, itemKey{it.Owner, it.Slot, it.Index}, true
 }
 
-// boostPopup floats a boost's icon over the hero with what it now adds to every weapon ("伤害 +30%"); a boost already at its most says nothing, as the heal that follows does.
+// boostPopup floats a boost's or a passive item's icon over the hero with what it now adds ("伤害 +30%", "减伤 8%"); one already at its most says nothing, as the heal that follows does.
 func (g *orbitGame) boostPopup(e *sim.Event) {
 	h, ok := g.run.view.Player(g.run.human)
-	b, isBoost := e.Pickup.Boost()
-	if !ok || !isBoost || e.Amount == 0 {
+	if !ok || e.Amount == 0 {
+		return
+	}
+	text, ok := g.stackText(e.Pickup, e.Level)
+	if !ok {
 		return
 	}
 	icon := g.art.pickups[e.Pickup]
-	g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: g.boostText(b, e.Level), size: 17, color: pickupGlow[e.Pickup], icon: &icon, life: 1.6})
+	g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: text, size: 17, color: pickupGlow[e.Pickup], icon: &icon, life: 1.6})
+}
+
+// shardPopup floats a rune shard's icon over the hero with how full the gauge toward the next level-up is ("符文 2/5").
+func (g *orbitGame) shardPopup(e *sim.Event) {
+	h, ok := g.run.view.Player(g.run.human)
+	if !ok {
+		return
+	}
+	icon := g.art.pickups[sim.PickupCandy]
+	text := g.ui.t("popup.shard", l10n.Param("have", e.Level), l10n.Param("need", int(e.Amount)))
+	g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: text, size: 15, color: colorCyan, icon: &icon, life: 1.2})
+}
+
+// stackText says what n stacks of the boost or passive item a pickup of kind k gives add up to, and false for the other kinds.
+func (g *orbitGame) stackText(k sim.PickupKind, n int) (string, bool) {
+	if b, ok := k.Boost(); ok {
+		return g.boostText(b, n), true
+	}
+	if p, ok := k.Passive(); ok {
+		return g.passiveText(p, n), true
+	}
+	return "", false
 }
 
 // boostText says what n stacks of boost b add to every weapon.
@@ -1300,6 +1329,18 @@ func (g *orbitGame) boostText(b sim.BoostKind, n int) string {
 
 // boostKeys are the strings naming each boost's total.
 var boostKeys = [sim.NumBoostKinds]string{"boost.damage", "boost.speed", "boost.reach", "boost.count"}
+
+// passiveText says what n stacks of passive p add to the hero: the max health gained, the speed and the share of damage taken away in percent, the health healed a second.
+func (g *orbitGame) passiveText(p sim.PassiveKind, n int) string {
+	total := g.data.PassiveTotal(p, n)
+	switch p {
+	case sim.PassiveVigor:
+		return g.ui.t("passive.vigor", l10n.Param("amount", int(math.Round(total*g.data.Player.MaxHP))))
+	case sim.PassiveRegen:
+		return g.ui.t("passive.regen", l10n.Param("amount", strconv.FormatFloat(math.Round(total*100)/100, 'f', -1, 64)))
+	}
+	return g.ui.t("passive."+p.String(), l10n.Param("percent", int(math.Round(total*100))))
+}
 
 // pickupPopup floats a chest's or a charm's icon over the hero. A rune shard, a dropped weapon and a potion show nothing of their own: the level-up, new weapon or heal that follows names what they gave.
 func (g *orbitGame) pickupPopup(e *sim.Event) {

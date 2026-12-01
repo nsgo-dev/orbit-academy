@@ -86,6 +86,10 @@ func (w *World) Checksum() uint64 {
 		for _, n := range p.Boosts {
 			h.u(uint64(n))
 		}
+		for _, n := range p.Passives {
+			h.u(uint64(n))
+		}
+		h.u(uint64(p.Shards))
 		h.u(uint64(p.HitFlashTicks))
 		h.u(uint64(p.Kills))
 		h.u(uint64(p.Knockouts))

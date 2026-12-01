@@ -28,8 +28,9 @@ type balanceStats struct {
 	seconds float64
 	// tier is the danger tier the human stood in at the end.
 	tier int
-	// powerAt is the human's power at the end of minutes 5, 10 and 15, for the runs that last that long.
-	powerAt [3]int
+	// powerAt is the human's power at the end of each of powerMinutes, for the runs that last that long; passives is what it held at the end.
+	powerAt  [len(powerMinutes)]int
+	passives Passives
 	// drops counts the pickups the defeated dropped anywhere; maxDrops is the most dropped pickups lying in the world at once, and maxDropsNear the most within 600 units of the human, about a screen.
 	drops, maxDrops, maxDropsNear int
 }
@@ -41,6 +42,12 @@ type progress struct {
 
 // progressMinutes are the minutes balanceStats.at reports.
 var progressMinutes = [3]int{1, 3, 5}
+
+// powerMinutes are the minutes balanceStats.powerAt reports.
+var powerMinutes = [...]int{5, 8, 10, 15}
+
+// maxPower is the most power a player can reach: every weapon kind at MaxLevel.
+const maxPower = int(NumWeaponKinds) * MaxLevel
 
 // fighter plays like a casual human: grab a nearby pickup, otherwise walk into the nearest monster so the orbit sweeps it, keep away from crowds, back away from the monsters at its side when hurt, otherwise roam in a slow circle.
 type fighter struct {
@@ -189,7 +196,7 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool)
 				st.at[i] = progress{pickups: st.pickups, kills: p.Kills, levelUps: st.levelUps}
 			}
 		}
-		for i, m := range [...]int{5, 10, 15} {
+		for i, m := range powerMinutes {
 			if n+1 == m*60*d.World.TickRate {
 				st.powerAt[i] = p.Power
 			}
@@ -204,7 +211,7 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool)
 	st.won, st.seconds = w.Won(), w.Seconds()
 	p, _ := w.View().Player(h)
 	st.tier = p.Tier
-	st.alive, st.hp, st.power, st.weapons, st.kills = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills
+	st.alive, st.hp, st.power, st.weapons, st.kills, st.passives = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills, p.Passives
 	return st
 }
 
@@ -278,6 +285,7 @@ func TestBalanceDropsReward(t *testing.T) {
 	const seeds = 4
 	var sum [3]progress
 	var drops, maxNear float64
+	var kinds [NumPickupKinds]int
 	for seed := uint64(1); seed <= seeds; seed++ {
 		st := balanceRun(t, seed, 5*60, 1e6)
 		t.Logf("seed %d: at minutes 1/3/5 %+v; %d drops, at most %d lying, %d near the human", seed, st.at, st.drops, st.maxDrops, st.maxDropsNear)
@@ -288,11 +296,14 @@ func TestBalanceDropsReward(t *testing.T) {
 		}
 		drops += float64(st.drops) / seeds
 		maxNear = max(maxNear, float64(st.maxDropsNear))
+		for k, n := range st.kinds {
+			kinds[k] += n
+		}
 	}
 	for i, m := range progressMinutes {
 		t.Logf("minute %d on average: %.1f pickups (%.1f a minute), %.1f kills, %.1f level-ups", m, float64(sum[i].pickups)/seeds, float64(sum[i].pickups)/seeds/float64(m), float64(sum[i].kills)/seeds, float64(sum[i].levelUps)/seeds)
 	}
-	t.Logf("%.1f drops a run on average, at most %.0f dropped pickups near the human", drops, maxNear)
+	t.Logf("%.1f drops a run on average, at most %.0f dropped pickups near the human; pickups by kind %v", drops, maxNear, kinds)
 	// Monsters drop something about one kill in six (one in three for the tough ones), so after the quiet first minute the human picks up something every few seconds: before the richer drop tables it was about 21 by minute 3 and 54 by minute 5.
 	if got := float64(sum[1].pickups) / seeds; got < 24 {
 		t.Errorf("%.1f pickups by minute 3 on average, want at least 24", got)
@@ -303,6 +314,10 @@ func TestBalanceDropsReward(t *testing.T) {
 	// Most drops are potions and charms, so the weapons still have room to grow after minute 3 (all five kinds at level 8 take 39 level-ups).
 	if got := float64(sum[1].levelUps) / seeds; got > 25 {
 		t.Errorf("%.1f level-ups by minute 3 on average, want at most 25", got)
+	}
+	// Rune-shard level-ups grow dearer with power, so the weapons are far from full at minute 5 even for this fighter, which cannot die: about 15 to 18 level-ups when this was written, where it had been 35 to 38 of the 39 before.
+	if got := float64(sum[2].levelUps) / seeds; got > 26 {
+		t.Errorf("%.1f level-ups by minute 5 on average, want at most 26", got)
 	}
 	// Drops expire after dropLifetime seconds, so the ground around the human stays readable.
 	if maxNear > 30 {
@@ -328,7 +343,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	})
 	past10, met, won := 0, 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes 5/10/15 %v, %d kills", i+1, st.seconds, st.won, st.powerAt, st.kills)
+		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, passives %v, %d kills", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.passives, st.kills)
 		if st.seconds >= 600 {
 			past10++
 		}
@@ -340,15 +355,42 @@ func TestBalanceRunGoal(t *testing.T) {
 		}
 	}
 	t.Logf("%d of %d runs last past minute 10, %d meet the final boss, %d beat it", past10, seeds, met, won)
-	// A typical run lasts past minute 10: more than half of them must. When this was written 20 of 24 did on amd64 and 17 on arm64, which plays the chaotic runs down other paths.
+	// A typical run lasts past minute 10: more than half of them must. When this was written 22 of 24 did on amd64 and on arm64, which plays the chaotic runs down other paths.
 	if past10 <= seeds/2 {
 		t.Errorf("only %d of %d runs last past minute 10, want more than half", past10, seeds)
 	}
-	// About half the runs that meet the final boss beat it (12 of 20 on amd64 and 10 of 17 on arm64 when this was written): a clear is possible, not automatic.
+	// About half the runs that meet the final boss beat it (14 of 22 on amd64 and 8 of 21 on arm64 when this was written; with the passive items the final boss has 2180 health rather than 2000, which over 48 seeds brought the clears from 57% to about half): a clear is possible, not automatic.
 	if won < met/5 || won == 0 {
 		t.Errorf("%d of the %d runs that met the final boss beat it, want at least a fifth", won, met)
 	}
 	if won > met*4/5 {
 		t.Errorf("%d of the %d runs that met the final boss beat it, want at most four in five", won, met)
+	}
+	// The weapons keep growing through the middle of the run instead of filling up by minute 5 (before the dearer rune-shard level-ups every run that lived was at full power by minute 8 to 10, most by minute 5): rune-shard level-ups grow dearer with power (pickups.shardStart and shardStep) and passive items share the drops. When this was written the mean power was 19.2, 29.2 and 34.0 of 40 at minutes 5, 8 and 10 on amd64 and 18.1, 27.7 and 32.5 on arm64, with at most three runs at full power by minute 10.
+	var lived, maxed [len(powerMinutes)]int
+	var mean [len(powerMinutes)]float64
+	for _, st := range runs {
+		for i, m := range powerMinutes {
+			if st.seconds >= float64(m*60) {
+				lived[i]++
+				mean[i] += float64(st.powerAt[i])
+				if st.powerAt[i] >= maxPower {
+					maxed[i]++
+				}
+			}
+		}
+	}
+	for i, m := range powerMinutes {
+		mean[i] /= float64(max(lived[i], 1))
+		t.Logf("minute %d: %d runs alive, mean power %.1f of %d, %d maxed", m, lived[i], mean[i], maxPower, maxed[i])
+	}
+	if maxed[0] > 0 || mean[0] > 0.6*float64(maxPower) {
+		t.Errorf("power at minute 5: mean %.1f of %d, %d runs maxed; want at most 60%% and none maxed", mean[0], maxPower, maxed[0])
+	}
+	if maxed[1] > lived[1]/8 || mean[1] > 0.8*float64(maxPower) {
+		t.Errorf("power at minute 8: mean %.1f of %d, %d of %d runs maxed; want at most 80%% and at most an eighth maxed", mean[1], maxPower, maxed[1], lived[1])
+	}
+	if mean[2] < mean[1]+2 {
+		t.Errorf("power stops growing after minute 8: mean %.1f at minute 8, %.1f at minute 10; want at least 2 more", mean[1], mean[2])
 	}
 }

@@ -147,6 +147,7 @@ func midRunHero(g *orbitGame) sim.PlayerSpec {
 		{Kind: sim.WeaponZap, Level: 1},
 	}
 	spec.Boosts = sim.Boosts{sim.BoostDamage: 2, sim.BoostSpeed: 1, sim.BoostReach: 1, sim.BoostCount: 1}
+	spec.Passives = sim.Passives{sim.PassiveVigor: 2, sim.PassiveSwift: 3, sim.PassiveGuard: 1, sim.PassiveRegen: 1}
 	return spec
 }
 
@@ -247,7 +248,7 @@ func TestRenderScreens(t *testing.T) {
 			app.Advance(3 * stepTime)
 			shoot(t, app, g, dev, "clash")
 
-			// Pause with that build: four weapons and every boost.
+			// Pause with that build: four weapons, every boost and every passive item.
 			g.setPaused(true)
 			app.Advance(stepTime)
 			shoot(t, app, g, dev, "pause_build")
@@ -265,11 +266,14 @@ func TestRenderScreens(t *testing.T) {
 
 			// The result after the monsters wore a fragile hero with a full build down.
 			hp := g.data.Player.MaxHP
-			g.data.Player.MaxHP = 6
+			g.data.Player.MaxHP = 3
 			if err := g.data.Validate(); err != nil {
 				t.Fatal(err)
 			}
-			g.beginRun(midRunHero(g), false)
+			// Without regeneration, and at 3 health so its vigor and guard do not carry it through the opening while its orbits clear the swarm: the first minute's contact is gentle.
+			fragile := midRunHero(g)
+			fragile.Passives[sim.PassiveRegen] = 0
+			g.beginRun(fragile, false)
 			for range 240 {
 				if g.screen == screenResult {
 					break

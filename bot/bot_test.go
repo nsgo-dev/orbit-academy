@@ -582,3 +582,17 @@ func TestDashCatchesFleeingBot(t *testing.T) {
 		t.Errorf("walking caught the running bot within %.1f s in %d of %d chases, want at most one in six", soon, walkSoon, n)
 	}
 }
+
+// Bots want a passive item like an upgrade until they hold its most stacks; past that it is only worth its heal.
+func TestPassiveValue(t *testing.T) {
+	d := sim.DefaultData()
+	me := sim.PlayerState{HP: 100, MaxHP: 100}
+	pk := sim.PickupState{Kind: sim.PickupGuard}
+	fresh := pickupValue(d, &me, &pk, 1)
+	me.Passives[sim.PassiveGuard] = d.Pickups.Passives.Guard.Max
+	full := pickupValue(d, &me, &pk, 1)
+	heart := pickupValue(d, &me, &sim.PickupState{Kind: sim.PickupHeart}, 1)
+	if fresh <= 1 || full >= fresh || full < heart {
+		t.Fatalf("guard worth %.2f fresh and %.2f at its most (a potion at full health %.2f); want an upgrade's worth, then about a heal's", fresh, full, heart)
+	}
+}

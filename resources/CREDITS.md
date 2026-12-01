@@ -98,6 +98,30 @@ Background: transparent. Quality: high, size 1024x1024. References: the in-repos
 
 > A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a multiply charm pickup: three small glowing white-gold stars clustered in a little triangle on a tiny gold clasp, soft golden sparkle. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
 
+#### `resources/sprites/pickups/vigor.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png`, like the boost pickups. Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a vigor amulet pickup: a plump heart-shaped crystal glowing warm rose-pink with a soft white inner light, held in a small gold locket frame with a tiny gold loop at the top, a few small pink sparkles around it. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
+#### `resources/sprites/pickups/swift.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png`, like the boost pickups. Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a swift charm pickup: a single small winged sandal in white and pale sky-blue leather with gold trim, two little feathered white wings at its heel, a couple of short pale-blue speed streaks behind it. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
+#### `resources/sprites/pickups/guard.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png`, like the boost pickups. Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a guard crest pickup: a small round heraldic shield of polished bronze with a bright amber-orange enamel face and a raised gold rim, a simple gold star boss at its centre, a warm amber glint along its edge. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
+#### `resources/sprites/pickups/regen.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickups `resources/sprites/pickups/candy.png` and `resources/sprites/pickups/magnet.png`, like the boost pickups. Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a regeneration sprig pickup: a short sprig of three fresh lime-green leaves curling around a tiny gold stem, a glowing round dew drop of bright yellow-green light at its tip, a few small green-gold sparkles. Same size, outline weight and rendering as the reference pickups. Compact, readable at small size.
+
 #### `resources/sprites/decor/flowers_courtyard.png`
 
 Background: transparent. References: ref.png. Kept still: work/static/keep/flowers_courtyard.png.

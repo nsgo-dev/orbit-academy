@@ -667,7 +667,7 @@ func (s *screens) screenNodes(d *core.Drawing, b *gameui.BuiltScreen) {
 // boardToggle is the canvas node of the phone leaderboard, which a tap opens and closes.
 const boardToggle = "board-toggle"
 
-// hudNodes names what the HUD draws itself for screen readers: the hero's health, the magnet's time left, the weapons in their slots, and on a phone the leaderboard's toggle.
+// hudNodes names what the HUD draws itself for screen readers: the hero's health, the magnet's time left, the boosts and passive items, the weapons in their slots, and on a phone the leaderboard's toggle.
 func (g *orbitGame) hudNodes(d *core.Drawing, h sim.PlayerState) {
 	s := g.ui
 	if w := s.hud.Widget(s.ids.hp); w != nil && w.Bounds().Size.Width > 0 {
@@ -687,8 +687,14 @@ func (g *orbitGame) hudNodes(d *core.Drawing, h sim.PlayerState) {
 			Label: s.t("hud.magnet", l10n.Param("seconds", int(math.Ceil(float64(h.MagnetTicks)/float64(g.data.World.TickRate)))))})
 	}
 	for _, c := range g.boostChips(h) {
-		id := "boost-" + c.kind.String()
-		d.Node(core.CanvasNode{ID: id, TestID: id, Bounds: c.bounds, Role: core.RoleText, Label: g.boostText(c.kind, c.stacks)})
+		id := "boost-"
+		if b, ok := c.pickup.Boost(); ok {
+			id += b.String()
+		} else if p, ok := c.pickup.Passive(); ok {
+			id = "passive-" + p.String()
+		}
+		label, _ := g.stackText(c.pickup, c.stacks)
+		d.Node(core.CanvasNode{ID: id, TestID: id, Bounds: c.bounds, Role: core.RoleText, Label: label})
 	}
 	for i, wp := range h.WeaponList() {
 		w := s.hud.Widget(s.ids.slots[i])
@@ -771,7 +777,7 @@ func (g *orbitGame) magnetBounds(h sim.PlayerState) (core.Bounds, bool) {
 	return core.Bounds{Origin: core.Point{X: rb.Origin.X - sz - 10, Y: first.Bounds().Origin.Y}, Size: core.Size{Width: sz, Height: sz}}, true
 }
 
-// boostChips returns where each boost the hero holds sits on the HUD: a row of chips just above the weapon slots, aligned to their right edge, in boost order.
+// boostChips returns where each boost and passive item the hero holds sits on the HUD: the boosts in a row of chips just above the weapon slots, aligned to their right edge, in boost order, and the passive items in a row of their own above them (or in the first row while the hero has no boost).
 func (g *orbitGame) boostChips(h sim.PlayerState) []boostChip {
 	if !h.Alive {
 		return nil
@@ -783,42 +789,53 @@ func (g *orbitGame) boostChips(h sim.PlayerState) []boostChip {
 	}
 	rb := row.Bounds()
 	sz := first.Bounds().Size.Height * 0.5
-	var chips []boostChip
+	var boosts, passives []boostChip
 	for b := sim.BoostKind(0); b < sim.NumBoostKinds; b++ {
 		if h.Boosts[b] > 0 {
-			chips = append(chips, boostChip{kind: b, stacks: h.Boosts[b]})
+			boosts = append(boosts, boostChip{pickup: sim.PickupMight + sim.PickupKind(b), stacks: h.Boosts[b], most: g.data.Pickups.Boosts.Boost(b).Max})
+		}
+	}
+	for p := sim.PassiveKind(0); p < sim.NumPassiveKinds; p++ {
+		if h.Passives[p] > 0 {
+			passives = append(passives, boostChip{pickup: sim.PickupVigor + sim.PickupKind(p), stacks: h.Passives[p], most: g.data.Pickups.Passives.Passive(p).Max})
 		}
 	}
 	const width, gap = 2.3, 6
-	x := rb.Origin.X + rb.Size.Width
-	for i := len(chips) - 1; i >= 0; i-- {
-		x -= sz * width
-		chips[i].bounds = core.Bounds{Origin: core.Point{X: x, Y: rb.Origin.Y - sz - 8}, Size: core.Size{Width: sz * width, Height: sz}}
-		x -= gap
+	y := rb.Origin.Y - sz - 8
+	for _, chips := range [][]boostChip{boosts, passives} {
+		if len(chips) == 0 {
+			continue
+		}
+		x := rb.Origin.X + rb.Size.Width
+		for i := len(chips) - 1; i >= 0; i-- {
+			x -= sz * width
+			chips[i].bounds = core.Bounds{Origin: core.Point{X: x, Y: y}, Size: core.Size{Width: sz * width, Height: sz}}
+			x -= gap
+		}
+		y -= sz + gap
 	}
-	return chips
+	return append(boosts, passives...)
 }
 
-// boostChip is one boost on the HUD: its icon and stack count in bounds.
+// boostChip is one boost or passive item on the HUD: the pickup that gives it, its stacks and most stacks, in bounds.
 type boostChip struct {
-	kind   sim.BoostKind
-	stacks int
-	bounds core.Bounds
+	pickup       sim.PickupKind
+	stacks, most int
+	bounds       core.Bounds
 }
 
-// drawBoosts draws the hero's boosts above the weapon slots: each pickup's icon on a navy pill with its stacks ("x3"), gold once at its most.
+// drawBoosts draws the hero's boosts and passive items above the weapon slots: each pickup's icon on a navy pill with its stacks ("x3"), gold once at its most.
 func (g *orbitGame) drawBoosts(d *core.Drawing, h sim.PlayerState) {
 	for _, c := range g.boostChips(h) {
 		b := c.bounds
 		x, y, w, ht := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width), float32(b.Size.Height)
-		kind := sim.PickupMight + sim.PickupKind(c.kind)
 		d.SetFillColor(colorNavyPanel).BeginPath().RoundRect(x, y, w, ht, ht/2).Fill()
-		d.SetStrokeColor(pickupGlow[kind]).SetLineWidth(1.25).BeginPath().RoundRect(x+0.6, y+0.6, w-1.2, ht-1.2, ht/2-0.6).Stroke()
-		img := g.art.pickups[kind]
+		d.SetStrokeColor(pickupGlow[c.pickup]).SetLineWidth(1.25).BeginPath().RoundRect(x+0.6, y+0.6, w-1.2, ht-1.2, ht/2-0.6).Stroke()
+		img := g.art.pickups[c.pickup]
 		icon := ht * 0.86
 		drawImage(d, img, x+ht/2+1, y+ht/2, icon*img.w/img.h, 0, false)
 		color := colorWhite
-		if c.stacks >= g.data.Pickups.Boosts.Boost(c.kind).Max {
+		if c.stacks >= c.most {
 			color = colorGold
 		}
 		d.SetTextAlign(core.TextAlignCenter)

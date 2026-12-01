@@ -188,7 +188,7 @@ monsters:
     name: 星蚀巨像
     behavior: charge
     radius: 50
-    hp: 2000
+    hp: 2180
     speed: 40
     damage: 16
     mass: 14
@@ -249,9 +249,12 @@ pickups:
   candyHeal: 10
   heartHeal: 30
   boxNewChance: 0.6
+  boxShards: 2
   weaponDropDown: 2
   playerWeapon: p_weapon
   playerCandy: p_candy
+  shardStart: 6
+  shardStep: 2
   boosts:
     damage:
       step: 0.15
@@ -265,6 +268,19 @@ pickups:
     count:
       step: 1
       max: 2
+  passives:
+    vigor:
+      step: 0.08
+      max: 3
+    swift:
+      step: 0.05
+      max: 3
+    guard:
+      step: 0.03
+      max: 3
+    regen:
+      step: 0.1
+      max: 4
 chunks:
   decorations:
     min: 6
@@ -969,7 +985,7 @@ loot:
         - item: heart
           weight: 5
         - item: box
-          weight: 1
+          weight: 0.5
         - item: magnet
           weight: 2.5
         - item: might
@@ -980,12 +996,20 @@ loot:
           weight: 1.5
         - item: multi
           weight: 0.5
+        - item: vigor
+          weight: 0.15
+        - item: swift
+          weight: 0.15
+        - item: guard
+          weight: 0.15
+        - item: regen
+          weight: 0.15
         - nothing: true
           weight: 85
       pity:
         - name: candy
           item: candy
-          guaranteeAt: 16
+          guaranteeAt: 24
     - name: m_tough
       entries:
         - item: candy
@@ -993,7 +1017,7 @@ loot:
         - item: heart
           weight: 8
         - item: box
-          weight: 3
+          weight: 1.5
         - item: magnet
           weight: 4
         - item: might
@@ -1004,12 +1028,20 @@ loot:
           weight: 3
         - item: multi
           weight: 1
+        - item: vigor
+          weight: 0.3
+        - item: swift
+          weight: 0.3
+        - item: guard
+          weight: 0.3
+        - item: regen
+          weight: 0.3
         - nothing: true
           weight: 74
     - name: m_boss
       guaranteed:
         - item: box
-          count: 3
+          count: 2
         - item: candy
           count:
             min: 4
@@ -1055,6 +1087,14 @@ loot:
           weight: 2
         - item: multi
           weight: 0.7
+        - item: vigor
+          weight: 0.5
+        - item: swift
+          weight: 0.5
+        - item: guard
+          weight: 0.5
+        - item: regen
+          weight: 0.5
         - nothing: true
           weight: 15
     - name: chunk1
@@ -1078,6 +1118,14 @@ loot:
           weight: 2
         - item: multi
           weight: 0.7
+        - item: vigor
+          weight: 0.5
+        - item: swift
+          weight: 0.5
+        - item: guard
+          weight: 0.5
+        - item: regen
+          weight: 0.5
         - nothing: true
           weight: 25
     - name: chunk2
@@ -1101,6 +1149,14 @@ loot:
           weight: 2
         - item: multi
           weight: 0.7
+        - item: vigor
+          weight: 0.5
+        - item: swift
+          weight: 0.5
+        - item: guard
+          weight: 0.5
+        - item: regen
+          weight: 0.5
         - nothing: true
           weight: 30
     - name: chunk3
@@ -1124,6 +1180,14 @@ loot:
           weight: 2
         - item: multi
           weight: 0.7
+        - item: vigor
+          weight: 0.5
+        - item: swift
+          weight: 0.5
+        - item: guard
+          weight: 0.5
+        - item: regen
+          weight: 0.5
         - nothing: true
           weight: 30
     - name: chunk4
@@ -1147,6 +1211,14 @@ loot:
           weight: 2
         - item: multi
           weight: 0.7
+        - item: vigor
+          weight: 0.5
+        - item: swift
+          weight: 0.5
+        - item: guard
+          weight: 0.5
+        - item: regen
+          weight: 0.5
         - nothing: true
           weight: 30
     - name: chunk5
@@ -1170,6 +1242,14 @@ loot:
           weight: 2
         - item: multi
           weight: 0.7
+        - item: vigor
+          weight: 0.5
+        - item: swift
+          weight: 0.5
+        - item: guard
+          weight: 0.5
+        - item: regen
+          weight: 0.5
         - nothing: true
           weight: 30
 score:

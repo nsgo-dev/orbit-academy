@@ -26,7 +26,7 @@
 ## 一局是怎麼進行的
 
 - **你只管走，法器負責打。** 法器環繞在你身邊，碰到什麼就打什麼，並把它擊退。開局只有星刃，之後找到新的法器就會加入，最多六個欄位。你唯一的技能是衝刺：每隔幾秒一次短促的爆發，用來追上對手或甩開追兵。
-- **撿東西。** 符文碎片讓一件法器升級，寶箱給一種新法器或一次升級，藥水回血，引力護符把附近的掉落物吸過來，四種強化道具會提升你擁有的所有法器。
+- **撿東西。** 符文碎片積滿符文槽就讓一件法器升級，寶箱給一種新法器或幾枚符文碎片，藥水回血，引力護符把附近的掉落物吸過來，四種強化道具會提升你擁有的所有法器，四種被動道具則提升你自己。
 - **走得越遠越危險。** 地圖沒有盡頭。離起點每 1500 個單位就進入更高的危險層，依序經過學院中庭、魔法森林和水晶遺跡：魔物更強，掉落也更好。
 - **其他學員也在玩。** 大約八名 AI 對手會刷怪、追打弱者、避開強者。兩名玩家的法器相碰時會拼刀並互相彈開，但衝刺後的一小段時間能破開對方的防禦：想追上逃跑的弱小對手，就靠它。排行榜依得分為所有人排名：存活越久、走得越遠，得分越高。
 - **十五分鐘。** 4:30 之後，魔物潮每兩分鐘換一批，其間還會有魔物大軍包圍和帶金邊的精英魔物（每隻必掉寶箱），每三分鐘出現一隻中途首領（巨型暗影史萊姆或幽冥領主，登場前 3 秒發出警告，衝撞前會在地上畫出衝鋒路線）；15:00 時星蝕巨像會來找你。打倒它就算通關，中途倒下則本局結束。結算會顯示得分、擊倒你的人或魔物、你在學員中的名次和本局構築；遊戲會保留最好的五局成績，通關的總排在倒下的前面。
@@ -47,16 +47,20 @@
 
 | | 掉落物 | 效果 |
 | --- | --- | --- |
-| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 | 隨機一件未滿 8 級的法器 +1 級 |
-| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 寶箱 | 多半是一種你還沒有的法器，否則 +1 級 |
+| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 | 符文槽 +1；積滿時隨機一件未滿 8 級的法器 +1 級，每次升級比上一次需要更多碎片 |
+| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 寶箱 | 多半是一種你還沒有的法器，否則 2 枚符文碎片 |
 | <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治癒藥水 | 生命 +30 |
 | <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力護符 | 10 秒內，200 單位內的掉落物都會飛向你 |
 | <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量結晶 | 所有法器傷害 +15%，最多 6 層 |
 | <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾風徽章 | 轉速 +10%，最多 5 層 |
 | <img src="resources/sprites/pickups/reach.png" height="32" alt=""> | 擴環 | 軌道半徑 +8%，最多 5 層 |
 | <img src="resources/sprites/pickups/multi.png" height="32" alt=""> | 分身星飾 | 每件法器 +1 個，最多 2 層 |
+| <img src="resources/sprites/pickups/vigor.png" height="32" alt=""> | 生命護符 | 生命上限 +8%，最多 3 層 |
+| <img src="resources/sprites/pickups/swift.png" height="32" alt=""> | 輕靈羽靴 | 移速 +5%，最多 3 層 |
+| <img src="resources/sprites/pickups/guard.png" height="32" alt=""> | 守護盾徽 | 受到的傷害 -3%，最多 3 層 |
+| <img src="resources/sprites/pickups/regen.png" height="32" alt=""> | 再生靈葉 | 每秒回復 0.1 生命，最多 4 層 |
 
-強化效果會持續到你倒下。倒下的玩家會掉落部分法器，其他人可以撿走。
+強化和被動效果會持續到你倒下。倒下的玩家會掉落部分法器，其他人可以撿走。
 
 ## 操作
 

@@ -33,6 +33,8 @@ type PlayerSpec struct {
 	Weapons []WeaponState
 	// Boosts are the boost stacks the player starts with, each kept to its most.
 	Boosts Boosts
+	// Passives are the passive item stacks the player starts with, each kept to its most.
+	Passives Passives
 }
 
 // HumanSpec returns the spec of the human hero: at the origin with the starter weapon.
@@ -384,6 +386,11 @@ func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
 	for k := range p.Boosts {
 		p.Boosts[k] = min(max(spec.Boosts[k], 0), d.Pickups.Boosts.Boost(BoostKind(k)).Max)
 	}
+	for k := range p.Passives {
+		p.Passives[k] = min(max(spec.Passives[k], 0), d.Pickups.Passives.Passive(PassiveKind(k)).Max)
+	}
+	p.MaxHP = w.maxHP(p.Passives)
+	p.HP = p.MaxHP
 	if len(spec.Weapons) == 0 {
 		k, _ := WeaponKindByID(d.Player.StartWeapon)
 		w.grantWeapon(&p, k, d.Player.StartLevel)
@@ -574,6 +581,10 @@ func (w *World) movePlayers(inputs []PlayerInput) {
 		if l := m.LenSq(); l > 1 {
 			m = m.Scale(1 / math.Sqrt(l))
 		}
+		// Regeneration heals quietly every step; the HUD's health bar shows it.
+		if regen := w.data.PassiveTotal(PassiveRegen, p.Passives[PassiveRegen]); regen > 0 {
+			p.HP = min(p.MaxHP, p.HP+regen*dt)
+		}
 		if in.Dash && p.DashTicks == 0 && p.DashCooldown == 0 {
 			w.startDash(p, m)
 		}
@@ -586,9 +597,10 @@ func (w *World) movePlayers(inputs []PlayerInput) {
 			p.DashTicks--
 			continue
 		}
-		target := m.Scale(d.Speed)
+		speed := d.Speed * (1 + w.data.PassiveTotal(PassiveSwift, p.Passives[PassiveSwift]))
+		target := m.Scale(speed)
 		rate := d.Accel
-		if m.LenSq() == 0 || p.Vel.LenSq() > d.Speed*d.Speed {
+		if m.LenSq() == 0 || p.Vel.LenSq() > speed*speed {
 			rate = d.Friction
 		}
 		p.Vel = p.Vel.MoveTowards(target, rate*dt)

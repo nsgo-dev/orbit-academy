@@ -70,7 +70,7 @@ func TestResultWithReducedMotionShowsItsNumbersAtOnce(t *testing.T) {
 	}
 }
 
-// TestPauseShowsTheBuild pauses a hero with several weapons and boosts and checks the pause menu names each, weapons first, then the boosts in their order.
+// TestPauseShowsTheBuild pauses a hero with several weapons, boosts and passive items and checks the pause menu names each, weapons first, then the boosts and the passive items in their order.
 func TestPauseShowsTheBuild(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -88,8 +88,13 @@ func TestPauseShowsTheBuild(t *testing.T) {
 					want = append(want, g.boostText(b, h.Boosts[b]))
 				}
 			}
-			if len(want) != 8 {
-				t.Fatalf("the hero holds %d things, want 4 weapons and 4 boosts", len(want))
+			for p := sim.PassiveKind(0); p < sim.NumPassiveKinds; p++ {
+				if h.Passives[p] > 0 {
+					want = append(want, g.passiveText(p, h.Passives[p]))
+				}
+			}
+			if len(want) != 12 {
+				t.Fatalf("the hero holds %d things, want 4 weapons, 4 boosts and 4 passive items", len(want))
 			}
 			nodes := canvasNodes(t, app)
 			for i, w := range want {

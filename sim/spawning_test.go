@@ -133,6 +133,8 @@ func TestChecksumCoversHiddenState(t *testing.T) {
 		"taken pickups":  func(w *World) { w.taken[ChunkKey{X: 40, Y: -3}] |= 1 },
 		"monster timer":  func(w *World) { w.monsters[0].cooldown++ },
 		"player facing":  func(w *World) { w.players[0].Facing = Vec{1, 0} },
+		"passives":       func(w *World) { w.players[0].Passives[PassiveGuard]++ },
+		"rune shards":    func(w *World) { w.players[0].Shards++ },
 		"view":           func(w *World) { w.SetView(Rect{Max: Vec{1000, 500}}) },
 	} {
 		w := mk()

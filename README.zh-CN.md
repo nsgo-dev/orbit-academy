@@ -26,7 +26,7 @@
 ## 一局是怎样的
 
 - **你只管走，法器负责打。** 法器环绕在你身边，碰到什么就打什么，并把它击退。开局只有星刃，之后找到新的法器就会加入，最多六个槽位。你唯一的技能是冲刺：每隔几秒一次短促的爆发，用来追上对手或甩开追兵。
-- **捡东西。** 符文碎片给一件法器升级，宝箱给一种新法器或一次升级，药水回血，引力护符把附近的掉落物吸过来，四种强化道具会提升你拥有的所有法器。
+- **捡东西。** 符文碎片积满符文槽就给一件法器升级，宝箱给一种新法器或几枚符文碎片，药水回血，引力护符把附近的掉落物吸过来，四种强化道具会提升你拥有的所有法器，四种被动道具则提升你自己。
 - **走得越远越危险。** 地图没有尽头。离起点每 1500 个单位就进入一个更高的危险层，依次经过学院中庭、魔法森林和水晶遗迹：魔物更强，掉落也更好。
 - **其他学员也在玩。** 大约八名 AI 对手会刷怪、追打弱者、躲开强者。两名玩家的法器相碰时会拼刀并互相弹开，但冲刺后的一小会儿能破开对方的防御：想追上逃跑的弱小对手，就靠它。排行榜按得分给所有人排名：存活时间越长、走得越远，得分越高。
 - **十五分钟。** 4:30 之后，魔物潮每两分钟换一批，其间还会有魔物大军包围和带金边的精英魔物（每只必掉宝箱），每三分钟来一只中途首领（巨型暗影史莱姆或幽冥领主，登场前 3 秒发出警告，冲撞前会在地上画出冲锋路线）；15:00 时星蚀巨像会来找你。打败它就算通关，中途倒下则本局结束。结算会显示得分、击倒你的人或魔物、你在学员中的名次和本局构筑；游戏会保留最好的五局成绩，通关的总排在倒下的前面。
@@ -47,16 +47,20 @@
 
 | | 掉落物 | 效果 |
 | --- | --- | --- |
-| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 | 随机一件未满 8 级的法器 +1 级 |
-| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 | 多半是一种你还没有的法器，否则 +1 级 |
+| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 | 符文槽 +1；积满时随机一件未满 8 级的法器 +1 级，每次升级比上一次需要更多碎片 |
+| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 | 多半是一种你还没有的法器，否则 2 枚符文碎片 |
 | <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治愈药水 | 生命 +30 |
 | <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力护符 | 10 秒内，200 单位内的掉落物都会飞向你 |
 | <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量结晶 | 所有法器伤害 +15%，最多 6 层 |
 | <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾风徽章 | 转速 +10%，最多 5 层 |
 | <img src="resources/sprites/pickups/reach.png" height="32" alt=""> | 扩环 | 轨道半径 +8%，最多 5 层 |
 | <img src="resources/sprites/pickups/multi.png" height="32" alt=""> | 分身星饰 | 每件法器 +1 个，最多 2 层 |
+| <img src="resources/sprites/pickups/vigor.png" height="32" alt=""> | 生命护符 | 生命上限 +8%，最多 3 层 |
+| <img src="resources/sprites/pickups/swift.png" height="32" alt=""> | 轻灵羽靴 | 移速 +5%，最多 3 层 |
+| <img src="resources/sprites/pickups/guard.png" height="32" alt=""> | 守护盾徽 | 受到的伤害 -3%，最多 3 层 |
+| <img src="resources/sprites/pickups/regen.png" height="32" alt=""> | 再生灵叶 | 每秒回复 0.1 生命，最多 4 层 |
 
-强化效果一直持续到你倒下。倒下的玩家会掉落部分法器，其他人可以捡走。
+强化和被动效果一直持续到你倒下。倒下的玩家会掉落部分法器，其他人可以捡走。
 
 ## 操作
 
