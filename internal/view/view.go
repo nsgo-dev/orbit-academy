@@ -271,6 +271,8 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		m = g.ui.confirm
 	case g.screen == screenPlay && g.paused:
 		m = g.ui.pause
+	case g.offerShowing():
+		m = g.ui.offer
 	}
 	if m != nil {
 		d.SetFillColor(colorScrim).FillRect(0, 0, float32(size.Width), float32(size.Height))
@@ -278,7 +280,11 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 			g.drawConfettiRain(d, size)
 		}
 		m.SetSafeArea(safe)
-		m.Draw(d, bounds)
+		if m == g.ui.offer {
+			g.drawOffer(d, bounds)
+		} else {
+			m.Draw(d, bounds)
+		}
 		g.ui.screenNodes(d, m)
 		switch m {
 		case g.ui.result:
@@ -311,14 +317,12 @@ func (g *orbitGame) drawResultPortrait(d *core.Drawing) {
 
 // drawPlay draws the world, the labels over it and the HUD.
 func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
+	still := g.paused || g.screen != screenPlay || g.hitStop > 0 || g.offerShowing()
 	p := g.projection(size, g.alpha)
-	if g.paused || g.screen != screenPlay || g.hitStop > 0 {
-		// A still world draws where it stopped.
-		p = g.projection(size, 1)
-	}
 	alpha := g.alpha
-	if g.paused || g.screen != screenPlay || g.hitStop > 0 {
-		alpha = 1
+	if still {
+		// A still world draws where it stopped.
+		p, alpha = g.projection(size, 1), 1
 	}
 	g.drawWorld(d, p, alpha)
 	g.drawLabels(d, p, alpha)

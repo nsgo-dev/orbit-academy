@@ -29,7 +29,7 @@ strings:
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
   hint.move.keys: 法器会自动攻击靠近的魔物
   hint.move.touch: 在屏幕左侧拖动移动，法器会自动攻击
-  hint.pickup.box: 宝箱：获得新法器或符文碎片
+  hint.pickup.box: 宝箱：三选一，挑一项奖励
   hint.pickup.candy: 符文碎片：集满符文槽，随机一件法器升级
   hint.pickup.guard: 守护盾徽：受到的伤害减少
   hint.pickup.haste: 疾风徽章：所有法器转得更快
@@ -70,6 +70,21 @@ strings:
   hud.settings: 设置
   hud.timer: '{time}'
   hud.weapon: '{weapon} Lv{level}'
+  offer.card: '{name}，{change}，{effect}'
+  offer.count: 数量 {from} → {to}
+  offer.damage: 伤害 {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: 恢复生命
+  offer.healName: 治愈
+  offer.level: Lv{from} → Lv{to}
+  offer.new: 新法器
+  offer.stack: x{from} → x{to}
+  offer.title: 选择一项奖励
+  offer.weapon.bubble: 大球慢转，击退强
+  offer.weapon.lolly: 慢速重击，伤害高
+  offer.weapon.star: 近身快转的刀刃
+  offer.weapon.yoyo: 伸缩环绕，扫过一圈
+  offer.weapon.zap: 电击并连锁敌人
   passive.guard: 减伤 {percent}%
   passive.regen: 回复 {amount}/秒
   passive.swift: 移速 +{percent}%
@@ -79,6 +94,14 @@ strings:
   pause.resume: 继续
   pause.settings: 设置
   pause.title: 暂停
+  pickup.guard: 守护盾徽
+  pickup.haste: 疾风徽章
+  pickup.might: 力量结晶
+  pickup.multi: 分身星饰
+  pickup.reach: 扩环
+  pickup.regen: 再生灵叶
+  pickup.swift: 轻灵羽靴
+  pickup.vigor: 生命护符
   popup.new: 获得 {weapon}
   popup.shard: 符文 {have}/{need}
   result.best: 最佳 {score} 分 · 还差 {diff} 分

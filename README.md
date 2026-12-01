@@ -24,7 +24,7 @@ The game text is Simplified Chinese for now. The game is written entirely in Go 
 ## How a run goes
 
 - **Walk; your weapons do the rest.** They orbit you and hit whatever they touch, with knockback. You start with the star blades; more kinds join as you find them, up to six slots. Your one skill is a dash: a short burst every few seconds to catch a rival or break away.
-- **Pick things up.** Rune shards fill a gauge that levels a weapon, chests give a new weapon kind or shards, potions heal, the lodestone charm pulls pickups to you, four boosts raise every weapon you own, and four passive items raise you yourself.
+- **Pick things up.** Rune shards fill a gauge that levels a weapon, chests let you choose one of three rewards (a new weapon kind, a level for a weapon you own, a boost or a passive item) while the run waits, potions heal, the lodestone charm pulls pickups to you, four boosts raise every weapon you own, and four passive items raise you yourself.
 - **Go further for more danger.** The map is endless. Every 1500 units from the start is a danger tier, through the academy courtyard (学院中庭), the enchanted forest (魔法森林) and the crystal ruins (水晶遗迹): tougher monsters and better drops.
 - **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other, except for a moment after a dash, which breaks through a guard: that is how you catch a weaker rival that runs. The leaderboard ranks everyone by score: time survived, worth more the further out they have gone. A minimap around you shows the other students coloured by whether you can take them, the leader, bosses, elites, chests and the edge of the next area.
 - **Fifteen minutes.** The swarm changes every two minutes after 4:30, hordes and elite monsters (gold-rimmed, each with a chest) break in between, a mid-run boss arrives every three minutes after a 3-second warning (the great slime or the phantom lord, each with a charge whose lane it draws on the ground as it winds up), and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The result shows your score, who or what felled you, your place among the students and your build; the five best runs are kept, any clear above any fall.
@@ -46,7 +46,7 @@ Every weapon has eight levels; the tables are in [`sim/data.yaml`](sim/data.yaml
 | | Pickup | Effect |
 | --- | --- | --- |
 | <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 rune shard | One shard into the gauge; a full gauge is +1 level to a random weapon below level 8, and each level costs more shards than the last |
-| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 chest | Often a weapon kind you lack, otherwise 2 shards |
+| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 chest | Choose one of three: a new weapon kind, +1 level to a weapon, a boost or a passive item. Elites and mid-run bosses drop them |
 | <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治愈药水 potion | +30 HP |
 | <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力护符 lodestone charm | Pickups within 200 units fly to you for 10 s |
 | <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量结晶 might | +15% damage for every weapon, up to 6 stacks |
@@ -68,6 +68,7 @@ Boosts and passive items last until you fall. A player who falls drops some of t
 | Dash | Space or Shift | South | Dash button, bottom right | Right button, or click the dash dial right of the hotbar |
 | Pause, resume | Esc or P | Start | Pause button, top right | Pause button, top right |
 | Weapon stats (desktop) | 1–6 | | | Hover a hotbar slot |
+| Choose a reward | 1–3, or arrows and Enter | D-pad, South | Tap a card | Click a card |
 | Menus | Arrows, Enter or Space, Backspace | D-pad, South, East | Tap | Click |
 
 The keyboard and controller bindings are the input map in `game.yaml`; the touch joystick and the dash button are `ui/controls.touch.yaml`. Settings hold the music and sound volumes, haptics on touch devices, and reduce motion, which among other things turns off screen shake.
@@ -91,7 +92,7 @@ go tool game check                    # screens, atlases and file references
 
 The tests run without a window. Besides the unit tests, `sim/balance_test.go` and `bot/bot_test.go` play whole matches over several seeds and hold the game's feel to numbers: how hard the first minute is, how crowded the screen gets, how fast weapons grow, whether a typical run reaches minute ten and how often the final boss falls. The simulation is deterministic but chaotic, and runs take different paths on amd64 and arm64, so CI runs them on both (Linux and macOS).
 
-`TestRenderScreens` in `internal/view/` (`go tool nsgo test -run TestRenderScreens ./internal/view`) draws the title, play, a busy fight, a clash, the minimap, the final boss, a victory, the pause menu and the results on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`. With `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text that the software renderer's bitmap font, by design, only marks with placeholder boxes. The screenshots in this README come from it.
+`TestRenderScreens` in `internal/view/` (`go tool nsgo test -run TestRenderScreens ./internal/view`) draws the title, play, a busy fight, a clash, the minimap, the final boss, a victory, the pause menu, a chest's offer and the results on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`. With `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text that the software renderer's bitmap font, by design, only marks with placeholder boxes. The screenshots in this README come from it.
 
 ### Continuous integration and deployment
 

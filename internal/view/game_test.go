@@ -92,6 +92,8 @@ func startGame(t testing.TB, dev device, opts ...nsgotest.Option) (*nsgotest.App
 	if g == nil {
 		t.Fatal("the game did not start")
 	}
+	// Long stretches of play take the first card of every offer at once; the offer screen's own tests turn this off.
+	g.autoOffers = true
 	app.Advance(stepTime)
 	waitBaked(t, app, g)
 	return app, g

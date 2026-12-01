@@ -166,7 +166,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -253,6 +253,20 @@ func TestRenderScreens(t *testing.T) {
 			app.Advance(stepTime)
 			shoot(t, app, g, dev, "pause_build")
 			g.setPaused(false)
+
+			// A chest's offer over that build: three cards to choose one from.
+			g.autoOffers = false
+			if !g.run.world.OfferChest(g.run.human) {
+				t.Fatal("the hero took no offer")
+			}
+			app.Advance(offerGuard)
+			if g.activeMenu() != g.ui.offer {
+				t.Fatal("the offer screen did not show")
+			}
+			shoot(t, app, g, dev, "offer")
+			g.chooseOffer(1)
+			app.Advance(2 * stepTime)
+			g.autoOffers = true
 
 			// The run's peaks: an elite, a charge's lane and a boss's warning.
 			eventShots(t, app, g, dev)

@@ -145,6 +145,7 @@ type World struct {
 
 	aiRand     *random.Stream
 	pickupRand *random.Stream
+	offerRand  *random.Stream
 	dropRand   *random.Stream
 	botRand    *random.Stream
 	eventRand  *random.Stream
@@ -263,6 +264,7 @@ func New(cfg Config) (*World, error) {
 	streams := random.NewStreams(cfg.Seed)
 	w.aiRand = streams.Stream("ai")
 	w.pickupRand = streams.Stream("pickup")
+	w.offerRand = streams.Stream("offer")
 	w.dropRand = streams.Stream("drop")
 	w.botRand = streams.Stream("bots")
 	w.eventRand = streams.Stream("events")
@@ -580,6 +582,9 @@ func (w *World) movePlayers(inputs []PlayerInput) {
 		m := Vec{clamp(in.MoveX, -1, 1), clamp(in.MoveY, -1, 1)}
 		if l := m.LenSq(); l > 1 {
 			m = m.Scale(1 / math.Sqrt(l))
+		}
+		if in.Choice != 0 {
+			w.choose(p, in.Choice)
 		}
 		// Regeneration heals quietly every step; the HUD's health bar shows it.
 		if regen := w.data.PassiveTotal(PassiveRegen, p.Passives[PassiveRegen]); regen > 0 {

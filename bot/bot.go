@@ -119,7 +119,27 @@ func Think(v sim.View, id sim.PlayerID, mem *Memory) sim.Input {
 	dir := mem.steer(d, &me, tick)
 	dash := mem.cur.dash
 	mem.cur.dash = false
-	return sim.Input{MoveX: dir.X, MoveY: dir.Y, Dash: dash}
+	return sim.Input{MoveX: dir.X, MoveY: dir.Y, Dash: dash, Choice: choose(d, &me)}
+}
+
+// choose returns the card a bot takes from the first offer waiting for it, 0 without one: the card its personality's picks rate highest, the heal card by how hurt it is, the first on a tie. A bot chooses at once, without the reaction delay: a choice is a menu, not a move, and the world does not wait for bots.
+func choose(d *sim.Data, me *sim.PlayerState) int {
+	if me.NumOffers == 0 {
+		return 0
+	}
+	pe := personality(&d.Bots, me.Personality)
+	missing := 1 - me.HP/me.MaxHP
+	best, choice := -1.0, 0
+	for i, c := range me.Offers[0].CardList() {
+		v := pe.Picks.Of(c.Kind)
+		if c.Kind == sim.OfferHeal {
+			v = float64(2.5 * missing)
+		}
+		if v > best {
+			best, choice = v, i+1
+		}
+	}
+	return choice
 }
 
 // init resets the memory for player id. The stream is seeded from the id alone, so a bot's choices depend only on what it sees.
@@ -534,10 +554,8 @@ func pickupValue(d *sim.Data, me *sim.PlayerState, pk *sim.PickupState, hpFrac f
 		}
 		return 1
 	case sim.PickupBox:
-		if free {
-			return 1.4
-		}
-		return 1
+		// A chest is a choice of three, so it always has something worth taking.
+		return 1.4
 	case sim.PickupWeapon:
 		if me.Level(pk.Weapon) > 0 || free {
 			return 1.4

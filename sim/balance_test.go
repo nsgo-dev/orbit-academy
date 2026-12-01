@@ -125,6 +125,27 @@ func (f *fighter) input(w *World, id PlayerID) PlayerInput {
 	return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
 }
 
+// fighterPicks is how the fighter rates the cards of an offer: a new weapon kind first, then a boost for every weapon, then a level, then a passive item; the heal card only when it is low.
+var fighterPicks = [...]float64{OfferWeapon: 4, OfferBoost: 3, OfferLevel: 2, OfferPassive: 1, OfferHeal: 0}
+
+// fighterChoice is the card the fighter takes from player p's first offer waiting, 0 without one: the best by fighterPicks, the heal card first below fighterDanger of its health, the first card on a tie.
+func fighterChoice(p PlayerState) int {
+	if p.NumOffers == 0 {
+		return 0
+	}
+	best, choice := -1.0, 0
+	for i, c := range p.Offers[0].CardList() {
+		v := fighterPicks[c.Kind]
+		if c.Kind == OfferHeal && p.HP < fighterDanger*p.MaxHP {
+			v = 5
+		}
+		if v > best {
+			best, choice = v, i+1
+		}
+	}
+	return choice
+}
+
 func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats {
 	d := DefaultData()
 	if hp > 0 {
@@ -149,11 +170,13 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool)
 		// Bots play like the human here; the real bot brain lives in package bot.
 		in = in[:0]
 		for i := 0; i < w.View().PlayerCount(); i++ {
-			if id := w.View().PlayerAt(i).ID; still && id == h {
-				in = append(in, PlayerInput{Player: id})
-			} else {
-				in = append(in, f.input(w, id))
+			p := w.View().PlayerAt(i)
+			pi := PlayerInput{Player: p.ID}
+			if !still || p.ID != h {
+				pi = f.input(w, p.ID)
 			}
+			pi.Input.Choice = fighterChoice(p)
+			in = append(in, pi)
 		}
 		w.Step(in)
 		for _, e := range w.Events() {
@@ -315,7 +338,7 @@ func TestBalanceDropsReward(t *testing.T) {
 	if got := float64(sum[1].levelUps) / seeds; got > 25 {
 		t.Errorf("%.1f level-ups by minute 3 on average, want at most 25", got)
 	}
-	// Rune-shard level-ups grow dearer with power, so the weapons are far from full at minute 5 even for this fighter, which cannot die: about 15 to 18 level-ups when this was written, where it had been 35 to 38 of the 39 before.
+	// Rune-shard level-ups grow dearer with power, so the weapons are far from full at minute 5 even for this fighter, which cannot die: about 15 to 18 level-ups before the chests' offers and 14 to 16 since (offer levels count, rune shards cost more), where it had been 35 to 38 of the 39 before the dearer shards.
 	if got := float64(sum[2].levelUps) / seeds; got > 26 {
 		t.Errorf("%.1f level-ups by minute 5 on average, want at most 26", got)
 	}
@@ -355,18 +378,18 @@ func TestBalanceRunGoal(t *testing.T) {
 		}
 	}
 	t.Logf("%d of %d runs last past minute 10, %d meet the final boss, %d beat it", past10, seeds, met, won)
-	// A typical run lasts past minute 10: more than half of them must. When this was written 22 of 24 did on amd64 and on arm64, which plays the chaotic runs down other paths.
+	// A typical run lasts past minute 10: more than half of them must. When this was written 20 of 24 did on amd64 and on arm64 (22 before the chests' offers), which plays the chaotic runs down other paths.
 	if past10 <= seeds/2 {
 		t.Errorf("only %d of %d runs last past minute 10, want more than half", past10, seeds)
 	}
-	// About half the runs that meet the final boss beat it (14 of 22 on amd64 and 8 of 21 on arm64 when this was written; with the passive items the final boss has 2180 health rather than 2000, which over 48 seeds brought the clears from 57% to about half): a clear is possible, not automatic.
+	// About half the runs that meet the final boss beat it (11 of 20 on amd64 and 12 of 19 on arm64 when this was written; with the chests' offers and the dearer rune shards that came with them the final boss has 1900 health rather than 2180: the late hero holds every passive item and boost but fewer levels, and at 2400 or 2800 health it won only 5 to 8 of about 20): a clear is possible, not automatic.
 	if won < met/5 || won == 0 {
 		t.Errorf("%d of the %d runs that met the final boss beat it, want at least a fifth", won, met)
 	}
 	if won > met*4/5 {
 		t.Errorf("%d of the %d runs that met the final boss beat it, want at most four in five", won, met)
 	}
-	// The weapons keep growing through the middle of the run instead of filling up by minute 5 (before the dearer rune-shard level-ups every run that lived was at full power by minute 8 to 10, most by minute 5): rune-shard level-ups grow dearer with power (pickups.shardStart and shardStep) and passive items share the drops. When this was written the mean power was 19.2, 29.2 and 34.0 of 40 at minutes 5, 8 and 10 on amd64 and 18.1, 27.7 and 32.5 on arm64, with at most three runs at full power by minute 10.
+	// The weapons keep growing through the middle of the run instead of filling up by minute 5 (before the dearer rune-shard level-ups every run that lived was at full power by minute 8 to 10, most by minute 5): rune-shard level-ups grow dearer with power (pickups.shardStart and shardStep) and passive items share the drops. Each offer's level is a whole level the player chooses, so since the chests' offers a level-up from the gauge costs one more shard for every level of power past shardStart rather than every two (before it, with shardStep 2, the offers took the mean to 32 to 34 at minute 8 with up to two runs maxed). When this was written the mean power was 17.0, 29.4 and 35.0 of 40 at minutes 5, 8 and 10 on amd64 and 15.8, 25.8 and 33.0 on arm64, with no run at full power by minute 8 (19.2, 29.2 and 34.0 and 18.1, 27.7 and 32.5 before the offers).
 	var lived, maxed [len(powerMinutes)]int
 	var mean [len(powerMinutes)]float64
 	for _, st := range runs {

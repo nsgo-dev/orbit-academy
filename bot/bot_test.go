@@ -261,6 +261,8 @@ type matchStats struct {
 	stuck        []string
 	// botDashes counts the bots' dashes.
 	botDashes int
+	// botOffers counts the offers bots got from chests, and mostWaiting is the most offers any bot had waiting after a step.
+	botOffers, mostWaiting int
 }
 
 // match runs a world with auto bots driven by a Pool for the given seconds. The human follows human(v) and the run stops early when it dies.
@@ -302,6 +304,13 @@ func match(t *testing.T, d *sim.Data, seed uint64, seconds int, human func(v sim
 				st.humanDied, st.humanKiller = true, e.Source
 			case e.Kind == sim.EventDash && fromBot:
 				st.botDashes++
+			case e.Kind == sim.EventOffer && fromBot:
+				st.botOffers++
+			}
+		}
+		for i := 0; i < v.PlayerCount(); i++ {
+			if p := v.PlayerAt(i); p.Bot {
+				st.mostWaiting = max(st.mostWaiting, p.NumOffers)
 			}
 		}
 		if n%rate == 0 {
@@ -376,6 +385,10 @@ func TestMatchOfEightBotsFiveMinutes(t *testing.T) {
 		if st.botDashes == 0 {
 			t.Fatalf("seed %d: bots never dashed", seed)
 		}
+		// Bots open chests and choose at once: an offer waits a step at most, two only when two chests open in one step.
+		if st.botOffers == 0 || st.mostWaiting > 2 {
+			t.Fatalf("seed %d: bots got %d offers and let up to %d wait", seed, st.botOffers, st.mostWaiting)
+		}
 	}
 }
 
@@ -438,7 +451,8 @@ func TestHeroFacesSwarmWithBots(t *testing.T) {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	const seeds = 4
+	// One seed is chaotic: what the bots open, choose and where they wander moves the shared monster cap (spawning.capStart and capPerMinute count every monster, the trickle around far bots included), so one seed can fall to about five monsters while the mean over eight stays at eight to nine. Judge the mean, and each seed only against the failure this guards against.
+	const seeds = 8
 	var mean float64
 	for seed := uint64(1); seed <= seeds; seed++ {
 		w := newWorld(t, d, seed, true)
@@ -465,8 +479,8 @@ func TestHeroFacesSwarmWithBots(t *testing.T) {
 		}
 		m := float64(sum) / float64(samples)
 		t.Logf("seed %d: %.1f monsters within 300 units on average in minute two, at most %d; bots killed %d", seed, m, peak, botKills)
-		// Without the bots an idle hero has about seven to eleven monsters this close in minute two; when bots farmed everything in sight it had one to four.
-		if m < 5 || peak < 10 {
+		// Without the bots an idle hero has about seven to eleven monsters this close in minute two; when bots farmed everything in sight it had one to four, and never a crowd of ten.
+		if m < 4 || peak < 10 {
 			t.Errorf("seed %d: only %.1f monsters near the idle hero on average in minute two (at most %d)", seed, m, peak)
 		}
 		if botKills < 100 {
@@ -475,6 +489,9 @@ func TestHeroFacesSwarmWithBots(t *testing.T) {
 		mean += m / seeds
 	}
 	t.Logf("%.1f monsters within 300 units of the idle hero on average in minute two", mean)
+	if mean < 6.5 {
+		t.Errorf("only %.1f monsters near the idle hero on average in minute two over %d seeds, want at least 6.5", mean, seeds)
+	}
 }
 
 // pursuit is how a chase between a strong human and a weaker bot that runs from it went, in seconds from when the bot started running, -1 for what did not happen.
@@ -595,4 +612,32 @@ func TestPassiveValue(t *testing.T) {
 	if fresh <= 1 || full >= fresh || full < heart {
 		t.Fatalf("guard worth %.2f fresh and %.2f at its most (a potion at full health %.2f); want an upgrade's worth, then about a heal's", fresh, full, heart)
 	}
+}
+
+// A bot takes a card of its offer at once, the one its personality picks rate highest, and the heal card when hurt.
+func TestBotChoosesOffer(t *testing.T) {
+	d := sim.DefaultData()
+	offer := sim.Offer{NumCards: 3, Cards: [sim.OfferCards]sim.OfferCard{
+		{Kind: sim.OfferPassive, Pickup: sim.PickupVigor},
+		{Kind: sim.OfferWeapon, Weapon: sim.WeaponZap},
+		{Kind: sim.OfferHeal},
+	}}
+	me := sim.PlayerState{HP: 100, MaxHP: 100, NumOffers: 1}
+	me.Offers[0] = offer
+	if got := choose(d, &sim.PlayerState{HP: 100, MaxHP: 100}); got != 0 {
+		t.Fatalf("choice %d without an offer", got)
+	}
+	me.Personality = personalityIndex(t, d, "greedy")
+	if got := choose(d, &me); got != 2 {
+		t.Fatalf("a greedy bot took card %d, want the new weapon", got)
+	}
+	me.Personality = personalityIndex(t, d, "shy")
+	if got := choose(d, &me); got != 1 {
+		t.Fatalf("a shy bot took card %d, want the passive item", got)
+	}
+	me.HP = 20
+	if got := choose(d, &me); got != 3 {
+		t.Fatalf("a hurt bot took card %d, want the heal", got)
+	}
+
 }
