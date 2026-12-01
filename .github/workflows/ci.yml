@@ -49,13 +49,21 @@ jobs:
             echo "no web bundle produced" >&2
             exit 1
           fi
+          # The bundle ships the WebAssembly raw and precompressed with gzip and brotli; a browser fetches one of them, so the download is the bundle less the raw and gzip copies.
+          size() { du -cb "$@" | tail -1 | cut -f1; }
+          mib() { awk -v b="$1" 'BEGIN { printf "%.2f MiB", b / 1048576 }'; }
+          all=$(size "$bundle")
+          raw=$(size "$bundle"/*.wasm)
+          gz=$(size "$bundle"/*.wasm.gz)
+          br=$(size "$bundle"/*.wasm.br)
           {
             echo "## Web bundle"
             echo
-            echo "| Files | Size |"
+            echo "| | Size |"
             echo "| --- | ---: |"
-            echo "| Whole bundle | $(du -sh "$bundle" | cut -f1) |"
-            echo "| WebAssembly (brotli) | $(du -ch "$bundle"/*.wasm.br | tail -1 | cut -f1) |"
+            echo "| Bundle on disk | $(mib "$all") |"
+            echo "| WebAssembly, brotli | $(mib "$br") |"
+            echo "| Download with brotli (bundle less the raw and gzip WebAssembly) | $(mib $((all - raw - gz))) |"
             echo
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the WebAssembly within its size budget
