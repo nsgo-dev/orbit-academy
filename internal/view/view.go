@@ -95,6 +95,9 @@ func (g *orbitGame) onPress(ev core.PressEvent) {
 		if b := g.ui.hud.Widget("board_phone"); b != nil && b.Bounds().Contains(ev.Position) {
 			g.toggleBoard()
 		}
+		if g.onMap(ev.Position) {
+			g.toggleMap()
+		}
 	}
 }
 
@@ -115,6 +118,10 @@ func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
 		}
 		if ev.NodeID == dashControl {
 			g.queueDash()
+			return
+		}
+		if ev.NodeID == mapToggle {
+			g.toggleMap()
 			return
 		}
 		for i, id := range g.ui.ids.slots {
@@ -219,6 +226,9 @@ func (g *orbitGame) onMouseDown(ev core.MouseButtonEvent) {
 	}
 	if g.class == gameui.DevicePhone {
 		if b := g.ui.hud.Widget("board_phone"); b != nil && b.Bounds().Contains(ev.Position) {
+			return
+		}
+		if g.onMap(ev.Position) {
 			return
 		}
 	}
@@ -341,6 +351,7 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.drawMagnet(d, hero)
 	g.drawBoosts(d, hero)
 	g.drawDash(d, hero)
+	g.drawMinimap(d, p, hero, alpha)
 	g.drawTooltip(d, safe)
 	g.ui.screenNodes(d, g.ui.hud)
 	g.hudNodes(d, hero)

@@ -165,7 +165,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, an elite, a charge's lane, a boss's warning and its rune, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -255,6 +255,13 @@ func TestRenderScreens(t *testing.T) {
 
 			// The run's peaks: an elite, a charge's lane and a boss's warning.
 			eventShots(t, app, g, dev)
+
+			// The radar in a fight with students, the boss and a chest; a phone opens it with its button.
+			minimapScene(t, app, g)
+			if dev.idiom == core.IdiomPhone {
+				app.PressAt("game-view", centre(t, g.ui.hud, g.ui.ids.minimap))
+			}
+			shoot(t, app, g, dev, "minimap")
 
 			// The result after a fall.
 			g.startRun()
