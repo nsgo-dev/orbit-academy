@@ -73,7 +73,13 @@ Boosts and passive items last until you fall. A player who falls drops some of t
 | Choose a reward | 1–3, or arrows and Enter | D-pad, South | Tap a card | Click a card |
 | Menus | Arrows, Enter or Space, Backspace | D-pad, South, East | Tap | Click |
 
-The keyboard and controller bindings are the input map in `game.yaml`; the touch joystick and the dash button are `ui/controls.touch.yaml`. Settings hold the music and sound volumes, haptics on touch devices, and reduce motion, which among other things turns off screen shake.
+The keyboard and controller bindings are the input map in `game.yaml`; the touch joystick and the dash button are `ui/controls.touch.yaml`. Settings hold your leaderboard name, the music and sound volumes, haptics on touch devices, and reduce motion, which among other things turns off screen shake.
+
+## Online leaderboard
+
+On its first launch the game asks for a name for the rankings (3 to 20 letters, digits, `_` or `-`) and creates a guest account for it; later launches sign in silently with the session the device keeps (in its keychain or secure store; on the web, in the browser's storage). Every finished run goes to two boards, this week's (it resets on Monday 00:00 UTC) and all time, and the result says where it placed. 排行榜 on the title shows the top of each board, your rank and the players around it, and the settings change your name. Without a connection the game plays as before: the leaderboard says it is offline, and runs that could not be sent go on the next launch.
+
+The server is `cmd/orbit-server`, configured in `deploy/`; [docs/deploy-server.md](docs/deploy-server.md) runs it on a small Linux VM behind Caddy.
 
 ## Building from source
 
@@ -113,10 +119,13 @@ The tests run without a window. Besides the unit tests, `sim/balance_test.go` an
   - `view.go`: the canvas, its pointer handling, the title screen and the floating joystick.
   - `ui.go`, `result.go`: the HUD and menus, the result's count-up and the build view shared with the pause menu, laid out by `gameui` from `ui/*.screen.yaml` and `ui/strings.zh-Hans.yaml` with per-device nodes and checked at its reference sizes.
   - `art.go`, `audio.go`, `profile.go`: the art and sounds in `resources/`, and the saved settings, hints and best runs.
+  - `online.go`: the online leaderboard's screens: the name prompt, the leaderboard view, the name in the settings and the result's submission.
+- `internal/online/`: the game's client of the online backend: the guest account, the name, submitting runs and reading the boards.
+- `internal/server/`, `cmd/orbit-server/`: the online backend, composing the game layer's accounts and self-hosted leaderboard with the usernames; `deploy/` holds its configuration, systemd unit and Caddyfile.
 - `main.go`, `project.go`, `files.go`: the entry point, the parsed `game.yaml`, and the embedded data the view reads as it starts (`ui/`, the atlases' JSON, the ground textures), which stays at the root where the game tools expect it and which `go:embed` cannot reach from `internal/view/`.
 - `ui/`: the screen files, the string table and the touch layout `ui/controls.touch.yaml`.
 - `resources/`, `assets/`: the art and audio, listed in `DESIGN.md` and credited in `resources/CREDITS.md`.
-- `docs/screenshots/`: the images in this README.
+- `docs/screenshots/`: the images in this README; `docs/deploy-server.md`: deploying the online backend.
 
 ## Status
 

@@ -1,0 +1,6 @@
+# Caddy terminates TLS for the backend with a certificate it gets and renews itself; docs/deploy-server.md installs it as /etc/caddy/Caddyfile.
+api.orbit-academy.nsgo.games {
+	encode zstd gzip
+	# The backend listens on loopback only; Caddy adds the player's address to X-Forwarded-For, which the backend's per-address request caps read.
+	reverse_proxy 127.0.0.1:8080
+}

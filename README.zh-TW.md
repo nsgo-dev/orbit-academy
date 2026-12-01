@@ -75,7 +75,13 @@
 | 選擇獎勵 | 1–3，或方向鍵加 Enter | 方向鍵、South | 點選卡片 | 點擊卡片 |
 | 選單 | 方向鍵、Enter 或空白鍵、Backspace | 十字鍵、下鍵、右鍵（South、East） | 點按 | 點擊 |
 
-鍵盤和手把的按鍵對應在 `game.yaml` 的輸入設定裡，觸控搖桿和衝刺按鈕在 `ui/controls.touch.yaml`。設定中可以調整音樂和音效音量、觸控裝置上的震動，以及「減少動態效果」（其中包括關閉畫面震動）。
+鍵盤和手把的按鍵對應在 `game.yaml` 的輸入設定裡，觸控搖桿和衝刺按鈕在 `ui/controls.touch.yaml`。設定中可以修改排行榜上的名字，調整音樂和音效音量、觸控裝置上的震動，以及「減少動態效果」（其中包括關閉畫面震動）。
+
+## 線上排行榜
+
+第一次啟動時，遊戲會請你取一個顯示在排行榜上的名字（3–20 個英文字母、數字、`_` 或 `-`），並為它建立一個訪客帳號；之後的啟動會用裝置上保存的工作階段自動登入（保存在鑰匙圈或系統的安全儲存區，網頁版保存在瀏覽器儲存空間）。每局結束後成績會提交到兩個榜：本週榜（每週一 00:00 UTC 重置）和總榜，結算畫面會顯示名次。標題畫面的「排行榜」顯示兩個榜的前幾名、你的名次和你前後的玩家，名字可以在設定裡修改。沒有網路時遊戲照常可玩：排行榜會顯示離線，沒能提交的成績會在下次啟動時補交。
+
+伺服器是 `cmd/orbit-server`，設定在 `deploy/`；[docs/deploy-server.md](docs/deploy-server.md)（英文）說明如何在一台小型 Linux 虛擬機上搭配 Caddy 部署。
 
 ## 從原始碼建置
 
@@ -115,10 +121,13 @@ go tool game check                    # 檢查介面、圖集和檔案參照
   - `view.go`：畫布、指標處理、標題畫面和浮動搖桿。
   - `ui.go`、`result.go`：HUD 和選單、結算的數字滾動和暫停選單也用的構築顯示，由 `gameui` 依 `ui/*.screen.yaml` 和 `ui/strings.zh-Hans.yaml` 為各類裝置分別排版，並在參考尺寸下檢查。
   - `art.go`、`audio.go`、`profile.go`：`resources/` 裡的美術和音效，以及儲存的設定、已看過的提示和最佳成績。
+  - `online.go`：線上排行榜的介面：取名提示、排行榜畫面、設定裡的名字和結算時的成績提交。
+- `internal/online/`：遊戲端的線上用戶端：訪客帳號、名字、提交成績和讀取排行榜。
+- `internal/server/`、`cmd/orbit-server/`：線上伺服器，把遊戲層的帳號服務、自架排行榜和使用者名稱組合在一起；`deploy/` 裡是它的設定、systemd 單元和 Caddyfile。
 - `main.go`、`project.go`、`files.go`：進入點、解析後的 `game.yaml`，以及畫面層啟動時讀取的內嵌資料（`ui/`、圖集 JSON、地面紋理）。這些資料放在根目錄，因為遊戲工具會在那裡找它們，而 `internal/view/` 裡的 `go:embed` 讀不到上層目錄。
 - `ui/`：介面檔案、文字表和觸控排版 `ui/controls.touch.yaml`。
 - `resources/`、`assets/`：美術和音訊，登記在 `DESIGN.md`，來源記錄在 `resources/CREDITS.md`。
-- `docs/screenshots/`：本文中的圖片。
+- `docs/screenshots/`：本文中的圖片；`docs/deploy-server.md`：線上伺服器的部署說明。
 
 ## 目前狀態
 

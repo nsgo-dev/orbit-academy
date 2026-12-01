@@ -381,3 +381,51 @@ func TestBoardRowsShowTheTopAndThePlayer(t *testing.T) {
 		t.Errorf("a player just below the rows: %+v", rows)
 	}
 }
+
+// TestRenderScreensOnline renders the online side on each device into .game/shots for review: the first launch's name prompt, the prompt refusing a taken name, the title and the settings once named, the weekly leaderboard with the player below its top, the leaderboard offline, and a result placed on both boards.
+func TestRenderScreensOnline(t *testing.T) {
+	for _, dev := range devices {
+		t.Run(dev.name, func(t *testing.T) {
+			ts := startTestServer(t)
+			scores := map[string]int64{"comet": 9120, "nova": 7480, "aurora": 6210, "pixel_witch": 5530, "rune_fox": 4400, "luna": 3900, "orbit_cat": 3150, "sparkle": 2600, "mage_42": 1980, "zephyr": 1240, "kiwi": 860, "bolt": 420, "ember": 12}
+			ts.seed(t, scores)
+			app, g := startGameWith(t, dev, ts.url, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+			waitOnline(t, app, g)
+			app.Advance(700 * time.Millisecond)
+			shoot(t, app, g, dev, "online_name")
+
+			app.Type("name-input", "comet")
+			tap(t, app, g.ui.name, "name_ok")
+			waitOnline(t, app, g)
+			app.Clear("name-input")
+			shoot(t, app, g, dev, "online_name_taken")
+
+			app.Type("name-input", "star_mage\n")
+			waitOnline(t, app, g)
+			shoot(t, app, g, dev, "online_title")
+
+			g.openSettings()
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "online_settings")
+			g.closeSettings()
+
+			finishShortRun(app, g)
+			waitOnline(t, app, g)
+			settleResult(app)
+			shoot(t, app, g, dev, "online_result")
+
+			g.showTitle()
+			g.openBoard()
+			waitOnline(t, app, g)
+			shoot(t, app, g, dev, "online_board")
+			g.selectTab(1)
+			waitOnline(t, app, g)
+			shoot(t, app, g, dev, "online_board_alltime")
+
+			ts.down.Store(true)
+			g.loadBoards()
+			waitOnline(t, app, g)
+			shoot(t, app, g, dev, "online_board_offline")
+		})
+	}
+}
