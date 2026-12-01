@@ -188,7 +188,7 @@ monsters:
     name: 星蚀巨像
     behavior: charge
     radius: 50
-    hp: 1900
+    hp: 26000
     speed: 40
     damage: 16
     mass: 14
@@ -223,6 +223,40 @@ events:
 run:
   lengthSeconds: 900
   finalBoss: colossus
+  countdownSeconds: 120
+  recommendedPower: 36
+  recommendedStarlight: 4
+landmarks:
+  cellChunks: 4
+  clearRadius: 700
+  margin: 96
+  altar:
+    weight: 2
+    radius: 90
+    holdSeconds: 18
+    graceSeconds: 2
+    waveSeconds: 5
+    waveCount: 4
+    waveRadius: 330
+    starlight:
+      step: 0.05
+      max: 6
+  vault:
+    weight: 2
+    wakeRadius: 260
+    guard: shroom
+    hpScale: 1
+    loot: l_vault
+objectives:
+  - {at: 20, kind: altar, reward: o_reward}
+  - {at: 150, kind: vault, reward: o_reward}
+  - {at: 210, kind: reach, tier: 2, reward: o_reward}
+  - {at: 270, kind: elite, reward: o_reward}
+  - {at: 360, kind: altar, tier: 2, reward: o_reward}
+  - {at: 450, kind: vault, tier: 3, reward: o_reward}
+  - {at: 570, kind: reach, tier: 4, reward: o_reward}
+  - {at: 630, kind: altar, tier: 4, reward: o_reward}
+  - {at: 690, kind: vault, tier: 4, reward: o_reward}
 spawning:
   capStart: 15
   capMax: 160
@@ -1006,7 +1040,7 @@ loot:
     - name: m_small
       entries:
         - item: candy
-          weight: 4
+          weight: 2.5
         - item: heart
           weight: 5
         - item: box
@@ -1030,15 +1064,15 @@ loot:
         - item: regen
           weight: 0.15
         - nothing: true
-          weight: 85
+          weight: 86.5
       pity:
         - name: candy
           item: candy
-          guaranteeAt: 24
+          guaranteeAt: 32
     - name: m_tough
       entries:
         - item: candy
-          weight: 7
+          weight: 4.5
         - item: heart
           weight: 8
         - item: box
@@ -1062,7 +1096,7 @@ loot:
         - item: regen
           weight: 0.3
         - nothing: true
-          weight: 74
+          weight: 76.5
     - name: m_boss
       guaranteed:
         - item: box
@@ -1079,6 +1113,18 @@ loot:
     - name: m_elite
       guaranteed:
         - item: box
+    - name: l_vault
+      guaranteed:
+        - item: candy
+          count:
+            min: 3
+            max: 5
+        - item: heart
+    - name: o_reward
+      guaranteed:
+        - item: box
+        - item: candy
+          count: 2
     - name: p_weapon
       entries:
         - item: drop

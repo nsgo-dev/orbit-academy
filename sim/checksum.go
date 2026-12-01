@@ -61,6 +61,25 @@ func (w *World) Checksum() uint64 {
 	}
 	h.b(w.finalSpawned)
 	h.b(w.won)
+	h.u(uint64(w.objNext))
+	h.u(uint64(len(w.landmarks)))
+	for i := range w.landmarks {
+		l := &w.landmarks[i]
+		h.u(uint64(uint32(l.Key.X))<<32 | uint64(uint32(l.Key.Y)))
+		h.u(uint64(l.Kind)<<8 | uint64(l.Phase))
+		h.u(uint64(l.Holder)<<32 | uint64(l.Guard))
+		h.u(uint64(l.Held))
+		h.u(uint64(l.away))
+		h.b(l.Contested)
+	}
+	done := make([]ChunkKey, 0, len(w.landmarkDone))
+	for k := range w.landmarkDone {
+		done = append(done, k)
+	}
+	slices.SortFunc(done, compareKeys)
+	for _, k := range done {
+		h.u(uint64(uint32(k.X))<<32 | uint64(uint32(k.Y)))
+	}
 	h.u(uint64(w.spawnTier))
 	h.f(w.t.viewHalfW)
 	h.f(w.t.viewHalfH)
@@ -90,6 +109,7 @@ func (w *World) Checksum() uint64 {
 			h.u(uint64(n))
 		}
 		h.u(uint64(p.Shards))
+		h.u(uint64(p.Starlight))
 		h.u(uint64(p.NumOffers))
 		for _, o := range p.Offers[:p.NumOffers] {
 			h.u(uint64(o.NumCards))
@@ -125,6 +145,7 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(m.Kind))
 		h.b(m.alive)
 		h.b(m.Elite)
+		h.b(m.extra)
 		h.f(m.Radius)
 		h.f(m.Damage)
 		h.f(m.mass)
@@ -163,12 +184,7 @@ func (w *World) Checksum() uint64 {
 	for k := range w.taken {
 		keys = append(keys, k)
 	}
-	slices.SortFunc(keys, func(a, b ChunkKey) int {
-		if a.X != b.X {
-			return cmp.Compare(a.X, b.X)
-		}
-		return cmp.Compare(a.Y, b.Y)
-	})
+	slices.SortFunc(keys, compareKeys)
 	for _, k := range keys {
 		h.u(uint64(uint32(k.X))<<32 | uint64(uint32(k.Y)))
 		h.u(uint64(w.taken[k]))
@@ -192,4 +208,12 @@ func (w *World) Checksum() uint64 {
 		}
 	}
 	return uint64(h)
+}
+
+// compareKeys orders chunk keys by X, then Y.
+func compareKeys(a, b ChunkKey) int {
+	if a.X != b.X {
+		return cmp.Compare(a.X, b.X)
+	}
+	return cmp.Compare(a.Y, b.Y)
 }

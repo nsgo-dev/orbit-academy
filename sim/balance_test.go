@@ -33,6 +33,13 @@ type balanceStats struct {
 	passives Passives
 	// drops counts the pickups the defeated dropped anywhere; maxDrops is the most dropped pickups lying in the world at once, and maxDropsNear the most within 600 units of the human, about a screen.
 	drops, maxDrops, maxDropsNear int
+	// tierAt12 is the danger tier the human stood in at minute 12 (-1 when it fell before), furthest the furthest it reached; objectives counts the objectives it completed and objectiveAt the second each was; altars and vaults count the altars it lit and the vaults it opened.
+	tierAt12, furthest int
+	objectives         int
+	objectiveAt        []float64
+	altars, vaults     int
+	boosts             Boosts
+	starlight          int
 }
 
 // progress is how far the human got by some minute.
@@ -62,6 +69,41 @@ const (
 )
 
 func (f *fighter) input(w *World, id PlayerID) PlayerInput {
+	return f.steer(w, id, Vec{}, false)
+}
+
+// follow plays as input does but follows the objective's arrow, as a player reading the HUD would: with nothing to pick up close by and no danger, it walks to the objective's target (World.Objective) rather than to the nearest monster or round in a circle, sweeping what it meets on the way; holding a star altar, it stands in the middle of the circle and lets its orbit take the wave, unless it is hurt.
+func (f *fighter) follow(w *World, id PlayerID) PlayerInput {
+	v := w.View()
+	p, ok := v.Player(id)
+	if !ok || !p.Alive {
+		return PlayerInput{Player: id}
+	}
+	// Once the final boss is out it fights as the fighter does, so the two meet it alike and only what they bring to it differs.
+	if v.Tick() >= v.RunTicks() {
+		return f.input(w, id)
+	}
+	for i := range v.LandmarkCount() {
+		l := v.LandmarkAt(i)
+		if l.Kind != LandmarkAltar || l.Phase != LandmarkActive || l.Holder != id {
+			continue
+		}
+		// Hurt, it fights as it always does, backing away from the monsters at its side, and comes back to the circle when it can.
+		if p.HP < fighterDanger*p.MaxHP {
+			return f.steer(w, id, l.Pos, true)
+		}
+		if d := l.Pos.Sub(p.Pos); d.Len() > v.Data().Landmarks.Altar.Radius*0.4 {
+			dir := d.Normalize()
+			return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
+		}
+		return PlayerInput{Player: id}
+	}
+	o := v.Objective()
+	return f.steer(w, id, o.Target, o.HasTarget)
+}
+
+// steer is the fighter's play, walking to goal when hasGoal instead of chasing the nearest monster or circling once nothing is close enough to pick up.
+func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInput {
 	v := w.View()
 	p, ok := v.Player(id)
 	if !ok || !p.Alive {
@@ -108,6 +150,10 @@ func (f *fighter) input(w *World, id PlayerID) PlayerInput {
 		dir := away.Normalize()
 		return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
 	}
+	if best == 1e18 && hasGoal && p.Pos.DistSq(goal) > 24*24 {
+		dir := goal.Sub(p.Pos).Normalize()
+		return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
+	}
 	if best == 1e18 {
 		for _, m := range f.mons {
 			if d := p.Pos.DistSq(m.Pos); d < best {
@@ -151,17 +197,34 @@ func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats
 	if hp > 0 {
 		d.Player.MaxHP = hp
 	}
-	return balanceRunData(t, d, seed, seconds, false)
+	return balanceRunData(t, d, seed, seconds, playFight)
 }
 
-// balanceRunData is balanceRun on data d; with still set, the human stands where it starts, as a new player still finding the controls might, while the bots play as before.
-func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool) balanceStats {
+// play is how the human of a balance run plays.
+type play uint8
+
+const (
+	// playFight is the fighter, which stays about where it is: near the academy, in the first area.
+	playFight play = iota
+	// playStill stands where it starts, as a new player still finding the controls might.
+	playStill
+	// playFollow is the fighter following the objectives' arrow.
+	playFollow
+	// playHome is the fighter kept to the first area, the academy courtyard: past homeRadius from the origin it walks back.
+	playHome
+)
+
+// homeRadius is how far from the origin the fighter of playHome roams: well inside the courtyard's tiers.
+const homeRadius = 2400
+
+// balanceRunData is balanceRun on data d with the human playing as how says, while the bots play as the fighter.
+func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) balanceStats {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	w := newWorld(t, d, seed, true)
 	h := w.AddPlayer(HumanSpec("me"))
-	st := balanceStats{minHP: d.Player.MaxHP}
+	st := balanceStats{minHP: d.Player.MaxHP, tierAt12: -1}
 	last := int64(0)
 	var lastDrop PickupID
 	var f fighter
@@ -172,7 +235,12 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool)
 		for i := 0; i < w.View().PlayerCount(); i++ {
 			p := w.View().PlayerAt(i)
 			pi := PlayerInput{Player: p.ID}
-			if !still || p.ID != h {
+			switch {
+			case p.ID == h && how == playFollow:
+				pi = f.follow(w, p.ID)
+			case p.ID == h && how == playHome:
+				pi = f.steer(w, p.ID, Vec{}, p.Pos.LenSq() > homeRadius*homeRadius)
+			case p.ID != h || how == playFight:
 				pi = f.input(w, p.ID)
 			}
 			pi.Input.Choice = fighterChoice(p)
@@ -194,6 +262,13 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool)
 				st.pvpDamage += e.Amount
 			case e.Kind == EventHit && e.Target == PlayerRef(h):
 				st.mobDamage += e.Amount
+			case e.Kind == EventObjective:
+				st.objectives++
+				st.objectiveAt = append(st.objectiveAt, w.Seconds())
+			case e.Kind == EventLandmark && e.Source == h && e.Phase == LandmarkDone && e.Landmark == LandmarkAltar:
+				st.altars++
+			case e.Kind == EventLandmark && e.Source == h && e.Phase == LandmarkDone && e.Landmark == LandmarkVault:
+				st.vaults++
 			}
 		}
 		p, _ := w.View().Player(h)
@@ -219,6 +294,9 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool)
 				st.at[i] = progress{pickups: st.pickups, kills: p.Kills, levelUps: st.levelUps}
 			}
 		}
+		if n+1 == 12*60*d.World.TickRate {
+			st.tierAt12 = p.Tier
+		}
 		for i, m := range powerMinutes {
 			if n+1 == m*60*d.World.TickRate {
 				st.powerAt[i] = p.Power
@@ -233,8 +311,8 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, still bool)
 	}
 	st.won, st.seconds = w.Won(), w.Seconds()
 	p, _ := w.View().Player(h)
-	st.tier = p.Tier
-	st.alive, st.hp, st.power, st.weapons, st.kills, st.passives = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills, p.Passives
+	st.tier, st.furthest = p.Tier, p.FurthestTier
+	st.alive, st.hp, st.power, st.weapons, st.kills, st.passives, st.boosts, st.starlight = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills, p.Passives, p.Boosts, p.Starlight
 	return st
 }
 
@@ -252,7 +330,7 @@ func TestBalanceFirstMinuteIsEasy(t *testing.T) {
 		hp += st.hp / seeds
 		pickups += float64(st.pickups) / seeds
 		power += float64(st.power) / seeds
-		still := balanceRunData(t, DefaultData(), seed, 60, true)
+		still := balanceRunData(t, DefaultData(), seed, 60, playStill)
 		t.Logf("seed %d standing still: %.1f HP left, %.1f monster damage", seed, still.hp, still.mobDamage)
 		stillDamage += still.mobDamage / seeds
 	}
@@ -348,7 +426,7 @@ func TestBalanceDropsReward(t *testing.T) {
 	}
 }
 
-// TestBalanceRunGoal plays whole runs with the human's real health and checks the run's goal: a typical run lasts past minute 10, and the final boss can be beaten but is not beaten every time.
+// TestBalanceRunGoal plays whole runs with the human's real health and checks the run's goal for the fighter, which goes wherever the fight takes it: a typical run lasts past minute 10, and the weapons keep growing through the middle of the run. How it fares against the final boss is logged; the boss is tuned against a run that follows the objectives (TestBalanceObjectives).
 func TestBalanceRunGoal(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
@@ -366,7 +444,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	})
 	past10, met, won := 0, 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, passives %v, %d kills", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.passives, st.kills)
+		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest)
 		if st.seconds >= 600 {
 			past10++
 		}
@@ -378,17 +456,11 @@ func TestBalanceRunGoal(t *testing.T) {
 		}
 	}
 	t.Logf("%d of %d runs last past minute 10, %d meet the final boss, %d beat it", past10, seeds, met, won)
-	// A typical run lasts past minute 10: more than half of them must. When this was written 20 of 24 did on amd64 and on arm64 (22 before the chests' offers), which plays the chaotic runs down other paths.
+	// A typical run lasts past minute 10: more than half of them must. When this was written 21 of 24 did on amd64 and 18 on arm64 (20 of 24 on both before the landmarks, and 22 before the chests' offers), which plays the chaotic runs down other paths.
 	if past10 <= seeds/2 {
 		t.Errorf("only %d of %d runs last past minute 10, want more than half", past10, seeds)
 	}
-	// About half the runs that meet the final boss beat it (11 of 20 on amd64 and 12 of 19 on arm64 when this was written; with the chests' offers and the dearer rune shards that came with them the final boss has 1900 health rather than 2180: the late hero holds every passive item and boost but fewer levels, and at 2400 or 2800 health it won only 5 to 8 of about 20): a clear is possible, not automatic.
-	if won < met/5 || won == 0 {
-		t.Errorf("%d of the %d runs that met the final boss beat it, want at least a fifth", won, met)
-	}
-	if won > met*4/5 {
-		t.Errorf("%d of the %d runs that met the final boss beat it, want at most four in five", won, met)
-	}
+	// The final boss's win-rate band applies to the fighter that follows the objectives (TestBalanceObjectives), as the objectives are the run's way to prepare for it; this fighter, which goes wherever the fight takes it, is logged only. Before the landmarks, with a final boss of 1900 health that grew with the danger tier it came in, about half of the runs that met it beat it (11 of 20 on amd64, 12 of 19 on arm64); this fighter wanders into the outer tiers, so now that the boss is the same everywhere and much tougher it seldom does (6 of 20 and 7 of 18 when this was written).
 	// The weapons keep growing through the middle of the run instead of filling up by minute 5 (before the dearer rune-shard level-ups every run that lived was at full power by minute 8 to 10, most by minute 5): rune-shard level-ups grow dearer with power (pickups.shardStart and shardStep) and passive items share the drops. Each offer's level is a whole level the player chooses, so since the chests' offers a level-up from the gauge costs one more shard for every level of power past shardStart rather than every two (before it, with shardStep 2, the offers took the mean to 32 to 34 at minute 8 with up to two runs maxed). When this was written the mean power was 17.0, 29.4 and 35.0 of 40 at minutes 5, 8 and 10 on amd64 and 15.8, 25.8 and 33.0 on arm64, with no run at full power by minute 8 (19.2, 29.2 and 34.0 and 18.1, 27.7 and 32.5 before the offers).
 	var lived, maxed [len(powerMinutes)]int
 	var mean [len(powerMinutes)]float64
@@ -415,5 +487,67 @@ func TestBalanceRunGoal(t *testing.T) {
 	}
 	if mean[2] < mean[1]+2 {
 		t.Errorf("power stops growing after minute 8: mean %.1f at minute 8, %.1f at minute 10; want at least 2 more", mean[1], mean[2])
+	}
+}
+
+// TestBalanceObjectives plays whole runs with a fighter that follows the objectives' arrow and checks that the objectives lead a run outward and prepare it for the final boss: the follower reaches the crystal ruins, the third area, by minute 12 and beats the final boss in most runs, but not in every one, so the boss's win-rate band applies to it; the fighter that stays near the academy loses to it in most runs (TestBalanceRunGoal).
+func TestBalanceObjectives(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	// 32 runs rather than the 24 of TestBalanceRunGoal: the band between "most" and four in five is narrow, and one chaotic run more or less on another architecture must not cross it. When this was written the follower stood in the ruins at minute 12 in 31 of 32 runs, met the final boss in 31 and beat it in 20 on amd64 and 22 on arm64; kept in the courtyard it beat it in 2 and 7 of 32. The boss's 26000 health is what centres the follower's clears in the band: at 24000 they were 23 and 22 of 31, at 27500 15 of 31 on amd64.
+	const seeds = 32
+	d := DefaultData()
+	length := d.Run.LengthSeconds
+	ruins := 2 * (d.World.MaxTier + 1) / 3
+	var runs, home [seeds]balanceStats
+	t.Run("runs", func(t *testing.T) {
+		for i := range runs {
+			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
+				t.Parallel()
+				runs[i] = balanceRunData(t, DefaultData(), uint64(i+1), int(length)+120, playFollow)
+			})
+			t.Run(fmt.Sprint("home-", i+1), func(t *testing.T) {
+				t.Parallel()
+				home[i] = balanceRunData(t, DefaultData(), uint64(i+1), int(length)+120, playHome)
+			})
+		}
+	})
+	homeMet, homeWon := 0, 0
+	for i, st := range home {
+		t.Logf("home seed %d: lasted %.0f s, won %v, furthest tier %d, %d objectives, %d altars, %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills", i+1, st.seconds, st.won, st.furthest, st.objectives, st.altars, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills)
+		if st.seconds >= length {
+			homeMet++
+		}
+		if st.won {
+			homeWon++
+		}
+	}
+	t.Logf("staying in the first area: %d of %d runs meet the final boss, %d beat it", homeMet, seeds, homeWon)
+	if homeWon*2 >= seeds {
+		t.Errorf("%d of %d runs that stay in the first area beat the final boss, want fewer than half", homeWon, seeds)
+	}
+	reached, met, won := 0, 0, 0
+	for i, st := range runs {
+		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 12 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills", i+1, st.seconds, st.won, st.tierAt12, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills)
+		if st.tierAt12 >= ruins {
+			reached++
+		}
+		if st.seconds >= length {
+			met++
+		}
+		if st.won {
+			won++
+		}
+	}
+	t.Logf("%d of %d runs stand in the ruins at minute 12, %d meet the final boss, %d beat it", reached, seeds, met, won)
+	if reached <= seeds/2 {
+		t.Errorf("only %d of %d runs following the objectives stand in the ruins (tier %d or further) at minute 12, want most", reached, seeds, ruins)
+	}
+	if won <= seeds/2 {
+		t.Errorf("only %d of %d runs following the objectives beat the final boss, want most", won, seeds)
+	}
+	if won > met*4/5 {
+		t.Errorf("%d of the %d runs following the objectives that met the final boss beat it, want at most four in five", won, met)
 	}
 }

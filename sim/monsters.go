@@ -28,12 +28,13 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) boo
 	td := &w.data.Tiers[tier]
 	sp := &w.data.Spawning
 	mins := w.minutes()
+	hpScale, dmgScale, speedScale := td.HPScale, td.DamageScale, td.SpeedScale
 	if k == w.data.c.finalKind {
-		// The final boss's data is its strength at the run's end; only the danger tier scales it.
-		mins = 0
+		// The final boss's data is its strength wherever and whenever it comes, so the hero faces the same colossus however far they went, and the power the HUD recommends for it holds.
+		mins, hpScale, dmgScale, speedScale = 0, 1, 1, 1
 	}
-	hp := float64(md.HP*td.HPScale) * (1 + float64(sp.HPPerMinute*mins))
-	dmg := float64(md.Damage*td.DamageScale) * (1 + float64(sp.DamagePerMinute*mins))
+	hp := float64(md.HP*hpScale) * (1 + float64(sp.HPPerMinute*mins))
+	dmg := float64(md.Damage*dmgScale) * (1 + float64(sp.DamagePerMinute*mins))
 	radius, mass := md.Radius, md.Mass
 	if r == rankElite {
 		el := &w.data.Events.Elite
@@ -48,7 +49,7 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) boo
 		MonsterState: MonsterState{
 			ID: id, Kind: k, Tier: tier, Boss: r == rankBoss, Elite: r == rankElite,
 			Pos: pos, Prev: pos, Radius: radius,
-			HP: hp, MaxHP: hp, Damage: dmg, Speed: float64(md.Speed * td.SpeedScale),
+			HP: hp, MaxHP: hp, Damage: dmg, Speed: float64(md.Speed * speedScale),
 			SpawnTick: w.tick, Owner: owner,
 		},
 		mass:     mass,
@@ -277,7 +278,7 @@ func (w *World) killMonster(mi int, src *player) {
 	m := &w.monsters[mi]
 	m.alive = false
 	m.HP = 0
-	pos, kind, boss, elite, id, owner := m.Pos, m.Kind, m.Boss, m.Elite, m.ID, m.Owner
+	pos, kind, boss, elite, id, owner, tier := m.Pos, m.Kind, m.Boss, m.Elite, m.ID, m.Owner, m.Tier
 	if src != nil {
 		src.Kills++
 	}
@@ -289,6 +290,10 @@ func (w *World) killMonster(mi int, src *player) {
 	w.dropLoot(w.data.Monsters[kind].Loot, pos)
 	if elite {
 		w.dropLoot(w.data.Events.Elite.Loot, pos)
+	}
+	if elite {
+		w.guardFell(id, src)
+		w.objectiveEvent(ObjectiveElite, tier, src)
 	}
 	if kind == w.data.c.finalKind {
 		w.winRun(id, pos, src)
@@ -339,7 +344,7 @@ func (w *World) LiveCap() int { return w.liveCap() }
 func (w *World) aliveMonsters() int {
 	n := 0
 	for i := range w.monsters {
-		if w.monsters[i].alive {
+		if w.monsters[i].alive && !w.monsters[i].extra {
 			n++
 		}
 	}

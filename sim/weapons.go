@@ -339,6 +339,10 @@ func (w *World) nearestEnemy(pi int, at Vec, radius float64, ev *Event) (Ref, in
 // hitMonster damages a monster, knocks it away from from and handles its defeat.
 func (w *World) hitMonster(mi int, dmg float64, src *player, kind WeaponKind, knockback float64, heavy bool, from Vec) {
 	m := &w.monsters[mi]
+	if m.Kind == w.data.c.finalKind {
+		// The starlight of the altars a student lit cuts through the eclipse colossus.
+		dmg = float64(dmg * w.data.StarlightScale(src.Starlight))
+	}
 	m.HP -= dmg
 	m.HitFlashTicks = w.t.hitFlash
 	n := m.Pos.Sub(from).Normalize()
