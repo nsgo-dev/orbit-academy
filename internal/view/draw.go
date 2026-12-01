@@ -1113,7 +1113,7 @@ const (
 	barAlphaSteps = 4
 )
 
-// Monster bar colours: the enemies' crimson to violet, never the players' green.
+// Monster bar colours: one crimson bar for every monster whatever its body colour, and violet for the bosses, so the bar is part of the enemy cue all monsters share; never the players' green.
 var (
 	colorBarBack = core.RGBA(0x1a0820, 0.8)
 	colorBarChip = core.RGB(0xffc2d4)
