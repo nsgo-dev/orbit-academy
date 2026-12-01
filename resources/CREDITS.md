@@ -16,7 +16,7 @@ Effects additionally: RGB set to pure white, alpha = original alpha x luminance,
 
 Ground post-processing: centre square crop, resize 512x512, colour adjust (courtyard `-modulate 104,60,100`; forest `-modulate 106,62,100 +level 8%,100%`; ruins `-modulate 102,80,100`), made seamless by rolling by half (`-roll +256+256`) and laying the un-rolled original over the rolled image's seams through a feathered cross mask (80 px bands, blur 0x22); verified by 3x3 tiling; JPEG q88.
 
-Title: resize 1920x1080, JPEG q85. Icon: resize 1024x1024, alpha off, PNG24.
+Title: resize 1920x1080, JPEG q85; its loading stand-in `resources/ui/title_small.jpg` is `title.jpg` resized to 64x36, blurred (`-blur 0x1.2`), metadata stripped, JPEG q80. Icon: resize 1024x1024, alpha off, PNG24.
 
 ### Files and exact prompts (text after the shared prefix)
 
