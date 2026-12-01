@@ -517,6 +517,12 @@ func (g *orbitGame) flushPending() {
 				}
 			}
 			g.syncOnlineText()
+			// A run that ended while these were sent goes next.
+			if stop == nil && slices.ContainsFunc(o.data.Pending, func(p pendingRun) bool {
+				return !slices.ContainsFunc(runs, func(r pendingRun) bool { return r.At.Equal(p.At) })
+			}) {
+				g.flushPending()
+			}
 		}
 	})
 }
