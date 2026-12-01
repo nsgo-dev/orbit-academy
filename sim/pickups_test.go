@@ -1,6 +1,9 @@
 package sim
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func weaponsOf(p *player) map[WeaponKind]int {
 	m := map[WeaponKind]int{}
@@ -10,13 +13,27 @@ func weaponsOf(p *player) map[WeaponKind]int {
 	return m
 }
 
+// A rune shard fills the gauge; once it holds what a level-up costs at the player's power it raises a random weapon below MaxLevel. With every weapon maxed it heals.
 func TestPickupCandy(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)
 	p := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: 3}, WeaponState{Kind: WeaponZap, Level: MaxLevel})
+	cost := d.ShardCost(p.Power)
+	if cost < 2 {
+		t.Fatalf("a power-%d player pays %d shards a level-up; this test wants a dearer one", p.Power, cost)
+	}
+	for n := 1; n < cost; n++ {
+		w.applyPickup(p, &PickupState{Kind: PickupCandy})
+		if p.Shards != n || p.Level(WeaponStar) != 3 {
+			t.Fatalf("shard %d of %d: %d shards, star %d; want the gauge filling and no level-up yet", n, cost, p.Shards, p.Level(WeaponStar))
+		}
+		if countEvents(w, EventShard, func(e Event) bool { return e.Level == n && e.Amount == float64(cost) }) != 1 {
+			t.Fatalf("shard %d of %d: no shard event", n, cost)
+		}
+	}
 	w.applyPickup(p, &PickupState{Kind: PickupCandy})
-	if got := weaponsOf(p); got[WeaponStar] != 4 || got[WeaponZap] != MaxLevel {
-		t.Fatalf("candy: %v, want star 4 (the only weapon below max)", got)
+	if got := weaponsOf(p); got[WeaponStar] != 4 || got[WeaponZap] != MaxLevel || p.Shards != 0 {
+		t.Fatalf("full gauge: %v, %d shards; want star 4 (the only weapon below max) and an empty gauge", got, p.Shards)
 	}
 	if countEvents(w, EventLevelUp, func(e Event) bool { return e.Weapon == WeaponStar && e.Level == 4 }) != 1 {
 		t.Fatal("no level-up event")
@@ -24,8 +41,24 @@ func TestPickupCandy(t *testing.T) {
 	p.Weapons[0].Level = MaxLevel
 	p.HP = 50
 	w.applyPickup(p, &PickupState{Kind: PickupCandy})
-	if p.HP != 50+d.Pickups.CandyHeal {
-		t.Fatalf("candy with every weapon maxed: HP %v, want %v", p.HP, 50+d.Pickups.CandyHeal)
+	if p.HP != 50+d.Pickups.CandyHeal || p.Shards != 0 {
+		t.Fatalf("candy with every weapon maxed: HP %v, %d shards; want %v and no shard", p.HP, p.Shards, 50+d.Pickups.CandyHeal)
+	}
+}
+
+// Rune-shard level-ups grow dearer with power: one shard each up to shardStart, then one more for every shardStep levels past it.
+func TestShardCostGrowsWithPower(t *testing.T) {
+	d := DefaultData()
+	start, step := d.Pickups.ShardStart, d.Pickups.ShardStep
+	for pw, want := range map[int]int{1: 1, start: 1, start + 1: 2, start + step: 2, start + step + 1: 3} {
+		if got := d.ShardCost(pw); got != want {
+			t.Errorf("power %d pays %d shards a level-up, want %d", pw, got, want)
+		}
+	}
+	for pw := 2; pw <= MaxLevel*int(NumWeaponKinds); pw++ {
+		if d.ShardCost(pw) < d.ShardCost(pw-1) {
+			t.Fatalf("power %d pays less than power %d", pw, pw-1)
+		}
 	}
 }
 
@@ -71,6 +104,27 @@ func TestPickupBox(t *testing.T) {
 	w0.applyPickup(r, &PickupState{Kind: PickupBox})
 	if got := weaponsOf(r); len(got) != 1 || got[WeaponBubble] != 6 {
 		t.Fatalf("box without a new kind: %v, want bubble 6", got)
+	}
+
+	// Without a new kind a chest is worth BoxShards rune shards: a strong player whose level-ups cost more only fills the gauge, and never past one level-up.
+	strong := newWorld(t, d0, 1, false)
+	s := addAt(t, strong, Vec{}, false, WeaponState{Kind: WeaponLolly, Level: 7})
+	s.Shards = d0.ShardCost(s.Power) - 1
+	strong.applyPickup(s, &PickupState{Kind: PickupBox})
+	if s.Level(WeaponLolly) != 8 || s.Shards != 0 {
+		t.Fatalf("box one shard short of a level-up: lolly %d, %d shards; want lolly 8 and an empty gauge", s.Level(WeaponLolly), s.Shards)
+	}
+	d1 := quietData(t)
+	d1.Pickups.BoxNewChance = 0
+	d1.Pickups.ShardStart, d1.Pickups.ShardStep = 1, 1
+	if err := d1.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	w1 := newWorld(t, d1, 1, false)
+	u := addAt(t, w1, Vec{}, false, WeaponState{Kind: WeaponYoyo, Level: 5})
+	w1.applyPickup(u, &PickupState{Kind: PickupBox})
+	if want := min(d1.Pickups.BoxShards, d1.ShardCost(5)-1); u.Level(WeaponYoyo) != 5 || u.Shards != want {
+		t.Fatalf("box for a dear level-up: yoyo %d, %d shards; want yoyo 5 and %d shards", u.Level(WeaponYoyo), u.Shards, want)
 	}
 }
 
@@ -199,8 +253,8 @@ func TestLootDropsOnMonsterDeath(t *testing.T) {
 			boxes++
 		}
 	}
-	// m_boss guarantees three chests, four to six rune shards, two potions and a charm.
-	if boxes != 3 || len(w.pickups)-before < 10 {
+	// m_boss guarantees two chests, four to six rune shards, two potions, a charm, a might and a multi.
+	if boxes != 2 || len(w.pickups)-before < 11 {
 		t.Fatalf("boss dropped %d pickups with %d boxes", len(w.pickups)-before, boxes)
 	}
 	blob, _ := d.MonsterKindByID("blob")
@@ -305,5 +359,88 @@ func TestPickupBoost(t *testing.T) {
 	w.applyPickup(p, &PickupState{Kind: PickupMight})
 	if p.Boosts[BoostDamage] != most || p.HP != 50+d.Pickups.CandyHeal {
 		t.Fatalf("might past its most: %d stacks, HP %v; want %d stacks and a heal", p.Boosts[BoostDamage], p.HP, most)
+	}
+}
+
+// Passive items raise the player's own stats, up to their most stacks: vigor max health (healing what it adds), swift speed, guard the damage taken and regen heals over time. Past the most stacks they heal like a rune shard.
+func TestPickupPassives(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	p := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: 1})
+	base := d.Player.MaxHP
+	p.HP = base - 20
+	w.applyPickup(p, &PickupState{Kind: PickupVigor})
+	add := base * d.Pickups.Passives.Vigor.Step
+	if p.Passives[PassiveVigor] != 1 || math.Abs(p.MaxHP-(base+add)) > 1e-9 || math.Abs(p.HP-(base-20+add)) > 1e-9 {
+		t.Fatalf("vigor: %v stacks, HP %v/%v; want one stack, HP %v/%v", p.Passives, p.HP, p.MaxHP, base-20+add, base+add)
+	}
+	if countEvents(w, EventPassive, func(e Event) bool { return e.Pickup == PickupVigor && e.Level == 1 && e.Amount == 1 }) != 1 {
+		t.Fatalf("no passive event: %+v", w.Events())
+	}
+	most := d.Pickups.Passives.Vigor.Max
+	for range most {
+		w.applyPickup(p, &PickupState{Kind: PickupVigor})
+	}
+	if want := base * (1 + d.Pickups.Passives.Vigor.Step*float64(most)); p.Passives[PassiveVigor] != most || p.MaxHP != want {
+		t.Fatalf("vigor past its most: %d stacks, max HP %v; want %d stacks, %v", p.Passives[PassiveVigor], p.MaxHP, most, want)
+	}
+	p.HP = 50
+	w.applyPickup(p, &PickupState{Kind: PickupVigor})
+	if p.HP != 50+d.Pickups.CandyHeal {
+		t.Fatalf("vigor at its most: HP %v, want a heal to %v", p.HP, 50+d.Pickups.CandyHeal)
+	}
+	if countEvents(w, EventPassive, func(e Event) bool { return e.Pickup == PickupVigor && e.Amount == 0 }) == 0 {
+		t.Fatal("no passive event at its most")
+	}
+
+	// Guard takes its share off every hit.
+	w.applyPickup(p, &PickupState{Kind: PickupGuard})
+	w.applyPickup(p, &PickupState{Kind: PickupGuard})
+	p.HP = 100
+	w.hitPlayer(w.playerIndex(p.ID), 10, nil, 0, 0, false, Vec{}, 0)
+	if want := 100 - 10*(1-2*d.Pickups.Passives.Guard.Step); math.Abs(p.HP-want) > 1e-9 {
+		t.Fatalf("guard x2: HP %v after a 10-damage hit, want %v", p.HP, want)
+	}
+
+	// Regen heals every step, up to max health.
+	w.applyPickup(p, &PickupState{Kind: PickupRegen})
+	p.HP = 50
+	steps(w, d.World.TickRate)
+	if want := 50 + d.Pickups.Passives.Regen.Step; math.Abs(p.HP-want) > 1e-6 {
+		t.Fatalf("regen x1: HP %v a second later, want %v", p.HP, want)
+	}
+	p.HP = p.MaxHP
+	steps(w, 10)
+	if p.HP != p.MaxHP {
+		t.Fatalf("regen past max health: %v of %v", p.HP, p.MaxHP)
+	}
+}
+
+// Swift raises a walking player's top speed.
+func TestSwiftRaisesSpeed(t *testing.T) {
+	d := quietData(t)
+	top := func(swift int) float64 {
+		w := newWorld(t, d, 1, false)
+		id := w.AddPlayer(PlayerSpec{Name: "p", Skin: "hero", Passives: Passives{PassiveSwift: swift}})
+		steps(w, d.World.TickRate, PlayerInput{Player: id, Input: Input{MoveX: 1}})
+		p, _ := w.View().Player(id)
+		return p.Vel.Len()
+	}
+	slow, fast := top(0), top(2)
+	want := d.Player.Speed * (1 + 2*d.Pickups.Passives.Swift.Step)
+	if math.Abs(slow-d.Player.Speed) > 1e-6 || math.Abs(fast-want) > 1e-6 {
+		t.Fatalf("top speed %v without swift and %v with two stacks, want %v and %v", slow, fast, d.Player.Speed, want)
+	}
+}
+
+// A player spawned with passives starts with them, each kept to its most, and with the max health vigor gives, full.
+func TestSpawnWithPassives(t *testing.T) {
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	id := w.AddPlayer(PlayerSpec{Name: "p", Skin: "hero", Passives: Passives{PassiveVigor: 2, PassiveGuard: 99}})
+	p, _ := w.View().Player(id)
+	want := d.Player.MaxHP * (1 + 2*d.Pickups.Passives.Vigor.Step)
+	if p.Passives[PassiveVigor] != 2 || p.Passives[PassiveGuard] != d.Pickups.Passives.Guard.Max || p.MaxHP != want || p.HP != want {
+		t.Fatalf("spawned with %v, HP %v/%v; want vigor 2, guard at its most and full HP %v", p.Passives, p.HP, p.MaxHP, want)
 	}
 }

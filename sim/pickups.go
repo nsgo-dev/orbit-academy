@@ -106,18 +106,14 @@ func (w *World) applyPickup(p *player, pk *PickupState) {
 	w.emit(Event{Kind: EventPickup, Source: p.ID, Pos: pk.Pos, Pickup: pk.Kind, Weapon: pk.Weapon, Level: pk.Level})
 	switch pk.Kind {
 	case PickupCandy:
-		if !w.levelUpRandom(p) {
-			w.heal(p, pd.CandyHeal)
-		}
+		w.runeShards(p, 1)
 	case PickupBox:
 		if p.NumWeapons < w.data.Player.MaxWeapons && w.pickupRand.Chance(pd.BoxNewChance) {
 			if w.grantRandomNew(p) {
 				return
 			}
 		}
-		if !w.levelUpRandom(p) {
-			w.heal(p, pd.CandyHeal)
-		}
+		w.runeShards(p, pd.BoxShards)
 	case PickupWeapon:
 		w.applyWeaponPickup(p, pk.Weapon, pk.Level)
 	case PickupHeart:
@@ -128,8 +124,50 @@ func (w *World) applyPickup(p *player, pk *PickupState) {
 	default:
 		if b, ok := pk.Kind.Boost(); ok {
 			w.boost(p, b, pk.Kind)
+		} else if k, ok := pk.Kind.Passive(); ok {
+			w.passive(p, k, pk.Kind)
 		}
 	}
+}
+
+// runeShards adds n rune shards to p's gauge. Once the gauge holds what the next level-up costs at p's power (Data.ShardCost), it empties into +1 level for a random weapon below MaxLevel, and shards past that cost are lost; with every weapon at MaxLevel the shards heal instead.
+func (w *World) runeShards(p *player, n int) {
+	maxed := true
+	for _, ws := range p.Weapons[:p.NumWeapons] {
+		maxed = maxed && ws.Level >= MaxLevel
+	}
+	if maxed {
+		w.heal(p, w.data.Pickups.CandyHeal)
+		return
+	}
+	p.Shards += n
+	if cost := w.data.ShardCost(p.Power); p.Shards < cost {
+		w.emit(Event{Kind: EventShard, Source: p.ID, Pos: p.Pos, Level: p.Shards, Amount: float64(cost)})
+		return
+	}
+	p.Shards = 0
+	w.levelUpRandom(p)
+}
+
+// passive adds a stack of passive k to p, up to its most. Vigor raises max health and heals what it adds. A passive already at its most heals like a rune shard instead.
+func (w *World) passive(p *player, k PassiveKind, from PickupKind) {
+	if p.Passives[k] >= w.data.Pickups.Passives.Passive(k).Max {
+		w.emit(Event{Kind: EventPassive, Source: p.ID, Pos: p.Pos, Pickup: from, Level: p.Passives[k]})
+		w.heal(p, w.data.Pickups.CandyHeal)
+		return
+	}
+	p.Passives[k]++
+	if k == PassiveVigor {
+		before := p.MaxHP
+		p.MaxHP = w.maxHP(p.Passives)
+		p.HP = min(p.MaxHP, p.HP+p.MaxHP-before)
+	}
+	w.emit(Event{Kind: EventPassive, Source: p.ID, Pos: p.Pos, Pickup: from, Level: p.Passives[k], Amount: 1})
+}
+
+// maxHP returns the max health of a player holding passives ps.
+func (w *World) maxHP(ps Passives) float64 {
+	return w.data.Player.MaxHP * (1 + w.data.PassiveTotal(PassiveVigor, ps[PassiveVigor]))
 }
 
 // boost adds a stack of b to p, up to its most, and lays out p's weapons again so a reach or count stack moves their items at once. A boost already at its most heals like a rune shard instead.

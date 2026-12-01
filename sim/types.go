@@ -61,10 +61,14 @@ const (
 	PickupHaste
 	PickupReach
 	PickupMulti
+	PickupVigor
+	PickupSwift
+	PickupGuard
+	PickupRegen
 	NumPickupKinds
 )
 
-var pickupIDs = [NumPickupKinds]string{"candy", "box", "weapon", "heart", "magnet", "might", "haste", "reach", "multi"}
+var pickupIDs = [NumPickupKinds]string{"candy", "box", "weapon", "heart", "magnet", "might", "haste", "reach", "multi", "vigor", "swift", "guard", "regen"}
 
 // Boost returns the stat a boost pickup raises, and false for the other kinds.
 func (k PickupKind) Boost() (BoostKind, bool) {
@@ -98,6 +102,39 @@ func (k BoostKind) String() string {
 
 // Boosts counts the stacks of each boost a player holds.
 type Boosts [NumBoostKinds]int
+
+// Passive returns the passive a passive item pickup raises, and false for the other kinds.
+func (k PickupKind) Passive() (PassiveKind, bool) {
+	if k >= PickupVigor && k <= PickupRegen {
+		return PassiveKind(k - PickupVigor), true
+	}
+	return 0, false
+}
+
+// PassiveKind is a stat of the player itself that passive item pickups raise: the second growth axis beside the weapons and their boosts.
+type PassiveKind uint8
+
+// Passive kinds, in the order of their pickups (PickupVigor..PickupRegen).
+const (
+	PassiveVigor PassiveKind = iota
+	PassiveSwift
+	PassiveGuard
+	PassiveRegen
+	NumPassiveKinds
+)
+
+var passiveIDs = [NumPassiveKinds]string{"vigor", "swift", "guard", "regen"}
+
+// String returns the passive kind's id, the key it has under pickups.passives in data.yaml.
+func (k PassiveKind) String() string {
+	if k < NumPassiveKinds {
+		return passiveIDs[k]
+	}
+	return "unknown"
+}
+
+// Passives counts the stacks of each passive item a player holds.
+type Passives [NumPassiveKinds]int
 
 // String returns the pickup kind's id.
 func (k PickupKind) String() string {

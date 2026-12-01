@@ -302,21 +302,61 @@ type LocalData struct {
 
 // PickupData tunes pickups lying on the ground and their effects.
 type PickupData struct {
-	Radius         float64 `yaml:"radius"`
-	ReadySeconds   float64 `yaml:"readySeconds"`
-	DropLifetime   float64 `yaml:"dropLifetime"`
-	DropScatter    float64 `yaml:"dropScatter"`
-	DropPopSpeed   float64 `yaml:"dropPopSpeed"`
-	DropFriction   float64 `yaml:"dropFriction"`
-	MagnetSpeed    float64 `yaml:"magnetSpeed"`
-	CandyHeal      float64 `yaml:"candyHeal"`
-	HeartHeal      float64 `yaml:"heartHeal"`
-	BoxNewChance   float64 `yaml:"boxNewChance"`
-	WeaponDropDown int     `yaml:"weaponDropDown"`
-	PlayerWeapon   string  `yaml:"playerWeapon"`
-	PlayerCandy    string  `yaml:"playerCandy"`
+	Radius       float64 `yaml:"radius"`
+	ReadySeconds float64 `yaml:"readySeconds"`
+	DropLifetime float64 `yaml:"dropLifetime"`
+	DropScatter  float64 `yaml:"dropScatter"`
+	DropPopSpeed float64 `yaml:"dropPopSpeed"`
+	DropFriction float64 `yaml:"dropFriction"`
+	MagnetSpeed  float64 `yaml:"magnetSpeed"`
+	CandyHeal    float64 `yaml:"candyHeal"`
+	HeartHeal    float64 `yaml:"heartHeal"`
+	BoxNewChance float64 `yaml:"boxNewChance"`
+	// BoxShards is how many rune shards a chest that gives no new weapon adds to the gauge, at most one level-up's worth.
+	BoxShards      int    `yaml:"boxShards"`
+	WeaponDropDown int    `yaml:"weaponDropDown"`
+	PlayerWeapon   string `yaml:"playerWeapon"`
+	PlayerCandy    string `yaml:"playerCandy"`
+	// ShardStart and ShardStep set how the rune shard's level-ups grow dearer (Data.ShardCost): a level-up costs one rune shard while the player's power is at most ShardStart, and one more for every ShardStep levels of power, or part of them, past it.
+	ShardStart int `yaml:"shardStart"`
+	ShardStep  int `yaml:"shardStep"`
 	// Boosts tunes the boost pickups (might, haste, reach, multi).
 	Boosts BoostTable `yaml:"boosts"`
+	// Passives tunes the passive item pickups (vigor, swift, guard, regen).
+	Passives PassiveTable `yaml:"passives"`
+}
+
+// PassiveTable tunes each passive item: what one stack adds and how many stacks a player can hold. Vigor's step is a fraction of player.maxHP, swift's of player.speed, guard's the fraction of damage taken it takes away, regen's the health healed a second.
+type PassiveTable struct {
+	Vigor BoostData `yaml:"vigor"`
+	Swift BoostData `yaml:"swift"`
+	Guard BoostData `yaml:"guard"`
+	Regen BoostData `yaml:"regen"`
+}
+
+// Passive returns the tuning of passive k.
+func (t *PassiveTable) Passive(k PassiveKind) BoostData {
+	switch k {
+	case PassiveVigor:
+		return t.Vigor
+	case PassiveSwift:
+		return t.Swift
+	case PassiveGuard:
+		return t.Guard
+	}
+	return t.Regen
+}
+
+// PassiveTotal returns what n stacks of passive k add, kept to its most stacks: the fraction of max health, of speed or of damage taken away, or the health healed a second.
+func (d *Data) PassiveTotal(k PassiveKind, n int) float64 {
+	b := d.Pickups.Passives.Passive(k)
+	return b.Step * float64(min(max(n, 0), b.Max))
+}
+
+// ShardCost returns how many rune shards the next rune-shard level-up costs a player of the given power (the sum of its weapon levels).
+func (d *Data) ShardCost(power int) int {
+	pk := &d.Pickups
+	return 1 + (max(power-pk.ShardStart, 0)+pk.ShardStep-1)/pk.ShardStep
 }
 
 // BoostTable tunes each boost: what one stack adds and how many stacks a player can hold.
@@ -697,10 +737,18 @@ func (d *Data) compile() (*compiled, error) {
 			return nil, fmt.Errorf("pickups.boosts: every boost needs a positive step and max, and count a whole step")
 		}
 	}
+	for k := PassiveKind(0); k < NumPassiveKinds; k++ {
+		if b := pk.Passives.Passive(k); !positive(b.Step) || b.Max < 1 || k == PassiveGuard && b.Step*float64(b.Max) >= 1 {
+			return nil, fmt.Errorf("pickups.passives: every passive needs a positive step and max, and guard must take away less than all damage")
+		}
+	}
+	if pk.ShardStart < 0 || pk.ShardStep < 1 || pk.BoxShards < 1 {
+		return nil, errors.New("pickups.shardStart must not be negative, and pickups.shardStep and pickups.boxShards positive")
+	}
 	if !lib.Has(pk.PlayerWeapon) || !lib.Has(pk.PlayerCandy) {
 		return nil, errors.New("pickups.playerWeapon and pickups.playerCandy must name loot tables")
 	}
-	for _, name := range []string{"candy", "box", "heart", "magnet", "might", "haste", "reach", "multi"} {
+	for _, name := range []string{"candy", "box", "heart", "magnet", "might", "haste", "reach", "multi", "vigor", "swift", "guard", "regen"} {
 		k, _ := PickupKindByID(name)
 		c.pickupItems[name] = pickupItem{kind: k}
 	}
@@ -715,7 +763,7 @@ func (d *Data) compile() (*compiled, error) {
 			}
 			it, ok := c.pickupItems[e.Item]
 			if !ok {
-				return nil, fmt.Errorf("loot table %s: unknown item %q (use candy, box, heart, magnet, drop or weapon:<id>)", t.Name, e.Item)
+				return nil, fmt.Errorf("loot table %s: unknown item %q (use candy, box, heart, magnet, a boost, a passive, drop or weapon:<id>)", t.Name, e.Item)
 			}
 			if it.drop && t.Name != pk.PlayerWeapon {
 				return nil, fmt.Errorf("loot table %s: item drop only belongs in %s", t.Name, pk.PlayerWeapon)

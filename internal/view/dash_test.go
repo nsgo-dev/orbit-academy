@@ -93,7 +93,7 @@ func TestDashFromKeysMouseAndScreenReader(t *testing.T) {
 	}
 }
 
-// TestDashTouchButton dashes with the touch button on a phone and a tablet, which sits on the right, clear of the joystick's half of the screen, the weapon slots and the boosts above them.
+// TestDashTouchButton dashes with the touch button on a phone and a tablet, which sits on the right, clear of the joystick's half of the screen, the weapon slots and the boost and passive pills above them.
 func TestDashTouchButton(t *testing.T) {
 	for _, dev := range []device{phone, tablet} {
 		t.Run(dev.name, func(t *testing.T) {
@@ -122,7 +122,7 @@ func TestDashTouchButton(t *testing.T) {
 			}
 			for _, c := range g.boostChips(h) {
 				if overlaps(b, c.bounds) {
-					t.Errorf("the dash button %v covers the %s boost %v", b, c.kind, c.bounds)
+					t.Errorf("the dash button %v covers the %s pill %v", b, c.pickup, c.bounds)
 				}
 			}
 			if w := g.ui.hud.Widget(g.ui.hudID("board")); w != nil && overlaps(b, w.Bounds()) {

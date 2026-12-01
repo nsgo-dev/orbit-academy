@@ -29,14 +29,18 @@ strings:
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
   hint.move.keys: 法器会自动攻击靠近的魔物
   hint.move.touch: 在屏幕左侧拖动移动，法器会自动攻击
-  hint.pickup.box: 宝箱：获得新法器或升级
-  hint.pickup.candy: 符文碎片：随机一件法器升级
+  hint.pickup.box: 宝箱：获得新法器或符文碎片
+  hint.pickup.candy: 符文碎片：集满符文槽，随机一件法器升级
+  hint.pickup.guard: 守护盾徽：受到的伤害减少
   hint.pickup.haste: 疾风徽章：所有法器转得更快
   hint.pickup.heart: 治愈药水：恢复生命
   hint.pickup.magnet: 引力护符：吸来附近的掉落物
   hint.pickup.might: 力量结晶：所有法器伤害提升
   hint.pickup.multi: 分身星饰：每种法器多一件
   hint.pickup.reach: 扩环：所有法器的环绕更大
+  hint.pickup.regen: 再生灵叶：持续缓慢恢复生命
+  hint.pickup.swift: 轻灵羽靴：移动更快
+  hint.pickup.vigor: 生命护符：生命上限提升
   hint.pickup.weapon: 拾到法器：获得它，或升级已有的
   hint.rival: 其他学员的法器也会伤到你，击败可得掉落
   hint.tier: 离起点越远，魔物越强，奖励也越好
@@ -66,12 +70,17 @@ strings:
   hud.settings: 设置
   hud.timer: '{time}'
   hud.weapon: '{weapon} Lv{level}'
+  passive.guard: 减伤 {percent}%
+  passive.regen: 回复 {amount}/秒
+  passive.swift: 移速 +{percent}%
+  passive.vigor: 生命上限 +{amount}
   pause.build: 本局构筑
   pause.quit: 返回标题
   pause.resume: 继续
   pause.settings: 设置
   pause.title: 暂停
   popup.new: 获得 {weapon}
+  popup.shard: 符文 {have}/{need}
   result.best: 最佳 {score} 分 · 还差 {diff} 分
   result.bestCleared: 最佳 通关 {score} 分
   result.bestPlain: 最佳 {score} 分

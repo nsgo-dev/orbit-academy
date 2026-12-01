@@ -517,7 +517,7 @@ func Reach(d *sim.Data, p *sim.PlayerState) float64 {
 	return r
 }
 
-// pickupValue rates a pickup for this player: new weapon kinds and upgrades are worth most, hearts and candy-as-healing by missing HP.
+// pickupValue rates a pickup for this player: new weapon kinds and upgrades are worth most, then boosts and passive items, hearts and candy-as-healing by missing HP.
 func pickupValue(d *sim.Data, me *sim.PlayerState, pk *sim.PickupState, hpFrac float64) float64 {
 	missing := 1 - hpFrac
 	maxed := true
@@ -553,6 +553,12 @@ func pickupValue(d *sim.Data, me *sim.PlayerState, pk *sim.PickupState, hpFrac f
 			return 0.2 + float64(1.5*missing)
 		}
 		return 1.3
+	}
+	if k, ok := pk.Kind.Passive(); ok {
+		if me.Passives[k] >= d.Pickups.Passives.Passive(k).Max {
+			return 0.2 + float64(1.5*missing)
+		}
+		return 1.2
 	}
 	return 0.5
 }

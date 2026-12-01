@@ -26,6 +26,10 @@ type PlayerState struct {
 	DashDir      Vec
 	// Boosts counts the boost pickups collected since spawning; they raise every weapon's stats (Data.Stats).
 	Boosts Boosts
+	// Passives counts the passive items collected since spawning; they raise the player's own max health, speed, armour and regeneration (Data.PassiveTotal).
+	Passives Passives
+	// Shards counts the rune shards gathered toward the next rune-shard level-up, which costs Data.ShardCost(Power).
+	Shards int
 	// Kills counts the monsters the player defeated; Knockouts the other students.
 	Kills        int
 	Knockouts    int
@@ -211,6 +215,10 @@ const (
 	EventWarning
 	// EventDash: player Source started a dash from Pos along its DashDir.
 	EventDash
+	// EventPassive: player Source's passive from Pickup rose to Level stacks; Amount is 0 when it was already at its most (Data.Pickups.Passives).
+	EventPassive
+	// EventShard: player Source gathered a rune shard that did not yet buy a level-up: it holds Level of the Amount the next one costs.
+	EventShard
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.

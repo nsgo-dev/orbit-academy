@@ -24,7 +24,7 @@ The game text is Simplified Chinese for now. The game is written entirely in Go 
 ## How a run goes
 
 - **Walk; your weapons do the rest.** They orbit you and hit whatever they touch, with knockback. You start with the star blades; more kinds join as you find them, up to six slots. Your one skill is a dash: a short burst every few seconds to catch a rival or break away.
-- **Pick things up.** Rune shards level a weapon, chests give a new weapon kind or a level, potions heal, the lodestone charm pulls pickups to you, and four boosts raise every weapon you own.
+- **Pick things up.** Rune shards fill a gauge that levels a weapon, chests give a new weapon kind or shards, potions heal, the lodestone charm pulls pickups to you, four boosts raise every weapon you own, and four passive items raise you yourself.
 - **Go further for more danger.** The map is endless. Every 1500 units from the start is a danger tier, through the academy courtyard (学院中庭), the enchanted forest (魔法森林) and the crystal ruins (水晶遗迹): tougher monsters and better drops.
 - **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other, except for a moment after a dash, which breaks through a guard: that is how you catch a weaker rival that runs. The leaderboard ranks everyone by score: time survived, worth more the further out they have gone. A minimap around you shows the other students coloured by whether you can take them, the leader, bosses, elites, chests and the edge of the next area.
 - **Fifteen minutes.** The swarm changes every two minutes after 4:30, hordes and elite monsters (gold-rimmed, each with a chest) break in between, a mid-run boss arrives every three minutes after a 3-second warning (the great slime or the phantom lord, each with a charge whose lane it draws on the ground as it winds up), and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The result shows your score, who or what felled you, your place among the students and your build; the five best runs are kept, any clear above any fall.
@@ -45,16 +45,20 @@ Every weapon has eight levels; the tables are in [`sim/data.yaml`](sim/data.yaml
 
 | | Pickup | Effect |
 | --- | --- | --- |
-| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 rune shard | +1 level to a random weapon below level 8 |
-| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 chest | Often a weapon kind you lack, otherwise a level |
+| <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 rune shard | One shard into the gauge; a full gauge is +1 level to a random weapon below level 8, and each level costs more shards than the last |
+| <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 chest | Often a weapon kind you lack, otherwise 2 shards |
 | <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治愈药水 potion | +30 HP |
 | <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力护符 lodestone charm | Pickups within 200 units fly to you for 10 s |
 | <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量结晶 might | +15% damage for every weapon, up to 6 stacks |
 | <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾风徽章 haste | +10% spin speed, up to 5 stacks |
 | <img src="resources/sprites/pickups/reach.png" height="32" alt=""> | 扩环 reach | +8% orbit radius, up to 5 stacks |
 | <img src="resources/sprites/pickups/multi.png" height="32" alt=""> | 分身星饰 multi | +1 item on every weapon, up to 2 stacks |
+| <img src="resources/sprites/pickups/vigor.png" height="32" alt=""> | 生命护符 vigor | +8% max HP, up to 3 stacks |
+| <img src="resources/sprites/pickups/swift.png" height="32" alt=""> | 轻灵羽靴 swift | +5% move speed, up to 3 stacks |
+| <img src="resources/sprites/pickups/guard.png" height="32" alt=""> | 守护盾徽 guard | 3% less damage taken, up to 3 stacks |
+| <img src="resources/sprites/pickups/regen.png" height="32" alt=""> | 再生灵叶 regen | Heals 0.1 HP a second, up to 4 stacks |
 
-Boosts last until you fall. A player who falls drops some of their weapons for others to take.
+Boosts and passive items last until you fall. A player who falls drops some of their weapons for others to take.
 
 ## Controls
 

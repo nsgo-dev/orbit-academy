@@ -125,7 +125,7 @@ type buildEntry struct {
 	group int
 }
 
-// buildEntries lists what a hero holds: their weapons with their levels, then every player-wide stack held in PlayerState (the boosts), in their order. A new kind of player-wide stack in PlayerState shows by adding its entries here as a further group.
+// buildEntries lists what a hero holds: their weapons with their levels, then every player-wide stack held in PlayerState (the boosts, then the passive items), in their order. A new kind of player-wide stack in PlayerState shows by adding its entries here as a further group.
 func (g *orbitGame) buildEntries(h sim.PlayerState) []buildEntry {
 	var es []buildEntry
 	for _, wp := range h.WeaponList() {
@@ -147,6 +147,19 @@ func (g *orbitGame) buildEntries(h sim.PlayerState) []buildEntry {
 			name:  g.boostText(b, n),
 			maxed: n >= g.data.Pickups.Boosts.Boost(b).Max,
 			group: 1,
+		})
+	}
+	for p := sim.PassiveKind(0); p < sim.NumPassiveKinds; p++ {
+		n := h.Passives[p]
+		if n <= 0 {
+			continue
+		}
+		es = append(es, buildEntry{
+			img:   g.art.pickups[sim.PickupVigor+sim.PickupKind(p)],
+			text:  fmt.Sprintf("x%d", n),
+			name:  g.passiveText(p, n),
+			maxed: n >= g.data.Pickups.Passives.Passive(p).Max,
+			group: 2,
 		})
 	}
 	return es

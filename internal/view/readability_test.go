@@ -1,8 +1,11 @@
 package view
 
 import (
+	"fmt"
+	"math"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -381,6 +384,79 @@ func TestPopupsNameWhatTheHeroGot(t *testing.T) {
 	}
 	if got := texts(sim.Event{Kind: sim.EventNewWeapon, Weapon: sim.WeaponBubble, Level: 1}); !slices.Equal(got, []string{"获得 奥术法球"}) {
 		t.Errorf("a new weapon pops %q", got)
+	}
+	// A rune shard that does not yet buy a level-up says how full the gauge is.
+	if got := texts(sim.Event{Kind: sim.EventPickup, Pickup: sim.PickupCandy}, sim.Event{Kind: sim.EventShard, Level: 2, Amount: 5}); !slices.Equal(got, []string{"符文 2/5"}) {
+		t.Errorf("a rune shard short of a level-up pops %q", got)
+	}
+	// A passive item says what its stacks now add to the hero; one already at its most says nothing of its own.
+	pv := &g.data.Pickups.Passives
+	for _, c := range []struct {
+		pickup sim.PickupKind
+		level  int
+		want   string
+	}{
+		{sim.PickupVigor, 2, fmt.Sprintf("生命上限 +%d", int(math.Round(2*pv.Vigor.Step*g.data.Player.MaxHP)))},
+		{sim.PickupSwift, 1, fmt.Sprintf("移速 +%d%%", int(math.Round(pv.Swift.Step*100)))},
+		{sim.PickupGuard, 3, fmt.Sprintf("减伤 %d%%", int(math.Round(3*pv.Guard.Step*100)))},
+		{sim.PickupRegen, 2, "回复 " + strconv.FormatFloat(math.Round(2*pv.Regen.Step*100)/100, 'f', -1, 64) + "/秒"},
+	} {
+		if got := texts(sim.Event{Kind: sim.EventPassive, Pickup: c.pickup, Level: c.level, Amount: 1}); !slices.Equal(got, []string{c.want}) {
+			t.Errorf("%v x%d pops %q, want %q", c.pickup, c.level, got, c.want)
+		}
+	}
+	if got := texts(sim.Event{Kind: sim.EventPassive, Pickup: sim.PickupGuard, Level: pv.Guard.Max}); len(got) != 0 {
+		t.Errorf("a guard past its most pops %q", got)
+	}
+}
+
+// TestBoostAndPassiveChips checks the HUD's pills: the boosts in a row just above the weapon slots and the passive items in a row above them, right-aligned to the slots, none overlapping, all inside the view, gold once at their most.
+func TestBoostAndPassiveChips(t *testing.T) {
+	for _, dev := range devices {
+		t.Run(dev.name, func(t *testing.T) {
+			app, g := startGame(t, dev)
+			g.startRun()
+			app.Advance(time.Second)
+			h := hero(t, g)
+			h.Passives = sim.Passives{sim.PassiveVigor: 1, sim.PassiveGuard: 2}
+			only := g.boostChips(h)
+			row := g.ui.hud.Widget(g.ui.hudID("slots")).Bounds()
+			if len(only) != 2 || only[0].pickup != sim.PickupVigor || only[1].pickup != sim.PickupGuard || only[1].bounds.Origin.Y+only[1].bounds.Size.Height > row.Origin.Y {
+				t.Fatalf("passives without boosts: %+v above slots at %+v; want vigor and guard in the first row", only, row)
+			}
+			h.Boosts = sim.Boosts{1, 1, 1, 1}
+			h.Passives = sim.Passives{1, g.data.Pickups.Passives.Swift.Max, 1, 1}
+			chips := g.boostChips(h)
+			if len(chips) != int(sim.NumBoostKinds)+int(sim.NumPassiveKinds) {
+				t.Fatalf("%d chips for every boost and passive", len(chips))
+			}
+			boostRow, passiveRow := chips[0].bounds.Origin.Y, chips[sim.NumBoostKinds].bounds.Origin.Y
+			right := row.Origin.X + row.Size.Width
+			for i, c := range chips {
+				b := c.bounds
+				if b.Origin.X < dev.safe.Left || b.Origin.Y < 0 || b.Origin.X+b.Size.Width > right+0.01 || b.Origin.Y+b.Size.Height > row.Origin.Y {
+					t.Errorf("chip %v at %+v leaves the view or the space above the slots at %+v", c.pickup, b, row)
+				}
+				want := boostRow
+				if i >= int(sim.NumBoostKinds) {
+					want = passiveRow
+				}
+				if b.Origin.Y != want {
+					t.Errorf("chip %v is not in its row", c.pickup)
+				}
+				for _, o := range chips[i+1:] {
+					if overlaps(b, o.bounds) {
+						t.Errorf("chips %v at %+v and %v at %+v overlap", c.pickup, b, o.pickup, o.bounds)
+					}
+				}
+			}
+			if passiveRow >= boostRow {
+				t.Errorf("the passive row at %v is not above the boost row at %v", passiveRow, boostRow)
+			}
+			if c := chips[int(sim.NumBoostKinds)+int(sim.NumPassiveKinds)-3]; c.pickup != sim.PickupSwift || c.stacks < c.most {
+				t.Errorf("swift at its most: %+v", c)
+			}
+		})
 	}
 }
 
