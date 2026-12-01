@@ -1,0 +1,60 @@
+# Builds the web version of the game and publishes it to GitHub Pages (orbit-academy.nsgo.games) on every push to main. Pages deploys from GitHub Actions.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+      - name: Build the web version
+        run: go tool nsgo build -target web -installers=false -output .pages-build .
+      - name: Collect the site
+        run: |
+          set -euo pipefail
+          # The build writes one folder named after the app and its version.
+          bundle=$(find .pages-build -mindepth 1 -maxdepth 1 -type d ! -name releases -print -quit)
+          if [ -z "$bundle" ]; then
+            echo "no web bundle produced" >&2
+            exit 1
+          fi
+          mv "$bundle" _site
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
