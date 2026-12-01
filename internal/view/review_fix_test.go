@@ -240,16 +240,16 @@ func TestClassChangeKeepsHiddenNodes(t *testing.T) {
 	}
 }
 
-// TestTitleListsSavedRuns checks that the title shows every saved run: the best in full and the others' times.
+// TestTitleListsSavedRuns checks that the title shows every saved run: the best in full and the others' scores.
 func TestTitleListsSavedRuns(t *testing.T) {
 	_, g := startGame(t, desktopDev)
 	if !label(g.ui.title, "best_more").Hidden {
 		t.Error("the title lists other runs before any run")
 	}
-	g.prof.Best = []score{{Ticks: 200 * stepRate}, {Ticks: 130 * stepRate}, {Ticks: 75 * stepRate}}
+	g.prof.Best = []score{{Ticks: 200 * stepRate, Points: 2000}, {Ticks: 130 * stepRate, Points: 1300}, {Ticks: 75 * stepRate, Points: 750}}
 	g.fillBest()
 	more := label(g.ui.title, "best_more")
-	if more.Hidden || !strings.Contains(more.Text, "2:10") || !strings.Contains(more.Text, "1:15") {
+	if more.Hidden || !strings.Contains(more.Text, "1300") || !strings.Contains(more.Text, "750") {
 		t.Errorf("the other runs read %q (hidden %v)", more.Text, more.Hidden)
 	}
 }

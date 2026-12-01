@@ -66,8 +66,16 @@ type Data struct {
 	Tiers    []TierData    `yaml:"tiers"`
 	Bots     BotData       `yaml:"bots"`
 	Loot     loot.Document `yaml:"loot"`
+	Score    ScoreData     `yaml:"score"`
 
 	c *compiled
+}
+
+// ScoreData sets how a run is scored: every whole second survived, up to the run's length, is worth PointsPerSecond, multiplied by the factor of the furthest danger tier reached.
+type ScoreData struct {
+	PointsPerSecond int `yaml:"pointsPerSecond"`
+	// TierMultipliers has one factor per danger tier, from tier 0 to world.maxTier, none below the one before.
+	TierMultipliers []float64 `yaml:"tierMultipliers"`
 }
 
 // WorldData sizes the endless map and the camera the spawner places monsters around.
@@ -717,7 +725,23 @@ func (d *Data) compile() (*compiled, error) {
 	if len(c.names) < w.MaxPlayers {
 		return nil, fmt.Errorf("bots: names and syllables must give at least %d distinct names", w.MaxPlayers)
 	}
+	sc := d.Score
+	if sc.PointsPerSecond < 1 || len(sc.TierMultipliers) != w.MaxTier+1 {
+		return nil, fmt.Errorf("score: need a positive pointsPerSecond and %d tierMultipliers, one per danger tier", w.MaxTier+1)
+	}
+	for i, m := range sc.TierMultipliers {
+		if !positive(m) || i > 0 && m < sc.TierMultipliers[i-1] {
+			return nil, errors.New("score.tierMultipliers must be positive and never fall from one tier to the next")
+		}
+	}
 	return c, nil
+}
+
+// RunScore returns a run's score: the whole seconds survived, at most the run's length (Run.LengthSeconds), times Score.PointsPerSecond, times the multiplier of the furthest danger tier reached (clamped to the tiers there are). A clear's time past the run's length, spent on the final boss, adds nothing, so clears differ by the tier they reached.
+func (d *Data) RunScore(survivalTicks int64, furthestTier int) int {
+	secs := min(max(survivalTicks, 0)/int64(d.World.TickRate), int64(d.Run.LengthSeconds))
+	m := d.Score.TierMultipliers[min(max(furthestTier, 0), len(d.Score.TierMultipliers)-1)]
+	return int(math.Round(float64(float64(secs*int64(d.Score.PointsPerSecond)) * m)))
 }
 
 // MonsterKindByID returns the monster kind with the given id.

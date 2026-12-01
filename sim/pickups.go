@@ -241,8 +241,8 @@ func (w *World) heal(p *player, amount float64) {
 	w.emit(Event{Kind: EventHeal, Source: p.ID, Pos: p.Pos, Amount: p.HP - before})
 }
 
-// killPlayer defeats player pj: credit, confetti event and the drop from its weapons.
-func (w *World) killPlayer(pj int, src *player) {
+// killPlayer defeats player pj, by player src or else by monster attacker (either may be absent): credit, what defeated it, its final place in the standings, confetti event and the drop from its weapons.
+func (w *World) killPlayer(pj int, src *player, attacker MonsterID) {
 	t := &w.players[pj]
 	if !t.Alive {
 		return
@@ -250,10 +250,19 @@ func (w *World) killPlayer(pj int, src *player) {
 	t.Alive = false
 	t.HP = 0
 	t.DeathTick = w.tick
+	switch {
+	case src != nil:
+		t.KilledBy = Killer{Kind: RefPlayer, Player: src.ID, Name: src.Name, Skin: src.Skin}
+	case attacker != 0:
+		if k, ok := w.monsterKind(attacker); ok {
+			t.KilledBy = Killer{Kind: RefMonster, Monster: k}
+		}
+	}
+	w.recordRank(pj)
 	pos := t.Pos
 	ev := Event{Kind: EventDeath, Target: PlayerRef(t.ID), Pos: pos}
 	if src != nil {
-		src.Kills++
+		src.Knockouts++
 		ev.Source = src.ID
 		w.emit(Event{Kind: EventKill, Source: src.ID, Target: PlayerRef(t.ID), Pos: pos})
 	}

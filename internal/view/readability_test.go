@@ -490,8 +490,9 @@ func TestScreenReadersReadTheHUDAndResult(t *testing.T) {
 	}
 	g.setPaused(false)
 	playToTheEnd(t, app, g, overwhelm(g))
+	settleResult(app)
 	nodes = canvasNodes(t, app)
-	for _, id := range []string{"result_title", "result_time", "result_kills", "result_weapon", "result_tier", "result_best"} {
+	for _, id := range []string{"result_title", "result_score", "result_time", "result_rank", "result_kills", "result_knockouts", "result_tier", "result_killer", "result_best"} {
 		if n := nodeByID(nodes, id); n == nil || n.Role != core.RoleText || !strings.Contains(n.Label, label(g.ui.result, id).Text) {
 			t.Errorf("%s reads %+v", id, n)
 		}

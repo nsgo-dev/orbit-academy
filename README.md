@@ -26,8 +26,8 @@ The game text is Simplified Chinese for now. The game is written entirely in Go 
 - **Walk; your weapons do the rest.** They orbit you and hit whatever they touch, with knockback. You start with the star blades; more kinds join as you find them, up to six slots.
 - **Pick things up.** Rune shards level a weapon, chests give a new weapon kind or a level, potions heal, the lodestone charm pulls pickups to you, and four boosts raise every weapon you own.
 - **Go further for more danger.** The map is endless. Every 1500 units from the start is a danger tier, through the academy courtyard (学院中庭), the enchanted forest (魔法森林) and the crystal ruins (水晶遗迹): tougher monsters and better drops.
-- **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other; the leaderboard ranks everyone by power.
-- **Fifteen minutes.** The swarm changes every two minutes after 4:30, a great slime arrives every three minutes, and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The five best runs are kept.
+- **Other students play too.** About eight AI rivals farm, hunt the weak and flee the strong. When two players' weapons touch, they clash and bounce off each other; the leaderboard ranks everyone by score: time survived, worth more the further out they have gone.
+- **Fifteen minutes.** The swarm changes every two minutes after 4:30, a great slime arrives every three minutes, and at 15:00 the eclipse colossus (星蚀巨像) comes for you. Defeat it to clear the run; fall at any point and the run ends. The result shows your score, who or what felled you, your place among the students and your build; the five best runs are kept, any clear above any fall.
 
 ### Weapons
 
@@ -103,7 +103,7 @@ The tests run without a window. Besides the unit tests, `sim/balance_test.go` an
   - `camera.go`: the camera that follows the hero and the world-to-view projection.
   - `draw.go`, `looks.go`, `fx.go`, `ground.go`: drawing the world (ground, decorations, students, monsters, pickups, orbiting weapons, light), the per-entity animation state, the effects in flight, and the ground textures with the blends between areas.
   - `view.go`: the canvas, its pointer handling, the title screen and the floating joystick.
-  - `ui.go`: the HUD and menus, laid out by `gameui` from `ui/*.screen.yaml` and `ui/strings.zh-Hans.yaml` with per-device nodes and checked at its reference sizes.
+  - `ui.go`, `result.go`: the HUD and menus, the result's count-up and the build view shared with the pause menu, laid out by `gameui` from `ui/*.screen.yaml` and `ui/strings.zh-Hans.yaml` with per-device nodes and checked at its reference sizes.
   - `art.go`, `audio.go`, `profile.go`: the art and sounds in `resources/`, and the saved settings, hints and best runs.
 - `main.go`, `project.go`, `files.go`: the entry point, the parsed `game.yaml`, and the embedded data the view reads as it starts (`ui/`, the atlases' JSON, the ground textures), which stays at the root where the game tools expect it and which `go:embed` cannot reach from `internal/view/`.
 - `ui/`: the screen files, the string table and the touch layout `ui/controls.touch.yaml`.

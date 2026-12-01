@@ -78,6 +78,9 @@ func (w *World) Checksum() uint64 {
 		}
 		h.u(uint64(p.HitFlashTicks))
 		h.u(uint64(p.Kills))
+		h.u(uint64(p.Knockouts))
+		h.u(uint64(p.KilledBy.Kind)<<40 | uint64(p.KilledBy.Monster)<<32 | uint64(p.KilledBy.Player))
+		h.u(uint64(p.Rank)<<32 | uint64(p.RankOf))
 		h.u(uint64(p.localTicks))
 		h.u(uint64(p.NumWeapons))
 		for s := 0; s < p.NumWeapons; s++ {

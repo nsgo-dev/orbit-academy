@@ -66,6 +66,9 @@ func TestEveryReferencedResourceExists(t *testing.T) {
 	}
 	asset("title art", a.title.src.URI)
 	asset("portrait", a.portrait.src.URI)
+	for skin, img := range a.portraits {
+		asset("portrait "+skin, img.src.URI)
+	}
 	for _, spec := range effectSpecs {
 		add("sound effect", "resources/"+spec.file)
 	}

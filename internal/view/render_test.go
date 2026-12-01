@@ -165,7 +165,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, play at the start, a busy fight, a clash, the pause menu, the result, the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, play at the start, a busy fight, the pause menu over it, a clash, the pause menu with a full build, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -226,12 +226,41 @@ func TestRenderScreens(t *testing.T) {
 			app.Advance(3 * stepTime)
 			shoot(t, app, g, dev, "clash")
 
+			// Pause with that build: four weapons and every boost.
+			g.setPaused(true)
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "pause_build")
+			g.setPaused(false)
+
 			// The result after a fall.
 			g.startRun()
 			app.Advance(3 * time.Second)
 			playToTheEnd(t, app, g, overwhelm(g))
-			app.Advance(300 * time.Millisecond)
+			settleResult(app)
 			shoot(t, app, g, dev, "result")
+
+			// The result after the monsters wore a fragile hero with a full build down.
+			hp := g.data.Player.MaxHP
+			g.data.Player.MaxHP = 6
+			if err := g.data.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			g.beginRun(midRunHero(g), false)
+			for range 240 {
+				if g.screen == screenResult {
+					break
+				}
+				app.Advance(500 * time.Millisecond)
+			}
+			g.data.Player.MaxHP = hp
+			if err := g.data.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			if g.screen != screenResult || g.run.hero.KilledBy.Kind != sim.RefMonster {
+				t.Fatalf("the monsters did not fell the hero: screen %d, killed by %+v", g.screen, g.run.hero.KilledBy)
+			}
+			settleResult(app)
+			shoot(t, app, g, dev, "result_monster")
 
 			// The run's end: the final boss in view with its banner, the victory, and the cleared result.
 			shortenRun(t, g, 4, 30)
@@ -249,7 +278,7 @@ func TestRenderScreens(t *testing.T) {
 				}
 				app.Advance(stepTime)
 			}
-			app.Advance(600 * time.Millisecond)
+			settleResult(app)
 			shoot(t, app, g, dev, "cleared")
 		})
 	}

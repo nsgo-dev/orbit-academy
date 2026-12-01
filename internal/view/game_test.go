@@ -209,12 +209,12 @@ func checkHUD(t *testing.T, g *orbitGame) {
 	best := h
 	for i := range v.PlayerCount() {
 		p := v.PlayerAt(i)
-		if p.Alive && boardBefore(p, best) {
+		if p.Alive && boardBefore(v, &p, &best) {
 			best = p
 		}
 	}
-	if got := labelText(g, "row_1"); !strings.Contains(got, best.Name) || !strings.Contains(got, fmt.Sprint(best.Power)) {
-		t.Errorf("the leaderboard's first row is %q, want %s with power %d", got, best.Name, best.Power)
+	if got := labelText(g, "row_1"); !strings.Contains(got, best.Name) || !strings.Contains(got, fmt.Sprint(v.Score(best))) {
+		t.Errorf("the leaderboard's first row is %q, want %s with score %d", got, best.Name, v.Score(best))
 	}
 }
 
@@ -424,6 +424,9 @@ func overwhelm(g *orbitGame) sim.PlayerID {
 	})
 }
 
+// settleResult advances past the result's count-up, so its numbers show their final values.
+func settleResult(app *nsgotest.App) { app.Advance((countUpSteps + 2) * stepTime) }
+
 // playToTheEnd walks the hero into the rival's weapons with the arrow keys until the result shows.
 func playToTheEnd(t *testing.T, app *nsgotest.App, g *orbitGame, rival sim.PlayerID) {
 	t.Helper()
@@ -475,21 +478,25 @@ func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
 	playToTheEnd(t, app, g, overwhelm(g))
 	h := hero(t, g)
 	res := g.run.result
-	if res.Ticks != h.SurvivalTicks(g.run.view.Tick()) || res.Kills != h.Kills || res.Tier != h.FurthestTier {
+	if res.Ticks != h.SurvivalTicks(g.run.view.Tick()) || res.Kills != h.Kills || res.Knockouts != h.Knockouts || res.Tier != h.FurthestTier {
 		t.Fatalf("the result %+v does not match the hero %+v", res, h)
 	}
+	if want := g.data.RunScore(res.Ticks, res.Tier); res.Points != want || want <= 0 {
+		t.Fatalf("the result scores %d, want %d", res.Points, want)
+	}
+	settleResult(app)
 	if got, want := label(g.ui.result, "result_time").Text, g.ui.t("result.time", l10n.Param("time", formatClock(float64(res.Ticks)/stepRate))); got != want {
 		t.Errorf("the result's time is %q, want %q", got, want)
 	}
 	if !g.run.newBest || len(g.prof.Best) != 1 || g.prof.Best[0] != res {
 		t.Errorf("the first run is not the best: %+v", g.prof.Best)
 	}
-	if !strings.HasPrefix(label(g.ui.result, "result_best").Text, g.ui.t("result.new")) {
+	if !strings.HasPrefix(label(g.ui.result, "result_best").Text, g.ui.t("result.newBest")) {
 		t.Errorf("the result does not call the run a new best: %q", label(g.ui.result, "result_best").Text)
 	}
 
 	again, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
-	want := g2.ui.t("title.best", l10n.Param("time", formatClock(float64(res.Ticks)/stepRate)), l10n.Param("kills", res.Kills))
+	want := g2.ui.t("title.best", l10n.Param("score", res.Points), l10n.Param("time", formatClock(float64(res.Ticks)/stepRate)))
 	if got := label(g2.ui.title, "best").Text; got != want {
 		t.Errorf("the title shows %q, want %q", got, want)
 	}

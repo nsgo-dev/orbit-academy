@@ -89,7 +89,7 @@ const boardRows = 5
 
 // hudRow is what one leaderboard row shows.
 type hudRow struct {
-	rank, power int
+	rank, score int
 	name        string
 }
 
@@ -325,7 +325,7 @@ func (g *orbitGame) syncHUD() {
 		setText(s.ids.area, g.areaText(h.Tier))
 	}
 
-	// The leaderboard ranks the living students by power, then kills.
+	// The leaderboard ranks the living students and the hero by their score so far, as the sim's standings do.
 	board := g.leaderboard[:0]
 	for i := range r.view.PlayerCount() {
 		p := r.view.PlayerAt(i)
@@ -333,7 +333,7 @@ func (g *orbitGame) syncHUD() {
 			board = append(board, p)
 		}
 	}
-	sortBoard(board)
+	sortBoard(board, r.view)
 	g.leaderboard = board
 	rank := 0
 	for i, p := range board {
@@ -346,7 +346,7 @@ func (g *orbitGame) syncHUD() {
 		shown = 3
 	}
 	rowText := func(row hudRow) string {
-		return s.t("hud.row", l10n.Param("rank", row.rank), l10n.Param("name", row.name), l10n.Param("power", row.power))
+		return s.t("hud.row", l10n.Param("rank", row.rank), l10n.Param("name", row.name), l10n.Param("score", row.score))
 	}
 	for i := range boardRows {
 		l := label(s.hud, s.ids.rows[i])
@@ -358,7 +358,7 @@ func (g *orbitGame) syncHUD() {
 			continue
 		}
 		p := board[i]
-		row := hudRow{rank: i + 1, power: p.Power, name: p.Name}
+		row := hudRow{rank: i + 1, score: r.view.Score(p), name: p.Name}
 		if !s.shown.valid || row != s.shown.rows[i] {
 			l.Text = rowText(row)
 			s.shown.rows[i] = row
@@ -370,7 +370,7 @@ func (g *orbitGame) syncHUD() {
 	}
 	if l := label(s.hud, s.ids.rowYou); l != nil {
 		l.Hidden = rank <= shown
-		you := hudRow{rank: rank, power: h.Power, name: h.Name}
+		you := hudRow{rank: rank, score: r.view.Score(h), name: h.Name}
 		if !l.Hidden && (!s.shown.valid || you != s.shown.you) {
 			l.Text = rowText(you)
 			s.shown.you = you
@@ -385,23 +385,18 @@ func (g *orbitGame) syncHUD() {
 // hintSeconds is how long the desktop movement hint shows in the first run.
 const hintSeconds = 20
 
-// sortBoard orders players by power, then kills, then id.
-func sortBoard(b []sim.PlayerState) {
+// sortBoard orders players as the standings do (sim.RanksBefore): by their score so far, then knockouts, kills and who joined first.
+func sortBoard(b []sim.PlayerState, v sim.View) {
 	for i := 1; i < len(b); i++ {
-		for j := i; j > 0 && boardBefore(b[j], b[j-1]); j-- {
+		for j := i; j > 0 && boardBefore(v, &b[j], &b[j-1]); j-- {
 			b[j], b[j-1] = b[j-1], b[j]
 		}
 	}
 }
 
-func boardBefore(a, b sim.PlayerState) bool {
-	if a.Power != b.Power {
-		return a.Power > b.Power
-	}
-	if a.Kills != b.Kills {
-		return a.Kills > b.Kills
-	}
-	return a.ID < b.ID
+// boardBefore reports whether a ranks above b on the leaderboard.
+func boardBefore(v sim.View, a, b *sim.PlayerState) bool {
+	return sim.RanksBefore(a, b, v.Score(*a), v.Score(*b))
 }
 
 // drawSlots draws the hero's weapons into the HUD's slots: the weapon's picture, a pip per level, on desktop the slot's key, and a glow on a slot that just levelled up.

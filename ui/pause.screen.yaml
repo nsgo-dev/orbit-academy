@@ -5,53 +5,73 @@ designWidth: 640
 designHeight: 360
 nodes:
   - id: pause_panel
-    type: vbox
+    type: hbox
     anchor: center
     padding:
       top: 20
       right: 22
       bottom: 20
       left: 22
-    spacing: 12
+    spacing: 22
     background: '#101a33f2'
     cornerRadius: 16
     children:
-      - id: pause_title
-        type: label
-        width: 220
-        textKey: pause.title
-        fontSize: 22
-        textColor: '#ffd76a'
-      - id: resume
-        type: button
-        width: 220
-        height: 46
-        textKey: pause.resume
-        focusOrder: 1
-        touchHitSize: 46
-        fontSize: 17
-        textColor: '#14213d'
-        background: '#f2c14e'
-        cornerRadius: 12
-      - id: pause_settings
-        type: button
-        width: 220
-        height: 46
-        textKey: pause.settings
-        focusOrder: 2
-        touchHitSize: 46
-        fontSize: 16
-        textColor: '#ffffff'
-        background: '#22305a'
-        cornerRadius: 12
-      - id: quit
-        type: button
-        width: 220
-        height: 46
-        textKey: pause.quit
-        focusOrder: 3
-        touchHitSize: 46
-        fontSize: 16
-        textColor: '#ffffff'
-        background: '#22305a'
-        cornerRadius: 12
+      - id: pause_menu
+        type: vbox
+        spacing: 12
+        children:
+          - id: pause_title
+            type: label
+            width: 220
+            textKey: pause.title
+            fontSize: 22
+            textColor: '#ffd76a'
+          - id: resume
+            type: button
+            width: 220
+            height: 46
+            textKey: pause.resume
+            focusOrder: 1
+            touchHitSize: 46
+            fontSize: 17
+            textColor: '#14213d'
+            background: '#f2c14e'
+            cornerRadius: 12
+          - id: pause_settings
+            type: button
+            width: 220
+            height: 46
+            textKey: pause.settings
+            focusOrder: 2
+            touchHitSize: 46
+            fontSize: 16
+            textColor: '#ffffff'
+            background: '#22305a'
+            cornerRadius: 12
+          - id: quit
+            type: button
+            width: 220
+            height: 46
+            textKey: pause.quit
+            focusOrder: 3
+            touchHitSize: 46
+            fontSize: 16
+            textColor: '#ffffff'
+            background: '#22305a'
+            cornerRadius: 12
+      - id: pause_build_box
+        type: vbox
+        spacing: 8
+        children:
+          - id: pause_build_title
+            type: label
+            width: 236
+            textKey: pause.build
+            fontSize: 15
+            textColor: '#c7d0e8'
+          - id: pause_build
+            type: color_rect
+            width: 236
+            height: 186
+            background: '#0b122699'
+            cornerRadius: 10

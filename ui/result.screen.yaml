@@ -8,47 +8,99 @@ nodes:
     type: vbox
     anchor: center
     padding:
-      top: 16
-      right: 24
-      bottom: 16
-      left: 24
+      top: 14
+      right: 22
+      bottom: 14
+      left: 22
     spacing: 6
     background: '#101a33f2'
     cornerRadius: 16
     children:
       - id: result_title
         type: label
-        width: 280
+        width: 500
         textKey: result.title
         fontSize: 22
         textColor: '#ffd76a'
-      - id: result_time
-        type: label
-        width: 280
-        textKey: result.time
-        fontSize: 15
-        textColor: '#ffffff'
-      - id: result_kills
-        type: label
-        width: 280
-        textKey: result.kills
-        fontSize: 15
-        textColor: '#ffffff'
-      - id: result_weapon
-        type: label
-        width: 280
-        textKey: result.weapon
-        fontSize: 15
-        textColor: '#ffffff'
-      - id: result_tier
-        type: label
-        width: 280
-        textKey: result.tier
-        fontSize: 15
-        textColor: '#ffffff'
+      - id: result_body
+        type: hbox
+        spacing: 20
+        children:
+          - id: result_stats
+            type: vbox
+            spacing: 3
+            children:
+              - id: result_score
+                type: label
+                width: 230
+                textKey: result.score
+                fontSize: 26
+                textColor: '#ffd76a'
+              - id: result_time
+                type: label
+                width: 230
+                textKey: result.time
+                fontSize: 15
+                textColor: '#ffffff'
+              - id: result_rank
+                type: label
+                width: 230
+                textKey: result.rank
+                fontSize: 15
+                textColor: '#ffffff'
+              - id: result_kills
+                type: label
+                width: 230
+                textKey: result.kills
+                fontSize: 15
+                textColor: '#ffffff'
+              - id: result_knockouts
+                type: label
+                width: 230
+                textKey: result.knockouts
+                fontSize: 15
+                textColor: '#ffffff'
+              - id: result_tier
+                type: label
+                width: 230
+                textKey: result.tier
+                fontSize: 15
+                textColor: '#ffffff'
+          - id: result_side
+            type: vbox
+            spacing: 6
+            children:
+              - id: result_killer_row
+                type: hbox
+                spacing: 8
+                children:
+                  - id: result_killer_pic
+                    type: color_rect
+                    width: 40
+                    height: 40
+                    background: '#0b1226cc'
+                    cornerRadius: 20
+                  - id: result_killer
+                    type: label
+                    width: 202
+                    textKey: result.killer
+                    fontSize: 15
+                    textColor: '#ffffff'
+              - id: result_build_title
+                type: label
+                width: 250
+                textKey: result.build
+                fontSize: 13
+                textColor: '#c7d0e8'
+              - id: result_build
+                type: color_rect
+                width: 250
+                height: 100
+                background: '#0b122699'
+                cornerRadius: 10
       - id: result_best
         type: label
-        width: 280
+        width: 500
         textKey: result.best
         fontSize: 14
         textColor: '#ffd76a'

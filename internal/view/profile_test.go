@@ -1,12 +1,14 @@
 package view
 
 import (
+	"encoding/json"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // The storage keys save.StorageBackend keeps the profile slot under.
@@ -28,6 +30,9 @@ func TestScoreBetter(t *testing.T) {
 		{"a tie goes to more kills", score{Ticks: 100, Kills: 9}, score{Ticks: 100, Kills: 8}, true},
 		{"fewer kills lose a tie", score{Ticks: 100, Kills: 8}, score{Ticks: 100, Kills: 9}, false},
 		{"an equal run is not better", score{Ticks: 100, Kills: 8, Tier: 3}, score{Ticks: 100, Kills: 8}, false},
+		{"a higher score beats a longer survival", score{Ticks: 100, Points: 50}, score{Ticks: 200, Points: 40}, true},
+		{"a clear beats a higher-scoring fall", score{Ticks: 100, Points: 50, Cleared: true}, score{Ticks: 200, Points: 90}, true},
+		{"knockouts count in a tie", score{Ticks: 100, Kills: 5, Knockouts: 4}, score{Ticks: 100, Kills: 8}, true},
 	} {
 		if got := c.a.better(c.b); got != c.want {
 			t.Errorf("%s: %+v better than %+v = %v, want %v", c.name, c.a, c.b, got, c.want)
@@ -88,8 +93,8 @@ func TestFutureProfileIsNeverOverwritten(t *testing.T) {
 	if g.run.newBest {
 		t.Error("an unsaved run is called a new record")
 	}
-	if got := label(g.ui.result, "result_best").Text; !strings.HasPrefix(got, g.ui.t("result.old")) {
-		t.Errorf("the result reads %q, not the plain best", got)
+	if got, want := label(g.ui.result, "result_best").Text, g.ui.t("result.bestPlain", l10n.Param("score", g.run.result.Points)); got != want {
+		t.Errorf("the result reads %q, not the plain best %q", got, want)
 	}
 	kept := keep(app)
 	if kept[profileKey] != future {
@@ -128,5 +133,54 @@ func TestUnreadableProfileIsSetAsideAndStartsAfresh(t *testing.T) {
 				t.Fatalf("the fresh profile did not save: read-only %v, %+v", g2.store.readOnly, g2.prof)
 			}
 		})
+	}
+}
+
+// TestProfileMigratesFromVersion1 starts on a profile version 1 wrote, before runs had a score: its settings and runs carry over, every best run is scored from its survival time and furthest tier, the runs are put in the order scores give (a clear still first), and the next save writes version 2.
+func TestProfileMigratesFromVersion1(t *testing.T) {
+	v1 := `{"version":1,"data":{"soundOff":true,"runs":12,"best":[` +
+		`{"ticks":55320,"kills":310,"tier":1,"weapon":"star","level":8,"cleared":true},` +
+		`{"ticks":36000,"kills":120,"tier":1,"weapon":"bubble","level":5},` +
+		`{"ticks":30000,"kills":95,"tier":4,"weapon":"zap","level":6},` +
+		`{"ticks":-5,"kills":1,"tier":0,"weapon":"star","level":1}]}}`
+	app, g := startGame(t, desktopDev, nsgotest.Storage(map[string]string{profileKey: v1}))
+	if g.store.readOnly {
+		t.Fatal("a version 1 profile made the store read-only")
+	}
+	if !g.prof.SoundOff || g.prof.Runs != 12 {
+		t.Fatalf("the settings did not carry over: %+v", g.prof)
+	}
+	d := sim.DefaultData()
+	want := []score{
+		{Ticks: 55320, Kills: 310, Tier: 1, Weapon: "star", Level: 8, Cleared: true, Points: d.RunScore(55320, 1)},
+		{Ticks: 30000, Kills: 95, Tier: 4, Weapon: "zap", Level: 6, Points: d.RunScore(30000, 4)},
+		{Ticks: 36000, Kills: 120, Tier: 1, Weapon: "bubble", Level: 5, Points: d.RunScore(36000, 1)},
+	}
+	if !slices.Equal(g.prof.Best, want) {
+		t.Fatalf("migrated best runs %+v, want %+v", g.prof.Best, want)
+	}
+	// The run that went further now ranks above the one that lasted longer.
+	if want[1].Points <= want[2].Points {
+		t.Fatalf("the tier 4 run scores %d, not above the longer tier 1 run's %d", want[1].Points, want[2].Points)
+	}
+	if got, w := label(g.ui.title, "best").Text, g.ui.t("title.bestCleared", l10n.Param("score", want[0].Points), l10n.Param("time", formatClock(float64(want[0].Ticks)/stepRate))); got != w {
+		t.Errorf("the title shows %q, want %q", got, w)
+	}
+	tap(t, app, g.ui.title, "title_settings")
+	tap(t, app, g.ui.settings, "sound")
+	tap(t, app, g.ui.settings, "settings_back")
+	var saved struct {
+		Version int     `json:"version"`
+		Data    profile `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(keep(app)[profileKey]), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.Version != profileVersion || profileVersion != 2 || !slices.Equal(saved.Data.Best, want) {
+		t.Fatalf("the profile saved as version %d with %+v", saved.Version, saved.Data.Best)
+	}
+	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
+	if !slices.Equal(g2.prof.Best, want) || g2.prof.SoundOff {
+		t.Fatalf("the saved version 2 profile loads as %+v", g2.prof)
 	}
 }
