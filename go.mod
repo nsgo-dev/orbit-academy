@@ -10,6 +10,7 @@ tool (
 require (
 	github.com/nsgo-dev/game v0.3.1-0.20261201044651-9543faa868f4
 	github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261201143203-0c3fce3fb276
+	github.com/nsgo-dev/nsgo-icons-flags v0.1.0
 	go.yaml.in/yaml/v3 v3.0.6
 )
 
@@ -31,7 +32,6 @@ require (
 	github.com/makiuchi-d/gozxing v0.1.1 // indirect
 	github.com/modelcontextprotocol/go-sdk v1.8.0 // indirect
 	github.com/nsgo-dev/goja v0.1.0-nsgo.2.0.20261122032045-fee2b34506fc // indirect
-	github.com/nsgo-dev/nsgo-icons-flags v0.1.0 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.66.0 // indirect
 	github.com/quic-go/webtransport-go v0.13.0 // indirect

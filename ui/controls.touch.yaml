@@ -7,7 +7,7 @@ controls:
     kind: stick
     anchor: bottomLeft
     size: {width: 380, height: 600}
-    label: 移动摇杆
+    label: Movement stick
     axisX: touchX
     axisY: touchY
     deadZone: 0.12
@@ -18,6 +18,6 @@ controls:
     anchor: bottomRight
     offset: {x: 18, y: 104}
     size: {width: 66, height: 66}
-    label: 冲刺
+    label: Dash
     action: dash
     mode: tap
