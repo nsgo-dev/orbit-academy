@@ -2,6 +2,8 @@
 
 A top-down 2D arena survival game on an endless map, built with [NSGo](https://github.com/nsgo-dev/nsgo) and [`github.com/nsgo-dev/game`](https://github.com/nsgo-dev/game). You walk an academy mage through sunlit courtyards, enchanted woods and crystal ruins while enchanted weapons orbit you on their own; monsters swarm in, other students roam the same map, and pickups grow your orbiting arsenal. `DESIGN.md` is the design contract (module `github.com/nsgo-dev/orbit-academy`).
 
+Play it in the browser at https://orbit-academy.nsgo.games, built from `main` by `.github/workflows/pages.yml`.
+
 ## Controls
 
 | | Keyboard | Game controller | Touch | Mouse |
