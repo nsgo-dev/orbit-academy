@@ -534,6 +534,9 @@ func (w *World) savePrev() {
 		if p.MagnetTicks > 0 {
 			p.MagnetTicks--
 		}
+		if p.DashCooldown > 0 {
+			p.DashCooldown--
+		}
 	}
 	for i := range w.monsters {
 		m := &w.monsters[i]
@@ -565,11 +568,23 @@ func (w *World) movePlayers(inputs []PlayerInput) {
 			}
 		}
 		if !finite(in.MoveX) || !finite(in.MoveY) {
-			in = Input{}
+			in.MoveX, in.MoveY = 0, 0
 		}
 		m := Vec{clamp(in.MoveX, -1, 1), clamp(in.MoveY, -1, 1)}
 		if l := m.LenSq(); l > 1 {
 			m = m.Scale(1 / math.Sqrt(l))
+		}
+		if in.Dash && p.DashTicks == 0 && p.DashCooldown == 0 {
+			w.startDash(p, m)
+		}
+		if p.DashTicks > 0 {
+			// A dash sets the velocity outright, step by step along its eased speeds, so neither acceleration nor knockback bends it; on its last step it runs at about the walking speed, which walking or friction then takes over from.
+			speeds := w.data.c.dashSpeeds
+			p.Vel = p.DashDir.Scale(speeds[len(speeds)-p.DashTicks])
+			p.Pos = p.Pos.AddScaled(p.Vel, dt)
+			p.Facing = p.DashDir
+			p.DashTicks--
+			continue
 		}
 		target := m.Scale(d.Speed)
 		rate := d.Accel
@@ -582,6 +597,20 @@ func (w *World) movePlayers(inputs []PlayerInput) {
 			p.Facing = m.Normalize()
 		}
 	}
+}
+
+// startDash starts p's dash along move, or the way p faces when move is zero, and its cooldown.
+func (w *World) startDash(p *player, move Vec) {
+	dir := move.Normalize()
+	if dir.LenSq() == 0 {
+		dir = p.Facing.Normalize()
+	}
+	if dir.LenSq() == 0 {
+		dir = Vec{0, 1}
+	}
+	dash, cooldown := w.data.DashTicks()
+	p.DashTicks, p.DashCooldown, p.DashDir = dash, dash+cooldown, dir
+	w.emit(Event{Kind: EventDash, Source: p.ID, Pos: p.Pos})
 }
 
 // separatePlayers pushes overlapping players apart softly.

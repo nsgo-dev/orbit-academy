@@ -20,6 +20,10 @@ type PlayerState struct {
 	InvulnTicks   int
 	HitFlashTicks int
 	MagnetTicks   int
+	// DashTicks counts down the steps left of a dash in progress, along DashDir; DashCooldown counts down the steps until the player can dash again, from the dash's start, so it also covers the dash itself (Data.DashTicks).
+	DashTicks    int
+	DashCooldown int
+	DashDir      Vec
 	// Boosts counts the boost pickups collected since spawning; they raise every weapon's stats (Data.Stats).
 	Boosts Boosts
 	// Kills counts the monsters the player defeated; Knockouts the other students.
@@ -205,6 +209,8 @@ const (
 	EventVictory
 	// EventWarning: a boss (Monster) arrives at Pos in Data.Events.WarnSeconds; the world lists it in View.Warnings until then.
 	EventWarning
+	// EventDash: player Source started a dash from Pos along its DashDir.
+	EventDash
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.

@@ -142,6 +142,8 @@ func MonsterRef(id MonsterID) Ref { return Ref{Kind: RefMonster, ID: uint32(id)}
 // Input is one player's intent for one tick. Move is clamped to length 1; NaN and infinite values count as zero.
 type Input struct {
 	MoveX, MoveY float64
+	// Dash asks for a dash this tick, in the direction of Move, or the way the player faces when Move is zero. It is ignored while the player is dashing or its dash is cooling down (PlayerState.DashCooldown), so a caller may send it as a press or keep sending it while the press waits.
+	Dash bool
 }
 
 // PlayerInput pairs an input with the player it belongs to.

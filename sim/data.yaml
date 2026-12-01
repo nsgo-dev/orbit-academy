@@ -26,6 +26,11 @@ player:
   magnetRadius: 200
   magnetSeconds: 10
   bodyPush: 0.5
+  dash:
+    distance: 90
+    seconds: 0.2
+    cooldown: 3.5
+    guardBreak: 0.6
 combat:
   hitCooldown: 0.35
   pvpDamageScale: 0.35
