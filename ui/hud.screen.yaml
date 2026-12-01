@@ -488,3 +488,91 @@ nodes:
     textColor: '#ffffff'
     background: '#101a33e6'
     cornerRadius: 12
+  - id: status_phone
+    type: hbox
+    anchor: top_left
+    offset:
+      x: 8
+      "y": 38
+    spacing: 6
+    deviceClasses:
+      - phone
+    children:
+      - id: hp_phone
+        type: color_rect
+        width: 132
+        height: 20
+        background: '#101a33e6'
+        cornerRadius: 10
+      - id: area_phone
+        type: label
+        width: 130
+        padding:
+          top: 2
+          right: 8
+          bottom: 2
+          left: 8
+        textKey: hud.area
+        fontSize: 12
+        textColor: '#ffffff'
+        background: '#101a33e6'
+        cornerRadius: 10
+  - id: status_tablet
+    type: hbox
+    anchor: top_left
+    offset:
+      x: 12
+      "y": 58
+    spacing: 10
+    deviceClasses:
+      - tablet
+    children:
+      - id: hp_tablet
+        type: color_rect
+        width: 230
+        height: 26
+        background: '#101a33e6'
+        cornerRadius: 12
+      - id: area_tablet
+        type: label
+        width: 166
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.area
+        fontSize: 15
+        textColor: '#ffffff'
+        background: '#101a33e6'
+        cornerRadius: 12
+  - id: status_desktop
+    type: hbox
+    anchor: top_left
+    offset:
+      x: 12
+      "y": 52
+    spacing: 10
+    deviceClasses:
+      - desktop
+      - ultrawide
+    children:
+      - id: hp_desktop
+        type: color_rect
+        width: 206
+        height: 22
+        background: '#101a33e6'
+        cornerRadius: 11
+      - id: area_desktop
+        type: label
+        width: 148
+        padding:
+          top: 3
+          right: 12
+          bottom: 3
+          left: 12
+        textKey: hud.area
+        fontSize: 13
+        textColor: '#ffffff'
+        background: '#101a33e6'
+        cornerRadius: 11

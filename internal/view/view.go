@@ -43,6 +43,8 @@ func (g *orbitGame) view() core.Node {
 			core.Canvas{
 				TestID: "game-canvas",
 				Label:  g.project.Title(),
+				// Screen readers press the buttons the canvas names (screenNodes, hudNodes) through here.
+				OnAccessibilityAction: g.onAccessibilityAction,
 				Style:  core.Style{Position: core.Absolute, Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0)},
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = g.frame.Get()
@@ -64,6 +66,10 @@ func (g *orbitGame) onPress(ev core.PressEvent) {
 	if m := g.activeMenu(); m != nil {
 		if m.Root.OnPress(ev) {
 			m.Root.ClearFocus()
+			// A press that opened another menu, as the pause menu's quit opens its question, leaves no focus ring on it either.
+			if next := g.activeMenu(); next != nil {
+				next.Root.ClearFocus()
+			}
 		}
 		return
 	}
@@ -74,11 +80,48 @@ func (g *orbitGame) onPress(ev core.PressEvent) {
 		g.ui.hud.Root.ClearFocus()
 		return
 	}
+	// A tap on a weapon slot shows that weapon's stats for a moment, as its key does on a desktop.
+	if i := g.slotAt(ev.Position); i >= 0 {
+		g.showTooltip(i, tapTooltipTime)
+		return
+	}
 	if g.class == gameui.DevicePhone {
 		if b := g.ui.hud.Widget("board_phone"); b != nil && b.Bounds().Contains(ev.Position) {
-			g.boardExpanded = !g.boardExpanded
-			g.syncHUD()
+			g.toggleBoard()
 		}
+	}
+}
+
+// toggleBoard opens or closes the phone's leaderboard.
+func (g *orbitGame) toggleBoard() {
+	g.boardExpanded = !g.boardExpanded
+	g.syncHUD()
+}
+
+// onAccessibilityAction presses what a screen reader activates: a button of the menu on show or of the HUD, a weapon slot, or the phone's leaderboard.
+func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
+	if ev.Action != core.ActionActivate {
+		return
+	}
+	m := g.activeMenu()
+	if m == nil && g.screen == screenPlay {
+		m = g.ui.hud
+		if ev.NodeID == boardToggle {
+			g.toggleBoard()
+			return
+		}
+		for i, id := range g.ui.ids.slots {
+			if id == ev.NodeID {
+				g.showTooltip(i, tapTooltipTime)
+				return
+			}
+		}
+	}
+	if m == nil {
+		return
+	}
+	if b := button(m, ev.NodeID); b != nil && !b.Hidden && b.OnClick != nil {
+		b.OnClick()
 	}
 }
 
@@ -88,7 +131,7 @@ func (g *orbitGame) onMouseDown(ev core.MouseButtonEvent) {
 	if ev.Button != core.MouseButtonLeft || g.screen != screenPlay || g.activeMenu() != nil {
 		return
 	}
-	if g.ui.hud.Root.HitTest(ev.Position) != nil {
+	if g.ui.hud.Root.HitTest(ev.Position) != nil || g.slotAt(ev.Position) >= 0 {
 		return
 	}
 	if g.class == gameui.DevicePhone {
@@ -129,6 +172,8 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		m = g.ui.settings
 	case g.screen == screenResult:
 		m = g.ui.result
+	case g.screen == screenPlay && g.paused && g.confirmOpen:
+		m = g.ui.confirm
 	case g.screen == screenPlay && g.paused:
 		m = g.ui.pause
 	}
@@ -173,6 +218,8 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.drawWorld(d, p, alpha)
 	g.drawLabels(d, p, alpha)
 	w, h := float32(size.Width), float32(size.Height)
+	hero, _ := g.run.view.Player(g.run.human)
+	g.drawDanger(d, w, h, hero)
 	if g.hurt > 0 {
 		// A red glow along the edges when the hero is hit.
 		for i := range 4 {
@@ -185,21 +232,57 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 		return
 	}
 	g.drawBoxArrow(d, p, safe)
-	if g.banner != "" && g.playClock.Seconds() < g.bannerUntil {
-		k := float32(min(1, (g.bannerUntil-g.playClock.Seconds())*2))
-		d.Save()
-		d.SetAlpha(k)
-		d.SetTextAlign(core.TextAlignCenter)
-		d.SetTextBaseline(core.BaselineMiddle)
-		textOutlined(d, g.banner, w/2, float32(safe.Top)+h*0.22, core.Font{Size: 26, Weight: core.FontWeightBold}, core.RGB(0xff7aa8), colorNavy, 5)
-		d.Restore()
-	}
+	g.drawBanner(d, "banner-area", g.areaBanner, g.areaBannerUntil, w/2, float32(safe.Top)+h*0.14, 22, colorGold)
+	g.drawBanner(d, "banner-boss", g.banner, g.bannerUntil, w/2, float32(safe.Top)+h*0.22, 26, core.RGB(0xff7aa8))
 	g.ui.hud.SetSafeArea(safe)
 	g.ui.hud.Draw(d, core.Bounds{Size: size})
+	g.drawHPBar(d, hero)
 	g.drawSlots(d)
-	g.drawTooltip(d)
+	g.drawMagnet(d, hero)
+	g.drawTooltip(d, safe)
 	screenNodes(d, g.ui.hud)
+	g.hudNodes(d, hero)
 	g.drawStick(d)
+}
+
+// drawBanner draws a line of text, named id for screen readers, centred at (x, y) while the play clock is before until, fading in and out at its ends.
+func (g *orbitGame) drawBanner(d *core.Drawing, id, text string, until float64, x, y, size float32, c core.Color) {
+	left := until - g.playClock.Seconds()
+	if text == "" || left <= 0 {
+		return
+	}
+	k := float32(min(1, left*2, (bannerTime-left)*4))
+	d.Save()
+	d.SetAlpha(k)
+	d.SetTextAlign(core.TextAlignCenter)
+	d.SetTextBaseline(core.BaselineMiddle)
+	textOutlined(d, text, x, y, core.Font{Size: core.Points(size), Weight: core.FontWeightBold}, c, colorNavy, 5)
+	d.Restore()
+	d.Node(core.CanvasNode{ID: id, TestID: id, Role: core.RoleText, Label: text, Live: core.LiveRegionPolite,
+		Bounds: core.Bounds{Origin: core.Point{X: core.Points(x - size*4), Y: core.Points(y - size/2)}, Size: core.Size{Width: core.Points(size * 8), Height: core.Points(size)}}})
+}
+
+// drawDanger draws a crimson glow along the screen's edges while the hero's health is low, deeper the lower it is, beating slowly; with reduced motion it holds still.
+func (g *orbitGame) drawDanger(d *core.Drawing, w, h float32, hero sim.PlayerState) {
+	if !hero.Alive || hero.MaxHP <= 0 || hero.HP >= hero.MaxHP*lowHP {
+		return
+	}
+	depth := float32(1 - hero.HP/(hero.MaxHP*lowHP))
+	strength := 0.55 + 0.45*depth
+	if !g.reduceMotion() {
+		// A heartbeat that quickens as the health falls.
+		beat := math.Sin(g.playClock.Seconds() * 2 * math.Pi * (1 + 0.6*float64(depth)))
+		strength *= float32(0.7 + 0.3*beat)
+	} else {
+		strength *= 0.8
+	}
+	const bands = 6
+	for i := range bands {
+		inset := float32(i) * 9
+		a := strength * 0.2 * float32(bands-i) / bands
+		d.SetStrokeColor(core.RGBA(0xc4123a, a)).SetLineWidth(18)
+		d.BeginPath().Rect(inset, inset, w-2*inset, h-2*inset).Stroke()
+	}
 }
 
 // drawStick draws the floating joystick where the thumb holds it; it shows nothing until a thumb lands.

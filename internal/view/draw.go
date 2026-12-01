@@ -630,12 +630,13 @@ func (g *orbitGame) drawPickup(d *core.Drawing, p projection, pk sim.PickupState
 	}
 	vx, vy := p.toView(x, y)
 	gx, gy := p.toView(x, y+4)
+	fade := g.pickupFade(pk, g.run.view.Tick())
 	pulse := float32(0.8 + 0.2*math.Sin(clock*4+phase))
-	g.drawGlow(d, pickupGlow[pk.Kind], x, y, gx, gy, float32(pickupHeights[pk.Kind])*1.8*z*scale, pulse)
+	g.drawGlow(d, pickupGlow[pk.Kind], x, y, gx, gy, float32(pickupHeights[pk.Kind])*1.8*z*scale, pulse*fade)
 	img := g.art.pickups[pk.Kind]
 	if pk.Kind == sim.PickupWeapon {
 		img = g.art.weapons[pk.Weapon]
-		d.SetStrokeColor(colorCyan.Faded(0.8)).SetLineWidth(1.5*z).BeginPath().
+		d.SetStrokeColor(colorCyan.Faded(0.8*fade)).SetLineWidth(1.5*z).BeginPath().
 			Ellipse(gx, gy, 15*z*scale, 15*z*scale).Stroke()
 	}
 	size := float32(pickupHeights[pk.Kind]) * z * scale
@@ -643,7 +644,45 @@ func (g *orbitGame) drawPickup(d *core.Drawing, p projection, pk sim.PickupState
 	if img.h > img.w {
 		w = size * img.w / img.h
 	}
+	if fade < 1 {
+		d.Save()
+		d.SetAlpha(fade)
+	}
 	drawImage(d, img, vx, vy-float32(float)*z-size*0.25, w, 0, false)
+	if fade < 1 {
+		d.Restore()
+	}
+}
+
+// expireWarning is how long before a dropped pickup vanishes it starts to blink, in seconds, and expireHurry how long before it blinks faster.
+const (
+	expireWarning = 4
+	expireHurry   = 1.5
+)
+
+// pickupFade is how opaque a pickup is drawn at tick: a dropped pickup no magnet pulls blinks through its last expireWarning seconds, twice as fast in its last expireHurry; with reduced motion it fades out steadily instead.
+func (g *orbitGame) pickupFade(pk sim.PickupState, tick int64) float32 {
+	if !pk.Dropped || pk.Attractor != 0 {
+		return 1
+	}
+	rate := float64(g.data.World.TickRate)
+	left := (float64(pk.SpawnTick) + math.Round(g.data.Pickups.DropLifetime*rate) - float64(tick)) / rate
+	if left >= expireWarning {
+		return 1
+	}
+	left = max(left, 0)
+	if g.reduceMotion() {
+		return float32(0.3 + 0.7*left/expireWarning)
+	}
+	hz := 2.5
+	if left < expireHurry {
+		hz = 5
+	}
+	// Each blink starts bright, so the warning begins with the pickup in full view.
+	if math.Mod((expireWarning-left)*hz, 1) < 0.6 {
+		return 1
+	}
+	return 0.25
 }
 
 // drawItem draws an orbiting weapon over its own glow.

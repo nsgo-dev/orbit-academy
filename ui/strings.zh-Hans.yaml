@@ -5,16 +5,27 @@ strings:
   area.courtyard: 学院中庭
   area.forest: 魔法森林
   area.ruins: 水晶遗迹
+  confirm.body: 本局不会计入最佳纪录
+  confirm.cancel: 继续冒险
+  confirm.quit: 放弃本局
+  confirm.title: 放弃本局？
+  hud.area: '{area} · 危险 {tier}'
+  hud.board.collapse: 收起排行榜
+  hud.board.expand: 展开排行榜
   hud.hint: WASD / 方向键 移动
+  hud.hp: 生命 {hp}/{max}
   hud.kills: 击败 {kills}
+  hud.magnet: 引力护符 {seconds} 秒
   hud.pause: 暂停
   hud.row: '{rank}. {name} ★{power}'
   hud.settings: 设置
   hud.timer: '{time}'
+  hud.weapon: '{weapon} Lv{level}'
   pause.quit: 返回标题
   pause.resume: 继续
   pause.settings: 设置
   pause.title: 暂停
+  popup.new: 获得 {weapon}
   result.best: '{prefix} {time} · 击败 {kills}'
   result.home: 返回标题
   result.kills: 击败数 {kills}

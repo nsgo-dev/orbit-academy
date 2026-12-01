@@ -30,6 +30,9 @@ const (
 	actionConfirm = "confirm"
 	actionBack    = "back"
 	actionPause   = "pause"
+	// actionSlotPrev and actionSlotNext are the controller's shoulder buttons, which step the weapon tooltip through the slots.
+	actionSlotPrev = "slotPrev"
+	actionSlotNext = "slotNext"
 	axisMoveX     = "moveX"
 	axisMoveY     = "moveY"
 	axisTouchX    = "touchX"
@@ -48,8 +51,12 @@ const (
 	mouseDeadZone = 14
 	// mouseFullSpeed is how far past the dead zone the cursor must be for full speed.
 	mouseFullSpeed = 70
-	// tooltipTime is how long a weapon's stats show after its key is pressed, in seconds.
+	// tooltipTime is how long a weapon's stats show after its key or a shoulder button is pressed, in seconds.
 	tooltipTime = 2.5
+	// tapTooltipTime is how long a weapon's stats show after its slot is tapped, in seconds.
+	tapTooltipTime = 2
+	// bannerTime is how long a banner shows, in seconds.
+	bannerTime = 3
 )
 
 // screenID is which screen shows.
@@ -107,6 +114,8 @@ type orbitGame struct {
 	screen       screenID
 	paused       bool
 	settingsOpen bool
+	// confirmOpen is whether the pause menu asks whether to give the run up.
+	confirmOpen bool
 	musicOn      bool
 
 	seed  uint64
@@ -135,6 +144,13 @@ type orbitGame struct {
 	// banner is a line shown across the top for a moment, such as the boss arriving.
 	banner      string
 	bannerUntil float64
+	// areaBanner names the area and danger tier the hero just walked into, for a moment.
+	areaBanner      string
+	areaBannerUntil float64
+	// heroTier is the danger tier the hero stood in at the last step, so crossing into another shows the area banner.
+	heroTier int
+	// hpChip is the hero's health the HUD bar's pale chip shows, draining after a hit down to the health left.
+	hpChip float64
 
 	size  core.Size
 	class gameui.DeviceClass
@@ -176,6 +192,8 @@ func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 	if _, err := mcp.Attach(cx, mcp.Config{Loop: g.loop}); err != nil {
 		panic(err)
 	}
+	// Back (Escape on a keyboard, Android's back button and gesture, the browser's back) pauses a run and leaves the menus; on the title it is the platform's, which closes the app. Escape is not bound to the pause action as well, or one press would pause and go back at once.
+	cx.OnBackPressWith(g.systemBack, core.BackOptions{Takes: g.takesBack})
 	if ready != nil {
 		ready(g)
 	}
@@ -312,7 +330,9 @@ func (g *orbitGame) clicks() map[string]func() {
 		"settings_desktop": func() { g.setPaused(true); g.openSettings() },
 		"resume":           func() { g.setPaused(false) },
 		"pause_settings":   g.openSettings,
-		"quit":             g.showTitle,
+		"quit":             g.askQuit,
+		"confirm_cancel":   g.closeConfirm,
+		"confirm_quit":     g.abandonRun,
 		"sound":            g.toggleSound,
 		"haptics":          g.toggleHaptics,
 		"motion":           g.toggleMotion,
@@ -430,6 +450,7 @@ func (g *orbitGame) showTitle() {
 	g.screen = screenTitle
 	g.paused = false
 	g.settingsOpen = false
+	g.confirmOpen = false
 	g.run = nil
 	g.fx.clear()
 	g.hitStop, g.shake, g.hurt = 0, 0, 0
@@ -489,14 +510,18 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.saveProfile()
 	g.looks = newLooks()
 	g.fx.clear()
-	g.hitStop, g.shake, g.hurt, g.banner = 0, 0, 0, ""
+	g.hitStop, g.shake, g.hurt, g.banner, g.areaBanner = 0, 0, 0, "", ""
 	g.slotPulse = [sim.MaxWeapons]float64{}
+	g.tooltipUntil = 0
 	g.boardExpanded = false
+	h, _ := g.run.view.Player(human)
+	g.heroTier, g.hpChip = h.Tier, h.HP
 	g.cam.Height = heightFor(g.class)
-	g.cam.snap(sim.Vec{})
+	g.cam.snap(h.Pos)
 	g.screen = screenPlay
 	g.paused = false
 	g.settingsOpen = false
+	g.confirmOpen = false
 	g.sounds.pause(false)
 	g.haptics.SetPaused(false)
 	g.clearInput()
@@ -513,6 +538,7 @@ func (g *orbitGame) setPaused(paused bool) {
 	g.paused = paused
 	if !paused {
 		g.settingsOpen = false
+		g.confirmOpen = false
 		g.touch.Wake()
 	}
 	g.ui.pause.Root.ClearFocus()
@@ -521,11 +547,64 @@ func (g *orbitGame) setPaused(paused bool) {
 	g.clearInput()
 }
 
+// askQuit asks, over the pause menu, whether to give the run up.
+func (g *orbitGame) askQuit() {
+	if g.screen != screenPlay || !g.paused {
+		return
+	}
+	// A run whose hero has already fallen is over, not given up: it goes to its result, recorded.
+	if g.run.world.Over() {
+		g.finishRun()
+		return
+	}
+	// The focus moves to the dialog's safe answer when the player was steering the pause menu with keys or a controller, so their next confirm does not give the run up.
+	steering := g.ui.pause.Navigator.Focused() != nil
+	g.confirmOpen = true
+	g.ui.confirm.Root.ClearFocus()
+	if steering {
+		g.ui.confirm.Navigator.SetFocus(button(g.ui.confirm, "confirm_cancel"))
+	}
+	g.clearInput()
+}
+
+// closeConfirm goes back from the give-up question to the pause menu.
+func (g *orbitGame) closeConfirm() {
+	g.confirmOpen = false
+	g.ui.pause.Root.ClearFocus()
+	g.clearInput()
+}
+
+// abandonRun gives the run up and goes to the title. A run given up is not a result: it is not recorded among the best runs.
+func (g *orbitGame) abandonRun() {
+	if g.screen != screenPlay {
+		return
+	}
+	g.showTitle()
+}
+
+// systemBack takes the platform's back (Android's back button and gesture, the browser's back) as the menus' back: in play it pauses, on a menu it goes back the way the menu came, and on the title it leaves back to the platform, so the app closes as Android apps do.
+func (g *orbitGame) systemBack() bool {
+	if !g.takesBack() {
+		return false
+	}
+	if m := g.activeMenu(); m != nil {
+		g.back(m)
+	} else {
+		g.setPaused(true)
+	}
+	return true
+}
+
+// takesBack reports whether back stays in the game: everywhere but on the title itself.
+func (g *orbitGame) takesBack() bool { return g.screen != screenTitle || g.settingsOpen }
+
 // activeMenu returns the menu that takes input now, or nil during play.
 func (g *orbitGame) activeMenu() *gameui.BuiltScreen {
 	switch {
 	case g.settingsOpen:
 		return g.ui.settings
+	case g.confirmOpen && g.screen == screenPlay:
+		return g.ui.confirm
 	case g.screen == screenTitle:
 		return g.ui.title
 	case g.screen == screenResult:
@@ -548,16 +627,25 @@ func (g *orbitGame) update(dt time.Duration) {
 	switch g.screen {
 	case screenPlay:
 		if g.actions.JustPressed(actionPause) {
-			if g.settingsOpen {
+			switch {
+			case g.settingsOpen:
 				g.closeSettings()
-			} else {
+			case g.confirmOpen:
+				g.closeConfirm()
+			default:
 				g.setPaused(!g.paused)
 			}
 		}
 		for i := range sim.MaxWeapons {
 			if g.actions.JustPressed(slotActions[i]) {
-				g.tooltipSlot, g.tooltipUntil = i, g.playClock.Seconds()+tooltipTime
+				g.showTooltip(i, tooltipTime)
 			}
+		}
+		if g.actions.JustPressed(actionSlotNext) {
+			g.cycleTooltip(1)
+		}
+		if g.actions.JustPressed(actionSlotPrev) {
+			g.cycleTooltip(-1)
 		}
 		if !g.paused && g.screen == screenPlay {
 			g.stepPlay(dt)
@@ -607,6 +695,8 @@ func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 		g.setPaused(false)
 	case g.ui.settings:
 		g.closeSettings()
+	case g.ui.confirm:
+		g.closeConfirm()
 	}
 }
 
@@ -617,9 +707,29 @@ func (g *orbitGame) back(m *gameui.BuiltScreen) {
 		g.closeSettings()
 	case g.ui.pause:
 		g.setPaused(false)
+	case g.ui.confirm:
+		g.closeConfirm()
 	case g.ui.result:
 		g.showTitle()
 	}
+}
+
+// showTooltip shows the stats of the weapon in slot for secs seconds.
+func (g *orbitGame) showTooltip(slot int, secs float64) {
+	g.tooltipSlot, g.tooltipUntil = slot, g.playClock.Seconds()+secs
+}
+
+// cycleTooltip shows the stats of the next (step 1) or previous (step -1) owned weapon, starting from the one on show, or the first when none is.
+func (g *orbitGame) cycleTooltip(step int) {
+	h, ok := g.run.view.Player(g.run.human)
+	if !ok || h.NumWeapons == 0 {
+		return
+	}
+	slot := 0
+	if g.playClock.Seconds() < g.tooltipUntil && g.tooltipSlot < h.NumWeapons {
+		slot = (g.tooltipSlot + step + h.NumWeapons) % h.NumWeapons
+	}
+	g.showTooltip(slot, tooltipTime)
 }
 
 // humanInput reads the hero's move for this step from the keys, the left stick, the touch joystick and a held mouse button.
@@ -666,6 +776,7 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 	g.handleEvents(r.view.Events())
 	g.looks.update(r.view, dt)
 	g.fx.update(sec)
+	g.followHero(sec)
 	g.syncHUD()
 	if r.world.Over() {
 		r.overTicks++
@@ -673,6 +784,32 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 			g.finishRun()
 		}
 	}
+}
+
+// hpChipDrain is how fast the HUD health bar's pale chip drains down to the health left, in health points a second.
+const hpChipDrain = 40
+
+// followHero shows the area banner as the hero crosses into another danger tier and drains the health bar's chip.
+func (g *orbitGame) followHero(sec float64) {
+	h, ok := g.run.view.Player(g.run.human)
+	if !ok {
+		return
+	}
+	if h.Alive && h.Tier != g.heroTier {
+		g.heroTier = h.Tier
+		g.areaBanner = g.areaText(h.Tier)
+		g.areaBannerUntil = g.playClock.Seconds() + bannerTime
+	}
+	if h.HP >= g.hpChip {
+		g.hpChip = h.HP
+	} else {
+		g.hpChip = max(h.HP, g.hpChip-hpChipDrain*sec)
+	}
+}
+
+// areaText names a danger tier's area and the tier, counted from 1: "魔法森林 · 危险 3".
+func (g *orbitGame) areaText(tier int) string {
+	return g.ui.t("hud.area", l10n.Param("area", g.ui.t("area."+areas[areaOf(tier)])), l10n.Param("tier", tier+1))
 }
 
 // finishRun records the run and shows the result.
@@ -873,8 +1010,14 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 							g.slotPulse[slot] = g.playClock.Seconds() + slotPulseTime
 						}
 					}
+					// The popup names the weapon, so a rune shard's level-up says which weapon it raised.
+					name := g.data.Weapons[e.Weapon].Name
+					text := g.ui.t("hud.weapon", l10n.Param("weapon", name), l10n.Param("level", e.Level))
+					if e.Kind == sim.EventNewWeapon {
+						text = g.ui.t("popup.new", l10n.Param("weapon", name))
+					}
 					icon := g.art.weapons[e.Weapon]
-					g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: fmt.Sprintf("Lv%d", e.Level), size: 17, color: colorGold, icon: &icon, life: 1.1})
+					g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: text, size: 17, color: colorGold, icon: &icon, life: 1.6})
 				}
 			}
 		case sim.EventHeal:
@@ -917,7 +1060,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 		case sim.EventSpawn:
 			if e.Boss {
 				g.banner = g.data.Monsters[e.Monster].Name
-				g.bannerUntil = g.playClock.Seconds() + 3
+				g.bannerUntil = g.playClock.Seconds() + bannerTime
 				g.sounds.play(sfxHeavy, 0.7)
 				g.kick(shakeBoss)
 			} else if e.Target.Kind == sim.RefPlayer && seen {
@@ -1024,26 +1167,14 @@ func (g *orbitGame) contact(e *sim.Event) (at, motion, push sim.Vec, item itemKe
 	return center.AddScaled(push, -min(radius, math.Sqrt(best))), motion, push, itemKey{it.Owner, it.Slot, it.Index}, true
 }
 
-// pickupPopup floats a pickup's icon and what it gave over the hero.
+// pickupPopup floats a chest's or a charm's icon over the hero. A rune shard, a dropped weapon and a potion show nothing of their own: the level-up, new weapon or heal that follows names what they gave.
 func (g *orbitGame) pickupPopup(e *sim.Event) {
 	h, ok := g.run.view.Player(g.run.human)
-	if !ok {
+	if !ok || e.Pickup != sim.PickupBox && e.Pickup != sim.PickupMagnet {
 		return
 	}
-	var icon imageRef
-	text := "+1"
-	switch e.Pickup {
-	case sim.PickupWeapon:
-		icon = g.art.weapons[e.Weapon]
-	case sim.PickupHeart:
-		// The heal that follows shows the amount.
-		return
-	case sim.PickupMagnet:
-		icon, text = g.art.pickups[e.Pickup], ""
-	default:
-		icon = g.art.pickups[e.Pickup]
-	}
-	g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - 34, text: text, size: 16, color: colorGold, icon: &icon})
+	icon := g.art.pickups[e.Pickup]
+	g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - 34, size: 16, color: colorGold, icon: &icon})
 }
 
 // projection returns how a frame alpha of the way into the next step maps the world into a view of size.
