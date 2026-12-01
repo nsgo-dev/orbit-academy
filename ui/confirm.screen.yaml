@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: Confirm
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: confirm_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 20
+      right: 22
+      bottom: 20
+      left: 22
+    spacing: 12
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: confirm_title
+        type: label
+        width: 220
+        textKey: confirm.title
+        fontSize: 22
+        textColor: '#ffd76a'
+      - id: confirm_body
+        type: label
+        width: 220
+        textKey: confirm.body
+        fontSize: 14
+        textColor: '#c7d0e8'
+      - id: confirm_cancel
+        type: button
+        width: 220
+        height: 46
+        textKey: confirm.cancel
+        focusOrder: 1
+        touchHitSize: 46
+        fontSize: 17
+        textColor: '#14213d'
+        background: '#f2c14e'
+        cornerRadius: 12
+      - id: confirm_quit
+        type: button
+        width: 220
+        height: 46
+        textKey: confirm.quit
+        focusOrder: 2
+        touchHitSize: 46
+        fontSize: 16
+        textColor: '#ffffff'
+        background: '#7a2340'
+        cornerRadius: 12

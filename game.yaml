@@ -104,6 +104,14 @@ input:
           key: "6"
         - kind: keyCode
           code: Digit6
+    - name: slotPrev
+      bindings:
+        - kind: gamepadButton
+          button: leftShoulder
+    - name: slotNext
+      bindings:
+        - kind: gamepadButton
+          button: rightShoulder
   axes:
     - name: moveX
       negative: left
