@@ -58,11 +58,11 @@ func (p pendingRun) run(version string) online.Run {
 	return online.Run{Score: p.Score, Ticks: p.Ticks, Tier: p.Tier, Kills: p.Kills, Knockouts: p.Knockouts, Cleared: p.Cleared, Seed: p.Seed, Version: version, At: p.At}
 }
 
-// loadState is how far a leaderboard view's board has loaded.
-type loadState uint8
+// boardState is how far a leaderboard view's board has loaded.
+type boardState uint8
 
 const (
-	boardIdle loadState = iota
+	boardIdle boardState = iota
 	boardLoading
 	boardLoaded
 	boardOffline
@@ -111,7 +111,7 @@ type onlineView struct {
 	board struct {
 		open  bool
 		tab   int
-		state [len(boardTabs)]loadState
+		state [len(boardTabs)]boardState
 		data  [len(boardTabs)]online.Board
 		rows  [boardShown]boardRow
 	}
