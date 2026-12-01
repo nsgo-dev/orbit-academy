@@ -22,23 +22,12 @@ nodes:
         textKey: settings.title
         fontSize: 22
         textColor: '#ffd76a'
-      - id: music
-        type: button
-        width: 240
-        height: 46
-        textKey: settings.music
-        focusOrder: 1
-        touchHitSize: 46
-        fontSize: 16
-        textColor: '#ffffff'
-        background: '#22305a'
-        cornerRadius: 12
       - id: sound
         type: button
         width: 240
         height: 46
         textKey: settings.sound
-        focusOrder: 2
+        focusOrder: 1
         touchHitSize: 46
         fontSize: 16
         textColor: '#ffffff'
@@ -49,7 +38,7 @@ nodes:
         width: 240
         height: 46
         textKey: settings.haptics
-        focusOrder: 3
+        focusOrder: 2
         touchHitSize: 46
         fontSize: 16
         textColor: '#ffffff'
@@ -60,7 +49,7 @@ nodes:
         width: 240
         height: 46
         textKey: settings.motion
-        focusOrder: 4
+        focusOrder: 3
         touchHitSize: 46
         fontSize: 16
         textColor: '#ffffff'
@@ -71,7 +60,7 @@ nodes:
         width: 240
         height: 46
         textKey: settings.back
-        focusOrder: 5
+        focusOrder: 4
         touchHitSize: 46
         fontSize: 17
         textColor: '#14213d'

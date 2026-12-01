@@ -180,6 +180,8 @@ const (
 	EventSpawn
 	// EventBoost: player Source's boost from Pickup rose to Level stacks; Amount is 0 when it was already at its most (Data.Pickups.Boosts).
 	EventBoost
+	// EventVictory: the final boss (Monster) fell at Pos while the human (Target) stood, which wins the run; Source is the player who struck the last blow, or zero. Every other monster is dispelled in the same step, each with an EventKill whose Source is zero.
+	EventVictory
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.

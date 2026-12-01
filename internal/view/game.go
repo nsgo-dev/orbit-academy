@@ -47,6 +47,8 @@ const (
 	stepRate = 60
 	// deathPause is how long the world plays on after the hero falls before the result shows, in steps.
 	deathPause = 100
+	// victoryPause is how long the world plays on after the final boss falls before the result shows, in steps: as long as the victory banner shows.
+	victoryPause = bannerTime * stepRate
 	// mouseDeadZone is how far from the hero, in view points, the cursor must be for a held button to walk.
 	mouseDeadZone = 14
 	// mouseFullSpeed is how far past the dead zone the cursor must be for full speed.
@@ -68,7 +70,7 @@ const (
 	screenResult
 )
 
-// run is one play from start to the hero's fall.
+// run is one play from start to the hero's fall or the final boss's.
 type run struct {
 	world  *sim.World
 	view   sim.View
@@ -77,9 +79,12 @@ type run struct {
 	inputs []sim.PlayerInput
 	// overTicks counts the steps since the hero fell, 0 while they stand.
 	overTicks int
-	firstRun  bool
-	result    score
-	newBest   bool
+	// wonTicks counts the steps since the final boss fell, 0 before; wonAt is the world tick it fell on, which ends the run's time.
+	wonTicks int
+	wonAt    int64
+	firstRun bool
+	result   score
+	newBest  bool
 }
 
 // gameOptions start the game in a known state, as the tests need.
@@ -144,6 +149,8 @@ type orbitGame struct {
 	// banner is a line shown across the top for a moment, such as the boss arriving.
 	banner      string
 	bannerUntil float64
+	// victoryUntil is when the victory banner, shown as the final boss falls, ends on the play clock.
+	victoryUntil float64
 	// areaBanner names the area and danger tier the hero just walked into, for a moment.
 	areaBanner      string
 	areaBannerUntil float64
@@ -151,8 +158,6 @@ type orbitGame struct {
 	heroTier int
 	// hpChip is the hero's health the HUD bar's pale chip shows, draining after a hit down to the health left.
 	hpChip float64
-	// toasts are the one-time hints of this run, the one showing first.
-	toasts toasts
 
 	size  core.Size
 	class gameui.DeviceClass
@@ -163,11 +168,9 @@ type orbitGame struct {
 		walking bool
 	}
 	boardExpanded bool
-	// sliding is the menu whose slider a finger or the mouse is dragging, nil when none is.
-	sliding      *gameui.BuiltScreen
-	tooltipSlot  int
-	tooltipUntil float64
-	slotPulse    [sim.MaxWeapons]float64
+	tooltipSlot   int
+	tooltipUntil  float64
+	slotPulse     [sim.MaxWeapons]float64
 
 	drawables   []drawable
 	bars        []hpBar
@@ -257,8 +260,6 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.haptics = input.NewHaptics(cx)
 	g.sounds = newSounds(cx, opts.project)
 	g.actions.Mixer = g.sounds.mixer
-	g.ui.music.OnChange = func(v float32) { g.setVolume(&g.prof.Music, v) }
-	g.ui.sound.OnChange = func(v float32) { g.setVolume(&g.prof.Sound, v) }
 	g.applySettings()
 	g.showTitle()
 	g.loadCore()
@@ -339,6 +340,7 @@ func (g *orbitGame) clicks() map[string]func() {
 		"quit":             g.askQuit,
 		"confirm_cancel":   g.closeConfirm,
 		"confirm_quit":     g.abandonRun,
+		"sound":            g.toggleSound,
 		"haptics":          g.toggleHaptics,
 		"motion":           g.toggleMotion,
 		"settings_back":    g.closeSettings,
@@ -384,7 +386,7 @@ func (g *orbitGame) touchDevice() bool { return g.cx.Env().Pointer() == core.Poi
 
 // applySettings makes the sound and haptics follow the profile, and the settings menu show them.
 func (g *orbitGame) applySettings() {
-	g.sounds.setVolumes(g.prof.Music, g.prof.Sound)
+	g.sounds.setEnabled(!g.prof.SoundOff)
 	g.haptics.SetEnabled(!g.prof.HapticsOff && g.touchDevice())
 	state := func(on bool) l10n.Arg {
 		if on {
@@ -393,7 +395,7 @@ func (g *orbitGame) applySettings() {
 		return l10n.Param("state", g.ui.t("settings.off"))
 	}
 	s := g.ui.settings
-	g.ui.music.Value, g.ui.sound.Value = float32(g.prof.Music), float32(g.prof.Sound)
+	button(s, "sound").Text = g.ui.t("settings.sound", state(!g.prof.SoundOff))
 	// Haptics follow the pointer, not the layout: a desktop window narrow enough for the tablet layout still has no touch screen to buzz.
 	hap := button(s, "haptics")
 	hap.Text = g.ui.t("settings.haptics", state(!g.prof.HapticsOff))
@@ -410,13 +412,8 @@ func (g *orbitGame) saveProfile() bool {
 	return err == nil
 }
 
-// setVolume sets one of the profile's volumes from its slider, in percent, saves the profile and plays the volumes at once.
-func (g *orbitGame) setVolume(vol *int, v float32) {
-	p := int(math.Round(float64(v)))
-	if p == *vol {
-		return
-	}
-	*vol = p
+func (g *orbitGame) toggleSound() {
+	g.prof.SoundOff = !g.prof.SoundOff
 	g.saveProfile()
 	g.applySettings()
 }
@@ -453,7 +450,6 @@ func (g *orbitGame) clearInput() {
 	g.actions.Reset()
 	g.touch.Reset()
 	g.mouse.walking = false
-	g.sliding = nil
 }
 
 // showTitle shows the title screen with the best run.
@@ -478,7 +474,11 @@ func (g *orbitGame) fillBest() {
 	best := g.ui.t("title.none")
 	if len(g.prof.Best) > 0 {
 		b := g.prof.Best[0]
-		best = g.ui.t("title.best", l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)), l10n.Param("kills", b.Kills))
+		key := "title.best"
+		if b.Cleared {
+			key = "title.bestCleared"
+		}
+		best = g.ui.t(key, l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)), l10n.Param("kills", b.Kills))
 	}
 	label(g.ui.title, "best").Text = best
 	// The other saved runs, best first, as their survival times.
@@ -521,8 +521,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.saveProfile()
 	g.looks = newLooks()
 	g.fx.clear()
-	g.hitStop, g.shake, g.hurt, g.banner, g.areaBanner = 0, 0, 0, "", ""
-	g.toasts = toasts{}
+	g.hitStop, g.shake, g.hurt, g.banner, g.areaBanner, g.victoryUntil = 0, 0, 0, "", "", 0
 	g.slotPulse = [sim.MaxWeapons]float64{}
 	g.tooltipUntil = 0
 	g.boardExpanded = false
@@ -564,8 +563,8 @@ func (g *orbitGame) askQuit() {
 	if g.screen != screenPlay || !g.paused {
 		return
 	}
-	// A run whose hero has already fallen is over, not given up: it goes to its result, recorded.
-	if g.run.world.Over() {
+	// A run whose hero has already fallen, or that is already won, is over, not given up: it goes to its result, recorded.
+	if g.run.world.Over() || g.run.world.Won() {
 		g.finishRun()
 		return
 	}
@@ -771,7 +770,6 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 	r := g.run
 	sec := dt.Seconds()
 	g.playClock += dt
-	g.ageToasts()
 	g.decayShake()
 	g.hurt = max(0, g.hurt-sec*3)
 	if g.hitStop > 0 {
@@ -790,9 +788,6 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 	g.looks.update(r.view, dt)
 	g.fx.update(sec)
 	g.followHero(sec)
-	if h, ok := r.view.Player(r.human); ok {
-		g.watchHints(h)
-	}
 	g.syncHUD()
 	if r.world.Over() {
 		r.overTicks++
@@ -800,6 +795,39 @@ func (g *orbitGame) stepPlay(dt time.Duration) {
 			g.finishRun()
 		}
 	}
+	if r.world.Won() {
+		r.wonTicks++
+		g.celebrate(r.wonTicks)
+		if r.wonTicks >= victoryPause {
+			g.finishRun()
+		}
+	}
+}
+
+// winStinger is the victory's fanfare: the level-up chime played as a rising arpeggio (root, major third, fifth, octave), as the steps after the final boss's fall each note starts on and its playback rate.
+var winStinger = [...]struct {
+	step int
+	rate float32
+}{{1, 1}, {14, 1.26}, {27, 1.5}, {44, 2}}
+
+// celebrate plays the victory, step by step after the final boss's fall: the fanfare's notes and bursts of confetti around the hero.
+func (g *orbitGame) celebrate(step int) {
+	for _, n := range winStinger {
+		if n.step == step {
+			g.sounds.play(sfxWin, n.rate)
+		}
+	}
+	if step%20 != 1 {
+		return
+	}
+	h, ok := g.run.view.Player(g.run.human)
+	if !ok {
+		return
+	}
+	view := g.cam.rect(g.viewSize())
+	x := h.Pos.X + g.fx.spread()*float64(view.Max.X-view.Min.X)*0.35
+	y := h.Pos.Y + g.fx.spread()*float64(view.Max.Y-view.Min.Y)*0.3
+	g.fx.confetti(x, y, 36)
 }
 
 // hpChipDrain is how fast the HUD health bar's pale chip drains down to the health left, in health points a second.
@@ -815,7 +843,6 @@ func (g *orbitGame) followHero(sec float64) {
 		g.heroTier = h.Tier
 		g.areaBanner = g.areaText(h.Tier)
 		g.areaBannerUntil = g.playClock.Seconds() + bannerTime
-		g.showHint(hintTier)
 	}
 	if h.HP >= g.hpChip {
 		g.hpChip = h.HP
@@ -833,12 +860,19 @@ func (g *orbitGame) areaText(tier int) string {
 func (g *orbitGame) finishRun() {
 	r := g.run
 	h, _ := r.view.Player(r.human)
+	now := r.view.Tick()
+	cleared := r.world.Won()
+	if cleared {
+		// A clear's time is when the final boss fell, not when the celebration ended.
+		now = r.wonAt
+	}
 	s := score{
-		Ticks:  h.SurvivalTicks(r.view.Tick()),
-		Kills:  h.Kills,
-		Tier:   h.FurthestTier,
-		Weapon: h.BestWeapon.Kind.String(),
-		Level:  h.BestWeapon.Level,
+		Ticks:   h.SurvivalTicks(now),
+		Kills:   h.Kills,
+		Tier:    h.FurthestTier,
+		Weapon:  h.BestWeapon.Kind.String(),
+		Level:   h.BestWeapon.Level,
+		Cleared: cleared,
 	}
 	r.result = s
 	// A best that could not be saved is not called a new record: it would be gone on the next launch.
@@ -857,7 +891,12 @@ func (g *orbitGame) fillResult() {
 	if k, ok := sim.WeaponKindByID(s.Weapon); ok {
 		weapon = g.data.Weapons[k].Name
 	}
-	label(ui.result, "result_time").Text = ui.t("result.time", l10n.Param("time", formatClock(float64(s.Ticks)/stepRate)))
+	title, timeKey := ui.t("result.title"), "result.time"
+	if s.Cleared {
+		title, timeKey = ui.t("result.cleared"), "result.clearTime"
+	}
+	label(ui.result, "result_title").Text = title
+	label(ui.result, "result_time").Text = ui.t(timeKey, l10n.Param("time", formatClock(float64(s.Ticks)/stepRate)))
 	label(ui.result, "result_kills").Text = ui.t("result.kills", l10n.Param("kills", s.Kills))
 	label(ui.result, "result_weapon").Text = ui.t("result.weapon", l10n.Param("weapon", weapon), l10n.Param("level", max(s.Level, 1)))
 	label(ui.result, "result_tier").Text = ui.t("result.tier", l10n.Param("area", ui.t("area."+areas[areaOf(s.Tier)])), l10n.Param("tier", s.Tier+1))
@@ -866,7 +905,11 @@ func (g *orbitGame) fillResult() {
 	if r.newBest {
 		prefix = ui.t("result.new")
 	}
-	label(ui.result, "result_best").Text = ui.t("result.best", l10n.Param("prefix", prefix), l10n.Param("time", formatClock(float64(best.Ticks)/stepRate)), l10n.Param("kills", best.Kills))
+	bestKey := "result.best"
+	if best.Cleared {
+		bestKey = "result.bestCleared"
+	}
+	label(ui.result, "result_best").Text = ui.t(bestKey, l10n.Param("prefix", prefix), l10n.Param("time", formatClock(float64(best.Ticks)/stepRate)), l10n.Param("kills", best.Kills))
 }
 
 // Screen shake, in view points.
@@ -999,7 +1042,6 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.fx.sparks(e.Pos.X, e.Pos.Y, 4, pickupGlow[e.Pickup], 90, 10)
 			}
 			if byHero {
-				g.showHint(pickupHint(e.Pickup))
 				switch e.Pickup {
 				case sim.PickupBox:
 					g.sounds.play(sfxChest, 1)
@@ -1071,7 +1113,6 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.freeze(freezeDecide)
 				g.kick(shakeClash)
 				g.haptics.Medium()
-				g.showHint(hintClash)
 			}
 		case sim.EventZap:
 			if seen {
@@ -1086,18 +1127,29 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 					g.sounds.play(sfxZap, float32(0.95+0.1*g.fx.rand()))
 				}
 			}
+		case sim.EventVictory:
+			r.wonAt = e.Tick
+			g.victoryUntil = g.playClock.Seconds() + bannerTime
+			g.stopMusic()
+			g.haptics.Success()
+			if h, ok := r.view.Player(r.human); ok {
+				g.fx.confetti(h.Pos.X, h.Pos.Y, 90)
+				g.fx.burst(h.Pos.X, h.Pos.Y, 90, 0.6, colorGold)
+			}
+			g.fx.sparks(e.Pos.X, e.Pos.Y, 40, colorGold, 280, 26)
+			g.kick(shakeBoss)
 		case sim.EventSpawn:
 			if e.Boss {
-				g.banner = g.data.Monsters[e.Monster].Name
+				name := g.data.Monsters[e.Monster].Name
+				g.banner = name
+				if e.Monster == g.data.FinalBoss() {
+					g.banner = g.ui.t("banner.final", l10n.Param("name", name))
+				}
 				g.bannerUntil = g.playClock.Seconds() + bannerTime
 				g.sounds.play(sfxHeavy, 0.7)
 				g.kick(shakeBoss)
-				g.showHint(hintBoss)
 			} else if e.Target.Kind == sim.RefPlayer && seen {
 				g.fx.motes(e.Pos.X, e.Pos.Y, 10, colorCyan, 20, 14, true)
-			}
-			if e.Target.Kind == sim.RefMonster {
-				g.showHint(hintMove)
 			}
 		}
 	}

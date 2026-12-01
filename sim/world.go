@@ -130,6 +130,9 @@ type World struct {
 	stepping    bool
 	botQueue    []int64
 	bossNext    int64
+	// finalSpawned is set once the run's length has passed and the final boss has appeared; won once it fell while the human stood.
+	finalSpawned bool
+	won          bool
 
 	directors [MaxTiers]*spawn.Director
 	// spawnBuf is reused by the active director's AppendStep every tick.
@@ -169,11 +172,10 @@ type tuned struct {
 	hitCooldown    int64
 	clash          int
 	contact        int
-	earlyHold      int64
-	earlyEnd       int64
 	pickupReady    int64
 	dropLife       int64
 	bossInterval   int64
+	runLength      int64
 	localInterval  int
 	botReplace     int64
 	botInitial     int64
@@ -231,11 +233,10 @@ func New(cfg Config) (*World, error) {
 		hitCooldown:    int64(ticks(d.Combat.HitCooldown)),
 		clash:          ticks(d.Combat.ClashReverseSeconds),
 		contact:        ticks(d.Combat.ContactCooldown),
-		earlyHold:      int64(ticks(d.Combat.EarlyContact.HoldSeconds)),
-		earlyEnd:       int64(ticks(d.Combat.EarlyContact.HoldSeconds + d.Combat.EarlyContact.RampSeconds)),
 		pickupReady:    int64(ticks(d.Pickups.ReadySeconds)),
 		dropLife:       int64(ticks(d.Pickups.DropLifetime)),
 		bossInterval:   int64(ticks(d.Boss.IntervalSeconds)),
+		runLength:      int64(ticks(d.Run.LengthSeconds)),
 		localInterval:  ticks(d.Spawning.Local.IntervalSeconds),
 		botReplace:     int64(ticks(d.Bots.ReplaceSeconds)),
 		botInitial:     int64(ticks(d.Bots.InitialSeconds)),
@@ -318,6 +319,12 @@ func (w *World) Over() bool {
 	p := w.playerByID(w.human)
 	return p == nil || !p.Alive
 }
+
+// Won reports whether the final boss has fallen while the human stood, which wins the run. A won run stays won: no monster spawns any more and nothing can hurt the human.
+func (w *World) Won() bool { return w.won }
+
+// RunTicks returns the run's length in ticks (Data.Run.LengthSeconds): when it has passed, the spawns stop and the final boss appears.
+func (w *World) RunTicks() int64 { return w.t.runLength }
 
 // Events returns what happened during the last Step, including what AddPlayer, AddBot and RemovePlayer did between the previous Step and that one. Events of calls made since the last Step show up only after the next Step, so each event is returned by exactly one Step's Events. The slice is reused by the next Step; copy what you keep.
 func (w *World) Events() []Event { return w.events }

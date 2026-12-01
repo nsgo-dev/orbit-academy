@@ -70,6 +70,11 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"hunt ramp":     {"huntFullSeconds: 240", "huntFullSeconds: 30"},
 		"hunt ratio":    {"huntRatio: 1.6", "huntRatio: 0.5"},
 		"drop misplace": {"        - item: heart\n          weight: 5\n", "        - item: drop\n          weight: 5\n"},
+		"run length":    {"lengthSeconds: 900", "lengthSeconds: 0"},
+		"final unknown": {"finalBoss: colossus", "finalBoss: dragon"},
+		"final is boss": {"finalBoss: colossus", "finalBoss: bigblob"},
+		"final in wave": {"            - enemy: jelly\n", "            - enemy: colossus\n"},
+		"final local":   {"local: [blob, jelly]", "local: [blob, colossus]"},
 	}
 	for name, c := range cases {
 		src := strings.Replace(string(EmbeddedData()), c[0], c[1], 1)
@@ -95,7 +100,7 @@ func TestDataLookups(t *testing.T) {
 			t.Fatal("Level does not clamp")
 		}
 	}
-	for _, id := range []string{"blob", "jelly", "shroom", "puff", "bigblob"} {
+	for _, id := range []string{"blob", "jelly", "shroom", "puff", "bigblob", "colossus"} {
 		if _, ok := d.MonsterKindByID(id); !ok {
 			t.Fatalf("monster %s missing", id)
 		}

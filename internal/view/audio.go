@@ -37,6 +37,8 @@ const (
 	sfxSwish
 	sfxChest
 	sfxLose
+	// sfxWin is the victory fanfare's note: the level-up chime again, its own voice so the notes of the rising arpeggio (winStinger) overlap and never wait on a level-up's gap.
+	sfxWin
 	numSfx
 )
 
@@ -60,6 +62,7 @@ var effectSpecs = [numSfx]effectSpec{
 	sfxSwish:   {"audio/swish.wav", -18.4, 0.45, 2, 90 * time.Millisecond},
 	sfxChest:   {"audio/chest.wav", -18.5, 0.95, 1, 300 * time.Millisecond},
 	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second},
+	sfxWin:     {"audio/levelup.wav", -14.1, 1, 4, 0},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.
@@ -72,9 +75,7 @@ func (s effectSpec) volume() float32 {
 
 // sounds plays the theme and the effects through a mixer whose buses game.yaml sets.
 type sounds struct {
-	mixer *sound.Mixer
-	// levels are the volumes game.yaml gives the music and sfx buses, which the player's volumes scale.
-	levels  [2]float32
+	mixer   *sound.Mixer
 	music   *sound.Music
 	effects [numSfx]*sound.Effect
 	last    [numSfx]time.Duration
@@ -84,17 +85,8 @@ type sounds struct {
 
 // newSounds loads every effect under cx. A sound that fails to load is logged and stays silent; the game plays on without it.
 func newSounds(cx *core.Scope, proj *project.File) *sounds {
-	s := &sounds{mixer: sound.NewMixer(cx, "orbitacademy.sound"), levels: [2]float32{1, 1}}
+	s := &sounds{mixer: sound.NewMixer(cx, "orbitacademy.sound")}
 	proj.ConfigureMixer(s.mixer)
-	if proj.Audio != nil {
-		for _, b := range proj.Audio.Buses {
-			for i, name := range [2]string{musicBus, sfxBus} {
-				if b.Name == name && b.Volume != nil {
-					s.levels[i] = *b.Volume
-				}
-			}
-		}
-	}
 	s.music = s.mixer.Music(musicBus)
 	s.music.Loop = true
 	for i := range numSfx {
@@ -134,19 +126,13 @@ func (s *sounds) startMusic() {
 
 func (s *sounds) stopMusic() { s.music.Stop(musicFade) }
 
-// setVolumes sets the music and the sound effects to the player's volumes, in percent of game.yaml's mix. The master stays at full: the version before the volumes turned the sound off with it, and the mixer keeps what it was last set to.
-func (s *sounds) setVolumes(music, sfx int) {
-	if err := s.mixer.SetMaster(1); err != nil {
-		log.Printf("orbitacademy: keeping the master volume: %v", err)
+// setEnabled turns every sound on or off.
+func (s *sounds) setEnabled(on bool) {
+	v := float32(0)
+	if on {
+		v = 1
 	}
-	for i, v := range [2]struct {
-		bus     string
-		percent int
-	}{{musicBus, music}, {sfxBus, sfx}} {
-		if err := s.mixer.SetVolume(v.bus, s.levels[i]*float32(v.percent)/100); err != nil {
-			log.Printf("orbitacademy: keeping the %s volume: %v", v.bus, err)
-		}
-	}
+	_ = s.mixer.SetMaster(v)
 }
 
 // pause pauses or resumes the effects with the game.

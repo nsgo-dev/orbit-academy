@@ -351,6 +351,10 @@ func (w *World) hitMonster(mi int, dmg float64, src *player, kind WeaponKind, kn
 // hitPlayer damages player pj and knocks it away from from. src is the attacking player, or nil when the monster attacker hit it.
 func (w *World) hitPlayer(pj int, dmg float64, src *player, kind WeaponKind, knockback float64, heavy bool, from Vec, attacker MonsterID) {
 	t := &w.players[pj]
+	if w.won && t.ID == w.human {
+		// A won run is over for the hero: nothing hurts them any more.
+		return
+	}
 	t.HP -= dmg
 	t.HitFlashTicks = w.t.hitFlash
 	n := t.Pos.Sub(from).Normalize()

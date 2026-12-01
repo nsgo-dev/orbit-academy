@@ -19,6 +19,10 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, boss bool, owner PlayerID) 
 	td := &w.data.Tiers[tier]
 	sp := &w.data.Spawning
 	mins := w.minutes()
+	if k == w.data.c.finalKind {
+		// The final boss's data is its strength at the run's end; only the danger tier scales it.
+		mins = 0
+	}
 	hp := float64(md.HP*td.HPScale) * (1 + float64(sp.HPPerMinute*mins))
 	dmg := float64(md.Damage*td.DamageScale) * (1 + float64(sp.DamagePerMinute*mins))
 	id := w.nextMonster
@@ -60,11 +64,12 @@ func (w *World) nearestPlayer(pos Vec, radius float64) (int, bool) {
 	return bi, bi >= 0
 }
 
-// chaseTarget returns the index of the player monster m goes for: its owner while the owner is alive within the chase radius, so the swarm spawned for a player comes for that player even past others, otherwise the nearest player within it.
+// chaseTarget returns the index of the player monster m goes for: its owner while the owner is alive within the chase radius (the final boss at any distance), so the swarm spawned for a player comes for that player even past others, otherwise the nearest player within it.
 func (w *World) chaseTarget(m *monster) (int, bool) {
 	if m.Owner != 0 {
 		if oi := w.playerIndex(m.Owner); oi >= 0 {
-			if o := &w.players[oi]; o.Alive && !o.removed && m.Pos.DistSq(o.Pos) <= w.t.chaseRadius*w.t.chaseRadius {
+			// The final boss hunts its owner, the human, wherever they run: the run is won only by facing it.
+			if o := &w.players[oi]; o.Alive && !o.removed && (m.Kind == w.data.c.finalKind || m.Pos.DistSq(o.Pos) <= w.t.chaseRadius*w.t.chaseRadius) {
 				return oi, true
 			}
 		}
@@ -204,18 +209,6 @@ func (w *World) separate(i int) {
 	}
 }
 
-// contactScale is what monster contact damage is scaled by now: combat.earlyContact.scale for its first holdSeconds of the run, rising evenly to 1 over its rampSeconds.
-func (w *World) contactScale() float64 {
-	if w.tick >= w.t.earlyEnd {
-		return 1
-	}
-	s := w.data.Combat.EarlyContact.Scale
-	if w.tick <= w.t.earlyHold {
-		return s
-	}
-	return s + (1-s)*float64(w.tick-w.t.earlyHold)/float64(w.t.earlyEnd-w.t.earlyHold)
-}
-
 // contacts lets monsters touching a player hurt it and keeps them out of the player's body.
 func (w *World) contacts() {
 	cb := &w.data.Combat
@@ -245,7 +238,7 @@ func (w *World) contacts() {
 				continue
 			}
 			m.contactTicks = w.t.contact
-			w.hitPlayer(pi, m.Damage*w.contactScale(), nil, 0, cb.ContactKnockback, m.Boss, m.Pos, m.ID)
+			w.hitPlayer(pi, m.Damage, nil, 0, cb.ContactKnockback, m.Boss, m.Pos, m.ID)
 		}
 	}
 }
@@ -265,12 +258,38 @@ func (w *World) killMonster(mi int, src *player) {
 	}
 	w.emit(ev)
 	w.dropLoot(w.data.Monsters[kind].Loot, pos)
+	if kind == w.data.c.finalKind {
+		w.winRun(id, pos, src)
+	}
 	if sk := w.data.c.splitKinds[kind]; sk >= 0 {
 		n := w.data.Monsters[kind].SplitCount
 		for i := 0; i < n; i++ {
 			off, _ := itemOffset(float64(id%7), i, n, w.data.Spawning.SplitScatter)
 			w.spawnMonster(MonsterKind(sk), pos.Add(off), false, owner)
 		}
+	}
+}
+
+// winRun wins the run as the final boss (id) falls at pos while the human stands: it emits EventVictory and dispels every other monster, each with a kill no one is credited for, dropping nothing.
+func (w *World) winRun(id MonsterID, pos Vec, src *player) {
+	h := w.humanPlayer()
+	if w.won || h == nil {
+		return
+	}
+	w.won = true
+	ev := Event{Kind: EventVictory, Target: PlayerRef(h.ID), Pos: pos, Monster: w.data.c.finalKind, Boss: true}
+	if src != nil {
+		ev.Source = src.ID
+	}
+	w.emit(ev)
+	for i := range w.monsters {
+		m := &w.monsters[i]
+		if !m.alive || m.ID == id {
+			continue
+		}
+		m.alive = false
+		m.HP = 0
+		w.emit(Event{Kind: EventKill, Target: MonsterRef(m.ID), Pos: m.Pos, Monster: m.Kind, Boss: m.Boss})
 	}
 }
 
@@ -316,9 +335,18 @@ func (w *World) enterTier(t int) {
 	dir.SkipDue()
 }
 
-// spawnMonsters runs the director of the human's tier, the boss timer and the local spawns around far bots.
+// spawnMonsters runs the director of the human's tier, the boss timer and the local spawns around far bots until the run's length has passed; then every spawn stops and the final boss appears near the human, once.
 func (w *World) spawnMonsters() {
 	h := w.humanPlayer()
+	if w.tick >= w.t.runLength {
+		if !w.finalSpawned && h != nil {
+			centre := h.Pos.Add(w.viewOffset)
+			p := spawn.RingPosition(w.bossRand, spawn.Vec2{X: centre.X, Y: centre.Y}, w.viewRect(centre), w.data.Boss.RingMargin)
+			// A world full of monsters tries again next tick.
+			w.finalSpawned = w.spawnMonster(w.data.c.finalKind, Vec{p.X, p.Y}, true, h.ID)
+		}
+		return
+	}
 	if h != nil {
 		tier := w.TierAt(h.Pos)
 		if tier != w.spawnTier {
@@ -333,6 +361,10 @@ func (w *World) spawnMonsters() {
 		if limit < 1 {
 			// SetMaxLive(0) restores the document's maxLive, so a closed cap is a cap of one that is already full.
 			limit, alive = 1, max(alive, 1)
+		}
+		if alive >= limit {
+			// A full swarm banks nothing: spawns that come due while it is full are dropped, so when room opens it goes to what the current waves send, not to a backlog of the earliest ones, and the mix keeps changing late in the run.
+			dir.SkipDue()
 		}
 		dir.SetMaxLive(limit)
 		dir.SetLive(alive)
@@ -388,13 +420,13 @@ func (w *World) localSpawns(h *player) {
 	}
 }
 
-// despawnMonsters silently removes monsters far from every player, checking a slice of them each tick.
+// despawnMonsters silently removes monsters far from every player, checking a slice of them each tick. The final boss stays: it is the run's end.
 func (w *World) despawnMonsters() {
 	every := int64(w.data.Spawning.DespawnCheckTicks)
 	r := w.data.Combat.DespawnDistance
 	for i := range w.monsters {
 		m := &w.monsters[i]
-		if !m.alive || (int64(m.ID)+w.tick)%every != 0 {
+		if !m.alive || m.Kind == w.data.c.finalKind || (int64(m.ID)+w.tick)%every != 0 {
 			continue
 		}
 		if _, ok := w.nearestPlayer(m.Pos, r); !ok {

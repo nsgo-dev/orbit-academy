@@ -5,6 +5,8 @@ strings:
   area.courtyard: 学院中庭
   area.forest: 魔法森林
   area.ruins: 水晶遗迹
+  banner.final: 最终试炼 · {name}
+  banner.victory: 试炼通关！
   boost.count: 数量 +{count}
   boost.damage: 伤害 +{percent}%
   boost.reach: 距离 +{percent}%
@@ -13,22 +15,6 @@ strings:
   confirm.cancel: 继续冒险
   confirm.quit: 放弃本局
   confirm.title: 放弃本局？
-  hint.boss: 首领出现：保持移动，击败它可得宝箱
-  hint.clash: 法器相撞会互相弹开
-  hint.lowhp: 生命危险：先避开魔物，找治愈药水
-  hint.move.keys: 法器会自动攻击靠近的魔物
-  hint.move.touch: 在屏幕左侧拖动移动，法器会自动攻击
-  hint.pickup.box: 宝箱：获得新法器或升级
-  hint.pickup.candy: 符文碎片：随机一件法器升级
-  hint.pickup.haste: 疾风徽章：所有法器转得更快
-  hint.pickup.heart: 治愈药水：恢复生命
-  hint.pickup.magnet: 引力护符：吸来附近的掉落物
-  hint.pickup.might: 力量结晶：所有法器伤害提升
-  hint.pickup.multi: 分身星饰：每种法器多一件
-  hint.pickup.reach: 扩环：所有法器的环绕更大
-  hint.pickup.weapon: 拾到法器：获得它，或升级已有的
-  hint.rival: 其他学员的法器也会伤到你，击败可得掉落
-  hint.tier: 离起点越远，魔物越强，奖励也越好
   hud.area: '{area} · 危险 {tier}'
   hud.board.collapse: 收起排行榜
   hud.board.expand: 展开排行榜
@@ -38,6 +24,7 @@ strings:
   hud.magnet: 引力护符 {seconds} 秒
   hud.pause: 暂停
   hud.row: '{rank}. {name} ★{power}'
+  hud.run: 试炼进度 {time} / {total}
   hud.settings: 设置
   hud.timer: '{time}'
   hud.weapon: '{weapon} Lv{level}'
@@ -47,6 +34,9 @@ strings:
   pause.title: 暂停
   popup.new: 获得 {weapon}
   result.best: '{prefix} {time} · 击败 {kills}'
+  result.bestCleared: '{prefix} 通关 {time} · 击败 {kills}'
+  result.clearTime: 通关时间 {time}
+  result.cleared: 试炼通关
   result.home: 返回标题
   result.kills: 击败数 {kills}
   result.new: 新纪录
@@ -59,13 +49,12 @@ strings:
   settings.back: 返回
   settings.haptics: 震动：{state}
   settings.motion: 减少动态：{state}
-  settings.music: 音乐
   settings.off: 关
   settings.on: 开
-  settings.sound: 音效
+  settings.sound: 音效：{state}
   settings.title: 设置
-  settings.volume: '{name} {percent}%'
   title.best: 最佳 {time} · 击败 {kills}
+  title.bestCleared: 最佳 通关 {time} · 击败 {kills}
   title.loading: 加载中…
   title.more: 其后 {times}
   title.none: 还没有记录

@@ -59,6 +59,7 @@ type Data struct {
 	Weapons  []WeaponData  `yaml:"weapons"`
 	Monsters []MonsterData `yaml:"monsters"`
 	Boss     BossData      `yaml:"boss"`
+	Run      RunData       `yaml:"run"`
 	Spawning SpawnData     `yaml:"spawning"`
 	Pickups  PickupData    `yaml:"pickups"`
 	Chunks   ChunkData     `yaml:"chunks"`
@@ -119,15 +120,6 @@ type CombatData struct {
 	Separation      float64 `yaml:"separation"`
 	MaxNeighbours   int     `yaml:"maxNeighbours"`
 	DespawnDistance float64 `yaml:"despawnDistance"`
-	// EarlyContact softens monster contact damage as a run starts, so a new player learns to move and grow their weapons before the swarm bites in full.
-	EarlyContact EarlyContactData `yaml:"earlyContact"`
-}
-
-// EarlyContactData is the ramp of monster contact damage at a run's start: contact damage is scaled by Scale for the first HoldSeconds of the run, then rises evenly to full over the next RampSeconds.
-type EarlyContactData struct {
-	Scale       float64 `yaml:"scale"`
-	HoldSeconds float64 `yaml:"holdSeconds"`
-	RampSeconds float64 `yaml:"rampSeconds"`
 }
 
 // WeaponData is one weapon kind with its level table, level 1 first.
@@ -205,6 +197,13 @@ type BossData struct {
 	Monster         string  `yaml:"monster"`
 	IntervalSeconds float64 `yaml:"intervalSeconds"`
 	RingMargin      float64 `yaml:"ringMargin"`
+}
+
+// RunData sets the run's goal: after LengthSeconds of match time every spawn stops and FinalBoss appears near the human; defeating it wins the run.
+type RunData struct {
+	LengthSeconds float64 `yaml:"lengthSeconds"`
+	// FinalBoss is the monster that ends the run. It is not meant for the spawn waves: it grows with the danger tier it appears in but not with match time (its data is its strength at the run's end), always chases the human and never despawns.
+	FinalBoss string `yaml:"finalBoss"`
 }
 
 // SpawnData tunes the live monster cap, growth over time and the light local spawns around far bots.
@@ -359,6 +358,7 @@ type compiled struct {
 	decorWeights []float64
 	names        []string
 	bossKind     MonsterKind
+	finalKind    MonsterKind
 	splitKinds   []int
 	tierLocal    [MaxTiers][]MonsterKind
 	maxMonsterR  float64
@@ -485,9 +485,6 @@ func (d *Data) compile() (*compiled, error) {
 	if cb.MaxNeighbours < 1 {
 		return nil, errors.New("combat.maxNeighbours must be positive")
 	}
-	if ec := cb.EarlyContact; ec.Scale < 0 || ec.Scale > 1 || !nonNegative(ec.HoldSeconds, ec.RampSeconds) {
-		return nil, errors.New("combat.earlyContact.scale must be in [0, 1] and its seconds not negative")
-	}
 	if len(d.Weapons) != int(NumWeaponKinds) {
 		return nil, fmt.Errorf("weapons must list exactly %d kinds", NumWeaponKinds)
 	}
@@ -579,6 +576,14 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, errors.New("boss needs a known monster and a positive interval")
 	}
 	c.bossKind = bk
+	fk, ok := c.monsterIndex[d.Run.FinalBoss]
+	if !ok || !positive(d.Run.LengthSeconds) {
+		return nil, errors.New("run needs a positive lengthSeconds and a known finalBoss monster")
+	}
+	if fk == bk || d.Monsters[fk].SplitInto != "" {
+		return nil, errors.New("run.finalBoss must be its own monster, not the recurring boss, and must not split")
+	}
+	c.finalKind = fk
 	s := d.Spawning
 	if s.CapStart < 0 || s.CapMax < s.CapStart || s.CapMax > w.MaxMonsters || !nonNegative(s.CapPerMinute, s.HPPerMinute, s.DamagePerMinute, s.SplitScatter) {
 		return nil, errors.New("spawning: need 0 <= capStart <= capMax <= world.maxMonsters and non-negative growth")
@@ -661,8 +666,8 @@ func (d *Data) compile() (*compiled, error) {
 		}
 		for _, id := range t.Local {
 			k, ok := c.monsterIndex[id]
-			if !ok {
-				return nil, fmt.Errorf("tier %d: local monster %q does not exist", ti, id)
+			if !ok || k == c.finalKind {
+				return nil, fmt.Errorf("tier %d: local monster %q does not exist or is the final boss", ti, id)
 			}
 			c.tierLocal[ti] = append(c.tierLocal[ti], k)
 		}
@@ -674,8 +679,8 @@ func (d *Data) compile() (*compiled, error) {
 		}
 		for _, wv := range t.Spawn.Waves {
 			for _, g := range wv.Groups {
-				if _, ok := c.monsterIndex[g.Enemy]; !ok {
-					return nil, fmt.Errorf("tier %d: spawn enemy %q does not exist", ti, g.Enemy)
+				if k, ok := c.monsterIndex[g.Enemy]; !ok || k == c.finalKind {
+					return nil, fmt.Errorf("tier %d: spawn enemy %q does not exist or is the final boss", ti, g.Enemy)
 				}
 				c.maxRingMargin = max(c.maxRingMargin, g.RingRadius)
 			}
@@ -720,6 +725,9 @@ func (d *Data) MonsterKindByID(id string) (MonsterKind, bool) {
 	k, ok := d.c.monsterIndex[id]
 	return k, ok
 }
+
+// FinalBoss returns the kind of the monster that ends the run (Data.Run.FinalBoss).
+func (d *Data) FinalBoss() MonsterKind { return d.c.finalKind }
 
 // Monster returns the data of a monster kind.
 func (d *Data) Monster(k MonsterKind) *MonsterData { return &d.Monsters[k] }

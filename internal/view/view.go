@@ -34,15 +34,9 @@ func (g *orbitGame) view() core.Node {
 		OnLayout: func(b core.Bounds) {
 			g.setSize(b.Size)
 		},
-		OnPress:     g.onPress,
-		OnMouseDown: g.onMouseDown,
-		OnMouseUp: func(ev core.MouseButtonEvent) {
-			g.mouse.walking = g.mouse.walking && ev.Button != core.MouseButtonLeft
-			if ev.Button == core.MouseButtonLeft {
-				g.endSlide(ev.Position)
-			}
-		},
-		OnTouch:      g.onTouch,
+		OnPress:      g.onPress,
+		OnMouseDown:  g.onMouseDown,
+		OnMouseUp:    func(ev core.MouseButtonEvent) { g.mouse.walking = g.mouse.walking && ev.Button != core.MouseButtonLeft },
 		OnMouseMove:  g.onMouseMove,
 		OnMouseLeave: func(core.MouseEvent) { g.mouse.inside, g.mouse.walking = false, false },
 		Children: []core.Node{
@@ -104,10 +98,13 @@ func (g *orbitGame) toggleBoard() {
 	g.syncHUD()
 }
 
-// onAccessibilityAction presses what a screen reader activates, a button of the menu on show or of the HUD, a weapon slot, or the phone's leaderboard, and moves the settings' volume sliders as it adjusts them.
+// onAccessibilityAction presses what a screen reader activates: a button of the menu on show or of the HUD, a weapon slot, or the phone's leaderboard.
 func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
+	if ev.Action != core.ActionActivate {
+		return
+	}
 	m := g.activeMenu()
-	if m == nil && g.screen == screenPlay && ev.Action == core.ActionActivate {
+	if m == nil && g.screen == screenPlay {
 		m = g.ui.hud
 		if ev.NodeID == boardToggle {
 			g.toggleBoard()
@@ -123,85 +120,14 @@ func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
 	if m == nil {
 		return
 	}
-	if sl, ok := m.Widget(ev.NodeID).(*gameui.Slider); ok && !sl.Hidden {
-		switch {
-		case ev.HasValue:
-			sl.SetValue(ev.Value)
-		case ev.Action == core.ActionIncrement:
-			sl.SetValue(sl.Value + sl.Step)
-		case ev.Action == core.ActionDecrement:
-			sl.SetValue(sl.Value - sl.Step)
-		}
-		return
-	}
-	if ev.Action != core.ActionActivate {
-		return
-	}
 	if b := button(m, ev.NodeID); b != nil && !b.Hidden && b.OnClick != nil {
 		b.OnClick()
 	}
 }
 
-// beginSlide starts dragging a slider of the menu on show when pos is over one, and reports whether it did. A tap on a slider sets it through onPress as well; the drag lets the finger or the mouse slide it.
-func (g *orbitGame) beginSlide(pos core.Point) bool {
-	m := g.activeMenu()
-	if m == nil {
-		return false
-	}
-	if _, ok := m.Root.HitTest(pos).(*gameui.Slider); !ok {
-		return false
-	}
-	g.sliding = m
-	m.Root.OnPointerDown(pos)
-	return true
-}
-
-// moveSlide follows the finger dragging a slider.
-func (g *orbitGame) moveSlide(pos core.Point) {
-	if g.sliding != nil {
-		g.sliding.Root.OnPointerMove(pos)
-	}
-}
-
-// endSlide lets go of the slider being dragged.
-func (g *orbitGame) endSlide(pos core.Point) {
-	if g.sliding != nil {
-		g.sliding.Root.OnPointerUp(pos)
-		g.sliding = nil
-	}
-}
-
-// onTouch drags the menus' sliders with a finger.
-func (g *orbitGame) onTouch(ev core.TouchEvent) {
-	var pos core.Point
-	found := false
-	for _, t := range ev.Touches {
-		if t.Changed {
-			pos, found = t.Position, true
-			break
-		}
-	}
-	if !found {
-		return
-	}
-	switch ev.Phase {
-	case core.TouchStart:
-		if g.sliding == nil {
-			g.beginSlide(pos)
-		}
-	case core.TouchMove:
-		g.moveSlide(pos)
-	case core.TouchEnd, core.TouchCancel:
-		g.endSlide(pos)
-	}
-}
-
-// onMouseDown starts dragging a menu's slider under the cursor, or walking toward the cursor while the left button is held over the world.
+// onMouseDown starts walking toward the cursor while the left button is held over the world.
 func (g *orbitGame) onMouseDown(ev core.MouseButtonEvent) {
 	g.mouse.pos = ev.Position
-	if ev.Button == core.MouseButtonLeft && g.beginSlide(ev.Position) {
-		return
-	}
 	if ev.Button != core.MouseButtonLeft || g.screen != screenPlay || g.activeMenu() != nil {
 		return
 	}
@@ -222,9 +148,7 @@ func (g *orbitGame) onMouseMove(ev core.MouseEvent) {
 	if ev.PressedButton != core.MouseButtonLeft {
 		g.mouse.walking = false
 	}
-	if g.sliding != nil {
-		g.moveSlide(ev.Position)
-	} else if m := g.activeMenu(); m != nil {
+	if m := g.activeMenu(); m != nil {
 		m.Root.OnPointerMove(ev.Position)
 	} else if g.screen == screenPlay {
 		g.ui.hud.Root.OnPointerMove(ev.Position)
@@ -255,12 +179,15 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 	}
 	if m != nil {
 		d.SetFillColor(colorScrim).FillRect(0, 0, float32(size.Width), float32(size.Height))
+		if m == g.ui.result && g.run != nil && g.run.result.Cleared {
+			g.drawConfettiRain(d, size)
+		}
 		m.SetSafeArea(safe)
 		m.Draw(d, bounds)
 		if m == g.ui.result {
 			g.drawResultPortrait(d)
 		}
-		g.ui.screenNodes(d, m)
+		screenNodes(d, m)
 	}
 }
 
@@ -310,15 +237,16 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.drawBoxArrow(d, p, safe)
 	g.drawBanner(d, "banner-area", g.areaBanner, g.areaBannerUntil, w/2, float32(safe.Top)+h*0.14, 22, colorGold)
 	g.drawBanner(d, "banner-boss", g.banner, g.bannerUntil, w/2, float32(safe.Top)+h*0.22, 26, core.RGB(0xff7aa8))
-	g.drawToast(d, w, h)
+	g.drawBanner(d, "banner-victory", g.ui.t("banner.victory"), g.victoryUntil, w/2, float32(safe.Top)+h*0.32, 40, colorGold)
 	g.ui.hud.SetSafeArea(safe)
 	g.ui.hud.Draw(d, core.Bounds{Size: size})
+	g.drawRunBar(d)
 	g.drawHPBar(d, hero)
 	g.drawSlots(d)
 	g.drawMagnet(d, hero)
 	g.drawBoosts(d, hero)
 	g.drawTooltip(d, safe)
-	g.ui.screenNodes(d, g.ui.hud)
+	screenNodes(d, g.ui.hud)
 	g.hudNodes(d, hero)
 	g.drawStick(d)
 }
@@ -338,6 +266,76 @@ func (g *orbitGame) drawBanner(d *core.Drawing, id, text string, until float64, 
 	d.Restore()
 	d.Node(core.CanvasNode{ID: id, TestID: id, Role: core.RoleText, Label: text, Live: core.LiveRegionPolite,
 		Bounds: core.Bounds{Origin: core.Point{X: core.Points(x - size*4), Y: core.Points(y - size/2)}, Size: core.Size{Width: core.Points(size * 8), Height: core.Points(size)}}})
+}
+
+// confettiBits is how many paper bits fall over a cleared run's result.
+const confettiBits = 70
+
+// drawConfettiRain draws paper bits in the student palette falling over the whole view, swaying and turning, behind a cleared run's result panel; with reduced motion they hang still where they are.
+func (g *orbitGame) drawConfettiRain(d *core.Drawing, size core.Size) {
+	w, h := float64(size.Width), float64(size.Height)
+	t := g.clock.Seconds()
+	if g.reduceMotion() {
+		t = 0
+	}
+	d.Save()
+	for i := range confettiBits {
+		// Fixed per-bit randoms from a hash of the index, so the rain needs no state.
+		r := func(k uint64) float64 {
+			x := (uint64(i)+1)*0x9e3779b97f4a7c15 + k*0xbf58476d1ce4e5b9
+			x ^= x >> 31
+			x *= 0x94d049bb133111eb
+			x ^= x >> 29
+			return float64(x%10000) / 10000
+		}
+		speed := 50 + 70*r(1)
+		y := math.Mod(r(2)*(h+40)+t*speed, h+40) - 20
+		x := r(3)*w + math.Sin(t*(0.8+r(4))+r(5)*6.3)*18
+		s := float32(4 + 3*r(6))
+		d.SetFillColor(confettiColors[i%len(confettiColors)])
+		d.SetAlpha(0.9)
+		d.Save()
+		d.Translate(float32(x), float32(y))
+		d.Rotate(float32(r(7)*6.3 + t*(r(8)*6-3)))
+		d.FillRect(-s, -s*0.5, 2*s, s)
+		d.Restore()
+	}
+	d.Restore()
+}
+
+// drawRunBar draws the run's progress toward its end under the HUD timer: a gold line filling up over the run's length, and once it is full and the final boss is out, a pink one.
+func (g *orbitGame) drawRunBar(d *core.Drawing) {
+	b, ok := g.runBarBounds()
+	if !ok {
+		return
+	}
+	x, y, bw, bh := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width), float32(b.Size.Height)
+	k := float32(min(1, float64(g.run.view.Tick())/float64(g.run.world.RunTicks())))
+	d.SetFillColor(core.RGBA(0xffffff, 0.22)).BeginPath().RoundRect(x, y, bw, bh, bh/2).Fill()
+	c := colorGold
+	if k >= 1 {
+		c = core.RGB(0xff7aa8)
+	}
+	if k > 0 {
+		d.SetFillColor(c).BeginPath().RoundRect(x, y, max(bw*k, bh), bh, bh/2).Fill()
+	}
+}
+
+// runBarBounds returns where the run's progress line sits: along the bottom of the timer's badge, or on a phone just under the timer, inside the stats row.
+func (g *orbitGame) runBarBounds() (core.Bounds, bool) {
+	w := g.ui.hud.Widget(g.ui.ids.timer)
+	if w == nil || w.Bounds().Size.Width <= 0 {
+		return core.Bounds{}, false
+	}
+	b := w.Bounds()
+	inset, below, height := core.Points(12), core.Points(-6), core.Points(2.5)
+	if g.class == gameui.DevicePhone {
+		inset, below, height = 0, 1, 2.5
+	}
+	return core.Bounds{
+		Origin: core.Point{X: b.Origin.X + inset, Y: b.Origin.Y + b.Size.Height + below},
+		Size:   core.Size{Width: b.Size.Width - 2*inset, Height: height},
+	}, true
 }
 
 // drawDanger draws a crimson glow along the screen's edges while the hero's health is low, deeper the lower it is, beating slowly; with reduced motion it holds still.
@@ -406,7 +404,7 @@ func (g *orbitGame) drawTitle(d *core.Drawing, size core.Size, safe core.Edges) 
 	cy := areaTop + (top-areaTop)*0.46
 	g.drawLogo(d, cx, cy, logoSize)
 	menu.Draw(d, core.Bounds{Size: size})
-	g.ui.screenNodes(d, menu)
+	screenNodes(d, menu)
 }
 
 // drawLogo draws 星环学院 at (cx, cy) with a ring of glowing blades orbiting it in perspective.
