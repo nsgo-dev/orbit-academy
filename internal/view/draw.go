@@ -218,6 +218,9 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		d.BeginPath().Ellipse(vx, vy, float32(m.Radius)*1.1*z, float32(m.Radius)*0.4*z).Fill()
 	}
 
+	// Dashing students leave fading afterimages on the ground behind them.
+	g.drawAfterimages(d, p)
+
 	// The y-sorted layer.
 	list := g.drawables[:0]
 	for i := range v.ChunkCount() {

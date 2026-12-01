@@ -496,18 +496,20 @@ func nanValue() float64 {
 	return z / z
 }
 
-// scripted returns inputs for every player: the human walks circles, bots wander in turn-based patterns.
+// scripted returns inputs for every player: the human walks circles, bots wander in turn-based patterns, and everyone presses the dash now and then, some presses landing while it cools down.
 func scripted(w *World, buf []PlayerInput) []PlayerInput {
 	buf = buf[:0]
 	v := w.View()
 	for i := 0; i < v.PlayerCount(); i++ {
 		p := v.PlayerAt(i)
 		if !p.Bot {
-			buf = append(buf, circleInput(p.ID, w.Tick(), 1200))
+			in := circleInput(p.ID, w.Tick(), 1200)
+			in.Input.Dash = w.Tick()%170 == 0
+			buf = append(buf, in)
 			continue
 		}
 		s, c := sincos(float64(uint32(p.ID)*7919+uint32(w.Tick()/90)) * 0.61)
-		buf = append(buf, PlayerInput{Player: p.ID, Input: Input{MoveX: c, MoveY: s}})
+		buf = append(buf, PlayerInput{Player: p.ID, Input: Input{MoveX: c, MoveY: s, Dash: (w.Tick()+int64(p.ID)*37)%260 == 0}})
 	}
 	return buf
 }

@@ -102,6 +102,16 @@ input:
           key: "6"
         - kind: keyCode
           code: Digit6
+    - name: dash
+      bindings:
+        - kind: key
+          key: space
+        - kind: key
+          key: shift
+        - kind: gamepadButton
+          button: south
+        - kind: mouseButton
+          button: right
     - name: slotPrev
       bindings:
         - kind: gamepadButton

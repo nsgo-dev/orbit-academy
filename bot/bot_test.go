@@ -138,12 +138,23 @@ func TestBotFleesMuchStrongerPlayerAtLowHP(t *testing.T) {
 		s := player(t, w, strong)
 		before := player(t, w, weak).Pos.Dist(s.Pos)
 		var mem Memory
+		// A hurt bot this close to a much stronger player dashes away, but no sooner than its reaction delay allows.
+		firstDash := -1
+		delay := int(math.Round(d.Bots.ReactionSeconds * float64(d.World.TickRate)))
 		for n := 0; n < 4*d.World.TickRate; n++ {
 			w.Step([]sim.PlayerInput{{Player: weak, Input: Think(w.View(), weak, &mem)}})
+			for _, e := range w.Events() {
+				if e.Kind == sim.EventDash && e.Source == weak && firstDash < 0 {
+					firstDash = n
+				}
+			}
 		}
 		p := player(t, w, weak)
 		after := p.Pos.Dist(player(t, w, strong).Pos)
-		t.Logf("%s: distance %.0f -> %.0f, HP %.0f, alive %v", pe.ID, before, after, p.HP, p.Alive)
+		t.Logf("%s: distance %.0f -> %.0f, HP %.0f, alive %v, first dash at step %d", pe.ID, before, after, p.HP, p.Alive, firstDash)
+		if firstDash < delay {
+			t.Fatalf("%s: the hurt bot dashed at step %d, want a dash away after its %d-step reaction delay", pe.ID, firstDash, delay)
+		}
 		if !p.Alive {
 			t.Fatalf("%s: died instead of fleeing", pe.ID)
 		}
@@ -248,6 +259,8 @@ type matchStats struct {
 	humanDied    bool
 	bots         int
 	stuck        []string
+	// botDashes counts the bots' dashes.
+	botDashes int
 }
 
 // match runs a world with auto bots driven by a Pool for the given seconds. The human follows human(v) and the run stops early when it dies.
@@ -287,6 +300,8 @@ func match(t *testing.T, d *sim.Data, seed uint64, seconds int, human func(v sim
 				st.pvpOnHuman += e.Amount
 			case e.Kind == sim.EventDeath && e.Target == sim.PlayerRef(h):
 				st.humanDied, st.humanKiller = true, e.Source
+			case e.Kind == sim.EventDash && fromBot:
+				st.botDashes++
 			}
 		}
 		if n%rate == 0 {
@@ -357,6 +372,9 @@ func TestMatchOfEightBotsFiveMinutes(t *testing.T) {
 		}
 		if st.botVsBotHits == 0 {
 			t.Fatalf("seed %d: bots never fought each other", seed)
+		}
+		if st.botDashes == 0 {
+			t.Fatalf("seed %d: bots never dashed", seed)
 		}
 	}
 }
@@ -457,4 +475,110 @@ func TestHeroFacesSwarmWithBots(t *testing.T) {
 		mean += m / seeds
 	}
 	t.Logf("%.1f monsters within 300 units of the idle hero on average in minute two", mean)
+}
+
+// pursuit is how a chase between a strong human and a weaker bot that runs from it went, in seconds from when the bot started running, -1 for what did not happen.
+type pursuit struct {
+	// ran is false when the bot never ran from the human out of its reach.
+	ran bool
+	// reached is when the human's orbit first reached the bot, the bot within the human's reach; hit is when one of the human's weapons first hit it.
+	reached, hit float64
+	// humanDashes and botDashes count the dashes each made in the chase.
+	humanDashes, botDashes int
+}
+
+// pursue puts a weak bot of the given personality 280 units from a strong human, who walks straight at it until the bot runs, out of the human's reach. From there the human chases it for up to limit seconds, walking straight at it and, when dash is set, dashing whenever the dash is ready and the bot is out of reach, as a player does who commits to the chase. The approach is the same with or without the dash, so both chases start from the same moment.
+func pursue(t *testing.T, d *sim.Data, seed uint64, personality int, dash bool, limit float64) pursuit {
+	t.Helper()
+	w := newWorld(t, d, seed, false)
+	human := add(t, w, sim.PlayerSpec{Name: "me", Skin: "hero", Weapons: []sim.WeaponState{weapon("star", 5), weapon("bubble", 3)}})
+	// The bot starts off to one side, differently for each seed, so the chases differ.
+	a := float64(seed) * 0.9
+	start := sim.Vec{X: 280 * math.Cos(a), Y: 280 * math.Sin(a)}
+	prey := add(t, w, sim.PlayerSpec{Name: "prey", Bot: true, Personality: personality, Pos: start, Weapons: []sim.WeaponState{weapon("star", 2)}})
+	var mem Memory
+	rate := float64(d.World.TickRate)
+	res := pursuit{reached: -1, hit: -1}
+	var chase int
+	for n := 1; n <= int(30*rate); n++ {
+		h, b := player(t, w, human), player(t, w, prey)
+		off := b.Pos.Sub(h.Pos)
+		dir := off.Normalize()
+		out := off.Len() > Reach(d, &h)+b.Radius
+		// The bot runs once the plan it acts on, past its reaction delay, steers it away from the human hard enough to override its wandering.
+		if !res.ran && out && mem.cur.mode == modeIdle && mem.cur.push.LenSq() >= 0.0225 {
+			res.ran = true
+		}
+		in := sim.Input{MoveX: dir.X, MoveY: dir.Y, Dash: dash && res.ran && h.DashCooldown == 0 && out}
+		w.Step([]sim.PlayerInput{{Player: human, Input: in}, {Player: prey, Input: Think(w.View(), prey, &mem)}})
+		if !res.ran {
+			continue
+		}
+		chase++
+		now := float64(chase) / rate
+		if h, b = player(t, w, human), player(t, w, prey); res.reached < 0 && h.Pos.Dist(b.Pos) < Reach(d, &h)+b.Radius {
+			res.reached = now
+		}
+		for _, e := range w.Events() {
+			switch {
+			case e.Kind == sim.EventDash && e.Source == human:
+				res.humanDashes++
+			case e.Kind == sim.EventDash && e.Source == prey:
+				res.botDashes++
+			case e.Kind == sim.EventHit && e.Source == human && e.Target == sim.PlayerRef(prey) && res.hit < 0:
+				res.hit = now
+			}
+		}
+		if now >= limit || res.hit >= 0 {
+			break
+		}
+	}
+	return res
+}
+
+// TestDashCatchesFleeingBot: a weaker bot runs from a stronger human at the same walking speed, and its weapons bounce the human's off, so a human who only walks seldom lands a hit on it soon, while one who dashes, breaking its guard, mostly does within a moment. A bot at full health does not dash away; only a hurt one does.
+func TestDashCatchesFleeingBot(t *testing.T) {
+	d := quietData(t, true)
+	// soon is "within a few seconds"; limit is how long a chase may go on.
+	const soon, limit = 3.0, 6
+	var n, walkSoon, walkHit, dashSoon, dashHit int
+	var walkSum, dashSum float64
+	for pi, pe := range d.Bots.Personalities {
+		for seed := uint64(1); seed <= 15; seed++ {
+			walk := pursue(t, d, seed, pi, false, limit)
+			run := pursue(t, d, seed, pi, true, limit)
+			t.Logf("%s seed %d: walking hit the bot after %.2f s, dashing after %.2f s and %d dashes (-1: not within %d s)", pe.ID, seed, walk.hit, run.hit, run.humanDashes, limit)
+			if !walk.ran || !run.ran {
+				t.Fatalf("%s seed %d: the bot never ran from the human", pe.ID, seed)
+			}
+			if walk.botDashes+run.botDashes > 0 {
+				t.Errorf("%s seed %d: a bot at full health dashed away", pe.ID, seed)
+			}
+			n++
+			if walk.hit >= 0 {
+				walkHit++
+				walkSum += walk.hit
+				if walk.hit <= soon {
+					walkSoon++
+				}
+			}
+			if run.hit >= 0 {
+				dashHit++
+				dashSum += run.hit
+				if run.hit <= soon {
+					dashSoon++
+				}
+			}
+		}
+	}
+	t.Logf("of %d chases, walking hit the bot within %.1f s in %d and within %d s in %d (mean %.2f s); dashing within %.1f s in %d and within %d s in %d (mean %.2f s)", n, soon, walkSoon, limit, walkHit, walkSum/float64(max(walkHit, 1)), soon, dashSoon, limit, dashHit, dashSum/float64(max(dashHit, 1)))
+	if dashSoon*5 < n*3 {
+		t.Errorf("dashing caught the running bot within %.1f s in only %d of %d chases, want three in five", soon, dashSoon, n)
+	}
+	if dashHit*6 < n*5 {
+		t.Errorf("dashing caught the running bot within %d s in only %d of %d chases, want five in six", limit, dashHit, n)
+	}
+	if walkSoon*6 > n {
+		t.Errorf("walking caught the running bot within %.1f s in %d of %d chases, want at most one in six", soon, walkSoon, n)
+	}
 }

@@ -113,6 +113,10 @@ func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
 			g.toggleBoard()
 			return
 		}
+		if ev.NodeID == dashControl {
+			g.queueDash()
+			return
+		}
 		for i, id := range g.ui.ids.slots {
 			if id == ev.NodeID {
 				g.showTooltip(i, tapTooltipTime)
@@ -206,6 +210,11 @@ func (g *orbitGame) onMouseDown(ev core.MouseButtonEvent) {
 		return
 	}
 	if g.ui.hud.Root.HitTest(ev.Position) != nil || g.slotAt(ev.Position) >= 0 {
+		return
+	}
+	// A click on the dash's dial by the weapon slots dashes rather than walks.
+	if g.dashDialHit(ev.Position) {
+		g.queueDash()
 		return
 	}
 	if g.class == gameui.DevicePhone {
@@ -331,9 +340,11 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	g.drawSlots(d)
 	g.drawMagnet(d, hero)
 	g.drawBoosts(d, hero)
+	g.drawDash(d, hero)
 	g.drawTooltip(d, safe)
 	g.ui.screenNodes(d, g.ui.hud)
 	g.hudNodes(d, hero)
+	g.dashNode(d, hero)
 	g.drawStick(d)
 }
 

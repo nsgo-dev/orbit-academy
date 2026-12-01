@@ -58,6 +58,8 @@ type plan struct {
 	outer float64
 	push  sim.Vec
 	noise float64
+	// dash makes the bot press its dash the first step the plan is active.
+	dash bool
 }
 
 type targetKind uint8
@@ -80,6 +82,8 @@ type candidate struct {
 	pos    sim.Vec
 	vel    sim.Vec
 	radius float64
+	// ttk is how long the bot's orbit takes to kill a monster candidate, in seconds.
+	ttk float64
 }
 
 // threat is a player or monster the bot keeps clear of; targets inside its safe circle lose most of their appeal, and those around a player none.
@@ -113,7 +117,9 @@ func Think(v sim.View, id sim.PlayerID, mem *Memory) sim.Input {
 	}
 	mem.activate(tick)
 	dir := mem.steer(d, &me, tick)
-	return sim.Input{MoveX: dir.X, MoveY: dir.Y}
+	dash := mem.cur.dash
+	mem.cur.dash = false
+	return sim.Input{MoveX: dir.X, MoveY: dir.Y, Dash: dash}
 }
 
 // init resets the memory for player id. The stream is seeded from the id alone, so a bot's choices depend only on what it sees.
@@ -187,6 +193,8 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 	}
 
 	var push sim.Vec
+	// cornered is whether a hurt bot has a stronger player within a dash of reaching it.
+	cornered := false
 	m.cands = m.cands[:0]
 	consider := func(c candidate) { m.cands = append(m.cands, c) }
 
@@ -210,6 +218,7 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 			if low {
 				safe += 160
 				w += 2.5
+				cornered = cornered || dist < theirReach+me.Radius+d.Player.Dash.Distance
 			}
 			m.threats = append(m.threats, threat{pos: o.Pos, safe: safe, player: true})
 			push = push.AddScaled(away, float64(w*falloff(dist, safe)))
@@ -251,7 +260,7 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 		if low && ttk > 0.5 {
 			score = float64(score * 0.3)
 		}
-		consider(candidate{key: targetKey{targetMonster, uint64(mo.ID)}, score: score, pos: mo.Pos, vel: mo.Vel, radius: mo.Radius})
+		consider(candidate{key: targetKey{targetMonster, uint64(mo.ID)}, score: score, pos: mo.Pos, vel: mo.Vel, radius: mo.Radius, ttk: ttk})
 	}
 
 	// Pickups: everyone wants them; farmers most, hearts more the lower the HP.
@@ -307,7 +316,32 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 			p.mode = modeWander
 		}
 	}
+	if me.DashCooldown == 0 {
+		p.dash = m.wantsDash(d, me, choice, &p, low, cornered)
+	}
 	return p
+}
+
+// A dash pays when it closes a gap a bot would otherwise walk for a while: the gap beyond the fight band, as a share of a dash's distance, from dashGapMin, below which walking does as well, to dashGapMax, past which the dash would not reach. A bot dashes onto a monster only when its orbit kills it within dashFarmTTK seconds.
+const (
+	dashGapMin  = 0.5
+	dashGapMax  = 1.5
+	dashFarmTTK = 1.2
+)
+
+// wantsDash decides whether the plan presses the dash: to close on a player the bot hunts, onto a monster it farms that dies quickly, and, only when hurt, to break away from a stronger player about to reach it. Every dash waits out the reaction delay with the plan, so a dash away comes late and a committed hunter can still catch a bot that runs.
+func (m *Memory) wantsDash(d *sim.Data, me *sim.PlayerState, choice candidate, p *plan, low, cornered bool) bool {
+	if low {
+		return cornered
+	}
+	if p.mode != modeFight || m.danger(choice.pos) < 1 {
+		return false
+	}
+	if choice.key.kind == targetMonster && choice.ttk > dashFarmTTK {
+		return false
+	}
+	gap := float64(me.Pos.Dist(choice.pos)-p.outer) / d.Player.Dash.Distance
+	return gap >= dashGapMin && gap <= dashGapMax
 }
 
 // danger returns the factor a target at pos keeps of its score: low inside a monster threat's safe circle, none around another player.

@@ -80,6 +80,9 @@ func (w *World) Checksum() uint64 {
 		h.b(p.Alive)
 		h.u(uint64(p.InvulnTicks))
 		h.u(uint64(p.MagnetTicks))
+		h.u(uint64(p.DashTicks))
+		h.u(uint64(p.DashCooldown))
+		h.v(p.DashDir)
 		for _, n := range p.Boosts {
 			h.u(uint64(n))
 		}

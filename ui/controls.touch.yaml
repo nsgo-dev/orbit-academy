@@ -13,3 +13,11 @@ controls:
     deadZone: 0.12
     floating: true
     radius: 52
+  - id: dash
+    kind: button
+    anchor: bottomRight
+    offset: {x: 18, y: 104}
+    size: {width: 66, height: 66}
+    label: 冲刺
+    action: dash
+    mode: tap

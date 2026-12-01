@@ -82,6 +82,9 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"final event":   {"monster: phantom}", "monster: colossus}"},
 		"final in wave": {"            - enemy: jelly\n", "            - enemy: colossus\n"},
 		"final local":   {"local: [blob, jelly]", "local: [blob, colossus]"},
+		"dash slow":     {"    distance: 90\n", "    distance: 20\n"},
+		"dash instant":  {"    seconds: 0.2\n", "    seconds: 0.001\n"},
+		"dash cooldown": {"    cooldown: 3.5\n", "    cooldown: -1\n"},
 	}
 	for name, c := range cases {
 		src := strings.Replace(string(EmbeddedData()), c[0], c[1], 1)

@@ -111,6 +111,16 @@ type PlayerData struct {
 	MagnetRadius    float64 `yaml:"magnetRadius"`
 	MagnetSeconds   float64 `yaml:"magnetSeconds"`
 	BodyPush        float64 `yaml:"bodyPush"`
+	// Dash is every player's active skill.
+	Dash DashData `yaml:"dash"`
+}
+
+// DashData tunes the dash: a burst of Distance units over Seconds in the direction the player moves, or faces when standing, starting fast and easing out to walking speed, then Cooldown seconds after it ends before the next one. For GuardBreak seconds from its start the dasher's weapons cut through other players' weapons instead of clashing with them, so a dash can carry an orbit through the guard of a rival that keeps away.
+type DashData struct {
+	Distance   float64 `yaml:"distance"`
+	Seconds    float64 `yaml:"seconds"`
+	Cooldown   float64 `yaml:"cooldown"`
+	GuardBreak float64 `yaml:"guardBreak"`
 }
 
 // CombatData tunes hits, clashes and monster contact.
@@ -427,6 +437,10 @@ type compiled struct {
 	maxMonsterR float64
 	// maxRingMargin is the widest margin any spawn ring adds beyond the camera.
 	maxRingMargin float64
+	// dashSpeeds is the dash's speed on each of its steps, easing out from its fastest to the walking speed; dashCooldown is the steps after it before the next.
+	dashSpeeds   []float64
+	dashCooldown int
+	dashBreak    int
 }
 
 // timedEvent is a timeline entry with its monster looked up.
@@ -590,6 +604,9 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, err
 	}
 	c := &compiled{monsterIndex: map[string]MonsterKind{}, pickupItems: map[string]pickupItem{}}
+	if err := c.compileDash(p, float64(w.TickRate)); err != nil {
+		return nil, err
+	}
 	if len(d.Monsters) == 0 || len(d.Monsters) > 255 {
 		return nil, errors.New("monsters must list 1 to 255 kinds")
 	}
@@ -852,6 +869,43 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 	// A boss fires at its warning, so the order of firing can differ from the timeline's; keep the timeline's among ties.
 	slices.SortStableFunc(c.schedule, func(a, b int) int { return cmp.Compare(c.timeline[a].fire, c.timeline[b].fire) })
 	return nil
+}
+
+// compileDash checks player.dash and works out the dash's speed on each step: falling in a straight line from its fastest to the walking speed, so the dash starts as a burst, hands over to walking without a slide, and its steps add up to its distance.
+func (c *compiled) compileDash(p PlayerData, rate float64) error {
+	ds := p.Dash
+	if !positive(ds.Distance, ds.Seconds) || !nonNegative(ds.Cooldown, ds.GuardBreak) {
+		return errors.New("player.dash: distance and seconds must be positive, cooldown and guardBreak not negative")
+	}
+	n := int(math.Round(float64(ds.Seconds * rate)))
+	if n < 1 {
+		return errors.New("player.dash.seconds must last at least one step")
+	}
+	// The mean speed over the dash's steps; the first step runs at about twice it less the walking speed, the last at about the walking speed.
+	mean := ds.Distance / (float64(n) / rate)
+	if mean <= p.Speed {
+		return fmt.Errorf("player.dash must be faster than walking: %.0f units in %.2f s is %.0f units a second, player.speed is %.0f", ds.Distance, ds.Seconds, mean, p.Speed)
+	}
+	first := float64(2*mean) - p.Speed
+	c.dashSpeeds = make([]float64, n)
+	for i := range n {
+		k := (float64(i) + 0.5) / float64(n)
+		c.dashSpeeds[i] = first + float64((p.Speed-first)*k)
+	}
+	c.dashCooldown = int(math.Round(float64(ds.Cooldown * rate)))
+	c.dashBreak = int(math.Round(float64(ds.GuardBreak * rate)))
+	if c.dashBreak > n+c.dashCooldown {
+		return errors.New("player.dash.guardBreak must end before the next dash can start")
+	}
+	return nil
+}
+
+// DashTicks returns how many steps a dash lasts and how many steps after it ends before the player can dash again.
+func (d *Data) DashTicks() (dash, cooldown int) { return len(d.c.dashSpeeds), d.c.dashCooldown }
+
+// BreaksGuard reports whether p's weapons cut through other players' weapons now: for Player.Dash.GuardBreak seconds from the start of its last dash.
+func (d *Data) BreaksGuard(p *PlayerState) bool {
+	return p.DashCooldown > 0 && len(d.c.dashSpeeds)+d.c.dashCooldown-p.DashCooldown < d.c.dashBreak
 }
 
 // MonsterKindByID returns the monster kind with the given id.

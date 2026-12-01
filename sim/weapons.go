@@ -222,6 +222,10 @@ func (w *World) clashes() {
 			if !pa.Alive || !pb.Alive || wa.ReverseTicks > 0 || wb.ReverseTicks > 0 {
 				continue
 			}
+			// A dash breaks a guard: for a moment from a dash's start the dasher's weapons pass the other's without a bounce, so a dash carries an orbit onto a rival that keeps away, and a rival dashing away is not knocked back into it.
+			if w.data.BreaksGuard(&pa.PlayerState) || w.data.BreaksGuard(&pb.PlayerState) {
+				continue
+			}
 			// The whole weapon set of both players reverses, not only the two weapons that touched.
 			for s := 0; s < pa.NumWeapons; s++ {
 				pa.Weapons[s].ReverseTicks = w.t.clash
