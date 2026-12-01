@@ -341,6 +341,7 @@ func (g *orbitGame) drawPlay(d *core.Drawing, size core.Size, safe core.Edges) {
 	if g.screen != screenPlay {
 		return
 	}
+	g.drawObjective(d, p, safe, hero)
 	g.drawBoxArrow(d, p, safe)
 	g.drawBossArrows(d, p, safe)
 	g.drawBanner(d, "banner-area", g.areaBanner, g.areaBannerUntil, w/2, float32(safe.Top)+h*0.14, 22, colorGold)

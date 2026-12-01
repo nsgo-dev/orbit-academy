@@ -74,6 +74,7 @@ const (
 	drawPickup
 	drawItem
 	drawGhost
+	drawLandmark
 )
 
 // drawImage draws img with its centre at (x, y) in the view, w points wide, turned by rot and mirrored when flip is set.
@@ -189,6 +190,9 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		}
 	}
 
+	// The landmarks' circles and seals lie on the ground.
+	g.drawLandmarkGround(d, p)
+
 	// Level-up rune circles glow on the ground under their player.
 	for _, rg := range g.fx.rings {
 		g.drawRing(d, p, rg)
@@ -243,6 +247,11 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 			list = append(list, drawable{y: dec.Pos.Y, kind: drawDecor, i: int32(i), j: int32(j)})
 		}
 	}
+	for i := range v.LandmarkCount() {
+		if l := v.LandmarkAt(i); contains(view, l.Pos.X, l.Pos.Y, 220) {
+			list = append(list, drawable{y: l.Pos.Y, kind: drawLandmark, i: int32(i)})
+		}
+	}
 	for i := range v.PlayerCount() {
 		pl := v.PlayerAt(i)
 		if pl.Alive && contains(view, pl.Pos.X, pl.Pos.Y, 90) {
@@ -287,6 +296,8 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 			g.drawItem(d, p, v.ItemAt(int(it.i)), alpha)
 		case drawGhost:
 			g.drawGhost(d, p, g.fx.ghosts[it.i])
+		case drawLandmark:
+			g.drawLandmark(d, p, v.LandmarkAt(int(it.i)))
 		}
 	}
 
@@ -461,7 +472,7 @@ const circleChance = 35
 // landmarkGap is the least distance, in world units, between two landmarks the view shows in a chunk.
 const landmarkGap = 200
 
-// hiddenLandmarks returns a bit per decoration of chunk c that the view leaves out, so landmarks stay sparse as DESIGN.md asks: each landmark kind shows at most once in a chunk, a magic circle only in some chunks, and no landmark stands on another. The world generates more; decorations are visual only, so thinning them here changes no rule.
+// hiddenLandmarks returns a bit per decoration of chunk c that the view leaves out, so landmarks stay sparse as DESIGN.md asks: each landmark kind shows at most once in a chunk, a magic circle only in some chunks, no landmark stands on another, and nothing stands on a star altar or a sealed vault. The world generates more; decorations are visual only, so thinning them here changes no rule.
 func (g *orbitGame) hiddenLandmarks(c *sim.ChunkState) uint32 {
 	var hidden uint32
 	var seen [8]string
@@ -474,6 +485,10 @@ func (g *orbitGame) hiddenLandmarks(c *sim.ChunkState) uint32 {
 	h ^= h >> 13
 	list := c.DecorationList()
 	for j, dec := range list {
+		if g.nearLandmark(dec.Pos) {
+			hidden |= 1 << j
+			continue
+		}
 		id := g.data.Chunks.Kinds[dec.Kind].ID
 		if !landmarkKinds[id] {
 			continue
@@ -1055,21 +1070,30 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 
 // drawEdgeArrow points from the edge of the view to world point target when it is off screen: a navy badge rimmed in colour c with icon drawn at its centre, and an arrowhead in c, pulsing gently unless motion is reduced.
 func (g *orbitGame) drawEdgeArrow(d *core.Drawing, p projection, safe core.Edges, target sim.Vec, c core.Color, icon func(d *core.Drawing)) {
+	g.drawEdgeArrowAt(d, p, safe, target, c, icon)
+}
+
+// drawEdgeArrowAt is drawEdgeArrow, reporting where the badge's centre is, and false when target is on screen and nothing was drawn.
+func (g *orbitGame) drawEdgeArrowAt(d *core.Drawing, p projection, safe core.Edges, target sim.Vec, c core.Color, icon func(d *core.Drawing)) (float32, float32, bool) {
 	if contains(p.worldRect(), target.X, target.Y, -24) {
-		return
+		return 0, 0, false
 	}
 	cx, cy := float32(p.w/2), float32(p.h/2)
 	tx, ty := p.toView(target.X, target.Y)
 	dx, dy := tx-cx, ty-cy
 	l := float32(math.Hypot(float64(dx), float64(dy)))
 	if l < 1 {
-		return
+		return 0, 0, false
 	}
 	dx, dy = dx/l, dy/l
 	// Keep to the edges, clear of the HUD's top rows (the timer and kills, the health bar and area) and, outside phones, the hotbar along the bottom.
 	margin := float32(30)
 	left, right := float32(safe.Left)+margin, float32(p.w)-float32(safe.Right)-margin
 	top, bottom := float32(safe.Top)+margin+64, float32(p.h)-float32(safe.Bottom)-margin
+	// Clear of the objective line and, while they show, the countdown and the power under it, on the left where they stand.
+	if gt := g.guideTop(); gt > 0 && dx < 0 {
+		top = max(top, gt+margin)
+	}
 	if g.class != gameui.DevicePhone {
 		bottom -= 70
 	}
@@ -1102,6 +1126,7 @@ func (g *orbitGame) drawEdgeArrow(d *core.Drawing, p projection, safe core.Edges
 	d.Rotate(float32(math.Atan2(float64(dy), float64(dx))))
 	d.SetFillColor(c).BeginPath().MoveTo(31*pulse, 0).LineTo(22*pulse, -7).LineTo(22*pulse, 7).ClosePath().Fill()
 	d.Restore()
+	return ax, ay, true
 }
 
 // formatClock formats seconds as m:ss.

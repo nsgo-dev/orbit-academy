@@ -10,7 +10,7 @@ All files: model `gpt-image-2` via EveryAPI `/v1/images/edits`, n=1. Reference i
 
 > Game asset in exactly the art style of the reference image: bright western-fantasy anime game art, clean anime cel shading, confident clean line art, flat cel shadows with one soft gradient, crisp rim light, vivid blue-gold magic academy palette. Original design, not from any existing game or franchise. No text, no letters, no numbers, no runes that look like letters, no watermark, no UI, no frame, no border, no cast shadow on the ground.
 
-Sprite post-processing (ImageMagick 7): `-channel A -level 3%,100%` to clear faint alpha noise, `-trim +repage`, fit within (max-4) px, 2 px transparent border, PNG32. Max sizes: weapons 192, pickups 160, decor 384, fx spark 96 / mote 64 / ring 128.
+Sprite post-processing (ImageMagick 7): `-channel A -level 3%,100%` to clear faint alpha noise, `-trim +repage`, fit within (max-4) px, 2 px transparent border, PNG32. Max sizes: weapons 192, pickups 160, decor and landmarks 384, fx spark 96 / mote 64 / ring 128.
 
 Effects additionally: RGB set to pure white, alpha = original alpha x luminance, `-level 0,92%`, so they can be tinted in code.
 
@@ -211,6 +211,24 @@ Background: transparent. References: ref.png. Kept still: work/static/keep/tree_
 Background: transparent. References: ref.png. Kept still: work/static/keep/tree_ruins.png.
 
 > A single isolated map decoration for a top-down game, seen from above in a three-quarter view (camera high, looking down at about 50 degrees), centered, fully visible with margin, on a fully transparent background, nothing else in the image, no ground patch under it, no shadow. Subject: a large crystal cluster: a big cluster of tall pale blue and cyan crystal spires growing from a small rock base, glowing softly, like the floating crystals in the reference. 
+
+#### `resources/sprites/landmarks/altar.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository decorations `resources/sprites/decor/puddle_courtyard.png` and `resources/sprites/decor/rock_courtyard.png`. Post-processing as above, fitted within 380 px (decor size).
+
+> A single isolated map landmark for a top-down game, seen from above in a three-quarter view (camera high, looking down at about 50 degrees), centered, fully visible with margin, on a fully transparent background, nothing else in the image, no ground patch under it, no shadow. Same outline weight and rendering as the reference decorations. Subject: a star altar: a round two-step pedestal of pale cream stone with gold trim, on top a large floating eight-pointed star crystal glowing soft gold and white, small cyan crystal shards around the pedestal's rim, a few gold sparkles. The star is a simple geometric shape. Compact and symmetrical, readable at small size, taller than wide.
+
+#### `resources/sprites/landmarks/vault.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the in-repository pickup `resources/sprites/pickups/box.png` and decoration `resources/sprites/decor/rock_ruins.png`. Post-processing as above, fitted within 380 px (decor size).
+
+> A single isolated map landmark for a top-down game, seen from above in a three-quarter view (camera high, looking down at about 50 degrees), centered, fully visible with margin, on a fully transparent background, nothing else in the image, no ground patch under it, no shadow. Same outline weight and rendering as the reference decorations. Subject: a sealed treasure vault: a squat ancient stone shrine with a heavy rounded double door of dark blue-grey stone with gold bands, the door crossed by two glowing violet chains held by a round gold seal medallion with a simple geometric star emblem, small cyan crystals at its base. Compact, readable at small size, about as wide as tall.
+
+#### `resources/sprites/landmarks/vault_open.png`
+
+Background: transparent. Quality: high, size 1024x1024. References: the generated still of `vault.png` resized to 1024 px (first) and the in-repository pickup `resources/sprites/pickups/box.png`, so the opened vault is the same building. Post-processing as above, fitted within 380 px (decor size).
+
+> A single isolated map landmark for a top-down game, seen from above in a three-quarter view (camera high, looking down at about 50 degrees), centered, fully visible with margin, on a fully transparent background, nothing else in the image, no ground patch under it, no shadow. Same outline weight and rendering as the reference decorations. Subject: exactly the same treasure vault shrine as the first reference image, same shape, colours, gold bands and crystals, seen from the same angle, but opened: its double door stands wide open, the violet chains lie broken on the ground in front and the seal medallion is gone, the dark interior glows with warm soft gold light. Compact, readable at small size, about as wide as tall.
 
 #### `resources/sprites/fx/spark.png`
 

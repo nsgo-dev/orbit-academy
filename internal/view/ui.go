@@ -448,6 +448,7 @@ func (g *orbitGame) syncHUD() {
 		}
 	}
 	s.shown.valid, s.shown.ticks, s.shown.kills, s.shown.tier = true, ticks, h.Kills, h.Tier
+	g.syncGuidance(h)
 	if l := label(s.hud, "hint_desktop"); l != nil {
 		l.Hidden = s.class != gameui.DeviceDesktop && s.class != gameui.DeviceUltrawide || !r.firstRun || r.view.Seconds() > hintSeconds
 	}

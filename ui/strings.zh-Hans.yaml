@@ -24,11 +24,14 @@ strings:
   dir.se: 东南
   dir.sw: 西南
   dir.w: 西
+  hint.altar: 星辉祭坛：站进光圈守住它，点亮后三选一，还能获得星辉
   hint.boss: 首领出现：保持移动，击败它可得宝箱
   hint.clash: 法器相撞会互相弹开
+  hint.final: 星辉越多，你对星蚀巨像的伤害越高
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
   hint.move.keys: 法器会自动攻击靠近的魔物
   hint.move.touch: 在屏幕左侧拖动移动，法器会自动攻击
+  hint.objective: 跟着青色箭头完成目标，一步步走向更远的区域
   hint.pickup.box: 宝箱：三选一，挑一项奖励
   hint.pickup.candy: 符文碎片：集满符文槽，随机一件法器升级
   hint.pickup.guard: 守护盾徽：受到的伤害减少
@@ -44,12 +47,15 @@ strings:
   hint.pickup.weapon: 拾到法器：获得它，或升级已有的
   hint.rival: 其他学员的法器也会伤到你，击败可得掉落
   hint.tier: 离起点越远，魔物越强，奖励也越好
+  hint.vault: 封印宝库：击败守护的精英，宝库就会打开
   hud.area: '{area} · 危险 {tier}'
+  hud.arrow: 目标 {dir}方向 距离 {dist}
   hud.board.collapse: 收起排行榜
   hud.board.expand: 展开排行榜
   hud.dash: 冲刺
   hud.dashCooling: 冲刺 · {seconds} 秒后可用
   hud.dashKey: 空格
+  hud.final: 星蚀巨像将在 {time} 后降临
   hud.hint: WASD / 方向键 移动
   hud.hp: 生命 {hp}/{max}
   hud.kills: 击败 {kills}
@@ -59,17 +65,30 @@ strings:
   hud.map.collapse: 收起小地图
   hud.map.even: 势均力敌
   hud.map.expand: 展开小地图
+  hud.map.landmark: '{name} {dir}方向 距离 {dist}'
   hud.map.none: 附近没有同学和首领
   hud.map.rival: 最近的同学 {name}（{standing}）{dir}方向 距离 {dist}
   hud.map.sep: ；
   hud.map.stronger: 比你强
   hud.map.weaker: 比你弱
+  hud.objective: 目标 {n}/{total} · {text}
+  hud.objectiveDone: 目标全部完成 · 探索{area}
+  hud.objectiveWait: 下一个目标 · {time} 后
   hud.pause: 暂停
+  hud.power: 战力 {power}/推荐 {recommended} · 星辉 {starlight}/{need}
   hud.row: '{rank}. {name} {score}'
   hud.run: 试炼进度 {time} / {total}
   hud.settings: 设置
   hud.timer: '{time}'
   hud.weapon: '{weapon} Lv{level}'
+  landmark.altar: 星辉祭坛
+  landmark.vault: 封印宝库
+  objective.altar: 激活星辉祭坛
+  objective.altarIn: 激活{area}的星辉祭坛
+  objective.elite: 击败一只精英
+  objective.reach: 前往{area}
+  objective.vault: 开启封印宝库
+  objective.vaultIn: 开启{area}的封印宝库
   offer.card: '{name}，{change}，{effect}'
   offer.count: 数量 {from} → {to}
   offer.damage: 伤害 {from} → {to}
@@ -103,7 +122,9 @@ strings:
   pickup.swift: 轻灵羽靴
   pickup.vigor: 生命护符
   popup.new: 获得 {weapon}
+  popup.objective: 目标完成！
   popup.shard: 符文 {have}/{need}
+  popup.starlight: 星辉 ×{count}
   result.best: 最佳 {score} 分 · 还差 {diff} 分
   result.bestCleared: 最佳 通关 {score} 分
   result.bestPlain: 最佳 {score} 分

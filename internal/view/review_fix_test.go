@@ -254,7 +254,7 @@ func TestTitleListsSavedRuns(t *testing.T) {
 	}
 }
 
-// TestLandmarksStaySparse thins many generated chunks and checks no chunk shows a landmark kind twice or two landmarks on top of each other, and that most chunks show no magic circle.
+// TestLandmarksStaySparse thins many generated chunks and checks no chunk shows a landmark kind twice or two landmarks on top of each other, that most chunks show no magic circle, and that nothing stands on the run's star altars and sealed vaults while filler elsewhere always shows.
 func TestLandmarksStaySparse(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	app.Key("enter")
@@ -278,6 +278,13 @@ func TestLandmarksStaySparse(t *testing.T) {
 			var kept []sim.Vec
 			for j, dec := range c.DecorationList() {
 				id := kinds[dec.Kind].ID
+				// Nothing stands on a star altar or a sealed vault: whatever lies near one of the run's landmarks is hidden, filler included.
+				if g.nearLandmark(dec.Pos) {
+					if hidden&(1<<j) == 0 {
+						t.Fatalf("chunk %v shows %s on a landmark", c.Key, id)
+					}
+					continue
+				}
 				if hidden&(1<<j) != 0 || !landmarkKinds[id] {
 					if !landmarkKinds[id] && hidden&(1<<j) != 0 {
 						t.Fatalf("chunk %v hides filler %s", c.Key, id)

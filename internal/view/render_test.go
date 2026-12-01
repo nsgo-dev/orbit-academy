@@ -166,7 +166,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the objective line and its arrow, a star altar being held, a sealed vault, the countdown to the final boss with the hero's power, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -270,6 +270,9 @@ func TestRenderScreens(t *testing.T) {
 
 			// The run's peaks: an elite, a charge's lane and a boss's warning.
 			eventShots(t, app, g, dev)
+
+			// The guidance: the objective line and its arrow, a star altar held through its wave, a sealed vault and the countdown to the final boss with the hero's power.
+			guidanceShots(t, app, g, dev)
 
 			// The radar in a fight with students, the boss and a chest; a phone opens it with its button.
 			minimapScene(t, app, g)
