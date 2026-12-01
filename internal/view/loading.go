@@ -156,6 +156,10 @@ var loadKiB = map[string]int{
 	"sprites/pickups/magnet.png":   33,
 	"sprites/pickups/might.png":    28,
 	"sprites/pickups/multi.png":    29,
+	"sprites/pickups/vigor.png":    33,
+	"sprites/pickups/swift.png":    33,
+	"sprites/pickups/guard.png":    36,
+	"sprites/pickups/regen.png":    24,
 	"sprites/pickups/reach.png":    29,
 }
 
