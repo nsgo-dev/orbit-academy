@@ -538,3 +538,57 @@ func TestFightingMakesFeedback(t *testing.T) {
 		t.Error("the hero levelled up without a rune circle")
 	}
 }
+
+// TestDesktopStartsMaximized checks that a desktop window is maximized once as the game first shows, that one already maximized or in full screen is left as it is, that phones are not asked, and that a player who restores the window keeps it so.
+func TestDesktopStartsMaximized(t *testing.T) {
+	toggles := func(app *nsgotest.App) int {
+		n := 0
+		for _, r := range app.Window {
+			if r.Action == nsgotest.WindowToggleMaximize {
+				n++
+			}
+		}
+		return n
+	}
+	// The platform reports the window's frame with its state; before that report the window's state is unknown.
+	frame := core.WindowFrame{X: 80, Y: 60, Width: 1440, Height: 900, Move: true}
+	mac := func(env core.Environment) nsgotest.Option {
+		env.OS, env.WindowFrame = core.OSMacOS, frame
+		return nsgotest.Environment(env)
+	}
+	app, _ := startGame(t, desktopDev, mac(core.Environment{}))
+	if n := toggles(app); n != 1 {
+		t.Fatalf("a desktop window opening restored was asked to maximize %d times, want once", n)
+	}
+	// The player restores the window, then it is laid out again: the game does not maximize it a second time.
+	env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, WindowFrame: frame, Maximized: true}
+	app.SetEnvironment(env)
+	app.Advance(stepTime)
+	env.Maximized = false
+	app.SetEnvironment(env)
+	app.Resize(1100, 700)
+	app.Advance(stepTime)
+	if n := toggles(app); n != 1 {
+		t.Errorf("after the player restored the window it was asked to maximize %d times in all, want once", n)
+	}
+	for name, env := range map[string]core.Environment{"maximized": {Maximized: true}, "in full screen": {FullScreen: true}} {
+		app, _ := startGame(t, desktopDev, mac(env))
+		if n := toggles(app); n != 0 {
+			t.Errorf("a window opening %s was asked to toggle maximize %d times", name, n)
+		}
+	}
+	// Until the platform reports the window, its state is unknown and nothing is asked; the report decides.
+	app, _ = startGame(t, desktopDev, nsgotest.Environment(core.Environment{OS: core.OSMacOS}))
+	if n := toggles(app); n != 0 {
+		t.Fatalf("a window the platform had not reported yet was asked to toggle maximize %d times", n)
+	}
+	app.SetEnvironment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, WindowFrame: frame, Maximized: true})
+	app.Advance(stepTime)
+	if n := toggles(app); n != 0 {
+		t.Errorf("a window reported maximized was asked to toggle maximize %d times", n)
+	}
+	app, _ = startGame(t, phone)
+	if n := toggles(app); n != 0 {
+		t.Errorf("a phone was asked to maximize %d times", n)
+	}
+}

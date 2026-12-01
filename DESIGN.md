@@ -97,7 +97,7 @@ Anime action-game impact, not toy bounciness:
 
 ## Screens, layouts and devices
 
-Landscape everywhere: the root scope requests `core.OrientationLandscape` on phones; tablets and desktop windows are landscape by layout (a desktop window can be resized to any aspect; below 4:3 the HUD uses the tablet layout, a portrait-shaped window still works and just shows more world vertically). Concept art for each layout is in the human's review folder; the rules below are the contract.
+Landscape everywhere: the root scope requests `core.OrientationLandscape` on phones; tablets and desktop windows are landscape by layout (a desktop window can be resized to any aspect; below 4:3 the HUD uses the tablet layout, a portrait-shaped window still works and just shows more world vertically). On desktops the window opens maximized: once its platform first reports it, a window that is neither maximized nor in full screen is maximized, and never again, so a player who restores it keeps the size they chose. Concept art for each layout is in the human's review folder; the rules below are the contract.
 
 HUD is built with the game layer's `gameui` (anchors, safe area, `deviceClasses`) and checked by its reference-size layout check (phone 19.5:9 with notch, tablet 4:3, desktop 16:9, ultrawide 21:9). Every touch target is at least 44 pt. Text never overlaps the safe-area insets (camera notch on either long edge in phone landscape).
 

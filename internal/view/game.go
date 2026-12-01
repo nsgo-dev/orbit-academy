@@ -156,6 +156,7 @@ func Root(cx *core.Scope, proj *project.File, files fs.FS) core.Node {
 // root builds the game under cx and hands it to ready, when not nil, as the tests take it.
 func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 	desktop.SetTitle(cx, opts.project.Title())
+	maximizeOnce(cx)
 	// The world is wider than tall on every device: a phone turns sideways.
 	cx.RequestOrientation(core.OrientationLandscape)
 	g, err := newOrbitGame(cx, opts)
@@ -172,6 +173,33 @@ func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 		ready(g)
 	}
 	return g.view()
+}
+
+// maximizeOnce maximizes a desktop window once, as it first shows, unless it opens maximized or in full screen already. A window starts in the app's environment with its own state cleared (Maximized, FullScreen and Frame zero) until its platform first reports it, so the decision waits for that report, which the frame turning non-zero marks; ToggleMaximize then reads the native state again as it acts. After that one decision nothing watches the window, so a player who restores it keeps it that size.
+func maximizeOnce(cx *core.Scope) {
+	if !desktop.IsAvailable(cx) {
+		return
+	}
+	var stop func()
+	done := false
+	stop = cx.Effect(func() {
+		if done {
+			return
+		}
+		if f := desktop.Frame(cx); f.Width <= 0 || f.Height <= 0 {
+			return
+		}
+		done = true
+		if !desktop.Maximized(cx) && !desktop.FullScreen(cx) {
+			cx.Untrack(func() { desktop.ToggleMaximize(cx) })
+		}
+		if stop != nil {
+			stop()
+		}
+	})
+	if done {
+		stop()
+	}
 }
 
 // newOrbitGame loads the art, data, screens and controls and starts the loop on the title screen.
