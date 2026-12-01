@@ -34,7 +34,41 @@ func uiTheme() gameui.Theme {
 	th.CornerRadius = 12
 	th.BorderWidth = 1.5
 	th.FocusWidth = 2.5
+	th.TextDrawer = drawFittedText
 	return th
+}
+
+// drawFittedText draws a label's or a button's text as gameui would, set smaller when it is too wide for its box (fitFont), so a long translation or a long name it holds stays inside.
+func drawFittedText(d *core.Drawing, p gameui.TextDrawParams) {
+	b := p.Bounds
+	left, right := float32(b.Origin.X), float32(b.Origin.X+b.Size.Width)
+	var width float32
+	switch p.Align {
+	case core.TextAlignCenter:
+		width = right - left - 2*textInset
+	case core.TextAlignEnd, core.TextAlignRight:
+		width = p.X - left - textInset
+	default:
+		// The text starts at its box's left padding; the same padding is kept on the right.
+		width = right - p.X - (p.X - left)
+	}
+	d.SetFillColor(p.Color).SetTextAlign(p.Align).SetTextBaseline(p.Baseline)
+	d.FillText(p.Text, p.X, p.Y, fitFont(d, p.Text, p.Font, width))
+}
+
+// textInset is the least room drawFittedText keeps between centred or end-aligned text and its box's edge.
+const textInset = 4
+
+// iconKeys are the keys of the names of the HUD's icon buttons, which draw an icon in place of their text: the name is what screen readers say.
+var iconKeys = map[string]string{"pause_phone": "hud.pause", "pause_tablet": "hud.pause", "pause_desktop": "hud.pause", "settings_desktop": "hud.settings"}
+
+// nameIcons names the HUD's icon buttons in the screens' language.
+func (s *screens) nameIcons() {
+	for id, key := range iconKeys {
+		if b := button(s.hud, id); b != nil {
+			b.Text = s.t(key)
+		}
+	}
 }
 
 // loadScreenDoc reads one screen file from files.
@@ -215,6 +249,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	if b, ok := s.hud.Widget("settings_desktop").(*gameui.Button); ok {
 		b.TextDrawer = drawGearIcon
 	}
+	s.nameIcons()
 	s.buildIDs()
 	return s, nil
 }
@@ -295,6 +330,7 @@ func (s *screens) setLocale(locale string) {
 		s.nameSlider(sk.slider, sk.key)
 	}
 	s.nameLanguages()
+	s.nameIcons()
 	s.shown = hudShown{}
 }
 

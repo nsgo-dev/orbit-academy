@@ -172,7 +172,7 @@ strings:
   result.home: 'Back to Title'
   result.killer: 'Knocked out by {name}'
   result.kills: 'Monsters defeated {kills}'
-  result.knockouts: 'Classmates knocked out {knockouts}'
+  result.knockouts: 'Classmates beaten {knockouts}'
   result.newBest: 'New record!'
   result.newBestBy: 'New record! {diff} above your best'
   result.rank: 'Rank #{rank} / {of}'
