@@ -369,7 +369,7 @@ func (w *World) stepVortex(pi, s int, e *evolution, pt *PatternData, lv *WeaponL
 	}
 }
 
-// stepMeteor lands p's meteor when its telegraph is over, striking everything within its radius, and marks the next when the interval comes round: the monster with the most health within range of p, or, with none, the next step tries again.
+// stepMeteor lands p's meteor when its telegraph is over, striking every monster within its radius (a meteor falls on the toughest monster near p, often a boss another student fights, so it spares students), and marks the next when the interval comes round: the monster with the most health within range of p, or, with none, the next step tries again.
 func (w *World) stepMeteor(pi, s int, e *evolution, pt *PatternData) {
 	p := &w.players[pi]
 	mt := &p.meteor
@@ -386,16 +386,6 @@ func (w *World) stepMeteor(pi, s int, e *evolution, pt *PatternData) {
 				continue
 			}
 			w.hitMonster(int(mi), dmg, p, kind, pt.Knockback, true, mt.pos)
-		}
-		cb := &w.data.Combat
-		w.buf = w.playerHash.QueryCircle(point(mt.pos), float32(pt.Radius), w.buf[:0])
-		for _, pj := range w.buf {
-			t := &w.players[pj]
-			rr := pt.Radius + t.Radius
-			if int(pj) == pi || !t.Alive || t.InvulnTicks > 0 || mt.pos.DistSq(t.Pos) > rr*rr {
-				continue
-			}
-			w.hitPlayer(int(pj), float64(dmg*cb.PvPDamageScale), p, kind, float64(pt.Knockback*cb.PvPKnockbackScale), true, mt.pos, 0)
 		}
 		w.emit(Event{Kind: EventMeteor, Source: p.ID, Pos: mt.pos, Weapon: kind, Level: p.Weapons[s].Level, Amount: pt.Radius, Heavy: true})
 	}

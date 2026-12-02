@@ -106,7 +106,7 @@ evolutions:
   - id: comet
     from: star
     catalyst: swift
-    need: 1
+    need: 2
     base: {count: 6, damage: 23, radius: 63, speed: 5.6, size: 16, knockback: 125}
     pattern:
       kind: comet
@@ -159,7 +159,7 @@ evolutions:
     from: zap
     catalyst: reach
     need: 2
-    base: {count: 3, damage: 11, radius: 150, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.7, zapRange: 300, zapDamage: 13, zapChain: 4, chainRange: 200}
+    base: {count: 3, damage: 11, radius: 130, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.7, zapRange: 240, zapDamage: 13, zapChain: 4, chainRange: 180}
     pattern:
       kind: tempest
       radius: 40

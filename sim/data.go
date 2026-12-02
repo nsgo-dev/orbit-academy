@@ -221,7 +221,7 @@ const (
 	PatternTide = "tide"
 	// PatternVortex: at the outer end of its pulse the weapon holds still for HoldSeconds, pulling the monsters within Radius of each item that are not bosses towards it at Pull units a second and dealing the weapon's damage to every monster within GrindRadius of an item every Every seconds.
 	PatternVortex = "vortex"
-	// PatternMeteor: every Interval seconds a meteor marks the monster with the most health within Range of the player and lands where it stood TelegraphSeconds later, dealing Damage with Knockback to everything within Radius.
+	// PatternMeteor: every Interval seconds a meteor marks the monster with the most health within Range of the player and lands where it stood TelegraphSeconds later, dealing Damage with Knockback to every monster within Radius; it spares students.
 	PatternMeteor = "meteor"
 	// PatternTempest: every zap strike leaves a static field of Radius where it struck for FieldSeconds, dealing Damage to every monster in it every Every seconds.
 	PatternTempest = "tempest"

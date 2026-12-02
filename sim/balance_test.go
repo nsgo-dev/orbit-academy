@@ -48,6 +48,10 @@ type balanceStats struct {
 	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
 	// evolveAt is the second of each evolution the human made, evolvedAt how many weapons it had evolved at the end of each of powerMinutes.
 	evolveAt  []float64
+	evolved   []WeaponKind
+	// pvpBy is the damage other students dealt the human, by the weapon that dealt it, and pvpEvolved the part an evolved weapon of theirs dealt.
+	pvpBy      [NumWeaponKinds]float64
+	pvpEvolved float64
 	evolvedAt [len(powerMinutes)]int
 	hurt      [12]float64
 	sigilHurt [12]float64
@@ -387,6 +391,14 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 				st.spawned++
 			case e.Kind == EventHit && e.Target == PlayerRef(h) && e.Source != 0:
 				st.pvpDamage += e.Amount
+				st.pvpBy[e.Weapon] += e.Amount
+				if src, ok := w.View().Player(e.Source); ok {
+					for _, ws := range src.WeaponList() {
+						if ws.Kind == e.Weapon && ws.Evolved {
+							st.pvpEvolved += e.Amount
+						}
+					}
+				}
 				st.hurt[min(n/(60*d.World.TickRate), len(st.hurt)-1)] += e.Amount
 			case e.Kind == EventHit && e.Target == PlayerRef(h):
 				st.mobDamage += e.Amount
@@ -396,6 +408,7 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 				}
 			case e.Kind == EventEvolve && e.Source == h:
 				st.evolveAt = append(st.evolveAt, w.Seconds())
+				st.evolved = append(st.evolved, e.Weapon)
 			case e.Kind == EventObjective:
 				st.objectives++
 				st.objectiveAt = append(st.objectiveAt, w.Seconds())
@@ -656,7 +669,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	runs := fightRuns(t)
 	met, won := 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, evolved at %.0f s, boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.evolveAt, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
+		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, evolved %v at %.0f s, students hurt it by weapon %.0f (evolved %.0f), boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.evolved, st.evolveAt, st.pvpBy, st.pvpEvolved, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
 		if st.seconds >= length {
 			met++
 		}
