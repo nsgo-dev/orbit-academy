@@ -126,3 +126,44 @@ func synthWhoosh() []float64 {
 	}
 	return finish(out, 0.05)
 }
+
+// synthShatter is a weapon item shattering against a higher-level one: a cracking snap of noise and a low thump, then a spray of glassy tinkles (pairs of inharmonic partials, denser at first) over a hiss of fragments, set apart from the bounce's metal clang.
+func synthShatter() []float64 {
+	out := make([]float64, int(0.75*synthRate))
+	n := noise(0x6a09e667f3bcc909)
+	crack := make([]float64, len(out))
+	for i := range int(0.018 * synthRate) {
+		t := float64(i) / synthRate
+		crack[i] = 0.9 * n.next() * math.Exp(-t/0.006)
+	}
+	for i := range out {
+		t := float64(i) / synthRate
+		crack[i] += 0.16 * n.next() * math.Exp(-t/0.12)
+	}
+	sound.ProcessSamples(crack, synthRate, 1, sound.HighPass(1200, 0.7))
+	phase := 0.0
+	for i := range out {
+		t := float64(i) / synthRate
+		// The thump falls from 140 Hz to 70 Hz as it dies away.
+		phase += 2 * math.Pi * (70 + 70*math.Exp(-t/0.05)) / synthRate
+		out[i] = crack[i] + 0.55*math.Sin(phase)*math.Exp(-t/0.06)
+	}
+	uniform := func(lo, hi float64) float64 { return lo + (hi-lo)*(n.next()+1)/2 }
+	for range 26 {
+		u := uniform(0, 1)
+		start := 0.004 + 0.35*u*u
+		f, ratio := uniform(2400, 7500), uniform(1.47, 2.76)
+		decay := uniform(0.025, 0.075)
+		level := uniform(0.18, 0.4) * math.Exp(-start/0.25)
+		first := int(start * synthRate)
+		for i := first; i < min(len(out), first+int(6*decay*synthRate)); i++ {
+			t := float64(i-first) / synthRate
+			out[i] += level * min(1, t/0.0008) * math.Exp(-t/decay) * (math.Sin(2*math.Pi*f*t) + 0.5*math.Sin(2*math.Pi*f*ratio*t))
+		}
+	}
+	// A 3 ms fade-in keeps the snap from clicking.
+	for i := range int(0.003 * synthRate) {
+		out[i] *= float64(i) / (0.003 * synthRate)
+	}
+	return finish(out, 0.03)
+}

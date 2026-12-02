@@ -47,6 +47,8 @@ const (
 	sfxChime
 	sfxSparkle
 	sfxWhoosh
+	// sfxShatter is a weapon item shattering against a higher-level one, set apart from the clang of a bounce. It is synthesized (synth.go).
+	sfxShatter
 	numSfx
 )
 
@@ -77,6 +79,7 @@ var effectSpecs = [numSfx]effectSpec{
 	sfxChime:   {"", -14.4, 0.8, 1, 300 * time.Millisecond, synthChime},
 	sfxSparkle: {"", -12.9, 0.85, 2, 400 * time.Millisecond, synthSparkle},
 	sfxWhoosh:  {"", -11.0, 0.6, 1, 300 * time.Millisecond, synthWhoosh},
+	sfxShatter: {"", -20.0, 1, 2, 120 * time.Millisecond, synthShatter},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.

@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/sprite"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/orbit-academy/bot"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
@@ -196,6 +197,13 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	// Level-up rune circles glow on the ground under their player.
 	for _, rg := range g.fx.rings {
 		g.drawRing(d, p, rg)
+	}
+
+	// Shattered weapon items growing back, faint under everything standing.
+	for i := range v.RegrowingCount() {
+		if it := v.RegrowingAt(i); contains(view, it.Pos.X, it.Pos.Y, 60) {
+			g.drawRegrowing(d, p, it, alpha)
+		}
 	}
 
 	// What is coming is told on the ground: the runes of bosses on their way, the gold rings under elites and the lanes of charges winding up.
@@ -813,6 +821,23 @@ func (g *orbitGame) drawItem(d *core.Drawing, p projection, it sim.ItemState, al
 	drawImage(d, img, vx, vy, w, float32(look.turn(it.Angle, g.playClock.Seconds())), false)
 }
 
+// drawRegrowing draws a shattered weapon item growing back in its place on the orbit: a faint, small copy of the weapon that swells and fills in as it regrows, without the glow of a whole one, so the gap in the orbit reads at a glance.
+func (g *orbitGame) drawRegrowing(d *core.Drawing, p projection, it sim.ItemState, alpha float64) {
+	x, y := lerp(it.Prev, it.Pos, alpha)
+	vx, vy := p.toView(x, y)
+	k := float32(it.Regrow)
+	look := weaponArt[it.Kind]
+	img := g.art.weapons[it.Kind]
+	size := float32(it.Radius*look.size) * float32(p.zoom) * (0.45 + 0.55*k)
+	w := size
+	if img.h > img.w {
+		w = size * img.w / img.h
+	}
+	d.SetAlpha(0.12 + 0.38*k)
+	drawImage(d, img, vx, vy, w, float32(look.turn(it.Angle, g.playClock.Seconds())), false)
+	d.SetAlpha(1)
+}
+
 // drawTrails draws each orbiting item's light trail: a fading ribbon along its recent orbit.
 func (g *orbitGame) drawTrails(d *core.Drawing, p projection, alpha float64) {
 	v := g.run.view
@@ -996,6 +1021,8 @@ func (g *orbitGame) drawLabels(d *core.Drawing, p projection, alpha float64) {
 	view := p.worldRect()
 	z := float32(p.zoom)
 	nameFont := core.Font{Size: 11, Weight: core.FontWeightBold}
+	hero, hasHero := v.Player(g.run.human)
+	heroTop := bot.TopLevel(&hero)
 	d.SetTextAlign(core.TextAlignCenter)
 	d.SetTextBaseline(core.BaselineMiddle)
 	for i := range v.PlayerCount() {
@@ -1018,6 +1045,8 @@ func (g *orbitGame) drawLabels(d *core.Drawing, p projection, alpha float64) {
 		col := colorWhite
 		if pl.ID == g.run.human {
 			name, col = g.ui.t("you"), colorGold
+		} else if hasHero {
+			g.drawOutrank(d, vx-barW/2-7, top+barH/2, bot.TopLevel(&pl)-heroTop)
 		}
 		textOutlined(d, name, vx, top-8, nameFont, col, colorNavy, 3)
 	}
@@ -1044,6 +1073,20 @@ func (g *orbitGame) drawLabels(d *core.Drawing, p projection, alpha float64) {
 		textOutlined(d, pp.text, x, y, font, pp.color, colorNavy, max(2.5, size/6))
 		d.Restore()
 	}
+}
+
+// drawOutrank marks, left of a rival's health bar, how their top weapon's level compares with the hero's (diff is theirs less the hero's): a crimson chevron up when theirs is higher and would shatter the hero's weapons in a clash, a green one down when the hero's would shatter theirs, nothing when they would bounce.
+func (g *orbitGame) drawOutrank(d *core.Drawing, x, y float32, diff int) {
+	if diff == 0 {
+		return
+	}
+	c, s := colorCrimson, float32(-1)
+	if diff < 0 {
+		c, s = colorHeal, 1
+	}
+	d.BeginPath().MoveTo(x-4.5, y-3*s).LineTo(x+4.5, y-3*s).LineTo(x, y+3.5*s).ClosePath()
+	d.SetStrokeColor(colorNavy).SetLineWidth(2.5).SetLineJoin(core.JoinRound).Stroke()
+	d.SetFillColor(c).Fill()
 }
 
 // textOutlined draws text with a dark outline so it reads over any ground.

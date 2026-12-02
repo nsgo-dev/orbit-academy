@@ -239,7 +239,7 @@ func TestResultCardSounds(t *testing.T) {
 // TestSynthesizedSoundsAreSound checks the synthesized effects: about as long as meant, peaking at -1 dBFS as the shipped effects do, silent at their ends, and the same on every call. With SYNTH_DUMP set to a directory, it writes them there as WAV files, for listening and for measuring their loudness.
 func TestSynthesizedSoundsAreSound(t *testing.T) {
 	dir := os.Getenv("SYNTH_DUMP")
-	for name, s := range map[string]func() []float64{"tick": synthTick, "chime": synthChime, "sparkle": synthSparkle, "whoosh": synthWhoosh} {
+	for name, s := range map[string]func() []float64{"tick": synthTick, "chime": synthChime, "sparkle": synthSparkle, "whoosh": synthWhoosh, "shatter": synthShatter} {
 		a, b := s(), s()
 		if !slices.Equal(a, b) {
 			t.Errorf("%s differs between calls", name)
