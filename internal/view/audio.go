@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"log"
 	"math"
 	"time"
@@ -41,16 +42,22 @@ const (
 	sfxWin
 	// sfxDash is a dash's whoosh: the swish again, its own voice so it never waits on a kill's.
 	sfxDash
+	// sfxTick, sfxChime, sfxSparkle and sfxWhoosh are the result card's: the count-up's tick, the score landing, a new record or a top place on a board, and the card's entrance. They are synthesized (synth.go).
+	sfxTick
+	sfxChime
+	sfxSparkle
+	sfxWhoosh
 	numSfx
 )
 
-// effectSpec is one effect's file, its loudness as CREDITS.md measured it, how loud it should sit in the mix relative to the others, how many may overlap, and the least time between two plays.
+// effectSpec is one effect's file, its loudness as CREDITS.md measured it, how loud it should sit in the mix relative to the others, how many may overlap, and the least time between two plays. An effect synthesized in code has no file but synth, which makes its samples.
 type effectSpec struct {
 	file  string
 	lufs  float64
 	level float64
 	limit int
 	gap   time.Duration
+	synth func() []float64
 }
 
 var effectSpecs = [numSfx]effectSpec{
@@ -66,6 +73,10 @@ var effectSpecs = [numSfx]effectSpec{
 	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second},
 	sfxWin:     {"audio/levelup.wav", -14.1, 1, 4, 0},
 	sfxDash:    {"audio/swish.wav", -18.4, 0.7, 2, 80 * time.Millisecond},
+	sfxTick:    {"", -20, 0.3, 3, 45 * time.Millisecond, synthTick},
+	sfxChime:   {"", -20, 0.8, 1, 300 * time.Millisecond, synthChime},
+	sfxSparkle: {"", -20, 0.85, 2, 400 * time.Millisecond, synthSparkle},
+	sfxWhoosh:  {"", -20, 0.5, 1, 300 * time.Millisecond, synthWhoosh},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.
@@ -110,9 +121,18 @@ func newSounds(cx *core.Scope, proj *project.File) *sounds {
 func (s *sounds) loadEffects(cx *core.Scope) {
 	for i := range numSfx {
 		spec := effectSpecs[i]
-		audio.LoadSound(cx, audio.Source{URI: "asset:" + spec.file}, func(snd *audio.Sound, err error) {
+		src, name := audio.Source{URI: "asset:" + spec.file}, spec.file
+		if spec.synth != nil {
+			data, err := sound.EncodeWAV(spec.synth(), synthRate, 1)
 			if err != nil {
-				log.Printf("orbitacademy: sound %s did not load: %v", spec.file, err)
+				log.Printf("orbitacademy: synthesized sound %d did not encode: %v", i, err)
+				continue
+			}
+			src, name = audio.Source{Data: data}, fmt.Sprintf("synthesized sound %d", i)
+		}
+		audio.LoadSound(cx, src, func(snd *audio.Sound, err error) {
+			if err != nil {
+				log.Printf("orbitacademy: sound %s did not load: %v", name, err)
 				return
 			}
 			s.effects[i] = s.mixer.Effect(snd, sfxBus, spec.limit)
