@@ -136,6 +136,15 @@ func TestChecksumCoversHiddenState(t *testing.T) {
 		"passives":       func(w *World) { w.players[0].Passives[PassiveGuard]++ },
 		"rune shards":    func(w *World) { w.players[0].Shards++ },
 		"view":           func(w *World) { w.SetView(Rect{Max: Vec{1000, 500}}) },
+		"sigil":          func(w *World) { w.hazards = append(w.hazards, HazardState{Tick: 9}) },
+		"sigil timer":    func(w *World) { w.players[0].sigilNext++ },
+		"hazard stream":  func(w *World) { w.hazardRand.Uint64() },
+		"linger":         func(w *World) { w.linger.secs += 0.5 },
+		"linger anchor":  func(w *World) { w.linger.anchor.X++ },
+		"hunter timer":   func(w *World) { w.linger.hunter++ },
+		"hunter":         func(w *World) { w.monsters[0].hunter = true },
+		"climax":         func(w *World) { w.climax = true },
+		"boss scale":     func(w *World) { w.warnings = append(w.warnings, WarningState{hpScale: 2}) },
 	} {
 		w := mk()
 		change(w)

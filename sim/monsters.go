@@ -18,8 +18,13 @@ const (
 	rankBoss
 )
 
-// spawnMonster creates a monster of kind k and rank r at pos for player owner, scaled for the tier at pos and the elapsed time, and for an elite by Data.Events.Elite. It returns false when the world is full.
+// spawnMonster creates a monster of kind k and rank r at pos for player owner, scaled for the tier at pos and the elapsed time, for an elite by Data.Events.Elite, during the climax by spawning.climax and, for the human's own, by how long the human has lingered. It returns false when the world is full.
 func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) bool {
+	return w.spawnScaled(k, pos, r, owner, 1, 1)
+}
+
+// spawnScaled is spawnMonster with the health and the mass multiplied by hpScale and massScale on top: a timeline boss's hpScale, a hunter elite's massScale.
+func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpScale, massScale float64) bool {
 	if len(w.monsters) >= cap(w.monsters) {
 		return false
 	}
@@ -28,12 +33,12 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) boo
 	td := &w.data.Tiers[tier]
 	sp := &w.data.Spawning
 	mins := w.minutes()
-	hpScale, dmgScale, speedScale := td.HPScale, td.DamageScale, td.SpeedScale
+	tierHP, dmgScale, speedScale := td.HPScale, td.DamageScale, td.SpeedScale
 	if k == w.data.c.finalKind {
 		// The final boss's data is its strength wherever and whenever it comes, so the hero faces the same colossus however far they went, and the power the HUD recommends for it holds.
-		mins, hpScale, dmgScale, speedScale = 0, 1, 1, 1
+		mins, tierHP, dmgScale, speedScale = 0, 1, 1, 1
 	}
-	hp := float64(md.HP*hpScale) * (1 + float64(sp.HPPerMinute*mins))
+	hp := float64(md.HP*tierHP) * (1 + float64(sp.HPPerMinute*mins))
 	dmg := float64(md.Damage*dmgScale) * (1 + float64(sp.DamagePerMinute*mins))
 	radius, mass := md.Radius, md.Mass
 	if r == rankElite {
@@ -43,6 +48,19 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) boo
 		radius *= el.SizeScale
 		mass *= el.SizeScale
 	}
+	if k != w.data.c.finalKind {
+		if w.climax {
+			hp *= sp.Climax.HPScale
+			dmg *= sp.Climax.DamageScale
+		}
+		if f := w.linger.frac; f > 0 && owner != 0 && owner == w.human {
+			l := &w.data.Hazards.Linger
+			hp *= 1 + float64(l.HPScale*f)
+			dmg *= 1 + float64(l.DamageScale*f)
+		}
+	}
+	hp *= hpScale
+	mass *= massScale
 	id := w.nextMonster
 	w.nextMonster++
 	m := monster{
@@ -288,7 +306,7 @@ func (w *World) killMonster(mi int, src *player) {
 	}
 	w.emit(ev)
 	w.dropLoot(w.data.Monsters[kind].Loot, pos)
-	if elite {
+	if elite && !m.hunter {
 		w.dropLoot(w.data.Events.Elite.Loot, pos)
 	}
 	if elite {
@@ -335,7 +353,15 @@ func (w *World) winRun(id MonsterID, pos Vec, src *player) {
 func (w *World) liveCap() int {
 	sp := &w.data.Spawning
 	c := sp.CapStart + int(math.Floor(float64(sp.CapPerMinute*w.minutes())))
-	return min(c, sp.CapMax)
+	return min(c, w.capCeiling())
+}
+
+// capCeiling is the most the live cap rises to: spawning.capMax, and spawning.climax.capMax once the climax has begun.
+func (w *World) capCeiling() int {
+	if w.climax {
+		return w.data.Spawning.Climax.CapMax
+	}
+	return w.data.Spawning.CapMax
 }
 
 // LiveCap returns the current cap on monsters spawned around the human.
@@ -408,7 +434,7 @@ func (w *World) spawnMonsters() {
 		}
 		dir.SetMaxLive(limit)
 		dir.SetLive(alive)
-		w.spawnBuf = dir.AppendStep(w.spawnBuf[:0], w.t.dt, view, target)
+		w.spawnBuf = dir.AppendStep(w.spawnBuf[:0], w.t.dt, w.spawnRect(centre), target)
 		for _, s := range w.spawnBuf {
 			k, ok := w.data.c.monsterIndex[s.Enemy]
 			if ok {
@@ -443,20 +469,23 @@ func (w *World) runTimeline(h *player, centre Vec, view spawn.Rect) {
 		case EventElite:
 			for range e.count {
 				p := spawn.RingPosition(w.eventRand, target, view, margin)
-				w.spawnMonster(e.monster, Vec{p.X, p.Y}, rankElite, h.ID)
+				w.spawnScaled(e.monster, Vec{p.X, p.Y}, rankElite, h.ID, 1, e.massScale)
 			}
 		case EventBoss:
 			// The boss's place is chosen as its warning starts, so the rune on the ground there tells the truth.
 			p := spawn.RingPosition(w.eventRand, target, view, margin)
-			wn := WarningState{Monster: e.monster, Pos: Vec{p.X, p.Y}, Start: w.tick, Tick: w.tick + int64(math.Round(w.data.Events.WarnSeconds*w.t.rate))}
+			wn := WarningState{Monster: e.monster, Pos: Vec{p.X, p.Y}, Start: w.tick, Tick: w.tick + int64(math.Round(w.data.Events.WarnSeconds*w.t.rate)), hpScale: e.hpScale}
 			w.warnings = append(w.warnings, wn)
 			w.emit(Event{Kind: EventWarning, Target: PlayerRef(h.ID), Pos: wn.Pos, Monster: e.monster, Boss: true})
+		case EventClimax:
+			w.climax = true
+			w.emit(Event{Kind: EventClimaxBegin, Target: PlayerRef(h.ID), Pos: h.Pos})
 		}
 	}
 	n := 0
 	for _, wn := range w.warnings {
 		// A world full of monsters keeps the warning and tries again next tick.
-		if w.tick >= wn.Tick && w.spawnMonster(wn.Monster, wn.Pos, rankBoss, h.ID) {
+		if w.tick >= wn.Tick && w.spawnScaled(wn.Monster, wn.Pos, rankBoss, h.ID, wn.hpScale, 1) {
 			continue
 		}
 		w.warnings[n] = wn
@@ -473,7 +502,7 @@ func (w *World) localSpawns(h *player) {
 	}
 	room := cap(w.monsters)
 	if h != nil {
-		room -= max(0, w.data.Spawning.CapMax-w.humanMonsters(h))
+		room -= max(0, w.capCeiling()-w.humanMonsters(h))
 	}
 	for pi := range w.players {
 		p := &w.players[pi]

@@ -267,6 +267,12 @@ const (
 	EventObjective
 	// EventShatter: Source's Weapon at Level shattered an item of Other's OtherWeapon at the lower OtherLevel, at Pos; the item grows back after Data.Combat.ShatterRegrowSeconds.
 	EventShatter
+	// EventSigil: a sigil began to show at Pos, in a volley that fell for player Target (View.HazardAt lists it until it bursts).
+	EventSigil
+	// EventBurst: a sigil of player Target's volley burst at Pos; the players it caught took EventHit with no Source and no Attacker.
+	EventBurst
+	// EventClimaxBegin: the run's climax began (Data.Events' climax entry); Target is the human.
+	EventClimaxBegin
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.
@@ -307,6 +313,17 @@ type WarningState struct {
 	Pos     Vec
 	// Start is the tick the warning began on, Tick the one the boss arrives on.
 	Start, Tick int64
+	// hpScale is the timeline entry's HPScale for the boss.
+	hpScale float64
+}
+
+// HazardState is a sigil on the ground (Data.Hazards.Sigils): it showed from tick Start and bursts at Pos on tick Tick, dealing Damage to every player whose body reaches within Radius of Pos. Target is the player whose volley it fell in.
+type HazardState struct {
+	Pos         Vec
+	Radius      float64
+	Start, Tick int64
+	Target      PlayerID
+	Damage      float64
 }
 
 // LandmarkKind is what a landmark is.

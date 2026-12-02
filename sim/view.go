@@ -67,6 +67,18 @@ func (v View) WarningCount() int { return len(v.w.warnings) }
 // WarningAt returns the i-th boss on its way, the earliest warned first.
 func (v View) WarningAt(i int) WarningState { return v.w.warnings[i] }
 
+// HazardCount returns the number of sigils on the ground (Data.Hazards.Sigils).
+func (v View) HazardCount() int { return len(v.w.hazards) }
+
+// HazardAt returns the i-th sigil on the ground, the earliest first.
+func (v View) HazardAt(i int) HazardState { return v.w.hazards[i] }
+
+// Linger returns the human's linger fraction (World.Linger).
+func (v View) Linger() float64 { return v.w.Linger() }
+
+// Climax reports whether the run's climax has begun.
+func (v View) Climax() bool { return v.w.climax }
+
 // PickupCount returns the number of pickups on the ground.
 func (v View) PickupCount() int { return len(v.w.pickups) }
 

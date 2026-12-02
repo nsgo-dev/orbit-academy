@@ -1,8 +1,10 @@
 package sim
 
 import (
+	"cmp"
 	"math"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
@@ -287,14 +289,20 @@ func TestMonstersSeparate(t *testing.T) {
 func TestSpawnCaps(t *testing.T) {
 	d := DefaultData()
 	d.Player.MaxHP = 1e9
-	// Hordes and elites come on top of the cap, as a peak; keep the bosses only, which are told apart from the swarm.
+	// Hordes and elites come on top of the cap, as a peak, and so do the landmarks' monsters (a vault's guard wakes as the crowd shoves the human about); keep the bosses only, which are told apart from the swarm, and the climax, which raises the cap's ceiling. The hunters a lingering human draws are elites on top of the cap too: this human stands still, so the linger stays off.
 	var bossEvents []TimedEvent
+	climax := 0.0
 	for _, e := range d.Events.Timeline {
-		if e.Kind == EventBoss {
+		switch e.Kind {
+		case EventBoss:
 			bossEvents = append(bossEvents, e)
+		case EventClimax:
+			climax = e.At
 		}
 	}
-	d.Events.Timeline = bossEvents
+	d.Events.Timeline = append(bossEvents, TimedEvent{At: climax, Kind: EventClimax})
+	slices.SortStableFunc(d.Events.Timeline, func(a, b TimedEvent) int { return cmp.Compare(a.At, b.At) })
+	d.Hazards.Linger.StartSeconds = 1e9
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +316,7 @@ func TestSpawnCaps(t *testing.T) {
 		w.Step(nil)
 		normal := 0
 		for _, m := range w.monsters {
-			if !m.Boss {
+			if !m.Boss && !m.extra {
 				normal++
 			}
 		}
@@ -337,6 +345,31 @@ func TestSpawnCaps(t *testing.T) {
 	}
 	if want == 0 || bosses != want {
 		t.Fatalf("%d bosses after %v s, want %d (the timeline's)", bosses, full, want)
+	}
+	// The climax raises the ceiling to spawning.climax.capMax, and the swarm fills it within half a minute.
+	if climax <= full {
+		t.Fatalf("setup: the climax at %v s comes before the cap tops out at %v s", climax, full)
+	}
+	for w.Seconds() < climax+30 {
+		w.Step(nil)
+		normal := 0
+		for _, m := range w.monsters {
+			if !m.Boss && !m.extra {
+				normal++
+			}
+		}
+		if normal > w.LiveCap() {
+			t.Fatalf("tick %d: %d monsters over the cap %d", w.Tick(), normal, w.LiveCap())
+		}
+		if w.Climax() != (w.Seconds() >= climax) {
+			t.Fatalf("climax %v at %.2f s, want it from %v s", w.Climax(), w.Seconds(), climax)
+		}
+	}
+	if w.LiveCap() != d.Spawning.Climax.CapMax {
+		t.Fatalf("cap in the climax %d, want %d", w.LiveCap(), d.Spawning.Climax.CapMax)
+	}
+	if n := w.humanMonsters(w.humanPlayer()); n < d.Spawning.Climax.CapMax-5 {
+		t.Fatalf("only %d of the human's monsters half a minute into the climax", n)
 	}
 }
 
@@ -599,9 +632,11 @@ func TestSoakTenMinutes(t *testing.T) {
 	}
 	w, buf := busyWorld(t)
 	const budget = 2 * time.Millisecond
-	ticks := 10 * 60 * w.data.World.TickRate
+	// The soak plays out the rest of the run: the sigils falling on all nine players and the climax's higher cap.
+	ticks := int(w.RunTicks() - w.Tick())
 	var worst time.Duration
-	minMonsters := 1 << 30
+	minMonsters, maxHuman, maxSigils := 1<<30, 0, 0
+	targets := map[PlayerID]bool{}
 	start := time.Now()
 	for i := 0; i < ticks; i++ {
 		buf = scripted(w, buf)
@@ -611,14 +646,27 @@ func TestSoakTenMinutes(t *testing.T) {
 			worst = d
 		}
 		minMonsters = min(minMonsters, len(w.monsters))
+		maxHuman = max(maxHuman, w.humanMonsters(w.humanPlayer()))
+		maxSigils = max(maxSigils, len(w.hazards))
+		for _, e := range w.Events() {
+			if e.Kind == EventSigil {
+				targets[PlayerID(e.Target.ID)] = true
+			}
+		}
 	}
 	avg := time.Since(start) / time.Duration(ticks)
-	t.Logf("10 min soak: %d ticks, avg %v per tick, worst %v, monsters >= %d, players %d, pickups %d", ticks, avg, worst, minMonsters, len(w.players), len(w.pickups))
+	t.Logf("whole-run soak: %d ticks, avg %v per tick, worst %v, monsters >= %d, at most %d of the human's, at most %d sigils at once, players %d, pickups %d", ticks, avg, worst, minMonsters, maxHuman, maxSigils, len(w.players), len(w.pickups))
 	if avg > budget {
 		t.Fatalf("average tick %v over the %v budget", avg, budget)
 	}
 	if len(w.players) != 9 {
 		t.Fatalf("%d players at the end of the soak", len(w.players))
+	}
+	if len(targets) != 9 {
+		t.Fatalf("sigils fell for %d players, want all 9", len(targets))
+	}
+	if maxHuman < w.data.Spawning.Climax.CapMax-5 {
+		t.Fatalf("the human's swarm peaked at %d, want about the climax's cap %d", maxHuman, w.data.Spawning.Climax.CapMax)
 	}
 }
 

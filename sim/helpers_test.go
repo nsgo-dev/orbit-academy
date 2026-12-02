@@ -14,6 +14,8 @@ func quietData(t testing.TB) *Data {
 	d.Spawning.CapStart, d.Spawning.CapMax = 0, 0
 	d.Spawning.Local.Cap = 0
 	d.Events.Timeline = nil
+	d.Hazards.Sigils.Curve = nil
+	d.Hazards.Linger.StartSeconds = 1e9
 	// No landmark stands near enough to matter: an altar's wave or a vault's guard would add monsters the test does not control.
 	d.Landmarks.ClearRadius = 1e9
 	for i := range d.Loot.Tables {

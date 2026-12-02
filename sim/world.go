@@ -71,6 +71,8 @@ type player struct {
 	rt         [MaxWeapons]weaponRuntime
 	localTicks int
 	removed    bool
+	// sigilNext is the tick the player's next volley of sigils falls on, 0 until the bombardment first reaches it.
+	sigilNext int64
 }
 
 type monster struct {
@@ -86,6 +88,8 @@ type monster struct {
 	wobble       float64
 	// extra marks a landmark's monster, an altar's wave or a vault's guard: it comes on top of the live cap and does not count against it, so a landmark someone else wakes takes nothing from the swarm around the human.
 	extra bool
+	// hunter marks an elite the linger sent: it drops no elite chest.
+	hunter bool
 }
 
 type pickup struct {
@@ -138,6 +142,10 @@ type World struct {
 	// eventNext indexes the next entry of Data's event schedule to fire; warnings are the bosses on their way.
 	eventNext int
 	warnings  []WarningState
+	// hazards are the sigils on the ground (Data.Hazards.Sigils); climax is set once the timeline's climax has begun; linger tracks the human staying in one place.
+	hazards []HazardState
+	climax  bool
+	linger  lingerState
 	// finalSpawned is set once the run's length has passed and the final boss has appeared; won once it fell while the human stood.
 	finalSpawned bool
 	won          bool
@@ -162,6 +170,7 @@ type World struct {
 	eventRand  *random.Stream
 	localRand  *random.Stream
 	chunkRand  *random.Stream
+	hazardRand *random.Stream
 
 	lib         *loot.Library
 	roller      *loot.Roller
@@ -209,6 +218,13 @@ type tuned struct {
 	cellItem       float32
 	collectRadius  float64
 	ticksPerMinute float64
+	// The hazards' times in ticks, and anchorPull the share of the way the linger's anchor drifts towards the human each tick.
+	sigilWarn   int64
+	lingerStart int64
+	hunterStart int64
+	hunterAfter int64
+	hunterEvery int64
+	anchorPull  float64
 }
 
 // New creates a world. It validates cfg.Data first.
@@ -237,6 +253,7 @@ func New(cfg Config) (*World, error) {
 		chunks:       make([]chunk, 0, 512),
 		botQueue:     make([]int64, 0, d.World.MaxPlayers),
 		warnings:     make([]WarningState, 0, 4),
+		hazards:      make([]HazardState, 0, d.World.MaxPlayers*MaxVolley*2),
 		landmarks:    make([]landmark, 0, 16),
 		landmarkDone: make(map[ChunkKey]bool, 16),
 		lmBuf:        make([]LandmarkState, 0, 128),
@@ -276,6 +293,12 @@ func New(cfg Config) (*World, error) {
 		cellItem:       64,
 		collectRadius:  d.Player.PickupRadius + d.Pickups.Radius,
 		ticksPerMinute: 60 * rate,
+		sigilWarn:      int64(ticks(d.Hazards.Sigils.WarnSeconds)),
+		lingerStart:    int64(ticks(d.Hazards.Linger.StartSeconds)),
+		hunterStart:    int64(ticks(d.Hazards.Linger.HunterStartSeconds)),
+		hunterAfter:    int64(ticks(d.Hazards.Linger.HunterAfter)),
+		hunterEvery:    int64(ticks(d.Hazards.Linger.HunterEvery)),
+		anchorPull:     min(1, 1/(d.Hazards.Linger.AnchorSeconds*rate)),
 	}
 	w.setView(d.World.CameraWidth/2, d.World.CameraHeight/2, Vec{})
 	streams := random.NewStreams(cfg.Seed)
@@ -286,6 +309,7 @@ func New(cfg Config) (*World, error) {
 	w.botRand = streams.Stream("bots")
 	w.eventRand = streams.Stream("events")
 	w.localRand = streams.Stream("local")
+	w.hazardRand = streams.Stream("hazards")
 	w.chunkRand = random.New(0)
 	lib, err := loot.New(&d.Loot)
 	if err != nil {
@@ -526,6 +550,8 @@ func (w *World) Step(inputs []PlayerInput) {
 	w.clashes()
 	w.zaps()
 	w.contacts()
+	w.updateSigils()
+	w.updateLinger()
 	w.updatePickups()
 	w.updateChunks()
 	w.spawnMonsters()

@@ -1,4 +1,4 @@
-version: 1
+version: 2
 world:
   tickRate: 60
   chunkSize: 512
@@ -196,21 +196,23 @@ events:
     damageScale: 1.5
     loot: m_elite
   timeline:
-    - {at: 180, kind: boss, monster: bigblob}
-    - {at: 210, kind: elite, monster: shroom, count: 1}
-    - {at: 255, kind: horde, monster: blob, count: 18}
-    - {at: 330, kind: elite, monster: blob, count: 2}
-    - {at: 360, kind: boss, monster: phantom}
-    - {at: 400, kind: horde, monster: jelly, count: 24}
-    - {at: 480, kind: elite, monster: shroom, count: 2}
-    - {at: 540, kind: boss, monster: bigblob}
-    - {at: 600, kind: horde, monster: puff, count: 24}
-    - {at: 630, kind: elite, monster: puff, count: 2}
-    - {at: 720, kind: boss, monster: phantom}
-    - {at: 810, kind: elite, monster: shroom, count: 3}
-    - {at: 840, kind: horde, monster: blob, count: 30}
+    - {at: 120, kind: boss, monster: bigblob}
+    - {at: 140, kind: elite, monster: shroom, count: 1}
+    - {at: 175, kind: horde, monster: blob, count: 18}
+    - {at: 210, kind: elite, monster: blob, count: 2}
+    - {at: 240, kind: boss, monster: phantom, hpScale: 1.5}
+    - {at: 265, kind: horde, monster: jelly, count: 24}
+    - {at: 315, kind: elite, monster: shroom, count: 2, massScale: 3}
+    - {at: 345, kind: boss, monster: bigblob, hpScale: 2.5}
+    - {at: 390, kind: horde, monster: puff, count: 24}
+    - {at: 405, kind: elite, monster: puff, count: 2, massScale: 3}
+    - {at: 450, kind: boss, monster: phantom, hpScale: 4}
+    - {at: 480, kind: climax}
+    - {at: 510, kind: elite, monster: shroom, count: 3, massScale: 4}
+    - {at: 540, kind: horde, monster: blob, count: 30}
+    - {at: 570, kind: horde, monster: jelly, count: 30}
 run:
-  lengthSeconds: 900
+  lengthSeconds: 600
   finalBoss: colossus
   countdownSeconds: 120
   recommendedPower: 36
@@ -238,21 +240,22 @@ landmarks:
     loot: l_vault
 objectives:
   - {at: 20, kind: altar, reward: o_reward}
-  - {at: 150, kind: vault, reward: o_reward}
-  - {at: 210, kind: reach, tier: 2, reward: o_reward}
-  - {at: 270, kind: elite, reward: o_reward}
-  - {at: 360, kind: altar, tier: 2, reward: o_reward}
-  - {at: 450, kind: vault, tier: 3, reward: o_reward}
-  - {at: 570, kind: reach, tier: 4, reward: o_reward}
-  - {at: 630, kind: altar, tier: 4, reward: o_reward}
-  - {at: 690, kind: vault, tier: 4, reward: o_reward}
+  - {at: 140, kind: vault, reward: o_reward}
+  - {at: 175, kind: reach, tier: 2, reward: o_reward}
+  - {at: 210, kind: elite, reward: o_reward}
+  - {at: 270, kind: altar, tier: 2, reward: o_reward}
+  - {at: 325, kind: vault, tier: 3, reward: o_reward}
+  - {at: 395, kind: reach, tier: 4, reward: o_reward}
+  - {at: 435, kind: altar, tier: 4, reward: o_reward}
+  - {at: 470, kind: vault, tier: 4, reward: o_reward}
 spawning:
   capStart: 15
   capMax: 140
-  capPerMinute: 26
+  capPerMinute: 34
   maxPerTick: 3
-  hpPerMinute: 0.2
-  damagePerMinute: 0.08
+  hpPerMinute: 0.3
+  damagePerMinute: 0.12
+  climax: {capMax: 180, hpScale: 1.25, damageScale: 1.2}
   local:
     distance: 1200
     intervalSeconds: 2.5
@@ -261,6 +264,37 @@ spawning:
     ringMargin: 40
   splitScatter: 30
   despawnCheckTicks: 30
+hazards:
+  sigils:
+    startSeconds: 240
+    radius: 70
+    warnSeconds: 1.2
+    leadSeconds: 0.8
+    scatter: 120
+    damage: 12
+    damagePerMinute: 0.15
+    knockback: 0
+    curve:
+      - {at: 240, interval: 9, count: 1}
+      - {at: 360, interval: 7, count: 2}
+      - {at: 480, interval: 5, count: 3}
+      - {at: 570, interval: 4, count: 3}
+  linger:
+    startSeconds: 120
+    radius: 160
+    anchorSeconds: 3
+    graceSeconds: 5
+    fullSeconds: 20
+    decay: 2
+    hpScale: 0.6
+    damageScale: 0.5
+    ringPull: 0.45
+    sigilDamageScale: 1
+    hunterStartSeconds: 240
+    hunterAfter: 10
+    hunterEvery: 20
+    hunterKind: shroom
+    hunterMassScale: 3
 pickups:
   radius: 10
   readySeconds: 0.35
@@ -345,7 +379,7 @@ tiers:
     local: [blob, jelly]
     spawn:
       version: 1
-      maxLive: 160
+      maxLive: 180
       waves:
         - at: 0
           groups:
@@ -379,7 +413,7 @@ tiers:
               count: 1000000
               interval: 2.6
               ringRadius: 40
-        - at: 180
+        - at: 155
           groups:
             - enemy: blob
               count: 1000000
@@ -389,7 +423,7 @@ tiers:
               count: 1000000
               interval: 1.95
               ringRadius: 40
-        - at: 270
+        - at: 210
           groups:
             - enemy: blob
               count: 1000000
@@ -403,7 +437,7 @@ tiers:
               count: 1000000
               interval: 1.3
               ringRadius: 40
-        - at: 300
+        - at: 230
           groups:
             - enemy: jelly
               count: 36
@@ -413,7 +447,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 420
+        - at: 305
           groups:
             - enemy: shroom
               count: 14
@@ -423,7 +457,7 @@ tiers:
               count: 1000000
               interval: 0.8
               ringRadius: 40
-        - at: 540
+        - at: 380
           groups:
             - enemy: puff
               count: 36
@@ -433,7 +467,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 660
+        - at: 450
           groups:
             - enemy: blob
               count: 48
@@ -443,7 +477,7 @@ tiers:
               count: 1000000
               interval: 0.35
               ringRadius: 40
-        - at: 780
+        - at: 525
           groups:
             - enemy: shroom
               count: 12
@@ -473,7 +507,7 @@ tiers:
     local: [blob, jelly, shroom]
     spawn:
       version: 1
-      maxLive: 160
+      maxLive: 180
       waves:
         - at: 0
           groups:
@@ -495,7 +529,7 @@ tiers:
               count: 1000000
               interval: 2.6
               ringRadius: 40
-        - at: 180
+        - at: 155
           groups:
             - enemy: blob
               count: 1000000
@@ -505,7 +539,7 @@ tiers:
               count: 1000000
               interval: 0.65
               ringRadius: 40
-        - at: 270
+        - at: 210
           groups:
             - enemy: shroom
               count: 1000000
@@ -515,7 +549,7 @@ tiers:
               count: 1000000
               interval: 0.98
               ringRadius: 40
-        - at: 300
+        - at: 230
           groups:
             - enemy: jelly
               count: 36
@@ -525,7 +559,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 420
+        - at: 305
           groups:
             - enemy: shroom
               count: 14
@@ -535,7 +569,7 @@ tiers:
               count: 1000000
               interval: 0.8
               ringRadius: 40
-        - at: 540
+        - at: 380
           groups:
             - enemy: puff
               count: 36
@@ -545,7 +579,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 660
+        - at: 450
           groups:
             - enemy: blob
               count: 48
@@ -555,7 +589,7 @@ tiers:
               count: 1000000
               interval: 0.35
               ringRadius: 40
-        - at: 780
+        - at: 525
           groups:
             - enemy: shroom
               count: 12
@@ -585,7 +619,7 @@ tiers:
     local: [blob, shroom, puff]
     spawn:
       version: 1
-      maxLive: 160
+      maxLive: 180
       waves:
         - at: 0
           groups:
@@ -611,7 +645,7 @@ tiers:
               count: 1000000
               interval: 0.52
               ringRadius: 40
-        - at: 240
+        - at: 195
           groups:
             - enemy: shroom
               count: 1000000
@@ -621,7 +655,7 @@ tiers:
               count: 1000000
               interval: 0.78
               ringRadius: 40
-        - at: 300
+        - at: 230
           groups:
             - enemy: jelly
               count: 36
@@ -631,7 +665,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 420
+        - at: 305
           groups:
             - enemy: shroom
               count: 14
@@ -641,7 +675,7 @@ tiers:
               count: 1000000
               interval: 0.8
               ringRadius: 40
-        - at: 540
+        - at: 380
           groups:
             - enemy: puff
               count: 36
@@ -651,7 +685,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 660
+        - at: 450
           groups:
             - enemy: blob
               count: 48
@@ -661,7 +695,7 @@ tiers:
               count: 1000000
               interval: 0.35
               ringRadius: 40
-        - at: 780
+        - at: 525
           groups:
             - enemy: shroom
               count: 12
@@ -691,7 +725,7 @@ tiers:
     local: [jelly, shroom, puff]
     spawn:
       version: 1
-      maxLive: 160
+      maxLive: 180
       waves:
         - at: 0
           groups:
@@ -717,7 +751,7 @@ tiers:
               count: 1000000
               interval: 0.39
               ringRadius: 40
-        - at: 300
+        - at: 230
           groups:
             - enemy: jelly
               count: 36
@@ -727,7 +761,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 420
+        - at: 305
           groups:
             - enemy: shroom
               count: 14
@@ -737,7 +771,7 @@ tiers:
               count: 1000000
               interval: 0.8
               ringRadius: 40
-        - at: 540
+        - at: 380
           groups:
             - enemy: puff
               count: 36
@@ -747,7 +781,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 660
+        - at: 450
           groups:
             - enemy: blob
               count: 48
@@ -757,7 +791,7 @@ tiers:
               count: 1000000
               interval: 0.35
               ringRadius: 40
-        - at: 780
+        - at: 525
           groups:
             - enemy: shroom
               count: 12
@@ -787,7 +821,7 @@ tiers:
     local: [shroom, puff]
     spawn:
       version: 1
-      maxLive: 160
+      maxLive: 180
       waves:
         - at: 0
           groups:
@@ -809,7 +843,7 @@ tiers:
               count: 1000000
               interval: 0.39
               ringRadius: 40
-        - at: 300
+        - at: 230
           groups:
             - enemy: jelly
               count: 36
@@ -819,7 +853,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 420
+        - at: 305
           groups:
             - enemy: shroom
               count: 14
@@ -829,7 +863,7 @@ tiers:
               count: 1000000
               interval: 0.8
               ringRadius: 40
-        - at: 540
+        - at: 380
           groups:
             - enemy: puff
               count: 36
@@ -839,7 +873,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 660
+        - at: 450
           groups:
             - enemy: blob
               count: 48
@@ -849,7 +883,7 @@ tiers:
               count: 1000000
               interval: 0.35
               ringRadius: 40
-        - at: 780
+        - at: 525
           groups:
             - enemy: shroom
               count: 12
@@ -879,7 +913,7 @@ tiers:
     local: [shroom, puff, jelly]
     spawn:
       version: 1
-      maxLive: 160
+      maxLive: 180
       waves:
         - at: 0
           groups:
@@ -899,7 +933,7 @@ tiers:
               count: 1000000
               interval: 0.59
               ringRadius: 40
-        - at: 300
+        - at: 230
           groups:
             - enemy: jelly
               count: 36
@@ -909,7 +943,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 420
+        - at: 305
           groups:
             - enemy: shroom
               count: 14
@@ -919,7 +953,7 @@ tiers:
               count: 1000000
               interval: 0.8
               ringRadius: 40
-        - at: 540
+        - at: 380
           groups:
             - enemy: puff
               count: 36
@@ -929,7 +963,7 @@ tiers:
               count: 1000000
               interval: 0.6
               ringRadius: 40
-        - at: 660
+        - at: 450
           groups:
             - enemy: blob
               count: 48
@@ -939,7 +973,7 @@ tiers:
               count: 1000000
               interval: 0.35
               ringRadius: 40
-        - at: 780
+        - at: 525
           groups:
             - enemy: shroom
               count: 12
@@ -981,7 +1015,7 @@ bots:
   huntRatio: 1.6
   fleeRatio: 1.4
   huntStartSeconds: 120
-  huntFullSeconds: 240
+  huntFullSeconds: 195
   names: [lia, kane, selene, nox, eileen, loran, fio, thea, rain, aura, kali, vin, mira, sera, eve, light]
   syllables: [lu, fi, na, ki, an, vi, ci, lo, yi, di, la, ni, ti, ke]
   skins: [frog, bear, cat, bunny]
