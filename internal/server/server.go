@@ -37,8 +37,8 @@ import (
 
 // The boards the game submits to and shows.
 const (
-	BoardAllTime = "all-time"
-	BoardWeekly  = "weekly"
+	BoardAllTime = "v2-all-time"
+	BoardWeekly  = "v2-weekly"
 )
 
 // MaxNames is the most accounts one profile.names call looks up.

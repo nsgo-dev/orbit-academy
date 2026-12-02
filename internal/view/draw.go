@@ -206,10 +206,12 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 		}
 	}
 
-	// What is coming is told on the ground: the runes of bosses on their way, the gold rings under elites and the lanes of charges winding up.
+	// What is coming is told on the ground: the runes of bosses on their way, the gold rings under elites, the lanes of charges winding up, the sigils about to burst and the ring of a hero who lingers.
 	g.drawWarningRunes(d, p, alpha)
 	g.drawEliteRings(d, p, alpha)
 	g.drawChargeLanes(d, p, alpha)
+	g.drawSigils(d, p, alpha)
+	g.drawLingerRing(d, p, alpha)
 
 	// The final boss's aura glows on the ground under it.
 	final := g.data.FinalBoss()

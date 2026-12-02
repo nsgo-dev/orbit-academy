@@ -18,7 +18,7 @@ const (
 	// profileSlot is the save slot that holds the player's settings and best runs.
 	profileSlot = "profile"
 	// profileVersion is the version of profile's saved form; bump it and register a save.Migration in newProfileStore when the form changes.
-	profileVersion = 3
+	profileVersion = 4
 	// maxBest is how many best runs the profile keeps.
 	maxBest = 5
 )
@@ -85,6 +85,8 @@ type profile struct {
 	Hints hintSet `json:"hints,omitempty"`
 	// Best holds the best runs, best first.
 	Best []score `json:"best,omitempty"`
+	// LegacyBest holds the best runs of the fifteen-minute runs (sim data version 1), best first, as the version 4 migration moved them out of Best: they are kept but not shown, since they cannot be compared with the ten-minute runs' scores.
+	LegacyBest []score `json:"legacyBest,omitempty"`
 }
 
 // fullVolume is the volume a new profile starts with, in percent.
@@ -141,7 +143,20 @@ type profileStore struct {
 
 func newProfileStore(storage core.Storage, d *sim.Data) *profileStore {
 	backend := save.StorageBackend(storage, profilePrefix)
-	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)), save.WithMigration(2, migrateProfile2))}
+	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)), save.WithMigration(2, migrateProfile2), save.WithMigration(3, migrateProfile3))}
+}
+
+// migrateProfile3 upgrades a version 3 profile to version 4. Version 3's best runs were runs of fifteen minutes, scored up to 36000; version 4's are runs of ten, scored up to 24000, so the old ones would sit above every new run for good: they move to legacyBest, kept but not shown. The settings and the hints carry over untouched.
+func migrateProfile3(data json.RawMessage) (json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	if best, ok := m["best"]; ok {
+		m["legacyBest"] = best
+		delete(m, "best")
+	}
+	return json.Marshal(m)
 }
 
 // migrateProfile1 upgrades a version 1 profile to version 2: it scores the best runs saved before runs had a score, from their survival time and furthest tier as d scores them now, and puts them in the order scores give. The other fields pass through untouched.

@@ -28,7 +28,7 @@ const (
 	rankBoss
 )
 
-// spawnMonster creates a monster of kind k and rank r at pos for player owner, scaled for the tier at pos and the elapsed time, for an elite by Data.Events.Elite, during the climax by spawning.climax and, for the human's own, by how long the human has lingered. It returns false when the world is full.
+// spawnMonster creates a monster of kind k and rank r at pos for player owner, scaled for the tier at pos and the elapsed time, for an elite by Data.Events.Elite, during the climax by spawning.climax (its tier at least climax.minTier) and, for the human's own, by how long the human has lingered. It returns false when the world is full.
 func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) bool {
 	return w.spawnScaled(k, pos, r, owner, 1, 1)
 }
@@ -42,6 +42,9 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	tier := w.TierAt(pos)
 	td := &w.data.Tiers[tier]
 	sp := &w.data.Spawning
+	if w.climax && k != w.data.c.finalKind && tier < sp.Climax.MinTier {
+		td = &w.data.Tiers[sp.Climax.MinTier]
+	}
 	mins := w.growth()
 	tierHP, dmgScale, speedScale := td.HPScale, td.DamageScale, td.SpeedScale
 	if k == w.data.c.finalKind {

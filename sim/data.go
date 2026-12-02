@@ -375,11 +375,12 @@ type SpawnData struct {
 	DespawnCheckTicks int        `yaml:"despawnCheckTicks"`
 }
 
-// ClimaxData tunes the run's climax (EventClimax): the live cap's ceiling rises from capMax to CapMax, and every monster spawned from then on, the final boss aside, has HPScale times the health and DamageScale times the damage. World.maxMonsters still bounds everything.
+// ClimaxData tunes the run's climax (EventClimax): the live cap's ceiling rises from capMax to CapMax, and every monster spawned from then on, the final boss aside, is scaled as if it spawned in tier MinTier at least, and on top has HPScale times the health and DamageScale times the damage. World.maxMonsters still bounds everything. MinTier lifts the safe inner tiers without making the outer ones, already the hardest, harder still.
 type ClimaxData struct {
 	CapMax      int     `yaml:"capMax"`
 	HPScale     float64 `yaml:"hpScale"`
 	DamageScale float64 `yaml:"damageScale"`
+	MinTier     int     `yaml:"minTier"`
 }
 
 type climaxDataYAML ClimaxData
@@ -935,8 +936,8 @@ func (d *Data) compile() (*compiled, error) {
 	if !nonNegative(s.PaceAfterSeconds) || !positive(s.Pace) {
 		return nil, errors.New("spawning: paceAfterSeconds must not be negative and pace must be positive")
 	}
-	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) {
-		return nil, errors.New("spawning.climax: need capMax <= climax.capMax <= world.maxMonsters and positive scales")
+	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) || cl.MinTier < 0 || cl.MinTier > w.MaxTier {
+		return nil, errors.New("spawning.climax: need capMax <= climax.capMax <= world.maxMonsters, positive scales and minTier in [0, world.maxTier]")
 	}
 	if err := c.compileHazards(d); err != nil {
 		return nil, err

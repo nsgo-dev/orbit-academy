@@ -145,3 +145,19 @@ func TestEveryHintHasText(t *testing.T) {
 		}
 	}
 }
+
+// TestHintBitsStayPut checks that the hints keep the bits the profiles saved them under: the pickups' hints fit below hintObjective, so a new pickup kind cannot push the later hints onto other bits, and every hint fits the saved set.
+func TestHintBitsStayPut(t *testing.T) {
+	if hintPickup+hint(sim.NumPickupKinds) > hintObjective {
+		t.Errorf("%d pickup kinds outgrow the bits reserved for their hints (%d to %d): give the new kinds bits after the last hint instead", sim.NumPickupKinds, hintPickup, hintObjective-1)
+	}
+	want := map[hint]int{hintMove: 0, hintRival: 1, hintClash: 2, hintBoss: 3, hintLowHP: 4, hintTier: 5, hintPickup: 6, hintObjective: 19, hintAltar: 20, hintVault: 21, hintFinal: 22, hintShatter: 23, hintSigil: 24, hintLinger: 25}
+	for h, bit := range want {
+		if int(h) != bit {
+			t.Errorf("hint %s has bit %d, saved profiles have it at %d", hintKeys[h], h, bit)
+		}
+	}
+	if numHints > 32 {
+		t.Errorf("%d hints outgrow the saved set's 32 bits", numHints)
+	}
+}

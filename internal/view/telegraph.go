@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// The telegraphs: what the view draws so a player sees an attack or a boss coming before it lands. A boss's warning (sim.EventWarning, Data.Events.WarnSeconds ahead) shows a rune on the ground where it will appear, a violet glow along the screen's edges and an arrow at the edge pointing to the rune; a charger's wind-up draws the lane it is about to charge along; an elite wears a gold rim.
+// The telegraphs: what the view draws so a player sees an attack or a boss coming before it lands. A boss's warning (sim.EventWarning, Data.Events.WarnSeconds ahead) shows a rune on the ground where it will appear, a violet glow along the screen's edges and an arrow at the edge pointing to the rune; a charger's wind-up draws the lane it is about to charge along; an elite wears a gold rim; a sigil shows the circle it will burst over, filling as it nears; a hero who lingers wears a ring that deepens the longer they stay.
 
 // Telegraph colours: the bosses' pink and violet, the enemy crimson for a charge's lane, and gold, which marks the exceptional enemies (elites and the final boss).
 var (
@@ -16,6 +16,8 @@ var (
 	colorWarnGlow  = core.RGB(0xb64cf0)
 	colorLane      = core.RGB(0xd0204f)
 	colorEliteGold = core.RGB(0xffc94a)
+	// colorSigil is the falling stars' sigils and the linger's ring: the enemy crimson warmed towards gold.
+	colorSigil = core.RGB(0xff5d4a)
 )
 
 // warnFadeIn is how long a warning's glow takes to fade in, in seconds.
@@ -188,4 +190,58 @@ func drawRim(d *core.Drawing, a *animated, f sprite.Frame, x, y, sx, sy, width f
 		d.DrawTintedImageFrom(a.white, c, f.X*k, f.Y*k, f.W*k, f.H*k, f.OffsetX-f.PivotX, f.OffsetY-f.PivotY, f.W, f.H)
 		d.Restore()
 	}
+}
+
+// drawSigils draws, flat on the ground, the circle each sigil in view will burst over (sim.HazardState): a crimson disc that fills from its centre as the burst nears, its rim, and a gold rune turning inside it, held still with reduced motion. The rim is the sigil's true reach, so a body clear of it is safe.
+func (g *orbitGame) drawSigils(d *core.Drawing, p projection, alpha float64) {
+	v := g.run.view
+	z := float32(p.zoom)
+	view := p.worldRect()
+	t := g.playClock.Seconds()
+	if g.reduceMotion() {
+		t = 0
+	}
+	for i := range v.HazardCount() {
+		hz := v.HazardAt(i)
+		if !contains(view, hz.Pos.X, hz.Pos.Y, hz.Radius) {
+			continue
+		}
+		span := float64(hz.Tick - hz.Start)
+		k := float32(1)
+		if span > 0 {
+			k = float32(min(1, max(0, (float64(v.Tick()-hz.Start)+alpha)/span)))
+		}
+		vx, vy := p.toView(hz.Pos.X, hz.Pos.Y)
+		r := float32(hz.Radius) * z
+		d.Save()
+		d.SetFillColor(colorSigil.Faded(0.12+0.1*k)).BeginPath().Ellipse(vx, vy, r, r).Fill()
+		d.SetFillColor(colorSigil.Faded(0.3+0.25*k)).BeginPath().Ellipse(vx, vy, r*k, r*k).Fill()
+		d.SetStrokeColor(colorSigil.Faded(0.55 + 0.4*k)).SetLineWidth(2.5 * z)
+		d.BeginPath().Ellipse(vx, vy, r, r).Stroke()
+		d.SetAlpha(0.5 + 0.4*k)
+		drawTinted(d, g.art.ring, colorEliteGold, vx, vy, r*1.5, float32(t*(1+2*float64(k))))
+		d.Restore()
+	}
+}
+
+// drawLingerRing draws a faint ring on the ground under the hero while they linger (sim.View.Linger), deepening and tightening as the swarm grows angrier, and beating once it is at its angriest, held steady with reduced motion.
+func (g *orbitGame) drawLingerRing(d *core.Drawing, p projection, alpha float64) {
+	v := g.run.view
+	f := float32(v.Linger())
+	h, ok := v.Player(g.run.human)
+	if f <= 0 || !ok || !h.Alive {
+		return
+	}
+	z := float32(p.zoom)
+	x, y := lerp(h.Prev, h.Pos, alpha)
+	vx, vy := p.toView(x, y+h.Radius*0.55)
+	a := 0.2 + 0.5*f
+	if f >= 1 && !g.reduceMotion() {
+		a *= float32(0.8 + 0.2*math.Sin(g.playClock.Seconds()*2*math.Pi))
+	}
+	rx := float32(h.Radius) * z * (3.2 - 1.2*f)
+	d.Save()
+	d.SetStrokeColor(colorSigil.Faded(a)).SetLineWidth(3 * z)
+	d.BeginPath().Ellipse(vx, vy, rx, rx*0.42).Stroke()
+	d.Restore()
 }

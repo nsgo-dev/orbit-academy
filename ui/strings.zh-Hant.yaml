@@ -74,6 +74,7 @@ strings:
   hint.boss: 首領出現：保持移動，擊敗它可得寶箱
   hint.clash: 同等級的法器相撞會互相彈開
   hint.final: 星輝越多，你對星蝕巨像的傷害越高
+  hint.linger: 待在一處不動會激怒魔物群，保持移動
   hint.lowhp: 生命危險：先避開魔物，找治癒藥水
   hint.move.keys: 法器會自動攻擊靠近的魔物
   hint.move.touch: 在螢幕左側拖曳移動，法器會自動攻擊
@@ -93,12 +94,14 @@ strings:
   hint.pickup.weapon: 拾到法器：獲得它，或升級已有的
   hint.rival: 其他同學的法器也會傷到你，擊敗可得掉落物
   hint.shatter: 等級高的法器會擊碎等級低的，升級法器來擊碎對手的
+  hint.sigil: 流星！在紅圈爆開前走出去
   hint.tier: 離起點越遠，魔物越強，獎勵也越好
   hint.vault: 封印寶庫：擊敗守護的精英，寶庫就會打開
   hud.area: '{area} · 危險 {tier}'
   hud.arrow: 目標 {dir}方 距離 {dist}
   hud.board.collapse: 收合排行榜
   hud.board.expand: 展開排行榜
+  hud.climax: 群星墜落！
   hud.dash: 衝刺
   hud.dashKey: 空白鍵
   hud.final: 星蝕巨像將在 {time} 後降臨

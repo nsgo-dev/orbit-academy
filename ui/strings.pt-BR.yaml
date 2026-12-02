@@ -74,6 +74,7 @@ strings:
   hint.boss: Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú
   hint.clash: Armas do mesmo nível ricocheteiam quando se chocam
   hint.final: Quanto mais Luz Astral você tiver, mais dano causa ao Colosso do Eclipse
+  hint.linger: Ficar parado no mesmo lugar enfurece o enxame; continue se movendo
   hint.lowhp: 'Vida baixa: desvie dos monstros e encontre uma Poção de Cura'
   hint.move.keys: Suas armas atacam sozinhas os monstros por perto
   hint.move.touch: Arraste no lado esquerdo da tela para se mover; suas armas atacam sozinhas
@@ -93,12 +94,14 @@ strings:
   hint.pickup.weapon: 'Arma encontrada: pegue-a ou melhore a que você já tem'
   hint.rival: As armas dos colegas também ferem você; derrote-os para ganhar itens
   hint.shatter: Uma arma de nível maior despedaça uma de nível menor; suba de nível para quebrar as deles
+  hint.sigil: Estrela cadente! Saia do círculo vermelho antes que ele estoure
   hint.tier: Quanto mais longe do início, mais fortes os monstros e melhores as recompensas
   hint.vault: 'Câmara Selada: derrote o guardião de elite para abri-la'
   hud.area: '{area} · Perigo {tier}'
   hud.arrow: Objetivo {dir}, a {dist}
   hud.board.collapse: Recolher placar
   hud.board.expand: Expandir placar
+  hud.climax: As estrelas estão caindo!
   hud.dash: Investida
   hud.dashKey: Espaço
   hud.final: O Colosso do Eclipse chega em {time}

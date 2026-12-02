@@ -662,7 +662,7 @@ func TestBalanceObjectives(t *testing.T) {
 	}
 	reached, met, won := 0, 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger)
+		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt)
 		if st.tierAt8 >= ruins {
 			reached++
 		}
@@ -770,7 +770,7 @@ func fullBuild(d *Data) PlayerSpec {
 	return spec
 }
 
-// TestBalanceMaxedBuildCannotIdle stands a hero at full power at the origin from the start, with no bots, which before this took no damage a minute to the run's end, and checks that it now takes real damage from minute 5 on and nearly always falls before the run's end.
+// TestBalanceMaxedBuildCannotIdle stands a hero at full power at the origin from the start, with no bots, which before this took no damage a minute to the run's end, and checks that it now takes real damage once the sigils start, at minute 4, and nearly always falls before the run's end. The rate counts a minute a run fell in as a whole minute, so it understates the damage of a run that fell early.
 func TestBalanceMaxedBuildCannotIdle(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
@@ -805,10 +805,10 @@ func TestBalanceMaxedBuildCannotIdle(t *testing.T) {
 			fell++
 		}
 	}
-	rate := hurtRate(runs, 5, 10)
-	t.Logf("a full build standing at the origin: %.1f damage a minute from minute 5, %d of %d fall", rate, fell, seeds)
+	rate := hurtRate(runs, 4, 10)
+	t.Logf("a full build standing at the origin: %.1f damage a minute from minute 4, %d of %d fall", rate, fell, seeds)
 	if rate < 15 {
-		t.Errorf("a full build standing still takes %.1f damage a minute from minute 5, want at least 15", rate)
+		t.Errorf("a full build standing still takes %.1f damage a minute from minute 4, want at least 15", rate)
 	}
 	if fell < 10 {
 		t.Errorf("only %d of %d full builds standing still fall before the run's end, want at least 10", fell, seeds)

@@ -74,6 +74,7 @@ strings:
   hint.boss: 'Bir boss çıktı: hareket etmeye devam et, onu yenersen sandık kazanırsın'
   hint.clash: Aynı seviyedeki silahlar çarpışınca birbirinden seker
   hint.final: Yıldız Işığın ne kadar çoksa Tutulma Devi'ne o kadar sert vurursun
+  hint.linger: Tek yerde kalmak sürüyü kızdırır; hareket etmeye devam et
   hint.lowhp: 'Canın az: canavarlardan kaç ve bir Şifa İksiri bul'
   hint.move.keys: Silahların yakındaki canavarlara kendiliğinden saldırır
   hint.move.touch: Hareket için ekranın solunda sürükle; silahların kendiliğinden saldırır
@@ -93,12 +94,14 @@ strings:
   hint.pickup.weapon: 'Silah bulundu: al ya da elindekini güçlendir'
   hint.rival: Diğer öğrencilerin silahları da sana zarar verir; onları yen, ganimet kap
   hint.shatter: Yüksek seviyeli silah düşük seviyeliyi parçalar; rakiplerinkini kırmak için seviye atla
+  hint.sigil: Kayan yıldız! Kırmızı çember patlamadan dışına çık
   hint.tier: Başlangıçtan uzaklaştıkça canavarlar güçlenir, ödüller iyileşir
   hint.vault: 'Mühürlü Mahzen: açmak için elit muhafızını yen'
   hud.area: '{area} · Tehlike {tier}'
   hud.arrow: Görev {dir}, {dist} uzakta
   hud.board.collapse: Sıralamayı daralt
   hud.board.expand: Sıralamayı genişlet
+  hud.climax: Yıldızlar düşüyor!
   hud.dash: Atılma
   hud.dashKey: Boşluk
   hud.final: Tutulma Devi {time} sonra geliyor

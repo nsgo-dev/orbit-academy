@@ -327,9 +327,85 @@ func TestARunOutsideTheBoundsIsDroppedNotRetried(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range page.Entries {
-		if e.Score > 36000 {
+		if e.Score > 24000 {
 			t.Fatalf("the board took %d", e.Score)
 		}
+	}
+}
+
+// onlineKey is the storage key of the online slot.
+const onlineKey = profilePrefix + ".slot." + onlineSlot
+
+// TestStalePendingRunsAreDroppedNotRetried keeps a run the boards refuse waiting, as a fifteen-minute run's score left from before the boards' bounds fell would be, and ends a new run: the refused run is dropped, so it never blocks the queue, and the new run is placed.
+func TestStalePendingRunsAreDroppedNotRetried(t *testing.T) {
+	ts := startTestServer(t)
+	app, g := startGameWith(t, tablet, ts.url)
+	waitOnline(t, app, g)
+	app.Type("name-input", "comet\n")
+	waitOnline(t, app, g)
+	g.startRun()
+	app.Advance(time.Second)
+	g.finishRun()
+	waitOnline(t, app, g)
+	now := time.Now().UTC()
+	g.online.data.Pending = []pendingRun{{Score: 30000, Ticks: 54000, Tier: 5, Kills: 900, Seed: 3, At: now.Add(-time.Hour)}}
+	g.recordOnline(score{Points: 120, Ticks: 720}, 7, now)
+	waitOnline(t, app, g)
+	waitOnline(t, app, g)
+	if g.online.result.state != resultPlaced || len(g.online.data.Pending) != 0 {
+		t.Fatalf("result %d, %d pending", g.online.result.state, len(g.online.data.Pending))
+	}
+	page, err := ts.Leaderboard.Top(context.Background(), server.BoardAllTime, "", 0, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range page.Entries {
+		if e.Score > 24000 {
+			t.Fatalf("the board took %d", e.Score)
+		}
+	}
+	if strings.Contains(keep(app)[onlineKey], "30000") {
+		t.Errorf("the refused run is still saved: %s", keep(app)[onlineKey])
+	}
+}
+
+// TestOnlineStateMigratesFromVersion1 loads the online state version 1 of the game wrote, from the fifteen-minute runs: the name and the prompt carry over, the runs still waiting are dropped rather than sent to the ten-minute boards, and the next save writes version 2.
+func TestOnlineStateMigratesFromVersion1(t *testing.T) {
+	ts := startTestServer(t)
+	v1 := `{"version":1,"data":{"prompted":true,"name":"comet","pending":[{"score":30000,"ticks":54000,"tier":5,"kills":900,"seed":"3","at":"2026-11-01T10:00:00Z"}]}}`
+	app, g := startGameWith(t, phone, ts.url, nsgotest.Storage(map[string]string{onlineKey: v1}))
+	waitOnline(t, app, g)
+	if g.online.readOnly || !g.online.data.Prompted || g.online.prompt.open || len(g.online.data.Pending) != 0 {
+		t.Fatalf("the migrated online state: %+v, read-only %v, prompt open %v", g.online.data, g.online.readOnly, g.online.prompt.open)
+	}
+	finishShortRun(app, g)
+	waitOnline(t, app, g)
+	saved := keep(app)[onlineKey]
+	if !strings.Contains(saved, `"version":2`) || strings.Contains(saved, "30000") {
+		t.Fatalf("the next save wrote %s", saved)
+	}
+	page, err := ts.Leaderboard.Top(context.Background(), server.BoardAllTime, "", 0, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Entries) != 0 {
+		t.Fatalf("the old run reached the board: %+v", page.Entries)
+	}
+}
+
+// TestFutureOnlineStateIsNeverOverwritten loads an online state a newer version of the game wrote: the game plays on without it, asks for no name, and a finished run leaves the stored state as it was.
+func TestFutureOnlineStateIsNeverOverwritten(t *testing.T) {
+	ts := startTestServer(t)
+	future := `{"version":99,"data":{"prompted":true,"name":"comet","pending":[{"score":5,"ticks":60,"tier":0,"kills":1,"seed":"3","at":"2027-01-01T10:00:00Z"}],"newField":"kept"}}`
+	app, g := startGameWith(t, phone, ts.url, nsgotest.Storage(map[string]string{onlineKey: future}))
+	waitOnline(t, app, g)
+	if !g.online.readOnly || g.online.prompt.open || len(g.online.data.Pending) != 0 {
+		t.Fatalf("a future online state: read-only %v, prompt open %v, %+v", g.online.readOnly, g.online.prompt.open, g.online.data)
+	}
+	finishShortRun(app, g)
+	waitOnline(t, app, g)
+	if got := keep(app)[onlineKey]; got != future {
+		t.Fatalf("the future online state was overwritten with %s", got)
 	}
 }
 

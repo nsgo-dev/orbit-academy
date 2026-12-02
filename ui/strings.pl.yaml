@@ -74,6 +74,7 @@ strings:
   hint.boss: 'Pojawił się boss: nie stój w miejscu i pokonaj go, by zdobyć skrzynię'
   hint.clash: Bronie tego samego poziomu odbijają się od siebie
   hint.final: Im więcej blasku gwiazd, tym mocniej ranisz Kolosa Zaćmienia
+  hint.linger: Stanie w miejscu rozwściecza rój; ruszaj się
   hint.lowhp: 'Mało zdrowia: unikaj potworów i znajdź Miksturę Leczenia'
   hint.move.keys: Twoje bronie same atakują pobliskie potwory
   hint.move.touch: Przeciągnij po lewej stronie ekranu, by się ruszać; bronie atakują same
@@ -93,12 +94,14 @@ strings:
   hint.pickup.weapon: 'Znaleziono broń: weź ją lub ulepsz posiadaną'
   hint.rival: Bronie innych uczniów też cię ranią; pokonuj ich, by zdobyć łupy
   hint.shatter: Broń wyższego poziomu rozbija słabszą; awansuj, by niszczyć bronie rywali
+  hint.sigil: Spadająca gwiazda! Wyjdź z czerwonego kręgu, zanim wybuchnie
   hint.tier: Im dalej od startu, tym silniejsze potwory i lepsze nagrody
   hint.vault: 'Zapieczętowany Skarbiec: pokonaj elitarnego strażnika, by go otworzyć'
   hud.area: '{area} · Ryzyko {tier}'
   hud.arrow: Cel {dir}, odległość {dist}
   hud.board.collapse: Zwiń ranking
   hud.board.expand: Rozwiń ranking
+  hud.climax: Gwiazdy spadają!
   hud.dash: Zryw
   hud.dashKey: Spacja
   hud.final: Kolos Zaćmienia nadejdzie za {time}
