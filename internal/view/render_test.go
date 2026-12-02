@@ -164,6 +164,8 @@ func hazardScene(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	hz.Sigils.Curve = []sim.SigilStep{{At: 2, Interval: 2, Count: sim.MaxVolley}}
 	hz.Linger.StartSeconds, hz.Linger.GraceSeconds, hz.Linger.FullSeconds = 0, 1, 4
 	g.data.Events.Timeline = []sim.TimedEvent{{At: 4, Kind: sim.EventClimax}}
+	// The hero stands through the volley however the swarm and the sigils fall on it, which the linger makes heavy.
+	g.data.Player.MaxHP = 1e5
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +178,8 @@ func hazardScene(t *testing.T, app *nsgotest.App, g *orbitGame) {
 			return
 		}
 	}
-	t.Fatal("the volley, the linger and the climax did not come together")
+	v := g.run.view
+	t.Fatalf("the volley, the linger and the climax did not come together: climax %v, %d sigils, linger %.2f, screen %d", v.Climax(), v.HazardCount(), v.Linger(), g.screen)
 }
 
 // shatterScene starts a mid-run hero beside a rival whose star outranks the hero's and plays until the rival's weapon shatters one of the hero's items, a few steps after, as its splinters fly.

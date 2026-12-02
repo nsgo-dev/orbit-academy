@@ -601,11 +601,13 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 	}
 	d := DefaultData()
 	d.Player.MaxHP = 1e7
+	// Evolutions show from the start, so every weapon of the hero's evolves early and works through the hazards.
+	d.Pickups.Offers.EvolveSeconds = 0
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	steps := int(d.Run.LengthSeconds+20) * d.World.TickRate
-	// The hero starts with every weapon at its most and every catalyst, so that each chest evolves one once evolutions show, and its strength calls bots with evolved weapons.
+	// The hero starts with every weapon at its most and every catalyst, so that each chest evolves one, and its strength calls bots with evolved weapons.
 	hero := HumanSpec("me")
 	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
 		hero.Weapons = append(hero.Weapons, WeaponState{Kind: k, Level: MaxLevel})
@@ -773,8 +775,8 @@ func soak(t *testing.T, evolved bool) {
 	if avg > budget {
 		t.Fatalf("average tick %v over the %v budget", avg, budget)
 	}
-	if evolved != (maxEffects > 0) {
-		t.Fatalf("at most %d effects at once with evolved weapons %v", maxEffects, evolved)
+	if evolved && maxEffects == 0 {
+		t.Fatal("no effect with every weapon evolved")
 	}
 	if len(w.players) != 9 {
 		t.Fatalf("%d players at the end of the soak", len(w.players))

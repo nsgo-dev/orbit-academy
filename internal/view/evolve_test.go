@@ -116,7 +116,11 @@ func evolvedShots(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 			}
 		}
 		if !found {
-			t.Fatalf("the %s's effect never showed in view", e.ID)
+			var efs []sim.EffectState
+			for i := range g.run.view.EffectCount() {
+				efs = append(efs, g.run.view.EffectAt(i))
+			}
+			t.Fatalf("the %s's effect never showed in view: screen %d, view %+v, hero at %v, %d monsters in view, effects %+v", e.ID, g.screen, g.cam.rect(g.viewSize()), hero(t, g).Pos, monstersInView(g), efs)
 		}
 		shoot(t, app, g, dev, "evolved_"+e.ID)
 	}
