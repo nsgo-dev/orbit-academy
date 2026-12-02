@@ -11,7 +11,7 @@ A top-down arena survival game in an anime magic academy. Your weapons orbit you
 
 **Play in the browser: https://orbit-academy.nsgo.games** (built from `main` on every push). Desktop and mobile builds come from the same code; there are no released packages yet.
 
-The game text is Simplified Chinese for now. The game is written entirely in Go with [NSGo](https://github.com/nsgo-dev/nsgo) and its game layer [`nsgo-dev/game`](https://github.com/nsgo-dev/game).
+The game speaks English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, Brazilian Portuguese, French, German, Russian, Italian, Turkish, Indonesian, Vietnamese, Thai and Polish. It follows the system's or the browser's language on first launch, falls back to English, and the player can pick another in Settings → Language, which is saved. The game is written entirely in Go with [NSGo](https://github.com/nsgo-dev/nsgo) and its game layer [`nsgo-dev/game`](https://github.com/nsgo-dev/game).
 
 ![Title screen](docs/screenshots/title-desktop.jpg)
 
@@ -94,7 +94,7 @@ go tool game check                    # screens, atlases and file references
 
 The tests run without a window. Besides the unit tests, `sim/balance_test.go` and `bot/bot_test.go` play whole matches over several seeds and hold the game's feel to numbers: how hard the first minute is, how crowded the screen gets, how fast weapons grow, whether a typical run reaches minute ten and how often the final boss falls. The simulation is deterministic but chaotic, and runs take different paths on amd64 and arm64, so CI runs them on both (Linux and macOS).
 
-`TestRenderScreens` in `internal/view/` (`go tool nsgo test -run TestRenderScreens ./internal/view`) draws the title, play, a busy fight, a clash, the minimap, the final boss, a victory, the pause menu, a chest's offer and the results on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`. With `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the Chinese text that the software renderer's bitmap font, by design, only marks with placeholder boxes. The screenshots in this README come from it.
+`TestRenderScreens` in `internal/view/` (`go tool nsgo test -run TestRenderScreens ./internal/view`) draws the title, play, a busy fight, a clash, the minimap, the final boss, a victory, the pause menu, a chest's offer and the results on a phone (844x390 with a notch on the left), a tablet (1180x820) and a desktop (1440x900) into `.game/shots/` with `gametest.RenderOps`. With `SHOTS_TEXT=1` it also writes `*_text.png` through the platform's own renderer where there is one, which shows the text that the software renderer's bitmap font, by design, only marks with placeholder boxes. The screenshots in this README come from it.
 
 ### Continuous integration and deployment
 
@@ -111,7 +111,7 @@ The tests run without a window. Besides the unit tests, `sim/balance_test.go` an
   - `camera.go`: the camera that follows the hero and the world-to-view projection.
   - `draw.go`, `looks.go`, `fx.go`, `ground.go`: drawing the world (ground, decorations, students, monsters, pickups, orbiting weapons, light), the per-entity animation state, the effects in flight, and the ground textures with the blends between areas.
   - `view.go`: the canvas, its pointer handling, the title screen and the floating joystick.
-  - `ui.go`, `result.go`: the HUD and menus, the result's count-up and the build view shared with the pause menu, laid out by `gameui` from `ui/*.screen.yaml` and `ui/strings.zh-Hans.yaml` with per-device nodes and checked at its reference sizes.
+  - `ui.go`, `result.go`: the HUD and menus, the result's count-up and the build view shared with the pause menu, laid out by `gameui` from `ui/*.screen.yaml` and `ui/strings.<locale>.yaml` (one string table per language, English the source) with per-device nodes and checked at its reference sizes.
   - `art.go`, `audio.go`, `profile.go`: the art and sounds in `resources/`, and the saved settings, hints and best runs.
 - `main.go`, `project.go`, `files.go`: the entry point, the parsed `game.yaml`, and the embedded data the view reads as it starts (`ui/`, the atlases' JSON, the ground textures), which stays at the root where the game tools expect it and which `go:embed` cannot reach from `internal/view/`.
 - `ui/`: the screen files, the string table and the touch layout `ui/controls.touch.yaml`.
