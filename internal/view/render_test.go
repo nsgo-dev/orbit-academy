@@ -388,7 +388,7 @@ func TestRenderPortraitPhone(t *testing.T) {
 	app.Advance(1500 * time.Millisecond)
 	shoot(t, app, g, upright, "play")
 
-	// A chest's offer: its three cards across the narrow screen.
+	// A chest's offer: its three cards stacked down the narrow screen.
 	g.autoOffers = false
 	if !g.run.world.OfferChest(g.run.human) {
 		t.Fatal("the hero took no offer")
