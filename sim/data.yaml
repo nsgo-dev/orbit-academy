@@ -110,7 +110,7 @@ evolutions:
     base: {count: 6, damage: 23, radius: 63, speed: 5.6, size: 16, knockback: 125}
     pattern:
       kind: comet
-      interval: 0.5
+      interval: 0.4
       minRange: 160
       range: 360
       speed: 520
@@ -141,7 +141,7 @@ evolutions:
       holdSeconds: 0.8
       pull: 220
       grindRadius: 40
-      every: 0.2
+      every: 0.25
   - id: meteor
     from: lolly
     catalyst: regen
@@ -149,9 +149,9 @@ evolutions:
     base: {count: 2, damage: 64, radius: 100, speed: 2.6, size: 22, knockback: 300, shake: true}
     pattern:
       kind: meteor
-      interval: 1.4
+      interval: 1
       range: 420
-      radius: 80
+      radius: 90
       damage: 120
       knockback: 300
       telegraphSeconds: 0.35
@@ -163,7 +163,7 @@ evolutions:
     pattern:
       kind: tempest
       radius: 40
-      damage: 5
+      damage: 4
       every: 0.3
       fieldSeconds: 0.6
 monsters:

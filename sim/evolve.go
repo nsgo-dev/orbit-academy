@@ -91,7 +91,7 @@ func (w *World) evolve(p *player, slot int) {
 // damageBoost is the factor p's damage boost raises damage by.
 func (w *World) damageBoost(p *player) float64 {
 	b := w.data.Pickups.Boosts.Damage
-	return 1 + b.Step*float64(min(p.Boosts[BoostDamage], b.Max))
+	return 1 + float64(b.Step*float64(min(p.Boosts[BoostDamage], b.Max)))
 }
 
 // updateEvolutions runs the evolved weapons' patterns for one step: comets fly, tide waves spread, gravity wheels pull and grind, meteors fall and tempest fields crackle. Vortex holds are counted in advanceWeapons, and tempest fields placed in zap.

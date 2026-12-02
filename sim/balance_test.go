@@ -46,6 +46,9 @@ type balanceStats struct {
 	boosts         Boosts
 	starlight      int
 	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
+	// evolveAt is the second of each evolution the human made, evolvedAt how many weapons it had evolved at the end of each of powerMinutes.
+	evolveAt  []float64
+	evolvedAt [len(powerMinutes)]int
 	hurt      [12]float64
 	sigilHurt [12]float64
 	climaxLow float64
@@ -67,7 +70,7 @@ var powerMinutes = [...]int{4, 6, 8, 10}
 // climaxStart is when the run's climax begins, in seconds: its last two minutes.
 const climaxStart = 480
 
-// maxPower is the most power a player can reach: every weapon kind at MaxLevel.
+// maxPower is the most base power a player can reach: every weapon kind at MaxLevel, an evolved weapon counting as MaxLevel (balanceStats.powerAt; an evolution itself adds EvolvedLevel-MaxLevel more to PlayerState.Power).
 const maxPower = int(NumWeaponKinds) * MaxLevel
 
 // fighter plays like a casual human: step out of the sigils it sees, keep away from crowds, back away from the monsters at its side when hurt, grab a nearby pickup, otherwise walk into the nearest monster so the orbit sweeps it (the human, while the linger's ring shows and it has no goal, only those ahead as it moves on), otherwise roam in a slow circle.
@@ -391,6 +394,8 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 				if e.Attacker == 0 {
 					st.sigilHurt[min(n/(60*d.World.TickRate), len(st.sigilHurt)-1)] += e.Amount
 				}
+			case e.Kind == EventEvolve && e.Source == h:
+				st.evolveAt = append(st.evolveAt, w.Seconds())
 			case e.Kind == EventObjective:
 				st.objectives++
 				st.objectiveAt = append(st.objectiveAt, w.Seconds())
@@ -442,7 +447,9 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 		}
 		for i, m := range powerMinutes {
 			if n+1 == m*60*d.World.TickRate {
-				st.powerAt[i] = p.Power
+				// The base power counts an evolved weapon as MaxLevel, so the bands of the build-up hold with or without evolutions.
+				st.evolvedAt[i] = len(st.evolveAt)
+				st.powerAt[i] = p.Power - (EvolvedLevel-MaxLevel)*len(st.evolveAt)
 			}
 		}
 		if last := seconds * d.World.TickRate; n >= last-60*d.World.TickRate && n%30 == 0 {
@@ -649,7 +656,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	runs := fightRuns(t)
 	met, won := 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
+		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, evolved at %.0f s, boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.evolveAt, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
 		if st.seconds >= length {
 			met++
 		}
@@ -676,9 +683,17 @@ func TestBalanceRunGoal(t *testing.T) {
 			}
 		}
 	}
+	var evolvedMean [len(powerMinutes)]float64
+	for _, st := range runs {
+		for i, m := range powerMinutes {
+			if st.seconds >= float64(m*60) {
+				evolvedMean[i] += float64(st.evolvedAt[i]) / float64(max(lived[i], 1))
+			}
+		}
+	}
 	for i, m := range powerMinutes {
 		mean[i] /= float64(max(lived[i], 1))
-		t.Logf("minute %d: %d runs alive, mean power %.1f of %d, %d maxed", m, lived[i], mean[i], maxPower, maxed[i])
+		t.Logf("minute %d: %d runs alive, mean base power %.1f of %d, %d maxed, %.2f weapons evolved on average", m, lived[i], mean[i], maxPower, maxed[i], evolvedMean[i])
 	}
 	if maxed[0] > 0 || mean[0] > 26 {
 		t.Errorf("power at minute 4: mean %.1f of %d, %d runs maxed; want at most 26 and none maxed", mean[0], maxPower, maxed[0])
@@ -688,6 +703,43 @@ func TestBalanceRunGoal(t *testing.T) {
 	}
 	if mean[2] < mean[1]+2 {
 		t.Errorf("power stops growing after minute 6: mean %.1f at minute 6, %.1f at minute 8; want at least 2 more", mean[1], mean[2])
+	}
+}
+
+// evolvedBy counts the runs that made at least n evolutions by second at.
+func evolvedBy(runs []balanceStats, n int, at float64) int {
+	k := 0
+	for _, st := range runs {
+		if len(st.evolveAt) >= n && st.evolveAt[n-1] <= at {
+			k++
+		}
+	}
+	return k
+}
+
+// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health: not in the build-up (almost no run before 4:00), but in most runs by 6:30, and a second in half the runs by 8:30, so the second half of a run keeps changing the build. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
+func TestBalanceEvolutionsArrive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	const seeds = fightSeeds
+	runs := fightRuns(t)
+	early, first, second := evolvedBy(runs, 1, 4*60), evolvedBy(runs, 1, 6.5*60), evolvedBy(runs, 2, 8.5*60)
+	var firsts []float64
+	for _, st := range runs {
+		if len(st.evolveAt) > 0 {
+			firsts = append(firsts, st.evolveAt[0])
+		}
+	}
+	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 and %d twice by 8:30; %d evolve at all, the first at %.0f s at the median", seeds, early, first, second, len(firsts), median(firsts))
+	if early > seeds/24 {
+		t.Errorf("%d of %d runs evolve before 4:00, want at most %d", early, seeds, seeds/24)
+	}
+	if first < seeds*16/24 {
+		t.Errorf("only %d of %d runs evolve by 6:30, want at least %d", first, seeds, seeds*16/24)
+	}
+	if second < seeds*12/24 {
+		t.Errorf("only %d of %d runs evolve twice by 8:30, want at least %d", second, seeds, seeds*12/24)
 	}
 }
 
@@ -719,7 +771,7 @@ func TestBalanceObjectives(t *testing.T) {
 	}
 	reached, met, won := 0, 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt)
+		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, evolved at %.0f s, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.evolveAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt)
 		if st.tierAt8 >= ruins {
 			reached++
 		}
@@ -812,11 +864,11 @@ func TestBalanceShufflingLoses(t *testing.T) {
 	}
 }
 
-// fullBuild is every weapon at MaxLevel, every boost and every passive at its most: the build of a hero at full power.
+// fullBuild is every weapon at MaxLevel and evolved, every boost and every passive at its most: the build of a hero at full power.
 func fullBuild(d *Data) PlayerSpec {
 	spec := HumanSpec("me")
 	for k := range NumWeaponKinds {
-		spec.Weapons = append(spec.Weapons, WeaponState{Kind: k, Level: MaxLevel})
+		spec.Weapons = append(spec.Weapons, WeaponState{Kind: k, Level: MaxLevel, Evolved: true})
 	}
 	for k := range spec.Boosts {
 		spec.Boosts[k] = d.Pickups.Boosts.Boost(BoostKind(k)).Max

@@ -394,8 +394,8 @@ func TestEvolutionsOutclassBase(t *testing.T) {
 	const pack, seconds = 20, 30
 	// The swarm's health at 7:00: its growth clock runs spawning.pace times as fast after paceAfterSeconds.
 	sp := &d.Spawning
-	mins := sp.PaceAfterSeconds/60 + (7-sp.PaceAfterSeconds/60)*sp.Pace
-	hpScale := 1 + sp.HPPerMinute*mins
+	mins := sp.PaceAfterSeconds/60 + float64((7-sp.PaceAfterSeconds/60)*sp.Pace)
+	hpScale := 1 + float64(sp.HPPerMinute*mins)
 	blob, _ := d.MonsterKindByID("blob")
 	type result struct {
 		kills int
@@ -411,7 +411,7 @@ func TestEvolutionsOutclassBase(t *testing.T) {
 			for alive := len(w.monsters); alive < pack; alive++ {
 				s, c := sincos(float64(n) * 2.39996)
 				n++
-				r := 320 + float64(n%5)*40
+				r := 320 + float64(float64(n%5)*40)
 				if !w.spawnScaled(blob, Vec{r * c, r * s}, rankNormal, 0, hpScale, 1, false) {
 					t.Fatal("monsters full")
 				}
