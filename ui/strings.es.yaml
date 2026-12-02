@@ -2,50 +2,28 @@
 version: 1
 locale: es
 strings:
-  board.allTime: 'Histórico'
-  board.back: 'Volver'
-  board.empty: 'Aún no hay nadie. ¡Sé el primero!'
-  board.gap: 'Puestos intermedios omitidos'
-  board.join: 'Participar'
-  board.loading: 'Cargando clasificación…'
-  board.mine: 'Vas en el puesto {rank} de {total}'
-  board.noName: 'Elige un nombre para que tus puntuaciones entren en la clasificación'
-  board.offline: 'No se puede conectar con la clasificación. Revisa tu conexión y reintenta.'
-  board.player: 'Alumno {id}'
-  board.retry: 'Reintentar'
-  board.row: '{rank}. {name} {score} pts'
-  board.rowMe: '{rank}. {name} (tú) {score} pts'
-  board.title: 'Clasificación'
-  board.unranked: 'Aún no estás clasificado · {total} en total'
-  board.weekly: 'Esta semana'
-  name.body: '3–20 caracteres: A–Z, 0–9, _ o -'
-  name.cancel: 'Cancelar'
-  name.cooldown: 'Acabas de cambiar de nombre. Inténtalo más tarde.'
-  name.field: 'Nombre'
-  name.invalid: 'El nombre debe tener 3–20 caracteres: A–Z, 0–9, _ o -'
-  name.offline: 'No se puede conectar con el servidor. Inténtalo más tarde.'
-  name.ok: 'Aceptar'
-  name.placeholder: 'p. ej. star_mage'
-  name.renameTitle: 'Cambiar nombre'
-  name.saving: 'Guardando…'
-  name.skip: 'Ahora no'
-  name.taken: 'Ese nombre ya está en uso'
-  name.title: 'Elige un nombre para la clasificación'
-  result.online.noName: 'Elige un nombre para que esta puntuación entre en la clasificación'
-  result.online.offline: 'No se pudo enviar; se reintentará la próxima vez que juegues'
-  result.online.placed: 'Semana: puesto {weekly} · Histórico: puesto {allTime}'
-  result.online.placedAllTime: 'Histórico: puesto {allTime}'
-  result.online.rejected: 'La clasificación no aceptó esta partida'
-  result.online.sending: 'Enviando puntuación…'
-  settings.name: 'Nombre: {name}'
-  settings.noName: 'Elegir nombre'
-  title.board: 'Clasificación'
   area.courtyard: Patio de la Academia
   area.forest: Bosque Encantado
   area.ruins: Ruinas de Cristal
   banner.final: Prueba final · {name}
   banner.victory: ¡Prueba superada!
   banner.warning: ¡Alerta! · Se acerca {name}
+  board.allTime: Histórico
+  board.back: Volver
+  board.empty: Aún no hay nadie. ¡Sé el primero!
+  board.gap: Puestos intermedios omitidos
+  board.join: Participar
+  board.loading: Cargando clasificación…
+  board.mine: Vas en el puesto {rank} de {total}
+  board.noName: Elige un nombre para que tus puntuaciones entren en la clasificación
+  board.offline: No se puede conectar con la clasificación. Revisa tu conexión y reintenta.
+  board.player: Alumno {id}
+  board.retry: Reintentar
+  board.row: '{rank}. {name} {score} pts'
+  board.rowMe: '{rank}. {name} (tú) {score} pts'
+  board.title: Clasificación
+  board.unranked: Aún no estás clasificado · {total} en total
+  board.weekly: Esta semana
   boost.count: Cantidad +{count}
   boost.damage: Daño +{percent}%
   boost.reach: Alcance +{percent}%
@@ -159,6 +137,19 @@ strings:
   monster.phantom: Señor Espectral
   monster.puff: Fantasma
   monster.shroom: Gólem Rúnico
+  name.body: '3–20 caracteres: A–Z, 0–9, _ o -'
+  name.cancel: Cancelar
+  name.cooldown: Acabas de cambiar de nombre. Inténtalo más tarde.
+  name.field: Nombre
+  name.invalid: 'El nombre debe tener 3–20 caracteres: A–Z, 0–9, _ o -'
+  name.offline: No se puede conectar con el servidor. Inténtalo más tarde.
+  name.ok: Aceptar
+  name.placeholder: p. ej. star_mage
+  name.renameTitle: Cambiar nombre
+  name.saving: Guardando…
+  name.skip: Ahora no
+  name.taken: Ese nombre ya está en uso
+  name.title: Elige un nombre para la clasificación
   objective.altar: Enciende el Altar Estelar
   objective.altarIn: Enciende el Altar Estelar en {area}
   objective.elite: Derrota a un élite
@@ -213,6 +204,12 @@ strings:
   result.knockouts: Compañeros vencidos {knockouts}
   result.newBest: ¡Nuevo récord!
   result.newBestBy: ¡Nuevo récord! {diff} más que tu marca
+  result.online.noName: Elige un nombre para que esta puntuación entre en la clasificación
+  result.online.offline: No se pudo enviar; se reintentará la próxima vez que juegues
+  result.online.placed: 'Semana: puesto {weekly} · Histórico: puesto {allTime}'
+  result.online.placedAllTime: 'Histórico: puesto {allTime}'
+  result.online.rejected: La clasificación no aceptó esta partida
+  result.online.sending: Enviando puntuación…
   result.rank: Puesto {rank} / {of}
   result.retry: Jugar de nuevo
   result.score: Puntos {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'Idioma: {name}'
   settings.motion: 'Reducir movimiento: {state}'
   settings.music: Música
+  settings.name: 'Nombre: {name}'
+  settings.noName: Elegir nombre
   settings.off: "No"
   settings.on: Sí
   settings.sound: Sonido
@@ -236,6 +235,7 @@ strings:
   tip.zap: Rayo {damage} · Alcance {range}
   title.best: Récord {score} pts · {time}
   title.bestCleared: 'Récord: superada, {score} pts · {time}'
+  title.board: Clasificación
   title.loading: Cargando {percent}%
   title.loadingName: Cargando
   title.more: Luego {scores}

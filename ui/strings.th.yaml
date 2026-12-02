@@ -2,50 +2,28 @@
 version: 1
 locale: th
 strings:
-  board.allTime: 'ตลอดกาล'
-  board.back: 'กลับ'
-  board.empty: 'ยังไม่มีใครติดอันดับ มาเป็นคนแรกกัน!'
-  board.gap: 'ซ่อนอันดับระหว่างกลาง'
-  board.join: 'ร่วมจัดอันดับ'
-  board.loading: 'กำลังโหลดอันดับ…'
-  board.mine: 'คุณอยู่อันดับ {rank} จาก {total}'
-  board.noName: 'ตั้งชื่อเพื่อให้แต้มของคุณขึ้นอันดับ'
-  board.offline: 'เชื่อมต่อตารางอันดับไม่ได้ ตรวจสอบเครือข่ายแล้วลองใหม่'
-  board.player: 'นักเรียน {id}'
-  board.retry: 'ลองใหม่'
-  board.row: '{rank}. {name} {score} แต้ม'
-  board.rowMe: '{rank}. {name} (คุณ) {score} แต้ม'
-  board.title: 'อันดับ'
-  board.unranked: 'คุณยังไม่ติดอันดับ · ทั้งหมด {total} คน'
-  board.weekly: 'สัปดาห์นี้'
-  name.body: 'A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว'
-  name.cancel: 'ยกเลิก'
-  name.cooldown: 'เพิ่งเปลี่ยนชื่อไป ลองใหม่ภายหลัง'
-  name.field: 'ชื่อ'
-  name.invalid: 'ชื่อต้องเป็น A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว'
-  name.offline: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่ภายหลัง'
-  name.ok: 'ตกลง'
-  name.placeholder: 'เช่น star_mage'
-  name.renameTitle: 'เปลี่ยนชื่อ'
-  name.saving: 'กำลังบันทึก…'
-  name.skip: 'ไว้ทีหลัง'
-  name.taken: 'ชื่อนี้มีคนใช้แล้ว'
-  name.title: 'ตั้งชื่อเพื่อขึ้นอันดับ'
-  result.online.noName: 'ตั้งชื่อเพื่อให้แต้มนี้ขึ้นอันดับ'
-  result.online.offline: 'ยังส่งไม่ได้ จะลองใหม่เมื่อเล่นครั้งถัดไป'
-  result.online.placed: 'สัปดาห์นี้อันดับ {weekly} · ตลอดกาลอันดับ {allTime}'
-  result.online.placedAllTime: 'ตลอดกาลอันดับ {allTime}'
-  result.online.rejected: 'ตารางอันดับไม่รับผลการเล่นรอบนี้'
-  result.online.sending: 'กำลังส่งแต้ม…'
-  settings.name: 'ชื่อ: {name}'
-  settings.noName: 'ตั้งชื่อ'
-  title.board: 'อันดับ'
   area.courtyard: ลานวิทยาลัย
   area.forest: ป่ามนตรา
   area.ruins: ซากคริสตัล
   banner.final: บททดสอบสุดท้าย · {name}
   banner.victory: ผ่านบททดสอบ!
   banner.warning: คำเตือน · {name} กำลังมา
+  board.allTime: ตลอดกาล
+  board.back: กลับ
+  board.empty: ยังไม่มีใครติดอันดับ มาเป็นคนแรกกัน!
+  board.gap: ซ่อนอันดับระหว่างกลาง
+  board.join: ร่วมจัดอันดับ
+  board.loading: กำลังโหลดอันดับ…
+  board.mine: คุณอยู่อันดับ {rank} จาก {total}
+  board.noName: ตั้งชื่อเพื่อให้แต้มของคุณขึ้นอันดับ
+  board.offline: เชื่อมต่อตารางอันดับไม่ได้ ตรวจสอบเครือข่ายแล้วลองใหม่
+  board.player: นักเรียน {id}
+  board.retry: ลองใหม่
+  board.row: '{rank}. {name} {score} แต้ม'
+  board.rowMe: '{rank}. {name} (คุณ) {score} แต้ม'
+  board.title: อันดับ
+  board.unranked: คุณยังไม่ติดอันดับ · ทั้งหมด {total} คน
+  board.weekly: สัปดาห์นี้
   boost.count: จำนวน +{count}
   boost.damage: ดาเมจ +{percent}%
   boost.reach: ระยะ +{percent}%
@@ -159,6 +137,19 @@ strings:
   monster.phantom: จอมภูตมืด
   monster.puff: ภูตผี
   monster.shroom: โกเลมรูน
+  name.body: A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว
+  name.cancel: ยกเลิก
+  name.cooldown: เพิ่งเปลี่ยนชื่อไป ลองใหม่ภายหลัง
+  name.field: ชื่อ
+  name.invalid: ชื่อต้องเป็น A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว
+  name.offline: เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่ภายหลัง
+  name.ok: ตกลง
+  name.placeholder: เช่น star_mage
+  name.renameTitle: เปลี่ยนชื่อ
+  name.saving: กำลังบันทึก…
+  name.skip: ไว้ทีหลัง
+  name.taken: ชื่อนี้มีคนใช้แล้ว
+  name.title: ตั้งชื่อเพื่อขึ้นอันดับ
   objective.altar: จุดแท่นดารา
   objective.altarIn: จุดแท่นดาราที่{area}
   objective.elite: ชนะอีลีท 1 ตัว
@@ -213,6 +204,12 @@ strings:
   result.knockouts: ล้มเพื่อน {knockouts}
   result.newBest: สถิติใหม่!
   result.newBestBy: สถิติใหม่! มากกว่าเดิม {diff}
+  result.online.noName: ตั้งชื่อเพื่อให้แต้มนี้ขึ้นอันดับ
+  result.online.offline: ยังส่งไม่ได้ จะลองใหม่เมื่อเล่นครั้งถัดไป
+  result.online.placed: สัปดาห์นี้อันดับ {weekly} · ตลอดกาลอันดับ {allTime}
+  result.online.placedAllTime: ตลอดกาลอันดับ {allTime}
+  result.online.rejected: ตารางอันดับไม่รับผลการเล่นรอบนี้
+  result.online.sending: กำลังส่งแต้ม…
   result.rank: 'อันดับ #{rank} / {of}'
   result.retry: เล่นอีกครั้ง
   result.score: คะแนน {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'ภาษา: {name}'
   settings.motion: 'ลดภาพเคลื่อนไหว: {state}'
   settings.music: เพลง
+  settings.name: 'ชื่อ: {name}'
+  settings.noName: ตั้งชื่อ
   settings.off: ปิด
   settings.on: เปิด
   settings.sound: เสียง
@@ -236,6 +235,7 @@ strings:
   tip.zap: สายฟ้า {damage} · ระยะ {range}
   title.best: ดีสุด {score} แต้ม · {time}
   title.bestCleared: 'ดีสุด: ผ่าน {score} แต้ม · {time}'
+  title.board: อันดับ
   title.loading: กำลังโหลด {percent}%
   title.loadingName: กำลังโหลด
   title.more: ถัดมา {scores}

@@ -2,50 +2,28 @@
 version: 1
 locale: ko
 strings:
-  board.allTime: '전체'
-  board.back: '뒤로'
-  board.empty: '아직 아무도 없어요. 첫 번째 주인공이 되어 보세요!'
-  board.gap: '중간 순위 생략'
-  board.join: '이름 등록'
-  board.loading: '순위표 불러오는 중…'
-  board.mine: '내 순위 {rank}위 · 총 {total}명'
-  board.noName: '이름을 정하면 점수가 순위표에 올라가요'
-  board.offline: '순위표에 연결할 수 없어요. 네트워크를 확인하고 다시 시도하세요'
-  board.player: '학생 {id}'
-  board.retry: '다시 시도'
-  board.row: '{rank}. {name} {score}점'
-  board.rowMe: '{rank}. {name} (나) {score}점'
-  board.title: '순위표'
-  board.unranked: '아직 순위에 없어요 · 총 {total}명'
-  board.weekly: '이번 주'
-  name.body: '영문자, 숫자, _, - 로 3~20자'
-  name.cancel: '취소'
-  name.cooldown: '방금 이름을 바꿨어요. 잠시 후 다시 시도하세요'
-  name.field: '이름'
-  name.invalid: '이름은 영문자, 숫자, _, - 로 3~20자여야 해요'
-  name.offline: '서버에 연결할 수 없어요. 잠시 후 다시 시도하세요'
-  name.ok: '확인'
-  name.placeholder: '예: star_mage'
-  name.renameTitle: '이름 바꾸기'
-  name.saving: '저장 중…'
-  name.skip: '나중에'
-  name.taken: '이미 사용 중인 이름이에요'
-  name.title: '이름을 정하고 순위표에 올라가세요'
-  result.online.noName: '이름을 정하면 이 점수가 순위표에 올라가요'
-  result.online.offline: '지금은 제출할 수 없어요. 다음 실행 때 다시 시도해요'
-  result.online.placed: '이번 주 {weekly}위 · 전체 {allTime}위'
-  result.online.placedAllTime: '전체 {allTime}위'
-  result.online.rejected: '이번 판 점수는 순위표에 인정되지 않았어요'
-  result.online.sending: '점수 제출 중…'
-  settings.name: '이름: {name}'
-  settings.noName: '이름 정하기'
-  title.board: '순위표'
   area.courtyard: 학원 안뜰
   area.forest: 마법의 숲
   area.ruins: 수정 유적
   banner.final: 최종 시련 · {name}
   banner.victory: 시련 클리어!
   banner.warning: 경고 · {name} 출현 임박
+  board.allTime: 전체
+  board.back: 뒤로
+  board.empty: 아직 아무도 없어요. 첫 번째 주인공이 되어 보세요!
+  board.gap: 중간 순위 생략
+  board.join: 이름 등록
+  board.loading: 순위표 불러오는 중…
+  board.mine: 내 순위 {rank}위 · 총 {total}명
+  board.noName: 이름을 정하면 점수가 순위표에 올라가요
+  board.offline: 순위표에 연결할 수 없어요. 네트워크를 확인하고 다시 시도하세요
+  board.player: 학생 {id}
+  board.retry: 다시 시도
+  board.row: '{rank}. {name} {score}점'
+  board.rowMe: '{rank}. {name} (나) {score}점'
+  board.title: 순위표
+  board.unranked: 아직 순위에 없어요 · 총 {total}명
+  board.weekly: 이번 주
   boost.count: 개수 +{count}
   boost.damage: 피해 +{percent}%
   boost.reach: 범위 +{percent}%
@@ -159,6 +137,19 @@ strings:
   monster.phantom: 망령 군주
   monster.puff: 유령
   monster.shroom: 룬 골렘
+  name.body: 영문자, 숫자, _, - 로 3~20자
+  name.cancel: 취소
+  name.cooldown: 방금 이름을 바꿨어요. 잠시 후 다시 시도하세요
+  name.field: 이름
+  name.invalid: 이름은 영문자, 숫자, _, - 로 3~20자여야 해요
+  name.offline: 서버에 연결할 수 없어요. 잠시 후 다시 시도하세요
+  name.ok: 확인
+  name.placeholder: '예: star_mage'
+  name.renameTitle: 이름 바꾸기
+  name.saving: 저장 중…
+  name.skip: 나중에
+  name.taken: 이미 사용 중인 이름이에요
+  name.title: 이름을 정하고 순위표에 올라가세요
   objective.altar: 별빛 제단 밝히기
   objective.altarIn: '{area}의 별빛 제단 밝히기'
   objective.elite: 정예 처치
@@ -213,6 +204,12 @@ strings:
   result.knockouts: 학생 처치 {knockouts}
   result.newBest: 신기록!
   result.newBestBy: 신기록! 최고 기록보다 {diff}점 높아요
+  result.online.noName: 이름을 정하면 이 점수가 순위표에 올라가요
+  result.online.offline: 지금은 제출할 수 없어요. 다음 실행 때 다시 시도해요
+  result.online.placed: 이번 주 {weekly}위 · 전체 {allTime}위
+  result.online.placedAllTime: 전체 {allTime}위
+  result.online.rejected: 이번 판 점수는 순위표에 인정되지 않았어요
+  result.online.sending: 점수 제출 중…
   result.rank: 순위 {rank}위 / {of}
   result.retry: 다시 하기
   result.score: 점수 {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: '언어: {name}'
   settings.motion: '움직임 줄이기: {state}'
   settings.music: 음악
+  settings.name: '이름: {name}'
+  settings.noName: 이름 정하기
   settings.off: 끔
   settings.on: 켬
   settings.sound: 효과음
@@ -236,6 +235,7 @@ strings:
   tip.zap: 번개 {damage} · 사거리 {range}
   title.best: 최고 {score}점 · {time}
   title.bestCleared: '최고: 클리어, {score}점 · {time}'
+  title.board: 순위표
   title.loading: 불러오는 중 {percent}%
   title.loadingName: 불러오는 중
   title.more: 그다음 {scores}

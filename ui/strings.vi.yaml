@@ -2,50 +2,28 @@
 version: 1
 locale: vi
 strings:
-  board.allTime: 'Mọi thời đại'
-  board.back: 'Quay lại'
-  board.empty: 'Chưa có ai trên bảng. Hãy là người đầu tiên!'
-  board.gap: 'Các hạng ở giữa được ẩn'
-  board.join: 'Tham gia'
-  board.loading: 'Đang tải bảng xếp hạng…'
-  board.mine: 'Bạn hạng {rank} / {total}'
-  board.noName: 'Chọn tên để điểm của bạn lên bảng xếp hạng'
-  board.offline: 'Không kết nối được bảng xếp hạng. Kiểm tra mạng rồi thử lại.'
-  board.player: 'Học viên {id}'
-  board.retry: 'Thử lại'
-  board.row: '{rank}. {name} {score} điểm'
-  board.rowMe: '{rank}. {name} (bạn) {score} điểm'
-  board.title: 'Bảng xếp hạng'
-  board.unranked: 'Bạn chưa có hạng · tổng {total} người'
-  board.weekly: 'Tuần này'
-  name.body: '3–20 ký tự: A–Z, 0–9, _ hoặc -'
-  name.cancel: 'Hủy'
-  name.cooldown: 'Bạn vừa đổi tên. Hãy thử lại sau.'
-  name.field: 'Tên'
-  name.invalid: 'Tên cần 3–20 ký tự: A–Z, 0–9, _ hoặc -'
-  name.offline: 'Không kết nối được máy chủ. Hãy thử lại sau.'
-  name.ok: 'OK'
-  name.placeholder: 'vd. star_mage'
-  name.renameTitle: 'Đổi tên'
-  name.saving: 'Đang lưu…'
-  name.skip: 'Để sau'
-  name.taken: 'Tên này đã có người dùng'
-  name.title: 'Chọn tên để lên bảng xếp hạng'
-  result.online.noName: 'Chọn tên để điểm này lên bảng xếp hạng'
-  result.online.offline: 'Chưa gửi được; sẽ thử lại vào lần chơi sau'
-  result.online.placed: 'Tuần này hạng {weekly} · Mọi thời đại hạng {allTime}'
-  result.online.placedAllTime: 'Mọi thời đại hạng {allTime}'
-  result.online.rejected: 'Bảng xếp hạng không chấp nhận lượt chơi này'
-  result.online.sending: 'Đang gửi điểm…'
-  settings.name: 'Tên: {name}'
-  settings.noName: 'Chọn tên'
-  title.board: 'Xếp hạng'
   area.courtyard: Sân Học Viện
   area.forest: Rừng Phép Thuật
   area.ruins: Tàn Tích Pha Lê
   banner.final: Thử thách cuối · {name}
   banner.victory: Vượt thử thách!
   banner.warning: Cảnh báo · {name} sắp đến
+  board.allTime: Mọi thời đại
+  board.back: Quay lại
+  board.empty: Chưa có ai trên bảng. Hãy là người đầu tiên!
+  board.gap: Các hạng ở giữa được ẩn
+  board.join: Tham gia
+  board.loading: Đang tải bảng xếp hạng…
+  board.mine: Bạn hạng {rank} / {total}
+  board.noName: Chọn tên để điểm của bạn lên bảng xếp hạng
+  board.offline: Không kết nối được bảng xếp hạng. Kiểm tra mạng rồi thử lại.
+  board.player: Học viên {id}
+  board.retry: Thử lại
+  board.row: '{rank}. {name} {score} điểm'
+  board.rowMe: '{rank}. {name} (bạn) {score} điểm'
+  board.title: Bảng xếp hạng
+  board.unranked: Bạn chưa có hạng · tổng {total} người
+  board.weekly: Tuần này
   boost.count: Số lượng +{count}
   boost.damage: Sát thương +{percent}%
   boost.reach: Tầm +{percent}%
@@ -159,6 +137,19 @@ strings:
   monster.phantom: Chúa Tể U Minh
   monster.puff: Bóng Ma
   monster.shroom: Golem Phù Văn
+  name.body: '3–20 ký tự: A–Z, 0–9, _ hoặc -'
+  name.cancel: Hủy
+  name.cooldown: Bạn vừa đổi tên. Hãy thử lại sau.
+  name.field: Tên
+  name.invalid: 'Tên cần 3–20 ký tự: A–Z, 0–9, _ hoặc -'
+  name.offline: Không kết nối được máy chủ. Hãy thử lại sau.
+  name.ok: OK
+  name.placeholder: vd. star_mage
+  name.renameTitle: Đổi tên
+  name.saving: Đang lưu…
+  name.skip: Để sau
+  name.taken: Tên này đã có người dùng
+  name.title: Chọn tên để lên bảng xếp hạng
   objective.altar: Thắp Tế Đàn Sao
   objective.altarIn: Thắp Tế Đàn Sao ở {area}
   objective.elite: Hạ một tinh anh
@@ -213,6 +204,12 @@ strings:
   result.knockouts: Bạn học bị hạ {knockouts}
   result.newBest: Kỷ lục mới!
   result.newBestBy: Kỷ lục mới! Hơn cũ {diff}
+  result.online.noName: Chọn tên để điểm này lên bảng xếp hạng
+  result.online.offline: Chưa gửi được; sẽ thử lại vào lần chơi sau
+  result.online.placed: Tuần này hạng {weekly} · Mọi thời đại hạng {allTime}
+  result.online.placedAllTime: Mọi thời đại hạng {allTime}
+  result.online.rejected: Bảng xếp hạng không chấp nhận lượt chơi này
+  result.online.sending: Đang gửi điểm…
   result.rank: 'Hạng #{rank} / {of}'
   result.retry: Chơi lại
   result.score: Điểm {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'Ngôn ngữ: {name}'
   settings.motion: 'Giảm chuyển động: {state}'
   settings.music: Nhạc
+  settings.name: 'Tên: {name}'
+  settings.noName: Chọn tên
   settings.off: Tắt
   settings.on: Bật
   settings.sound: Âm thanh
@@ -236,6 +235,7 @@ strings:
   tip.zap: Sét {damage} · Tầm {range}
   title.best: Kỷ lục {score} điểm · {time}
   title.bestCleared: 'Kỷ lục: đã vượt, {score} điểm · {time}'
+  title.board: Xếp hạng
   title.loading: Đang tải {percent}%
   title.loadingName: Đang tải
   title.more: Tiếp theo {scores}

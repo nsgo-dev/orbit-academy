@@ -2,50 +2,28 @@
 version: 1
 locale: de
 strings:
-  board.allTime: 'Gesamt'
-  board.back: 'Zurück'
-  board.empty: 'Noch niemand auf der Rangliste. Sei der Erste!'
-  board.gap: 'Plätze dazwischen ausgelassen'
-  board.join: 'Mitmachen'
-  board.loading: 'Rangliste wird geladen…'
-  board.mine: 'Du bist auf Platz {rank} von {total}'
-  board.noName: 'Wähle einen Namen, damit deine Punkte in die Rangliste kommen'
-  board.offline: 'Rangliste nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.'
-  board.player: 'Schüler {id}'
-  board.retry: 'Nochmal'
-  board.row: '{rank}. {name} {score} Pkt.'
-  board.rowMe: '{rank}. {name} (du) {score} Pkt.'
-  board.title: 'Rangliste'
-  board.unranked: 'Du bist noch nicht platziert · {total} insgesamt'
-  board.weekly: 'Diese Woche'
-  name.body: '3–20 Zeichen: A–Z, 0–9, _ oder -'
-  name.cancel: 'Abbrechen'
-  name.cooldown: 'Du hast deinen Namen gerade erst geändert. Versuch es später erneut.'
-  name.field: 'Name'
-  name.invalid: 'Der Name braucht 3–20 Zeichen: A–Z, 0–9, _ oder -'
-  name.offline: 'Server nicht erreichbar. Versuch es später erneut.'
-  name.ok: 'OK'
-  name.placeholder: 'z. B. star_mage'
-  name.renameTitle: 'Namen ändern'
-  name.saving: 'Wird gespeichert…'
-  name.skip: 'Später'
-  name.taken: 'Dieser Name ist schon vergeben'
-  name.title: 'Wähle einen Namen für die Rangliste'
-  result.online.noName: 'Wähle einen Namen, damit diese Punktzahl in die Rangliste kommt'
-  result.online.offline: 'Senden gerade nicht möglich; neuer Versuch beim nächsten Spiel'
-  result.online.placed: 'Woche: Platz {weekly} · Gesamt: Platz {allTime}'
-  result.online.placedAllTime: 'Gesamt: Platz {allTime}'
-  result.online.rejected: 'Die Rangliste hat diese Runde nicht angenommen'
-  result.online.sending: 'Punktzahl wird gesendet…'
-  settings.name: 'Name: {name}'
-  settings.noName: 'Namen wählen'
-  title.board: 'Rangliste'
   area.courtyard: Akademiehof
   area.forest: Zauberwald
   area.ruins: Kristallruinen
   banner.final: Letzte Prüfung · {name}
   banner.victory: Prüfung bestanden!
   banner.warning: Achtung · {name} naht
+  board.allTime: Gesamt
+  board.back: Zurück
+  board.empty: Noch niemand auf der Rangliste. Sei der Erste!
+  board.gap: Plätze dazwischen ausgelassen
+  board.join: Mitmachen
+  board.loading: Rangliste wird geladen…
+  board.mine: Du bist auf Platz {rank} von {total}
+  board.noName: Wähle einen Namen, damit deine Punkte in die Rangliste kommen
+  board.offline: Rangliste nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.
+  board.player: Schüler {id}
+  board.retry: Nochmal
+  board.row: '{rank}. {name} {score} Pkt.'
+  board.rowMe: '{rank}. {name} (du) {score} Pkt.'
+  board.title: Rangliste
+  board.unranked: Du bist noch nicht platziert · {total} insgesamt
+  board.weekly: Diese Woche
   boost.count: Anzahl +{count}
   boost.damage: Schaden +{percent} %
   boost.reach: Reichweite +{percent} %
@@ -159,6 +137,19 @@ strings:
   monster.phantom: Phantomfürst
   monster.puff: Gespenst
   monster.shroom: Runengolem
+  name.body: '3–20 Zeichen: A–Z, 0–9, _ oder -'
+  name.cancel: Abbrechen
+  name.cooldown: Du hast deinen Namen gerade erst geändert. Versuch es später erneut.
+  name.field: Name
+  name.invalid: 'Der Name braucht 3–20 Zeichen: A–Z, 0–9, _ oder -'
+  name.offline: Server nicht erreichbar. Versuch es später erneut.
+  name.ok: OK
+  name.placeholder: z. B. star_mage
+  name.renameTitle: Namen ändern
+  name.saving: Wird gespeichert…
+  name.skip: Später
+  name.taken: Dieser Name ist schon vergeben
+  name.title: Wähle einen Namen für die Rangliste
   objective.altar: Sternaltar entzünden
   objective.altarIn: '{area}: Sternaltar entzünden'
   objective.elite: Elitegegner besiegen
@@ -213,6 +204,12 @@ strings:
   result.knockouts: Mitschüler besiegt {knockouts}
   result.newBest: Neuer Rekord!
   result.newBestBy: Neuer Rekord! {diff} über deinem alten
+  result.online.noName: Wähle einen Namen, damit diese Punktzahl in die Rangliste kommt
+  result.online.offline: Senden gerade nicht möglich; neuer Versuch beim nächsten Spiel
+  result.online.placed: 'Woche: Platz {weekly} · Gesamt: Platz {allTime}'
+  result.online.placedAllTime: 'Gesamt: Platz {allTime}'
+  result.online.rejected: Die Rangliste hat diese Runde nicht angenommen
+  result.online.sending: Punktzahl wird gesendet…
   result.rank: Platz {rank}/{of}
   result.retry: Neue Runde
   result.score: Punkte {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'Sprache: {name}'
   settings.motion: 'Weniger Bewegung: {state}'
   settings.music: Musik
+  settings.name: 'Name: {name}'
+  settings.noName: Namen wählen
   settings.off: Aus
   settings.on: An
   settings.sound: Effekte
@@ -236,6 +235,7 @@ strings:
   tip.zap: Blitz {damage} · Reichweite {range}
   title.best: Rekord {score} Pkt. · {time}
   title.bestCleared: 'Rekord: geschafft, {score} Pkt. · {time}'
+  title.board: Rangliste
   title.loading: Lädt {percent} %
   title.loadingName: Lädt
   title.more: Danach {scores}

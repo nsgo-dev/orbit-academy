@@ -2,50 +2,28 @@
 version: 1
 locale: tr
 strings:
-  board.allTime: 'Tüm Zamanlar'
-  board.back: 'Geri'
-  board.empty: 'Henüz kimse yok. İlk sen ol!'
-  board.gap: 'Aradaki sıralar gizlendi'
-  board.join: 'Katıl'
-  board.loading: 'Sıralama yükleniyor…'
-  board.mine: 'Sıran: {rank} / {total}'
-  board.noName: 'Puanlarının sıralamaya girmesi için bir ad seç'
-  board.offline: 'Sıralamaya bağlanılamıyor. Bağlantını kontrol edip tekrar dene.'
-  board.player: 'Öğrenci {id}'
-  board.retry: 'Tekrar Dene'
-  board.row: '{rank}. {name} {score} puan'
-  board.rowMe: '{rank}. {name} (sen) {score} puan'
-  board.title: 'Sıralama'
-  board.unranked: 'Henüz sıralamada değilsin · toplam {total}'
-  board.weekly: 'Bu Hafta'
-  name.body: '3–20 karakter: A–Z, 0–9, _ veya -'
-  name.cancel: 'İptal'
-  name.cooldown: 'Adını az önce değiştirdin. Daha sonra tekrar dene.'
-  name.field: 'Ad'
-  name.invalid: 'Ad 3–20 karakter olmalı: A–Z, 0–9, _ veya -'
-  name.offline: 'Sunucuya bağlanılamıyor. Daha sonra tekrar dene.'
-  name.ok: 'Tamam'
-  name.placeholder: 'örn. star_mage'
-  name.renameTitle: 'Adı Değiştir'
-  name.saving: 'Kaydediliyor…'
-  name.skip: 'Şimdi Değil'
-  name.taken: 'Bu ad zaten alınmış'
-  name.title: 'Sıralama için bir ad seç'
-  result.online.noName: 'Bu puanın sıralamaya girmesi için bir ad seç'
-  result.online.offline: 'Şu an gönderilemedi; bir sonraki oyununda tekrar denenecek'
-  result.online.placed: 'Bu hafta {weekly}. · Tüm zamanlar {allTime}.'
-  result.online.placedAllTime: 'Tüm zamanlar {allTime}.'
-  result.online.rejected: 'Sıralama bu oyunu kabul etmedi'
-  result.online.sending: 'Puan gönderiliyor…'
-  settings.name: 'Ad: {name}'
-  settings.noName: 'Ad Seç'
-  title.board: 'Sıralama'
   area.courtyard: Akademi Avlusu
   area.forest: Büyülü Orman
   area.ruins: Kristal Harabeler
   banner.final: Son Sınav · {name}
   banner.victory: Sınav Tamamlandı!
   banner.warning: Dikkat · {name} geliyor
+  board.allTime: Tüm Zamanlar
+  board.back: Geri
+  board.empty: Henüz kimse yok. İlk sen ol!
+  board.gap: Aradaki sıralar gizlendi
+  board.join: Katıl
+  board.loading: Sıralama yükleniyor…
+  board.mine: 'Sıran: {rank} / {total}'
+  board.noName: Puanlarının sıralamaya girmesi için bir ad seç
+  board.offline: Sıralamaya bağlanılamıyor. Bağlantını kontrol edip tekrar dene.
+  board.player: Öğrenci {id}
+  board.retry: Tekrar Dene
+  board.row: '{rank}. {name} {score} puan'
+  board.rowMe: '{rank}. {name} (sen) {score} puan'
+  board.title: Sıralama
+  board.unranked: Henüz sıralamada değilsin · toplam {total}
+  board.weekly: Bu Hafta
   boost.count: Sayı +{count}
   boost.damage: Hasar +%{percent}
   boost.reach: Menzil +%{percent}
@@ -159,6 +137,19 @@ strings:
   monster.phantom: Hortlak Lordu
   monster.puff: Hayalet
   monster.shroom: Rün Golemi
+  name.body: '3–20 karakter: A–Z, 0–9, _ veya -'
+  name.cancel: İptal
+  name.cooldown: Adını az önce değiştirdin. Daha sonra tekrar dene.
+  name.field: Ad
+  name.invalid: 'Ad 3–20 karakter olmalı: A–Z, 0–9, _ veya -'
+  name.offline: Sunucuya bağlanılamıyor. Daha sonra tekrar dene.
+  name.ok: Tamam
+  name.placeholder: örn. star_mage
+  name.renameTitle: Adı Değiştir
+  name.saving: Kaydediliyor…
+  name.skip: Şimdi Değil
+  name.taken: Bu ad zaten alınmış
+  name.title: Sıralama için bir ad seç
   objective.altar: Yıldız Sunağı'nı yak
   objective.altarIn: '{area}: Yıldız Sunağı''nı yak'
   objective.elite: Bir elit düşmanı yen
@@ -213,6 +204,12 @@ strings:
   result.knockouts: Yenilen öğrenci {knockouts}
   result.newBest: Yeni rekor!
   result.newBestBy: Yeni rekor! Öncekinden {diff} fazla
+  result.online.noName: Bu puanın sıralamaya girmesi için bir ad seç
+  result.online.offline: Şu an gönderilemedi; bir sonraki oyununda tekrar denenecek
+  result.online.placed: Bu hafta {weekly}. · Tüm zamanlar {allTime}.
+  result.online.placedAllTime: Tüm zamanlar {allTime}.
+  result.online.rejected: Sıralama bu oyunu kabul etmedi
+  result.online.sending: Puan gönderiliyor…
   result.rank: 'Sıra #{rank} / {of}'
   result.retry: Tekrar Oyna
   result.score: Puan {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'Dil: {name}'
   settings.motion: 'Hareketi azalt: {state}'
   settings.music: Müzik
+  settings.name: 'Ad: {name}'
+  settings.noName: Ad Seç
   settings.off: Kapalı
   settings.on: Açık
   settings.sound: Ses efektleri
@@ -236,6 +235,7 @@ strings:
   tip.zap: Şimşek {damage} · Menzil {range}
   title.best: En iyi {score} puan · {time}
   title.bestCleared: 'En iyi: tamamlandı, {score} puan · {time}'
+  title.board: Sıralama
   title.loading: Yükleniyor %{percent}
   title.loadingName: Yükleniyor
   title.more: Sonra {scores}

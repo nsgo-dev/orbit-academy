@@ -2,50 +2,28 @@
 version: 1
 locale: pt-BR
 strings:
-  board.allTime: 'Geral'
-  board.back: 'Voltar'
-  board.empty: 'Ninguém no placar ainda. Seja o primeiro!'
-  board.gap: 'Posições intermediárias omitidas'
-  board.join: 'Participar'
-  board.loading: 'Carregando placar…'
-  board.mine: 'Você está em {rank}º de {total}'
-  board.noName: 'Escolha um nome para suas pontuações entrarem no placar'
-  board.offline: 'Não foi possível conectar ao placar. Verifique a conexão e tente de novo.'
-  board.player: 'Aluno {id}'
-  board.retry: 'Tentar de novo'
-  board.row: '{rank}. {name} {score} pts'
-  board.rowMe: '{rank}. {name} (você) {score} pts'
-  board.title: 'Placar'
-  board.unranked: 'Você ainda não está no placar · {total} no total'
-  board.weekly: 'Esta semana'
-  name.body: '3–20 caracteres: A–Z, 0–9, _ ou -'
-  name.cancel: 'Cancelar'
-  name.cooldown: 'Você acabou de mudar de nome. Tente mais tarde.'
-  name.field: 'Nome'
-  name.invalid: 'O nome deve ter 3–20 caracteres: A–Z, 0–9, _ ou -'
-  name.offline: 'Não foi possível conectar ao servidor. Tente mais tarde.'
-  name.ok: 'OK'
-  name.placeholder: 'ex.: star_mage'
-  name.renameTitle: 'Mudar nome'
-  name.saving: 'Salvando…'
-  name.skip: 'Agora não'
-  name.taken: 'Esse nome já está em uso'
-  name.title: 'Escolha um nome para o placar'
-  result.online.noName: 'Escolha um nome para esta pontuação entrar no placar'
-  result.online.offline: 'Não deu para enviar agora; vamos tentar de novo na próxima vez que você jogar'
-  result.online.placed: 'Semana: {weekly}º · Geral: {allTime}º'
-  result.online.placedAllTime: 'Geral: {allTime}º'
-  result.online.rejected: 'O placar não aceitou esta partida'
-  result.online.sending: 'Enviando pontuação…'
-  settings.name: 'Nome: {name}'
-  settings.noName: 'Escolher nome'
-  title.board: 'Placar'
   area.courtyard: Pátio da Academia
   area.forest: Floresta Encantada
   area.ruins: Ruínas de Cristal
   banner.final: Desafio final · {name}
   banner.victory: Desafio concluído!
   banner.warning: Alerta · {name} se aproxima
+  board.allTime: Geral
+  board.back: Voltar
+  board.empty: Ninguém no placar ainda. Seja o primeiro!
+  board.gap: Posições intermediárias omitidas
+  board.join: Participar
+  board.loading: Carregando placar…
+  board.mine: Você está em {rank}º de {total}
+  board.noName: Escolha um nome para suas pontuações entrarem no placar
+  board.offline: Não foi possível conectar ao placar. Verifique a conexão e tente de novo.
+  board.player: Aluno {id}
+  board.retry: Tentar de novo
+  board.row: '{rank}. {name} {score} pts'
+  board.rowMe: '{rank}. {name} (você) {score} pts'
+  board.title: Placar
+  board.unranked: Você ainda não está no placar · {total} no total
+  board.weekly: Esta semana
   boost.count: Quantidade +{count}
   boost.damage: Dano +{percent}%
   boost.reach: Alcance +{percent}%
@@ -159,6 +137,19 @@ strings:
   monster.phantom: Lorde Espectral
   monster.puff: Fantasma
   monster.shroom: Golem Rúnico
+  name.body: '3–20 caracteres: A–Z, 0–9, _ ou -'
+  name.cancel: Cancelar
+  name.cooldown: Você acabou de mudar de nome. Tente mais tarde.
+  name.field: Nome
+  name.invalid: 'O nome deve ter 3–20 caracteres: A–Z, 0–9, _ ou -'
+  name.offline: Não foi possível conectar ao servidor. Tente mais tarde.
+  name.ok: OK
+  name.placeholder: 'ex.: star_mage'
+  name.renameTitle: Mudar nome
+  name.saving: Salvando…
+  name.skip: Agora não
+  name.taken: Esse nome já está em uso
+  name.title: Escolha um nome para o placar
   objective.altar: Acenda o Altar Estelar
   objective.altarIn: Acenda o Altar Estelar em {area}
   objective.elite: Derrote uma elite
@@ -213,6 +204,12 @@ strings:
   result.knockouts: Colegas vencidos {knockouts}
   result.newBest: Novo recorde!
   result.newBestBy: Novo recorde! {diff} acima do anterior
+  result.online.noName: Escolha um nome para esta pontuação entrar no placar
+  result.online.offline: Não deu para enviar agora; vamos tentar de novo na próxima vez que você jogar
+  result.online.placed: 'Semana: {weekly}º · Geral: {allTime}º'
+  result.online.placedAllTime: 'Geral: {allTime}º'
+  result.online.rejected: O placar não aceitou esta partida
+  result.online.sending: Enviando pontuação…
   result.rank: Posição {rank} / {of}
   result.retry: Jogar de novo
   result.score: Pontos {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'Idioma: {name}'
   settings.motion: 'Reduzir movimento: {state}'
   settings.music: Música
+  settings.name: 'Nome: {name}'
+  settings.noName: Escolher nome
   settings.off: Não
   settings.on: Sim
   settings.sound: Som
@@ -236,6 +235,7 @@ strings:
   tip.zap: Raio {damage} · Alcance {range}
   title.best: Recorde {score} pts · {time}
   title.bestCleared: 'Recorde: concluído, {score} pts · {time}'
+  title.board: Placar
   title.loading: Carregando {percent}%
   title.loadingName: Carregando
   title.more: Depois {scores}

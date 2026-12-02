@@ -2,50 +2,28 @@
 version: 1
 locale: en
 strings:
-  board.allTime: 'All Time'
-  board.back: 'Back'
-  board.empty: 'No one is on the board yet. Be the first!'
-  board.gap: 'Ranks in between not shown'
-  board.join: 'Join the Board'
-  board.loading: 'Loading the leaderboard…'
-  board.mine: 'You''re #{rank} of {total}'
-  board.noName: 'Pick a name to put your scores on the board'
-  board.offline: 'Can''t reach the leaderboard. Check your connection and retry.'
-  board.player: 'Student {id}'
-  board.retry: 'Retry'
-  board.row: '{rank}. {name} {score} pts'
-  board.rowMe: '{rank}. {name} (you) {score} pts'
-  board.title: 'Leaderboard'
-  board.unranked: 'You''re not ranked yet · {total} on the board'
-  board.weekly: 'This Week'
-  name.body: '3–20 characters: A–Z, 0–9, _ or -'
-  name.cancel: 'Cancel'
-  name.cooldown: 'You just changed your name. Try again later.'
-  name.field: 'Name'
-  name.invalid: 'Names need 3–20 characters: A–Z, 0–9, _ or -'
-  name.offline: 'Can''t reach the server. Try again later.'
-  name.ok: 'OK'
-  name.placeholder: 'e.g. star_mage'
-  name.renameTitle: 'Change Name'
-  name.saving: 'Saving…'
-  name.skip: 'Not Now'
-  name.taken: 'That name is already taken'
-  name.title: 'Pick a Leaderboard Name'
-  result.online.noName: 'Pick a name to put this score on the leaderboard'
-  result.online.offline: 'Couldn''t submit now; it will retry next time you play'
-  result.online.placed: 'This week #{weekly} · All time #{allTime}'
-  result.online.placedAllTime: 'All time #{allTime}'
-  result.online.rejected: 'The leaderboard didn''t accept this run'
-  result.online.sending: 'Submitting your score…'
-  settings.name: 'Name: {name}'
-  settings.noName: 'Pick a Name'
-  title.board: 'Leaderboard'
   area.courtyard: Academy Courtyard
   area.forest: Enchanted Forest
   area.ruins: Crystal Ruins
   banner.final: Final Trial · {name}
   banner.victory: Trial Cleared!
   banner.warning: Warning · {name} approaches
+  board.allTime: All Time
+  board.back: Back
+  board.empty: No one is on the board yet. Be the first!
+  board.gap: Ranks in between not shown
+  board.join: Join the Board
+  board.loading: Loading the leaderboard…
+  board.mine: 'You''re #{rank} of {total}'
+  board.noName: Pick a name to put your scores on the board
+  board.offline: Can't reach the leaderboard. Check your connection and retry.
+  board.player: Student {id}
+  board.retry: Retry
+  board.row: '{rank}. {name} {score} pts'
+  board.rowMe: '{rank}. {name} (you) {score} pts'
+  board.title: Leaderboard
+  board.unranked: You're not ranked yet · {total} on the board
+  board.weekly: This Week
   boost.count: Count +{count}
   boost.damage: Damage +{percent}%
   boost.reach: Reach +{percent}%
@@ -159,6 +137,19 @@ strings:
   monster.phantom: Phantom Lord
   monster.puff: Ghost
   monster.shroom: Rune Golem
+  name.body: '3–20 characters: A–Z, 0–9, _ or -'
+  name.cancel: Cancel
+  name.cooldown: You just changed your name. Try again later.
+  name.field: Name
+  name.invalid: 'Names need 3–20 characters: A–Z, 0–9, _ or -'
+  name.offline: Can't reach the server. Try again later.
+  name.ok: OK
+  name.placeholder: e.g. star_mage
+  name.renameTitle: Change Name
+  name.saving: Saving…
+  name.skip: Not Now
+  name.taken: That name is already taken
+  name.title: Pick a Leaderboard Name
   objective.altar: Light the Star Altar
   objective.altarIn: Light the Star Altar in {area}
   objective.elite: Defeat an elite
@@ -213,6 +204,12 @@ strings:
   result.knockouts: Classmates beaten {knockouts}
   result.newBest: New record!
   result.newBestBy: New record! {diff} above your best
+  result.online.noName: Pick a name to put this score on the leaderboard
+  result.online.offline: Couldn't submit now; it will retry next time you play
+  result.online.placed: 'This week #{weekly} · All time #{allTime}'
+  result.online.placedAllTime: 'All time #{allTime}'
+  result.online.rejected: The leaderboard didn't accept this run
+  result.online.sending: Submitting your score…
   result.rank: 'Rank #{rank} / {of}'
   result.retry: Play Again
   result.score: Score {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'Language: {name}'
   settings.motion: 'Reduce motion: {state}'
   settings.music: Music
+  settings.name: 'Name: {name}'
+  settings.noName: Pick a Name
   settings.off: "Off"
   settings.on: "On"
   settings.sound: Sound
@@ -236,6 +235,7 @@ strings:
   tip.zap: Lightning {damage} · Range {range}
   title.best: Best {score} pts · {time}
   title.bestCleared: 'Best: cleared, {score} pts · {time}'
+  title.board: Leaderboard
   title.loading: Loading {percent}%
   title.loadingName: Loading
   title.more: Then {scores}

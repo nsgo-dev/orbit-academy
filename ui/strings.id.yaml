@@ -2,50 +2,28 @@
 version: 1
 locale: id
 strings:
-  board.allTime: 'Sepanjang Masa'
-  board.back: 'Kembali'
-  board.empty: 'Belum ada yang masuk peringkat. Jadilah yang pertama!'
-  board.gap: 'Peringkat di antaranya disembunyikan'
-  board.join: 'Ikut'
-  board.loading: 'Memuat peringkat…'
-  board.mine: 'Peringkatmu #{rank} dari {total}'
-  board.noName: 'Pilih nama agar poinmu masuk peringkat'
-  board.offline: 'Tidak bisa terhubung ke peringkat. Periksa koneksi lalu coba lagi.'
-  board.player: 'Murid {id}'
-  board.retry: 'Coba Lagi'
-  board.row: '{rank}. {name} {score} poin'
-  board.rowMe: '{rank}. {name} (kamu) {score} poin'
-  board.title: 'Peringkat'
-  board.unranked: 'Kamu belum masuk peringkat · total {total}'
-  board.weekly: 'Minggu Ini'
-  name.body: '3–20 karakter: A–Z, 0–9, _ atau -'
-  name.cancel: 'Batal'
-  name.cooldown: 'Kamu baru saja ganti nama. Coba lagi nanti.'
-  name.field: 'Nama'
-  name.invalid: 'Nama harus 3–20 karakter: A–Z, 0–9, _ atau -'
-  name.offline: 'Tidak bisa terhubung ke server. Coba lagi nanti.'
-  name.ok: 'OK'
-  name.placeholder: 'mis. star_mage'
-  name.renameTitle: 'Ganti Nama'
-  name.saving: 'Menyimpan…'
-  name.skip: 'Nanti Saja'
-  name.taken: 'Nama itu sudah dipakai'
-  name.title: 'Pilih nama untuk peringkat'
-  result.online.noName: 'Pilih nama agar poin ini masuk peringkat'
-  result.online.offline: 'Belum bisa dikirim; akan dicoba lagi saat kamu main berikutnya'
-  result.online.placed: 'Minggu ini #{weekly} · Sepanjang masa #{allTime}'
-  result.online.placedAllTime: 'Sepanjang masa #{allTime}'
-  result.online.rejected: 'Peringkat tidak menerima permainan ini'
-  result.online.sending: 'Mengirim poin…'
-  settings.name: 'Nama: {name}'
-  settings.noName: 'Pilih Nama'
-  title.board: 'Peringkat'
   area.courtyard: Halaman Akademi
   area.forest: Hutan Ajaib
   area.ruins: Reruntuhan Kristal
   banner.final: Ujian Akhir · {name}
   banner.victory: Ujian Selesai!
   banner.warning: Awas · {name} datang
+  board.allTime: Sepanjang Masa
+  board.back: Kembali
+  board.empty: Belum ada yang masuk peringkat. Jadilah yang pertama!
+  board.gap: Peringkat di antaranya disembunyikan
+  board.join: Ikut
+  board.loading: Memuat peringkat…
+  board.mine: 'Peringkatmu #{rank} dari {total}'
+  board.noName: Pilih nama agar poinmu masuk peringkat
+  board.offline: Tidak bisa terhubung ke peringkat. Periksa koneksi lalu coba lagi.
+  board.player: Murid {id}
+  board.retry: Coba Lagi
+  board.row: '{rank}. {name} {score} poin'
+  board.rowMe: '{rank}. {name} (kamu) {score} poin'
+  board.title: Peringkat
+  board.unranked: Kamu belum masuk peringkat · total {total}
+  board.weekly: Minggu Ini
   boost.count: Jumlah +{count}
   boost.damage: Damage +{percent}%
   boost.reach: Jangkauan +{percent}%
@@ -159,6 +137,19 @@ strings:
   monster.phantom: Raja Arwah
   monster.puff: Hantu
   monster.shroom: Golem Rune
+  name.body: '3–20 karakter: A–Z, 0–9, _ atau -'
+  name.cancel: Batal
+  name.cooldown: Kamu baru saja ganti nama. Coba lagi nanti.
+  name.field: Nama
+  name.invalid: 'Nama harus 3–20 karakter: A–Z, 0–9, _ atau -'
+  name.offline: Tidak bisa terhubung ke server. Coba lagi nanti.
+  name.ok: OK
+  name.placeholder: mis. star_mage
+  name.renameTitle: Ganti Nama
+  name.saving: Menyimpan…
+  name.skip: Nanti Saja
+  name.taken: Nama itu sudah dipakai
+  name.title: Pilih nama untuk peringkat
   objective.altar: Nyalakan Altar Bintang
   objective.altarIn: Nyalakan Altar Bintang di {area}
   objective.elite: Kalahkan satu elite
@@ -213,6 +204,12 @@ strings:
   result.knockouts: Teman dikalahkan {knockouts}
   result.newBest: Rekor baru!
   result.newBestBy: Rekor baru! {diff} di atas terbaikmu
+  result.online.noName: Pilih nama agar poin ini masuk peringkat
+  result.online.offline: Belum bisa dikirim; akan dicoba lagi saat kamu main berikutnya
+  result.online.placed: 'Minggu ini #{weekly} · Sepanjang masa #{allTime}'
+  result.online.placedAllTime: 'Sepanjang masa #{allTime}'
+  result.online.rejected: Peringkat tidak menerima permainan ini
+  result.online.sending: Mengirim poin…
   result.rank: 'Peringkat #{rank} / {of}'
   result.retry: Main Lagi
   result.score: Skor {score}
@@ -225,6 +222,8 @@ strings:
   settings.language: 'Bahasa: {name}'
   settings.motion: 'Kurangi gerak: {state}'
   settings.music: Musik
+  settings.name: 'Nama: {name}'
+  settings.noName: Pilih Nama
   settings.off: Mati
   settings.on: Nyala
   settings.sound: Suara
@@ -236,6 +235,7 @@ strings:
   tip.zap: Petir {damage} · Jarak {range}
   title.best: Terbaik {score} poin · {time}
   title.bestCleared: 'Terbaik: lulus, {score} poin · {time}'
+  title.board: Peringkat
   title.loading: Memuat {percent}%
   title.loadingName: Memuat
   title.more: Lalu {scores}
