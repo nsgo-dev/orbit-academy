@@ -165,8 +165,11 @@ strings:
   offer.healName: İyileşme
   offer.level: Sv. {from} → {to}
   offer.new: Yeni silah
+  offer.recommended: Önerilen
+  offer.recommendedCard: '{card}, önerilen'
   offer.stack: x{from} → x{to}
   offer.title: Bir ödül seç
+  offer.untimed: 'Süre sınırı yok: hazır olunca seç'
   offer.weapon.bubble: Büyük, yavaş, güçlü geri iten küreler
   offer.weapon.lolly: Yavaş ama yüksek hasarlı ağır vuruşlar
   offer.weapon.star: Yakında hızla dönen bıçaklar

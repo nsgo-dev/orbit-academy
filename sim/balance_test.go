@@ -171,27 +171,6 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 	return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
 }
 
-// fighterPicks is how the fighter rates the cards of an offer: a new weapon kind first, then a boost for every weapon, then a level, then a passive item; the heal card only when it is low.
-var fighterPicks = [...]float64{OfferWeapon: 4, OfferBoost: 3, OfferLevel: 2, OfferPassive: 1, OfferHeal: 0}
-
-// fighterChoice is the card the fighter takes from player p's first offer waiting, 0 without one: the best by fighterPicks, the heal card first below fighterDanger of its health, the first card on a tie.
-func fighterChoice(p PlayerState) int {
-	if p.NumOffers == 0 {
-		return 0
-	}
-	best, choice := -1.0, 0
-	for i, c := range p.Offers[0].CardList() {
-		v := fighterPicks[c.Kind]
-		if c.Kind == OfferHeal && p.HP < fighterDanger*p.MaxHP {
-			v = 5
-		}
-		if v > best {
-			best, choice = v, i+1
-		}
-	}
-	return choice
-}
-
 func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats {
 	d := DefaultData()
 	if hp > 0 {
@@ -243,7 +222,7 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 			case p.ID != h || how == playFight:
 				pi = f.input(w, p.ID)
 			}
-			pi.Input.Choice = fighterChoice(p)
+			pi.Input.Choice = RecommendedCard(p)
 			in = append(in, pi)
 		}
 		w.Step(in)

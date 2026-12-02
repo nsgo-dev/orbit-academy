@@ -165,8 +165,11 @@ strings:
   offer.healName: รักษา
   offer.level: Lv{from} → Lv{to}
   offer.new: อาวุธใหม่
+  offer.recommended: แนะนำ
+  offer.recommendedCard: '{card} แนะนำ'
   offer.stack: x{from} → x{to}
   offer.title: เลือกรางวัล
+  offer.untimed: ไม่จำกัดเวลา เลือกเมื่อพร้อม
   offer.weapon.bubble: ลูกใหญ่ หมุนช้า กระแทกแรง
   offer.weapon.lolly: ตีช้าแต่หนัก ดาเมจสูง
   offer.weapon.star: ใบมีดหมุนเร็วรอบตัว

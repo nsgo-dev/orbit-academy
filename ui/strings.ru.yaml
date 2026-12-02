@@ -165,8 +165,11 @@ strings:
   offer.healName: Лечение
   offer.level: Ур. {from} → {to}
   offer.new: Новое оружие
+  offer.recommended: Рекомендуем
+  offer.recommendedCard: '{card}, рекомендуем'
   offer.stack: x{from} → x{to}
   offer.title: Выбери награду
+  offer.untimed: 'Без ограничения времени: выбирайте, когда будете готовы'
   offer.weapon.bubble: Большие медленные сферы с сильным отбрасыванием
   offer.weapon.lolly: Медленные тяжёлые удары с большим уроном
   offer.weapon.star: Быстрые клинки, кружащие вплотную

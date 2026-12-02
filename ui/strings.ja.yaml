@@ -165,8 +165,11 @@ strings:
   offer.healName: 回復
   offer.level: Lv{from} → Lv{to}
   offer.new: 新しい武器
+  offer.recommended: おすすめ
+  offer.recommendedCard: '{card}、おすすめ'
   offer.stack: x{from} → x{to}
   offer.title: 報酬を選ぼう
+  offer.untimed: 時間制限なし。準備ができたら選んでください
   offer.weapon.bubble: 大きくゆっくり回り、強く弾き飛ばす
   offer.weapon.lolly: 遅いが重い一撃で大ダメージ
   offer.weapon.star: 近くを高速で回る刃

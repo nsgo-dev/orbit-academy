@@ -61,6 +61,13 @@ nodes:
             textColor: '#ffffff'
             background: '#1a2650'
             cornerRadius: 14
+      - id: offer_phone_timer
+        type: label
+        width: 474
+        height: 16
+        textKey: offer.untimed
+        fontSize: 11
+        textColor: '#c7d0e8'
   - id: offer_tablet
     type: vbox
     anchor: center
@@ -118,6 +125,13 @@ nodes:
             textColor: '#ffffff'
             background: '#1a2650'
             cornerRadius: 14
+      - id: offer_tablet_timer
+        type: label
+        width: 584
+        height: 18
+        textKey: offer.untimed
+        fontSize: 13
+        textColor: '#c7d0e8'
   - id: offer_desktop
     type: vbox
     anchor: center
@@ -176,3 +190,10 @@ nodes:
             textColor: '#ffffff'
             background: '#1a2650'
             cornerRadius: 14
+      - id: offer_desktop_timer
+        type: label
+        width: 584
+        height: 18
+        textKey: offer.untimed
+        fontSize: 13
+        textColor: '#c7d0e8'
