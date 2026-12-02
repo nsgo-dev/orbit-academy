@@ -57,6 +57,7 @@ func (g *orbitGame) view() core.Node {
 					g.draw(d, size)
 				},
 			},
+			g.nameField(),
 		},
 	}
 	g.actions.Attach(&gameView)
@@ -263,6 +264,10 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 	}
 	var m *gameui.BuiltScreen
 	switch {
+	case g.online.prompt.open:
+		m = g.ui.name
+	case g.online.board.open:
+		m = g.ui.board
 	case g.languageOpen:
 		m = g.ui.language
 	case g.settingsOpen:
@@ -287,8 +292,12 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		} else {
 			m.Draw(d, bounds)
 		}
+		start := len(d.Nodes)
 		g.ui.screenNodes(d, m)
+		g.onlineNodes(d, start)
 		switch m {
+		case g.ui.name:
+			g.drawNameField(d)
 		case g.ui.result:
 			g.drawResultPortrait(d)
 			g.drawKiller(d)

@@ -583,7 +583,7 @@ func busyWorld(t testing.TB) (*World, []PlayerInput) {
 		w.players[i].MaxHP, w.players[i].HP = 1e9, 1e9
 	}
 	var buf []PlayerInput
-	for w.aliveMonsters() < d.Spawning.CapMax {
+	for w.humanMonsters(w.humanPlayer()) < d.Spawning.CapMax {
 		buf = scripted(w, buf)
 		w.Step(buf)
 		if w.Tick() > 120*60 {
@@ -624,8 +624,8 @@ func TestSoakTenMinutes(t *testing.T) {
 
 func TestStepAllocations(t *testing.T) {
 	w, buf := busyWorld(t)
-	if len(w.players) != 9 || w.aliveMonsters() < 160 {
-		t.Fatalf("setup: %d players, %d monsters", len(w.players), w.aliveMonsters())
+	if len(w.players) != 9 || w.humanMonsters(w.humanPlayer()) < w.data.Spawning.CapMax {
+		t.Fatalf("setup: %d players, %d monsters", len(w.players), w.humanMonsters(w.humanPlayer()))
 	}
 	// Warm the hashes, maps and loot buffers.
 	for i := 0; i < 600; i++ {

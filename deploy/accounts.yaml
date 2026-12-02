@@ -1,0 +1,14 @@
+version: 1
+issuer: https://api.orbit-academy.nsgo.games/accounts
+audience: orbit-academy
+audiences:
+  - leaderboard
+tokenTTL: 15m
+password:
+  minLength: 10
+  argon2id:
+    time: 2
+    memoryKiB: 19456
+    threads: 1
+allowedOrigins:
+  - https://orbit-academy.nsgo.games

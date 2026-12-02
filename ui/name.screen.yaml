@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: Name
+designWidth: 640
+designHeight: 360
+nodes:
+  - id: name_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 16
+      right: 22
+      bottom: 16
+      left: 22
+    spacing: 10
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: name_title
+        type: label
+        width: 300
+        textKey: name.title
+        fontSize: 20
+        textColor: '#ffd76a'
+      - id: name_body
+        type: label
+        width: 300
+        textKey: name.body
+        fontSize: 13
+        textColor: '#c7d0e8'
+      - id: name_field
+        type: color_rect
+        width: 300
+        height: 46
+        background: '#0b1226'
+        cornerRadius: 10
+      - id: name_error
+        type: label
+        width: 300
+        textKey: name.taken
+        fontSize: 13
+        textColor: '#ff9aa8'
+      - id: name_buttons
+        type: hbox
+        spacing: 12
+        children:
+          - id: name_ok
+            type: button
+            width: 144
+            height: 46
+            textKey: name.ok
+            focusOrder: 1
+            touchHitSize: 46
+            fontSize: 17
+            textColor: '#14213d'
+            background: '#f2c14e'
+            cornerRadius: 12
+          - id: name_skip
+            type: button
+            width: 144
+            height: 46
+            textKey: name.skip
+            focusOrder: 2
+            touchHitSize: 46
+            fontSize: 16
+            textColor: '#ffffff'
+            background: '#22305a'
+            cornerRadius: 12

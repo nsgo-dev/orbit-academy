@@ -77,8 +77,14 @@ func startWith(t testing.TB, root func(*core.Scope) core.Node, opts ...nsgotest.
 	return nsgotest.Start(t, root, opts...)
 }
 
-// startGame starts the game on dev with a fixed seed and returns it on the title screen.
+// startGame starts the game on dev with a fixed seed and returns it on the title screen, with no leaderboard server.
 func startGame(t testing.TB, dev device, opts ...nsgotest.Option) (*nsgotest.App, *orbitGame) {
+	t.Helper()
+	return startGameWith(t, dev, "", opts...)
+}
+
+// startGameWith starts the game as startGame does, talking to the leaderboard server at serverURL.
+func startGameWith(t testing.TB, dev device, serverURL string, opts ...nsgotest.Option) (*nsgotest.App, *orbitGame) {
 	t.Helper()
 	files := projectFS(t)
 	proj := projectFile(t, files)
@@ -90,7 +96,7 @@ func startGame(t testing.TB, dev device, opts ...nsgotest.Option) (*nsgotest.App
 		nsgotest.Environment(core.Environment{SafeArea: dev.safe, Locale: testLocale}),
 	}, opts...)
 	app := startWith(t, func(cx *core.Scope) core.Node {
-		return root(cx, gameOptions{seed: 20261130, project: proj, files: files}, func(gg *orbitGame) { g = gg })
+		return root(cx, gameOptions{seed: 20261130, project: proj, files: files, serverURL: serverURL}, func(gg *orbitGame) { g = gg })
 	}, all...)
 	if g == nil {
 		t.Fatal("the game did not start")

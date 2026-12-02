@@ -60,7 +60,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"behavior":      {"behavior: hop", "behavior: teleport"},
 		"loot item":     {"        - item: magnet\n", "        - item: rocket\n"},
 		"spawn enemy":   {"            - enemy: blob\n", "            - enemy: dragon\n"},
-		"cap":           {"capMax: 160", "capMax: 900"},
+		"cap":           {"capMax: 140", "capMax: 900"},
 		"tier count":    {"maxTier: 5", "maxTier: 4"},
 		"start weapon":  {"startWeapon: star", "startWeapon: sword"},
 		"second doc":    {"version: 1\n", "version: 1\n"},

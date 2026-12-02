@@ -9,7 +9,7 @@ world:
   cameraWidth: 910
   cameraHeight: 420
   maxPlayers: 16
-  maxMonsters: 200
+  maxMonsters: 300
   maxPickups: 600
 player:
   radius: 14
@@ -176,7 +176,7 @@ monsters:
   - id: colossus
     behavior: charge
     radius: 50
-    hp: 26000
+    hp: 25000
     speed: 40
     damage: 16
     mass: 14
@@ -247,7 +247,7 @@ objectives:
   - {at: 690, kind: vault, tier: 4, reward: o_reward}
 spawning:
   capStart: 15
-  capMax: 160
+  capMax: 140
   capPerMinute: 26
   maxPerTick: 3
   hpPerMinute: 0.2

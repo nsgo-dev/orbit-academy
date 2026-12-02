@@ -8,6 +8,22 @@ strings:
   banner.final: 最终试炼 · {name}
   banner.victory: 试炼通关！
   banner.warning: 警告 · {name} 即将降临
+  board.allTime: 总榜
+  board.back: 返回
+  board.empty: 还没有人上榜，快来当第一名
+  board.gap: 中间省略的名次
+  board.join: 取名上榜
+  board.loading: 正在读取排行榜…
+  board.mine: 你排第 {rank} 名 · 共 {total} 人
+  board.noName: 取个名字，你的成绩就能上榜
+  board.offline: 无法连接排行榜，请检查网络后重试
+  board.player: 学员 {id}
+  board.retry: 重试
+  board.row: '{rank}. {name} {score} 分'
+  board.rowMe: '{rank}. {name}（你）{score} 分'
+  board.title: 排行榜
+  board.unranked: 你还没有上榜 · 共 {total} 人
+  board.weekly: 本周
   boost.count: 数量 +{count}
   boost.damage: 伤害 +{percent}%
   boost.reach: 距离 +{percent}%
@@ -121,6 +137,19 @@ strings:
   monster.phantom: 幽冥领主
   monster.puff: 幽灵
   monster.shroom: 符文魔像
+  name.body: 3–20 个英文字母、数字、_ 或 -
+  name.cancel: 取消
+  name.cooldown: 刚改过名字，请稍后再试
+  name.field: 名字
+  name.invalid: 名字需要 3–20 个英文字母、数字、_ 或 -
+  name.offline: 无法连接服务器，请稍后再试
+  name.ok: 确定
+  name.placeholder: 例如 star_mage
+  name.renameTitle: 修改名字
+  name.saving: 正在保存…
+  name.skip: 以后再说
+  name.taken: 这个名字已经有人用了
+  name.title: 取个名字，登上排行榜
   objective.altar: 激活星辉祭坛
   objective.altarIn: 激活{area}的星辉祭坛
   objective.elite: 击败一只精英
@@ -175,6 +204,12 @@ strings:
   result.knockouts: 击倒同学 {knockouts}
   result.newBest: 新纪录！
   result.newBestBy: 新纪录！比之前最佳高 {diff} 分
+  result.online.noName: 取个名字，成绩就能上排行榜
+  result.online.offline: 暂时无法提交，下次启动时会自动重试
+  result.online.placed: 本周第 {weekly} 名 · 总榜第 {allTime} 名
+  result.online.placedAllTime: 总榜第 {allTime} 名
+  result.online.rejected: 这局成绩没有被排行榜接受
+  result.online.sending: 正在提交成绩…
   result.rank: '名次 #{rank} / {of}'
   result.retry: 再来一局
   result.score: 得分 {score}
@@ -187,6 +222,8 @@ strings:
   settings.language: 语言：{name}
   settings.motion: 减少动态：{state}
   settings.music: 音乐
+  settings.name: 名字：{name}
+  settings.noName: 取个名字
   settings.off: 关
   settings.on: 开
   settings.sound: 音效
@@ -198,6 +235,7 @@ strings:
   tip.zap: 雷击 {damage} · 射程 {range}
   title.best: 最佳 {score} 分 · {time}
   title.bestCleared: 最佳 通关 {score} 分 · {time}
+  title.board: 排行榜
   title.loading: 加载中 {percent}%
   title.loadingName: 加载中
   title.more: 其后 {scores}
