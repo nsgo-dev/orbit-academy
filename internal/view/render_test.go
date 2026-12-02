@@ -335,3 +335,12 @@ func TestRenderScreens(t *testing.T) {
 		})
 	}
 }
+
+// TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen.
+func TestRenderPortraitPhone(t *testing.T) {
+	upright := device{"phone_portrait", phone.h, phone.w, core.IdiomPhone, core.Edges{Top: 47, Bottom: 34}}
+	app, g := startGame(t, upright, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+	g.startRun()
+	app.Advance(1500 * time.Millisecond)
+	shoot(t, app, g, upright, "play")
+}
