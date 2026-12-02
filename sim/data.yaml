@@ -241,7 +241,7 @@ monsters:
   - id: colossus
     behavior: charge
     radius: 50
-    hp: 24000
+    hp: 22000
     speed: 40
     damage: 16
     mass: 14
