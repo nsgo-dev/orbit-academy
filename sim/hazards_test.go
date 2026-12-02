@@ -183,7 +183,7 @@ func lingerData(t *testing.T) *Data {
 	return d
 }
 
-// TestLingerGrowsWhileTheHeroStays checks the linger fraction: nothing during the grace, then rising to 1 at fullSeconds for a hero who stands still, the same for one stepping to and fro inside the radius, and draining for one who walks off, until it builds again where that one stops.
+// TestLingerGrowsWhileTheHeroStays checks the linger fraction: nothing during the grace, then rising to 1 at fullSeconds for a hero who stands still, the same for one stepping to and fro inside the radius, full for one walking round a wide loop, and draining for one who walks off, until it builds again where that one stops.
 func TestLingerGrowsWhileTheHeroStays(t *testing.T) {
 	d := lingerData(t)
 	l := d.Hazards.Linger
@@ -221,6 +221,11 @@ func TestLingerGrowsWhileTheHeroStays(t *testing.T) {
 				t.Fatalf("%s: linger %.3f at %.2f s, want %.3f", name, x.f, x.at, want)
 			}
 		}
+	}
+	// Walking round a loop wider than the anchor's reach, 12 s at full speed (about 500 units across), is lingering too once the trail has come round: full a lap and fullSeconds in.
+	loop := func(id PlayerID, tick int64) PlayerInput { return circleInput(id, tick, float64(12*rate)) }
+	if _, s := run(loop, 12+l.FullSeconds+3); s[len(s)-1].f < 1 {
+		t.Fatalf("looping: linger %.3f after %.0f s, want 1", s[len(s)-1].f, s[len(s)-1].at)
 	}
 	// Walking off after lingering in full drains it; standing still again where it stopped builds it from nothing after the grace.
 	walk := func(id PlayerID, tick int64) PlayerInput {
@@ -416,5 +421,42 @@ func TestClimaxAndTimelineScales(t *testing.T) {
 		if want := d.Monster(blob).Damage * td.DamageScale * dmgRank * d.Spawning.Climax.DamageScale * (1 + d.Spawning.DamagePerMinute*w.minutes()); !near(m.Damage, want, 1e-6) {
 			t.Errorf("a blob of rank %d spawned in the climax in tier %d deals %v, want %v", c.r, c.tier, m.Damage, want)
 		}
+	}
+}
+
+// TestSigilAheadCatchesAStraightWalker checks the sigil a volley drops ahead of a player, where its velocity takes it in leadSeconds: a player walking straight on at full speed is past the one on it but inside the one ahead when they burst, so it is hit by every volley, while one that turns aside on seeing the sigils, as the fighter of the balance runs does, is hit by none. Only the sigils on the player and ahead of it fall here.
+func TestSigilAheadCatchesAStraightWalker(t *testing.T) {
+	d := hazardData(t, true, false)
+	for i := range d.Hazards.Sigils.Curve {
+		d.Hazards.Sigils.Curve[i].Count = 2
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	run := func(turn bool) (volleys, hits int) {
+		w := newWorld(t, d, 4, false)
+		h := addAt(t, w, Vec{}, false)
+		h.NumWeapons = 0
+		invulnerable(h)
+		w.collectItems()
+		var f fighter
+		for w.Tick() < w.RunTicks() {
+			in := PlayerInput{Player: h.ID, Input: Input{MoveX: 1}}
+			if p, _ := w.View().Player(h.ID); turn {
+				if dir, ok := f.dodge(w.View(), p); ok {
+					in.Input = Input{MoveX: dir.X, MoveY: dir.Y}
+				}
+			}
+			w.Step([]PlayerInput{in})
+			volleys += countEvents(w, EventSigil, nil)
+			hits += countEvents(w, EventHit, func(e Event) bool { return e.Source == 0 && e.Attacker == 0 })
+		}
+		return volleys / 2, hits
+	}
+	if v, hit := run(false); v == 0 || hit < v-1 || hit > v {
+		t.Fatalf("walking straight on: %d hits in %d volleys, want one a volley, from the sigil ahead", hit, v)
+	}
+	if v, hit := run(true); v == 0 || hit != 0 {
+		t.Fatalf("turning aside: %d hits in %d volleys, want none", hit, v)
 	}
 }

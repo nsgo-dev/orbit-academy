@@ -48,7 +48,6 @@ type balanceStats struct {
 	climaxLow float64
 	nearby9   float64
 	linger    float64
-	diag      [4]int
 }
 
 // progress is how far the human got by some minute.
@@ -421,22 +420,6 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 		if p.Alive && n >= settleSeconds*d.World.TickRate && w.Tick() < w.RunTicks() {
 			lingerSum += w.Linger()
 			lingerN++
-			if how == playFollow && w.Linger() > 0 {
-				cat := 3
-				for i := range w.View().LandmarkCount() {
-					l := w.View().LandmarkAt(i)
-					if l.Kind == LandmarkVault && l.Phase == LandmarkActive && l.Pos.DistSq(p.Pos) < 600*600 {
-						cat = 0
-					}
-				}
-				if o := w.Objective(); cat == 3 && o.HasTarget && o.Target.DistSq(p.Pos) < 300*300 {
-					cat = 1
-				}
-				if cat == 3 && p.HP < 0.5*p.MaxHP {
-					cat = 2
-				}
-				st.diag[cat]++
-			}
 		}
 		for i, m := range powerMinutes {
 			if n+1 == m*60*d.World.TickRate {
@@ -697,7 +680,7 @@ func TestBalanceObjectives(t *testing.T) {
 	}
 	reached, met, won := 0, 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f DIAG %v", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt, st.diag)
+		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt)
 		if st.tierAt8 >= ruins {
 			reached++
 		}
