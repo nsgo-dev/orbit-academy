@@ -221,12 +221,9 @@ func TestResultCardSounds(t *testing.T) {
 		if !g.run.newBest {
 			t.Fatal("the first run is not a new record")
 		}
-		before := plays(app, fx)
 		settleResult(app)
+		// Nothing else plays these, so every play is the card's.
 		got := plays(app, fx)
-		for e := range got {
-			got[e] -= before[e]
-		}
 		if still {
 			if got[sfxWhoosh] != 0 || got[sfxTick] != 0 || got[sfxChime] != 1 || got[sfxSparkle] < 1 {
 				t.Errorf("with reduced motion the card played %v", got)
@@ -262,6 +259,9 @@ func TestSynthesizedSoundsAreSound(t *testing.T) {
 		}
 		if dir == "" {
 			continue
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
 		}
 		data, err := sound.EncodeWAV(a, synthRate, 1)
 		if err != nil {

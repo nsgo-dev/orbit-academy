@@ -73,10 +73,10 @@ var effectSpecs = [numSfx]effectSpec{
 	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second, nil},
 	sfxWin:     {"audio/levelup.wav", -14.1, 1, 4, 0, nil},
 	sfxDash:    {"audio/swish.wav", -18.4, 0.7, 2, 80 * time.Millisecond, nil},
-	sfxTick:    {"", -20, 0.3, 3, 45 * time.Millisecond, synthTick},
-	sfxChime:   {"", -20, 0.8, 1, 300 * time.Millisecond, synthChime},
-	sfxSparkle: {"", -20, 0.85, 2, 400 * time.Millisecond, synthSparkle},
-	sfxWhoosh:  {"", -20, 0.5, 1, 300 * time.Millisecond, synthWhoosh},
+	sfxTick:    {"", -12.9, 0.3, 3, 45 * time.Millisecond, synthTick},
+	sfxChime:   {"", -14.4, 0.8, 1, 300 * time.Millisecond, synthChime},
+	sfxSparkle: {"", -12.9, 0.85, 2, 400 * time.Millisecond, synthSparkle},
+	sfxWhoosh:  {"", -11.0, 0.6, 1, 300 * time.Millisecond, synthWhoosh},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.
