@@ -1291,7 +1291,7 @@ type hudPart struct {
 	b    core.Bounds
 }
 
-// hudParts returns the parts of the HUD that show now, with hero h: the timer and health rows, the objective line, the countdown and the power line under it, the leaderboard, the pause button or the desktop's row of buttons, the weapon slots, the boosts, the dash (the touch button, or where there is none its dial beside the slots), the radar and on a phone its button. The edge arrows keep clear of each; TestHUDPartsClearEachOther checks that no two meet.
+// hudParts returns the parts of the HUD that show now, with hero h: the timer and health rows, the objective line, the countdown and the power line under it, the leaderboard, the pause button or the desktop's row of buttons, the weapon slots, the boosts, the dash (the touch button while the touch controls show, or else its dial beside the slots), the radar and on a phone its button. The edge arrows keep clear of each; TestHUDPartsClearEachOther checks that no two meet.
 func (g *orbitGame) hudParts(h sim.PlayerState) []hudPart {
 	var parts []hudPart
 	for _, id := range [...]string{"stats", "status", "objective", "final", "power", "board", "pause", "buttons", "slots"} {
@@ -1311,12 +1311,13 @@ func (g *orbitGame) hudParts(h sim.PlayerState) []hudPart {
 	for _, ch := range g.boostChips(h) {
 		parts = append(parts, hudPart{"pill " + ch.pickup.String(), ch.bounds})
 	}
-	// On a touch screen the dial rings the dash button.
-	if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 {
-		r := core.Points(db.Radius)
-		parts = append(parts, hudPart{"dash button", core.Bounds{Origin: core.Point{X: db.Center.X - r, Y: db.Center.Y - r}, Size: core.Size{Width: 2 * r, Height: 2 * r}}})
-	} else if dd, ok := g.dashDialAt(h); ok {
-		parts = append(parts, hudPart{"dash", dd.bounds()})
+	// While the touch controls show, the dial rings the dash button.
+	if dd, ok := g.dashDialAt(h); ok {
+		name := "dash"
+		if dd.touch {
+			name = "dash button"
+		}
+		parts = append(parts, hudPart{name, dd.bounds()})
 	}
 	if b, ok := g.minimapBounds(); ok {
 		parts = append(parts, hudPart{"radar", b})

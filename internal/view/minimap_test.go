@@ -277,7 +277,7 @@ func TestEdgeArrowsClearTheHUD(t *testing.T) {
 					g.boardExpanded, g.mapExpanded = c.board, c.radar
 					g.syncHUD()
 					app.Advance(stepTime)
-					parts := hudParts(t, g, dev, c.radar)
+					parts := shownHUDParts(t, g, dev, c.radar)
 					p := g.projection(g.viewSize(), 1)
 					cx, cy := p.w/2, p.h/2
 					// Far enough out along any line from the view's centre to be off screen.
@@ -319,8 +319,20 @@ func TestEdgeArrowsClearTheHUD(t *testing.T) {
 	}
 }
 
-// hudParts returns the parts of the HUD that show on g's view, dev, with the phone's radar open or not: those the edge arrows keep clear of.
+// hudParts returns the parts of the HUD that show on g's view, dev, with the phone's radar open or not: those the edge arrows keep clear of, and the dash's touch button wherever it has a place, shown or not, so it stays clear of the rest once the touch controls show.
 func hudParts(t *testing.T, g *orbitGame, dev device, radar bool) []hudPart {
+	t.Helper()
+	parts := shownHUDParts(t, g, dev, radar)
+	if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 && !slices.ContainsFunc(parts, func(p hudPart) bool { return p.name == "dash button" }) {
+		parts = slices.DeleteFunc(parts, func(p hudPart) bool { return p.name == "dash" })
+		r := core.Points(db.Radius)
+		parts = append(parts, hudPart{"dash button", core.Bounds{Origin: core.Point{X: db.Center.X - r, Y: db.Center.Y - r}, Size: core.Size{Width: 2 * r, Height: 2 * r}}})
+	}
+	return parts
+}
+
+// shownHUDParts returns the parts of the HUD that show on g's view, dev, with the phone's radar open or not, as the edge arrows see them.
+func shownHUDParts(t *testing.T, g *orbitGame, dev device, radar bool) []hudPart {
 	t.Helper()
 	parts := g.hudParts(hero(t, g))
 	if !slices.ContainsFunc(parts, func(p hudPart) bool { return p.name == "radar" }) && (dev.idiom != core.IdiomPhone || radar) {
