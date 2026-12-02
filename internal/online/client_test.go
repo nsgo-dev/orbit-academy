@@ -245,12 +245,12 @@ func TestScoresOutsideTheBoundsAreRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	for _, score := range []int{36001, -1, 1 << 40} {
+	for _, score := range []int{24001, -1, 1 << 40} {
 		if _, err := c.Submit(ctx, run(score, now), now); !errors.Is(err, ErrRejected) {
 			t.Errorf("score %d: %v", score, err)
 		}
 	}
-	if _, err := c.Submit(ctx, run(36000, now), now); err != nil {
+	if _, err := c.Submit(ctx, run(24000, now), now); err != nil {
 		t.Errorf("a perfect run: %v", err)
 	}
 }

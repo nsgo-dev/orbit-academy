@@ -16,6 +16,8 @@ func quietData(t testing.TB, noPickups bool) *sim.Data {
 	d.Spawning.CapStart, d.Spawning.CapMax = 0, 0
 	d.Spawning.Local.Cap = 0
 	d.Events.Timeline = nil
+	d.Hazards.Sigils.Curve = nil
+	d.Hazards.Linger.StartSeconds = 1e9
 	// No landmark stands near enough to matter: an altar's wave or a vault's guard would add monsters the test does not control.
 	d.Landmarks.ClearRadius = 1e9
 	if noPickups {
@@ -716,5 +718,48 @@ func TestBotLightsAnAltar(t *testing.T) {
 	}
 	if moved < 200 {
 		t.Fatalf("the bot moved %.0f units inside the circle while it held it, want it moving about", moved)
+	}
+}
+
+// TestBotsStepOutOfSigils lets a full volley of sigils fall on a bot going about its business (on it, ahead of it and scattered: walking on would take it into the one ahead), ten times over with different students, places and seeds, and checks it steps clear of all three before they burst in at least nine.
+func TestBotsStepOutOfSigils(t *testing.T) {
+	const setups = 10
+	escaped := 0
+	for i := range setups {
+		d := quietData(t, false)
+		d.Hazards.Sigils = sim.DefaultData().Hazards.Sigils
+		d.Hazards.Sigils.StartSeconds = 2
+		// A bot's first volley falls a seeded part of an interval after the bombardment begins.
+		d.Hazards.Sigils.Curve = []sim.SigilStep{{At: 2, Interval: 3, Count: sim.MaxVolley}}
+		if err := d.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		w := newWorld(t, d, uint64(i+1), false)
+		x, y := math.Cos(float64(i)), math.Sin(float64(i))
+		id := add(t, w, sim.PlayerSpec{Name: "b", Bot: true, Personality: i % len(d.Bots.Personalities), Pos: sim.Vec{X: 400 * x, Y: 400 * y}, Weapons: []sim.WeaponState{weapon("star", 1+i%4)}})
+		mem := &Memory{}
+		hit, fell, burst := false, false, false
+		for !burst && w.Tick() < 8*int64(d.World.TickRate) {
+			w.Step([]sim.PlayerInput{{Player: id, Input: Think(w.View(), id, mem)}})
+			for _, e := range w.View().Events() {
+				switch {
+				case e.Kind == sim.EventSigil:
+					fell = true
+				case e.Kind == sim.EventBurst:
+					burst = true
+				case e.Kind == sim.EventHit && e.Target == sim.PlayerRef(id) && e.Source == 0 && e.Attacker == 0:
+					hit = true
+				}
+			}
+		}
+		if !fell || !burst {
+			t.Fatalf("setup %d: no sigil fell and burst", i)
+		}
+		if !hit {
+			escaped++
+		}
+	}
+	if escaped < setups-1 {
+		t.Fatalf("bots stepped out of %d of %d sigils, want at least %d", escaped, setups, setups-1)
 	}
 }

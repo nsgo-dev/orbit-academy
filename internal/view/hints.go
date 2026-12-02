@@ -26,18 +26,22 @@ const (
 	hintPickup
 )
 
-// The hints after the pickups' keep their bits in the profile's saved set, so they come after every pickup kind.
+// The hints after the pickups' keep their bits in the profile's saved set, so each has a fixed value: a pickup kind added later must not move them. The pickups' hints have the bits from hintPickup up to hintObjective, which is room for 13 kinds; a new hint goes at the end, before numHints.
 const (
 	// hintObjective is the first objective given: follow the arrow.
-	hintObjective = hintPickup + hint(sim.NumPickupKinds) + iota
+	hintObjective hint = 19
 	// hintAltar and hintVault are the first star altar and the first sealed vault in view.
-	hintAltar
-	hintVault
+	hintAltar hint = 20
+	hintVault hint = 21
 	// hintFinal is the countdown to the final boss first showing: starlight cuts through it.
-	hintFinal
+	hintFinal hint = 22
 	// hintShatter is the first shatter the hero takes part in, either way: a higher level breaks a lower one's items.
-	hintShatter
-	numHints
+	hintShatter hint = 23
+	// hintSigil is the first sigil to fall for the hero: step out of the circle before it bursts.
+	hintSigil hint = 24
+	// hintLinger is the hero first lingering in one place long enough for the swarm to grow angrier.
+	hintLinger hint = 25
+	numHints   hint = 26
 )
 
 // hintSet is a set of hints, one bit each, as the profile keeps the hints already shown.
@@ -63,6 +67,8 @@ var hintKeys = func() [numHints]string {
 	keys[hintVault] = "hint.vault"
 	keys[hintFinal] = "hint.final"
 	keys[hintShatter] = "hint.shatter"
+	keys[hintSigil] = "hint.sigil"
+	keys[hintLinger] = "hint.linger"
 	for k := range sim.NumPickupKinds {
 		keys[pickupHint(k)] = "hint.pickup." + k.String()
 	}

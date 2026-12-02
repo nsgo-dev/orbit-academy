@@ -2,6 +2,9 @@ package sim
 
 import (
 	"fmt"
+	"math"
+	"slices"
+	"sync"
 	"testing"
 )
 
@@ -33,13 +36,21 @@ type balanceStats struct {
 	passives Passives
 	// drops counts the pickups the defeated dropped anywhere; maxDrops is the most dropped pickups lying in the world at once, and maxDropsNear the most within 600 units of the human, about a screen.
 	drops, maxDrops, maxDropsNear int
-	// tierAt12 is the danger tier the human stood in at minute 12 (-1 when it fell before), furthest the furthest it reached; objectives counts the objectives it completed and objectiveAt the second each was; altars and vaults count the altars it lit and the vaults it opened.
-	tierAt12, furthest int
-	objectives         int
-	objectiveAt        []float64
-	altars, vaults     int
-	boosts             Boosts
-	starlight          int
+	// tierAt8 is the danger tier the human stood in at minute 8 (-1 when it fell before), furthest the furthest it reached; objectives counts the objectives it completed and objectiveAt the second each was; altars and vaults count the altars it lit and the vaults it opened.
+	tierAt8, furthest int
+	// runFurthest is the furthest tier it reached by the run's length, or by its fall before: what its score counts.
+	runFurthest int
+	objectives        int
+	objectiveAt       []float64
+	altars, vaults    int
+	boosts            Boosts
+	starlight         int
+	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
+	hurt      [12]float64
+	sigilHurt [12]float64
+	climaxLow float64
+	nearby9   float64
+	linger    float64
 }
 
 // progress is how far the human got by some minute.
@@ -51,15 +62,75 @@ type progress struct {
 var progressMinutes = [3]int{1, 3, 5}
 
 // powerMinutes are the minutes balanceStats.powerAt reports.
-var powerMinutes = [...]int{5, 8, 10, 15}
+var powerMinutes = [...]int{4, 6, 8, 10}
+
+// climaxStart is when the run's climax begins, in seconds: its last two minutes.
+const climaxStart = 480
 
 // maxPower is the most power a player can reach: every weapon kind at MaxLevel.
 const maxPower = int(NumWeaponKinds) * MaxLevel
 
-// fighter plays like a casual human: grab a nearby pickup, otherwise walk into the nearest monster so the orbit sweeps it, keep away from crowds, back away from the monsters at its side when hurt, otherwise roam in a slow circle.
+// fighter plays like a casual human: step out of the sigils it sees, keep away from crowds, back away from the monsters at its side when hurt, grab a nearby pickup, otherwise walk into the nearest monster so the orbit sweeps it (the human, while the linger's ring shows and it has no goal, only those ahead as it moves on), otherwise roam in a slow circle.
 type fighter struct {
 	mons []MonsterState
 	pks  []PickupState
+	// home and keep keep the fighter within keep units of home once keep is set (playShuffle).
+	home Vec
+	keep float64
+	// roam is the way the human walks on while the linger's ring shows, zero while it does not.
+	roam Vec
+}
+
+// fighterReaction is how long a sigil shows before the fighter reacts to it, in seconds, and fighterMargin how far outside its circle it still steps away.
+const (
+	fighterReaction = 0.2
+	fighterMargin   = 16
+)
+
+// fighterWays are the eight ways the fighter weighs to step out of the sigils.
+var fighterWays = [8]Vec{{1, 0}, {0.7071067811865476, 0.7071067811865476}, {0, 1}, {-0.7071067811865476, 0.7071067811865476}, {-1, 0}, {-0.7071067811865476, -0.7071067811865476}, {0, -1}, {0.7071067811865476, -0.7071067811865476}}
+
+// dodge returns the way out of the sigils p stands in or near, as a player watching the ground would step: of the eight ways and straight away from the nearest sigil, the one whose second's walk ends furthest outside every sigil (and, kept to home, inside keep of it), the way p already goes winning a near tie. It returns false when p stands clear.
+func (f *fighter) dodge(v View, p PlayerState) (Vec, bool) {
+	react := int64(fighterReaction * float64(v.TickRate()))
+	threat, nearest := -1, math.Inf(1)
+	for i := range v.HazardCount() {
+		hz := v.HazardAt(i)
+		if v.Tick()-hz.Start < react {
+			continue
+		}
+		if gap := p.Pos.Dist(hz.Pos) - hz.Radius - p.Radius; gap < fighterMargin && gap < nearest {
+			threat, nearest = i, gap
+		}
+	}
+	if threat < 0 {
+		return Vec{}, false
+	}
+	step := v.Data().Player.Speed
+	heading := p.Vel.Normalize()
+	clearance := func(dir Vec) float64 {
+		end := p.Pos.AddScaled(dir, step)
+		c := math.Inf(1)
+		for i := range v.HazardCount() {
+			hz := v.HazardAt(i)
+			c = min(c, end.Dist(hz.Pos)-hz.Radius-p.Radius)
+		}
+		if f.keep > 0 {
+			c = min(c, f.keep-end.Dist(f.home))
+		}
+		return c + 20*dir.Dot(heading)
+	}
+	best := p.Pos.Sub(v.HazardAt(threat).Pos).Normalize()
+	if best == (Vec{}) {
+		best = Vec{1, 0}
+	}
+	bestC := clearance(best)
+	for _, dir := range fighterWays {
+		if c := clearance(dir); c > bestC {
+			best, bestC = dir, c
+		}
+	}
+	return best, true
 }
 
 // Below fighterDanger of its health the fighter is hurt and backs away from the monsters within fighterBackOff units.
@@ -78,6 +149,9 @@ func (f *fighter) follow(w *World, id PlayerID) PlayerInput {
 	p, ok := v.Player(id)
 	if !ok || !p.Alive {
 		return PlayerInput{Player: id}
+	}
+	if dir, ok := f.dodge(v, p); ok {
+		return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
 	}
 	// Once the final boss is out it fights as the fighter does, so the two meet it alike and only what they bring to it differs.
 	if v.Tick() >= v.RunTicks() {
@@ -99,7 +173,20 @@ func (f *fighter) follow(w *World, id PlayerID) PlayerInput {
 		return PlayerInput{Player: id}
 	}
 	o := v.Objective()
-	return f.steer(w, id, o.Target, o.HasTarget)
+	goal := o.Target
+	// At a vault whose guard is awake, the guard is what opens it: a player goes for the elite rather than wait on the vault's stones while it is away.
+	if o.HasTarget && o.Landmark == LandmarkVault {
+		for i := range v.LandmarkCount() {
+			if l := v.LandmarkAt(i); l.Pos == goal && l.Phase == LandmarkActive {
+				for j := range v.MonsterCount() {
+					if m := v.MonsterAt(j); m.ID == l.Guard {
+						goal = m.Pos
+					}
+				}
+			}
+		}
+	}
+	return f.steer(w, id, goal, o.HasTarget)
 }
 
 // steer is the fighter's play, walking to goal when hasGoal instead of chasing the nearest monster or circling once nothing is close enough to pick up.
@@ -108,6 +195,17 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 	p, ok := v.Player(id)
 	if !ok || !p.Alive {
 		return PlayerInput{Player: id}
+	}
+	if dir, ok := f.dodge(v, p); ok {
+		return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
+	}
+	// Kept to home, it walks back once it strays past keep.
+	if f.keep > 0 && p.Pos.DistSq(f.home) > f.keep*f.keep*0.8*0.8 {
+		hasGoal, goal = true, f.home
+		if p.Pos.DistSq(f.home) > f.keep*f.keep {
+			dir := f.home.Sub(p.Pos).Normalize()
+			return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
+		}
 	}
 	// Test bots keep out of the human's way; hunting is the bot package's decision.
 	if hid, ok := v.Human(); ok && p.Bot {
@@ -154,8 +252,25 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 		dir := goal.Sub(p.Pos).Normalize()
 		return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
 	}
+	// A human with no goal who wears the linger's ring moves on, as its hint says, until the ring fades: it keeps fighting, but only the monsters ahead on a heading across the tier it stands in, round the origin, and walks that heading when none is. One following the arrow keeps to it.
+	roaming := false
+	if !p.Bot {
+		roaming = !hasGoal && f.keep == 0 && w.Linger() > 0
+		if !roaming {
+			f.roam = Vec{}
+		} else if f.roam == (Vec{}) {
+			f.roam = Vec{-p.Pos.Y, p.Pos.X}.Normalize()
+			if f.roam == (Vec{}) {
+				f.roam = Vec{1, 0}
+			}
+		}
+	}
 	if best == 1e18 {
 		for _, m := range f.mons {
+			// A bot leaves a monster going for another player to that player, as the real bot brain does (package bot), so the human faces the swarm that comes for them instead of one the bots thin out.
+			if p.Bot && m.Target != 0 && m.Target != id || roaming && m.Pos.Sub(p.Pos).Dot(f.roam) <= 0 {
+				continue
+			}
 			if d := p.Pos.DistSq(m.Pos); d < best {
 				best, target = d, m.Pos
 			}
@@ -163,6 +278,9 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 		if best < 1e18 && best < 30*30 {
 			return PlayerInput{Player: id}
 		}
+	}
+	if best == 1e18 && roaming {
+		return PlayerInput{Player: id, Input: Input{MoveX: f.roam.X, MoveY: f.roam.Y}}
 	}
 	if best == 1e18 {
 		return circleInput(id, w.Tick(), 1500)
@@ -191,6 +309,16 @@ const (
 	playFollow
 	// playHome is the fighter kept to the first area, the academy courtyard: past homeRadius from the origin it walks back.
 	playHome
+	// playStop is the fighter until settleSeconds, the moment the build has formed, then standing still where it is, without stepping out of the sigils.
+	playStop
+	// playShuffle is the fighter until settleSeconds, then still stepping out of the sigils and fighting what comes, but never leaving shuffleRadius of where it was then.
+	playShuffle
+)
+
+// settleSeconds is when playStop and playShuffle settle down: minute 5, when the build has formed; shuffleRadius is how far playShuffle strays from where it settled.
+const (
+	settleSeconds = 300
+	shuffleRadius = 150
 )
 
 // homeRadius is how far from the origin the fighter of playHome roams: well inside the courtyard's tiers.
@@ -203,24 +331,41 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 	}
 	w := newWorld(t, d, seed, true)
 	h := w.AddPlayer(HumanSpec("me"))
-	st := balanceStats{minHP: d.Player.MaxHP, tierAt12: -1}
+	st := balanceStats{minHP: d.Player.MaxHP, tierAt8: -1, climaxLow: 1}
+	var lingerSum float64
+	lingerN, nearN := 0, 0
 	last := int64(0)
 	var lastDrop PickupID
 	var f fighter
 	var in []PlayerInput
 	for n := 0; n < seconds*d.World.TickRate; n++ {
-		// Bots play like the human here; the real bot brain lives in package bot.
+		// Bots play like the human here, leaving the human's monsters alone; the real bot brain lives in package bot.
 		in = in[:0]
 		for i := 0; i < w.View().PlayerCount(); i++ {
 			p := w.View().PlayerAt(i)
 			pi := PlayerInput{Player: p.ID}
+			settled := n >= settleSeconds*d.World.TickRate
 			switch {
 			case p.ID == h && how == playFollow:
 				pi = f.follow(w, p.ID)
 			case p.ID == h && how == playHome:
 				pi = f.steer(w, p.ID, Vec{}, p.Pos.LenSq() > homeRadius*homeRadius)
-			case p.ID != h || how == playFight:
+			case p.ID == h && how == playStop && settled:
+			case p.ID == h && how == playShuffle && settled:
+				if f.keep == 0 {
+					f.home, f.keep = p.Pos, shuffleRadius
+				}
 				pi = f.input(w, p.ID)
+			case p.ID == h:
+				if how != playStill {
+					pi = f.input(w, p.ID)
+				}
+			default:
+				// The test bots never stay home.
+				keep := f.keep
+				f.keep = 0
+				pi = f.input(w, p.ID)
+				f.keep = keep
 			}
 			pi.Input.Choice = RecommendedCard(p)
 			in = append(in, pi)
@@ -239,8 +384,13 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 				st.spawned++
 			case e.Kind == EventHit && e.Target == PlayerRef(h) && e.Source != 0:
 				st.pvpDamage += e.Amount
+				st.hurt[min(n/(60*d.World.TickRate), len(st.hurt)-1)] += e.Amount
 			case e.Kind == EventHit && e.Target == PlayerRef(h):
 				st.mobDamage += e.Amount
+				st.hurt[min(n/(60*d.World.TickRate), len(st.hurt)-1)] += e.Amount
+				if e.Attacker == 0 {
+					st.sigilHurt[min(n/(60*d.World.TickRate), len(st.sigilHurt)-1)] += e.Amount
+				}
 			case e.Kind == EventObjective:
 				st.objectives++
 				st.objectiveAt = append(st.objectiveAt, w.Seconds())
@@ -273,8 +423,22 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 				st.at[i] = progress{pickups: st.pickups, kills: p.Kills, levelUps: st.levelUps}
 			}
 		}
-		if n+1 == 12*60*d.World.TickRate {
-			st.tierAt12 = p.Tier
+		if n+1 == 8*60*d.World.TickRate {
+			st.tierAt8 = p.Tier
+		}
+		if secs := w.Seconds(); p.Alive && secs >= climaxStart && w.Tick() < w.RunTicks() {
+			st.climaxLow = min(st.climaxLow, p.HP/p.MaxHP)
+		}
+		if secs := w.Seconds(); p.Alive && secs > 8*60 && secs <= 9*60 && n%30 == 0 {
+			st.nearby9 += float64(len(w.View().MonstersNear(p.Pos, 600, nil)))
+			nearN++
+		}
+		if p.Alive && n >= settleSeconds*d.World.TickRate && w.Tick() < w.RunTicks() {
+			lingerSum += w.Linger()
+			lingerN++
+		}
+		if w.Tick() <= w.RunTicks() {
+			st.runFurthest = p.FurthestTier
 		}
 		for i, m := range powerMinutes {
 			if n+1 == m*60*d.World.TickRate {
@@ -289,6 +453,11 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 		}
 	}
 	st.won, st.seconds = w.Won(), w.Seconds()
+	st.nearby9 /= float64(max(nearN, 1))
+	st.linger = lingerSum / float64(max(lingerN, 1))
+	if p, _ := w.View().Player(h); !p.Alive {
+		st.seconds = float64(p.DeathTick) / float64(d.World.TickRate)
+	}
 	p, _ := w.View().Player(h)
 	st.tier, st.furthest = p.Tier, p.FurthestTier
 	st.alive, st.hp, st.power, st.weapons, st.kills, st.passives, st.boosts, st.starlight = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills, p.Passives, p.Boosts, p.Starlight
@@ -334,26 +503,29 @@ func TestBalanceFirstMinuteIsEasy(t *testing.T) {
 	}
 }
 
-func TestBalanceBusyByMinuteFive(t *testing.T) {
+// TestBalanceBusyByThreeThirty checks that the swarm is a crowd by the middle of the build-up, at 3:30, when the cap has topped out.
+func TestBalanceBusyByThreeThirty(t *testing.T) {
 	if testing.Short() {
-		t.Skip("five minutes")
+		t.Skip("three and a half minutes")
 	}
 	// One run is chaotic: a last-bit change anywhere (such as a game-layer update) sends it down another path, so judge the crowd over several seeds. Monsters spawned outside the camera all chase now, so a strong human kills most of them on arrival; about two dozen within 600 units is a crowd on a 420-unit-high screen.
 	const seeds = 4
 	total := 0.0
 	for seed := uint64(1); seed <= seeds; seed++ {
-		st := balanceRun(t, seed, 5*60, 1e6)
-		t.Logf("seed %d after 5 min: %+v", seed, st)
+		st := balanceRun(t, seed, 210, 1e6)
+		t.Logf("seed %d after 3:30: %+v", seed, st)
 		if st.nearby < 15 {
-			t.Fatalf("seed %d: only %.1f monsters around the human on average in minute 5", seed, st.nearby)
+			t.Fatalf("seed %d: only %.1f monsters around the human on average in the minute to 3:30", seed, st.nearby)
 		}
 		if st.spawned < 400 || st.kills < 150 {
 			t.Fatalf("seed %d: not busy: %+v", seed, st)
 		}
 		total += st.nearby
 	}
-	if mean := total / seeds; mean < 20 {
-		t.Fatalf("only %.1f monsters around the human on average in minute 5 over %d seeds", mean, seeds)
+	mean := total / seeds
+	t.Logf("%.1f monsters around the human on average in the minute to 3:30", mean)
+	if mean < 20 {
+		t.Fatalf("only %.1f monsters around the human on average in the minute to 3:30 over %d seeds", mean, seeds)
 	}
 }
 
@@ -405,28 +577,79 @@ func TestBalanceDropsReward(t *testing.T) {
 	}
 }
 
-// TestBalanceRunGoal plays whole runs with the human's real health and checks the run's goal for the fighter, which goes wherever the fight takes it: a typical run lasts past minute 10, and the weapons keep growing through the middle of the run. How it fares against the final boss is logged; the boss is tuned against a run that follows the objectives (TestBalanceObjectives).
+// balanceRuns plays seeds runs of the given seconds in parallel, the human playing as how says on data from mk, and returns their stats by seed.
+func balanceRuns(t *testing.T, seeds, seconds int, how play, mk func() *Data) []balanceStats {
+	runs := make([]balanceStats, seeds)
+	t.Run(fmt.Sprint("runs-", how), func(t *testing.T) {
+		for i := range runs {
+			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
+				t.Parallel()
+				runs[i] = balanceRunData(t, mk(), uint64(i+1), seconds, how)
+			})
+		}
+	})
+	return runs
+}
+
+// fightSeeds is how many seeds the moving fighter plays whole runs on, shared by TestBalanceRunGoal, TestBalanceStandingStillLoses, TestBalanceShufflingLoses and TestBalanceLastMinutesStayTense. Each band over them is a count of chaotic runs (a last-bit difference, such as amd64's unfused floating point against arm64's fused multiply-add, sends a run down another path), so 48 rather than the 16 or 24 they had: a band of the same share then sits 2 or more runs from its edge on both architectures, where one run more or less on 16 crossed it.
+const fightSeeds = 48
+
+// fight caches the moving fighter's whole runs, two minutes past the run's length so they meet the final boss, played once for every test that needs them.
+var fight struct {
+	once sync.Once
+	runs []balanceStats
+}
+
+// fightRuns returns the moving fighter's runs on seeds 1 to fightSeeds, playing them on the first call.
+func fightRuns(t *testing.T) []balanceStats {
+	fight.once.Do(func() {
+		fight.runs = balanceRuns(t, fightSeeds, int(DefaultData().Run.LengthSeconds)+120, playFight, DefaultData)
+	})
+	if len(fight.runs) != fightSeeds {
+		t.Fatal("the moving fighter's runs did not finish")
+	}
+	return fight.runs
+}
+
+// median returns the median of xs.
+func median(xs []float64) float64 {
+	ys := slices.Sorted(slices.Values(xs))
+	n := len(ys)
+	if n == 0 {
+		return 0
+	}
+	if n%2 == 1 {
+		return ys[n/2]
+	}
+	return (ys[n/2-1] + ys[n/2]) / 2
+}
+
+// hurtRate returns the mean damage a minute the runs took over minutes [from, to) of the run (minute 0 is the first), counting each run only for the minutes it lived through.
+func hurtRate(runs []balanceStats, from, to int) float64 {
+	sum, n := 0.0, 0
+	for _, st := range runs {
+		for m := from; m < to; m++ {
+			if st.seconds < float64(m*60) {
+				break
+			}
+			sum += st.hurt[m]
+			n++
+		}
+	}
+	return sum / float64(max(n, 1))
+}
+
+// TestBalanceRunGoal plays whole runs with the human's real health and checks the run's goal for the fighter, which goes wherever the fight takes it: most runs reach the final boss at the run's end but not all, and the weapons keep growing through the build-up. How it fares against the final boss is logged; the boss is tuned against a run that follows the objectives (TestBalanceObjectives).
 func TestBalanceRunGoal(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	const seeds = 24
+	const seeds = fightSeeds
 	length := DefaultData().Run.LengthSeconds
-	var runs [seeds]balanceStats
-	t.Run("runs", func(t *testing.T) {
-		for i := range runs {
-			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
-				t.Parallel()
-				runs[i] = balanceRun(t, uint64(i+1), int(length)+120, 0)
-			})
-		}
-	})
-	past10, met, won := 0, 0, 0
+	runs := fightRuns(t)
+	met, won := 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest)
-		if st.seconds >= 600 {
-			past10++
-		}
+		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
 		if st.seconds >= length {
 			met++
 		}
@@ -434,13 +657,12 @@ func TestBalanceRunGoal(t *testing.T) {
 			won++
 		}
 	}
-	t.Logf("%d of %d runs last past minute 10, %d meet the final boss, %d beat it", past10, seeds, met, won)
-	// A typical run lasts past minute 10: more than half of them must. When this was written 21 of 24 did on amd64 and 18 on arm64 (20 of 24 on both before the landmarks, and 22 before the chests' offers), which plays the chaotic runs down other paths.
-	if past10 <= seeds/2 {
-		t.Errorf("only %d of %d runs last past minute 10, want more than half", past10, seeds)
+	t.Logf("%d of %d runs meet the final boss, %d beat it", met, seeds, won)
+	// Most runs reach the final boss at the run's end, but not every one: the climax must be able to end a run.
+	if met <= seeds/2 || met > seeds*22/24 {
+		t.Errorf("%d of %d runs reach the final boss, want more than half and at most %d", met, seeds, seeds*22/24)
 	}
-	// The final boss's win-rate band applies to the fighter that follows the objectives (TestBalanceObjectives), as the objectives are the run's way to prepare for it; this fighter, which goes wherever the fight takes it, is logged only. Before the landmarks, with a final boss of 1900 health that grew with the danger tier it came in, about half of the runs that met it beat it (11 of 20 on amd64, 12 of 19 on arm64); this fighter wanders into the outer tiers, so now that the boss is the same everywhere and much tougher it seldom does (6 of 20 and 7 of 18 when this was written).
-	// The weapons keep growing through the middle of the run instead of filling up by minute 5 (before the dearer rune-shard level-ups every run that lived was at full power by minute 8 to 10, most by minute 5): rune-shard level-ups grow dearer with power (pickups.shardStart and shardStep) and passive items share the drops. Each offer's level is a whole level the player chooses, so since the chests' offers a level-up from the gauge costs one more shard for every level of power past shardStart rather than every two (before it, with shardStep 2, the offers took the mean to 32 to 34 at minute 8 with up to two runs maxed). When this was written the mean power was 17.0, 29.4 and 35.0 of 40 at minutes 5, 8 and 10 on amd64 and 15.8, 25.8 and 33.0 on arm64, with no run at full power by minute 8 (19.2, 29.2 and 34.0 and 18.1, 27.7 and 32.5 before the offers).
+	// The weapons keep growing through the build-up instead of filling up by minute 4.
 	var lived, maxed [len(powerMinutes)]int
 	var mean [len(powerMinutes)]float64
 	for _, st := range runs {
@@ -458,43 +680,32 @@ func TestBalanceRunGoal(t *testing.T) {
 		mean[i] /= float64(max(lived[i], 1))
 		t.Logf("minute %d: %d runs alive, mean power %.1f of %d, %d maxed", m, lived[i], mean[i], maxPower, maxed[i])
 	}
-	if maxed[0] > 0 || mean[0] > 0.6*float64(maxPower) {
-		t.Errorf("power at minute 5: mean %.1f of %d, %d runs maxed; want at most 60%% and none maxed", mean[0], maxPower, maxed[0])
+	if maxed[0] > 0 || mean[0] > 26 {
+		t.Errorf("power at minute 4: mean %.1f of %d, %d runs maxed; want at most 26 and none maxed", mean[0], maxPower, maxed[0])
 	}
-	if maxed[1] > lived[1]/8 || mean[1] > 0.8*float64(maxPower) {
-		t.Errorf("power at minute 8: mean %.1f of %d, %d of %d runs maxed; want at most 80%% and at most an eighth maxed", mean[1], maxPower, maxed[1], lived[1])
+	if maxed[1] > lived[1]/4 || mean[1] > 34 {
+		t.Errorf("power at minute 6: mean %.1f of %d, %d of %d runs maxed; want at most 34 and at most a quarter maxed", mean[1], maxPower, maxed[1], lived[1])
 	}
 	if mean[2] < mean[1]+2 {
-		t.Errorf("power stops growing after minute 8: mean %.1f at minute 8, %.1f at minute 10; want at least 2 more", mean[1], mean[2])
+		t.Errorf("power stops growing after minute 6: mean %.1f at minute 6, %.1f at minute 8; want at least 2 more", mean[1], mean[2])
 	}
 }
 
-// TestBalanceObjectives plays whole runs with a fighter that follows the objectives' arrow and checks that the objectives lead a run outward and prepare it for the final boss: the follower reaches the crystal ruins, the third area, by minute 12 and beats the final boss in most runs, but not in every one, so the boss's win-rate band applies to it; the fighter that stays near the academy loses to it in most runs (TestBalanceRunGoal).
+// TestBalanceObjectives plays whole runs with a fighter that follows the objectives' arrow and checks that the objectives lead a run outward and prepare it for the final boss: the follower reaches the crystal ruins, the third area, by minute 8 and beats the final boss in most runs, but not in every one, so the boss's win-rate band applies to it; the fighter that stays near the academy loses to it in most runs.
 func TestBalanceObjectives(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	// 32 runs rather than the 24 of TestBalanceRunGoal: the band between "most" and four in five is narrow, and one chaotic run more or less on another architecture must not cross it. When this was written the follower stood in the ruins at minute 12 in 32 and 31 of 32 runs, met the final boss in 32 and 30 and beat it in 23 on amd64 and 19 on arm64; kept in the courtyard it beat it in 4 and 5 of 32. The boss's 25000 health with spawning.capMax 140 is what centres the follower's clears in the band. Once the live cap counted only the human's own monsters (#40), the follower's swarm in the outer areas was no longer thinned by the far bots' local spawns: with capMax 160 the follower beat a boss of 26000 health in 19 of 31 on amd64 but 15 of 31 on arm64, and lowering its health alone could not centre both (at 24500, 24 and 17 of 31). Before that, at 24000 they were 23 and 22 of 31, at 27500 15 of 31 on amd64.
-	const seeds = 32
+	// 96 runs following the arrow: the band between "most" and four in five of those who meet the boss is narrow (on 32 seeds, 17 to 19 wins of 24 encounters), and each architecture rolls every chaotic run anew, so the number of wins scatters by about 3 runs on 48 seeds. On 96 the band is about 14 runs wide, enough for 2 runs of margin on both. The runs staying home only have to lose to the boss in most runs, which they do by a wide margin, so 32 of those.
+	const seeds, homeSeeds = 96, 32
 	d := DefaultData()
 	length := d.Run.LengthSeconds
 	ruins := 2 * (d.World.MaxTier + 1) / 3
-	var runs, home [seeds]balanceStats
-	t.Run("runs", func(t *testing.T) {
-		for i := range runs {
-			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
-				t.Parallel()
-				runs[i] = balanceRunData(t, DefaultData(), uint64(i+1), int(length)+120, playFollow)
-			})
-			t.Run(fmt.Sprint("home-", i+1), func(t *testing.T) {
-				t.Parallel()
-				home[i] = balanceRunData(t, DefaultData(), uint64(i+1), int(length)+120, playHome)
-			})
-		}
-	})
+	runs := balanceRuns(t, seeds, int(length)+120, playFollow, DefaultData)
+	home := balanceRuns(t, homeSeeds, int(length)+120, playHome, DefaultData)
 	homeMet, homeWon := 0, 0
 	for i, st := range home {
-		t.Logf("home seed %d: lasted %.0f s, won %v, furthest tier %d, %d objectives, %d altars, %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills", i+1, st.seconds, st.won, st.furthest, st.objectives, st.altars, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills)
+		t.Logf("home seed %d: lasted %.0f s, won %v, furthest tier %d, %d objectives, %d altars, %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f", i+1, st.seconds, st.won, st.furthest, st.objectives, st.altars, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger)
 		if st.seconds >= length {
 			homeMet++
 		}
@@ -502,14 +713,14 @@ func TestBalanceObjectives(t *testing.T) {
 			homeWon++
 		}
 	}
-	t.Logf("staying in the first area: %d of %d runs meet the final boss, %d beat it", homeMet, seeds, homeWon)
-	if homeWon*2 >= seeds {
-		t.Errorf("%d of %d runs that stay in the first area beat the final boss, want fewer than half", homeWon, seeds)
+	t.Logf("staying in the first area: %d of %d runs meet the final boss, %d beat it", homeMet, homeSeeds, homeWon)
+	if homeWon*2 >= homeSeeds {
+		t.Errorf("%d of %d runs that stay in the first area beat the final boss, want fewer than half", homeWon, homeSeeds)
 	}
 	reached, met, won := 0, 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 12 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills", i+1, st.seconds, st.won, st.tierAt12, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills)
-		if st.tierAt12 >= ruins {
+		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt)
+		if st.tierAt8 >= ruins {
 			reached++
 		}
 		if st.seconds >= length {
@@ -519,14 +730,330 @@ func TestBalanceObjectives(t *testing.T) {
 			won++
 		}
 	}
-	t.Logf("%d of %d runs stand in the ruins at minute 12, %d meet the final boss, %d beat it", reached, seeds, met, won)
+	t.Logf("%d of %d runs stand in the ruins at minute 8, %d meet the final boss, %d beat it", reached, seeds, met, won)
 	if reached <= seeds/2 {
-		t.Errorf("only %d of %d runs following the objectives stand in the ruins (tier %d or further) at minute 12, want most", reached, seeds, ruins)
+		t.Errorf("only %d of %d runs following the objectives stand in the ruins (tier %d or further) at minute 8, want most", reached, seeds, ruins)
 	}
 	if won <= seeds/2 {
 		t.Errorf("only %d of %d runs following the objectives beat the final boss, want most", won, seeds)
 	}
 	if won > met*4/5 {
 		t.Errorf("%d of the %d runs following the objectives that met the final boss beat it, want at most four in five", won, met)
+	}
+}
+
+// TestBalanceStandingStillLoses plays the fighter until minute 5 and then stands it still where it is, not even stepping out of the sigils, and checks that this loses: nearly every such run falls before minute 9, most well before, while the fighter that keeps moving on the same seeds mostly lives to minute 9 and scores far more. At minute 5 the build is still forming (a mean power of about 22 of 40), and such a hero falls to the swarm's pace with or without the hazards, about as soon, so this checks the pacing; the hazards are checked against a full build (TestBalanceMaxedBuildCannotIdle, TestBalanceMaxedBuildMustRoam).
+func TestBalanceStandingStillLoses(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	const seeds = fightSeeds
+	length := int(DefaultData().Run.LengthSeconds)
+	still := balanceRuns(t, seeds, length, playStop, DefaultData)
+	moving := fightRuns(t)
+	d := DefaultData()
+	score := func(st balanceStats) float64 {
+		return float64(d.RunScore(int64(min(st.seconds, float64(length))*float64(d.World.TickRate)), st.runFurthest))
+	}
+	var deaths, stillScores, movingScores []float64
+	fell, lived := 0, 0
+	for i := range still {
+		s, m := still[i], moving[i]
+		t.Logf("seed %d: still from minute 5, %s at %.0f s, power %v, linger %.2f, hurt a minute %.0f; moving, lasted %.0f s, linger %.2f, hurt a minute %.0f", i+1, map[bool]string{true: "alive", false: "fell"}[s.alive], s.seconds, s.powerAt, s.linger, s.hurt, m.seconds, m.linger, m.hurt)
+		deaths = append(deaths, s.seconds)
+		if !s.alive && s.seconds < 9*60 {
+			fell++
+		}
+		if m.seconds >= 9*60 {
+			lived++
+		}
+		stillScores = append(stillScores, score(s))
+		movingScores = append(movingScores, score(m))
+	}
+	t.Logf("standing still from minute 5: %d of %d fall before minute 9, median at %.0f s, median score %.0f; moving: %d of %d live to minute 9, median score %.0f", fell, seeds, median(deaths), median(stillScores), lived, seeds, median(movingScores))
+	if fell < seeds*14/16 {
+		t.Errorf("only %d of %d runs standing still from minute 5 fall before minute 9, want at least %d", fell, seeds, seeds*14/16)
+	}
+	if m := median(deaths); m > 7.5*60 {
+		t.Errorf("runs standing still from minute 5 fall at %.0f s at the median, want by 7:30", m)
+	}
+	if lived < seeds*11/16 {
+		t.Errorf("only %d of %d moving runs live to minute 9, want at least %d", lived, seeds, seeds*11/16)
+	}
+	if s, m := median(stillScores), median(movingScores); s > 0.6*m {
+		t.Errorf("standing still scores %.0f at the median, moving %.0f; want at most 60%%", s, m)
+	}
+}
+
+// TestBalanceShufflingLoses plays the fighter until minute 5, then keeps it within shuffleRadius of where it was, still stepping out of the sigils and fighting what comes, and checks that shuffling on one spot is no way to idle: it takes at least twice the damage a minute the moving fighter takes over minutes 6 to 10 on the same seeds, and half the runs fall before the run's end. Like TestBalanceStandingStillLoses it mostly checks the pacing, as a build still forming that stays on one spot falls to the swarm in most runs even without the hazards; the loops a full build might walk instead are TestBalanceMaxedBuildMustRoam's.
+func TestBalanceShufflingLoses(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	const seeds = 16
+	length := int(DefaultData().Run.LengthSeconds)
+	shuffle := balanceRuns(t, seeds, length, playShuffle, DefaultData)
+	moving := fightRuns(t)[:seeds]
+	fell := 0
+	for i := range shuffle {
+		s, m := shuffle[i], moving[i]
+		t.Logf("seed %d: shuffling from minute 5, lasted %.0f s, linger %.2f, hurt a minute %.0f; moving, lasted %.0f s, linger %.2f, hurt a minute %.0f", i+1, s.seconds, s.linger, s.hurt, m.seconds, m.linger, m.hurt)
+		if !s.alive && s.seconds < float64(length) {
+			fell++
+		}
+	}
+	sh, mv := hurtRate(shuffle, 6, 10), hurtRate(moving, 6, 10)
+	t.Logf("minutes 6 to 10: shuffling takes %.1f damage a minute, moving %.1f; %d of %d shuffling runs fall", sh, mv, fell, seeds)
+	if sh < 2*mv {
+		t.Errorf("shuffling takes %.1f damage a minute over minutes 6 to 10, moving %.1f; want at least twice", sh, mv)
+	}
+	if fell < 8 {
+		t.Errorf("only %d of %d shuffling runs fall before the run's end, want at least 8", fell, seeds)
+	}
+}
+
+// fullBuild is every weapon at MaxLevel, every boost and every passive at its most: the build of a hero at full power.
+func fullBuild(d *Data) PlayerSpec {
+	spec := HumanSpec("me")
+	for k := range NumWeaponKinds {
+		spec.Weapons = append(spec.Weapons, WeaponState{Kind: k, Level: MaxLevel})
+	}
+	for k := range spec.Boosts {
+		spec.Boosts[k] = d.Pickups.Boosts.Boost(BoostKind(k)).Max
+	}
+	for k := range spec.Passives {
+		spec.Passives[k] = d.Pickups.Passives.Passive(PassiveKind(k)).Max
+	}
+	return spec
+}
+
+// TestBalanceMaxedBuildCannotIdle stands a hero at full power at the origin from the start, with no bots, which on the old pacing took no damage a minute to the run's end, and checks that it now takes real damage once the sigils start, at minute 4, and nearly always falls before the run's end. Without the hazards it still falls, to the timeline's bosses, but takes about a fifth of the damage a minute (TestBalanceMaxedBuildMustRoam). The rate counts a minute a run fell in as a whole minute, so it understates the damage of a run that fell early.
+func TestBalanceMaxedBuildCannotIdle(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	const seeds = 12
+	d := DefaultData()
+	runs := make([]balanceStats, seeds)
+	t.Run("runs", func(t *testing.T) {
+		for i := range runs {
+			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
+				t.Parallel()
+				w := newWorld(t, d, uint64(i+1), false)
+				h := w.AddPlayer(fullBuild(d))
+				st := &runs[i]
+				for w.Tick() < w.RunTicks() && !w.Over() {
+					w.Step(nil)
+					for _, e := range w.Events() {
+						if e.Kind == EventHit && e.Target == PlayerRef(h) {
+							st.hurt[min(int(w.Seconds()/60), len(st.hurt)-1)] += e.Amount
+						}
+					}
+				}
+				p, _ := w.View().Player(h)
+				st.alive, st.seconds = p.Alive, w.Seconds()
+			})
+		}
+	})
+	fell := 0
+	for i, st := range runs {
+		t.Logf("seed %d: %s at %.0f s, hurt a minute %.0f", i+1, map[bool]string{true: "alive", false: "fell"}[st.alive], st.seconds, st.hurt)
+		if !st.alive {
+			fell++
+		}
+	}
+	rate := hurtRate(runs, 4, 10)
+	t.Logf("a full build standing at the origin: %.1f damage a minute from minute 4, %d of %d fall", rate, fell, seeds)
+	if rate < 15 {
+		t.Errorf("a full build standing still takes %.1f damage a minute from minute 4, want at least 15", rate)
+	}
+	if fell < 10 {
+		t.Errorf("only %d of %d full builds standing still fall before the run's end, want at least 10", fell, seeds)
+	}
+}
+
+// idleWay is how TestBalanceMaxedBuildMustRoam's full build spends the run, period being the ticks of a loop.
+type idleWay struct {
+	name   string
+	period int64
+	// keep, when above 0, keeps it within keep units of the origin, stepping out of the sigils it sees and otherwise standing.
+	keep float64
+}
+
+// idleWays are the ways a hero at full power might idle that move (standing still is TestBalanceMaxedBuildCannotIdle's): shuffling about one spot, and walking loops of 8, 12, 20 and 30 s (radii of about 170, 250, 410 and 620 units at full speed), each stepping out of the sigils it sees; and, to show the pressure is for those who stay, roaming, a loop of 120 s (about 2500 units across) that keeps the hero on new ground.
+var idleWays = []idleWay{
+	{name: "shuffle", keep: 150},
+	{name: "loop 8 s", period: 240},
+	{name: "loop 12 s", period: 360},
+	{name: "loop 20 s", period: 600},
+	{name: "loop 30 s", period: 900},
+	{name: "roam", period: 3600},
+}
+
+// idleRun plays a full build at the origin with no bots through a whole run on data d, idling as way says.
+func idleRun(t *testing.T, d *Data, seed uint64, way idleWay) balanceStats {
+	w := newWorld(t, d, seed, false)
+	h := w.AddPlayer(fullBuild(d))
+	st := balanceStats{}
+	f := fighter{keep: way.keep}
+	var lingerSum float64
+	lingerN := 0
+	for w.Tick() < w.RunTicks() && !w.Over() {
+		var in []PlayerInput
+		p, _ := w.View().Player(h)
+		if way.name != "still" {
+			pi := PlayerInput{Player: h}
+			if way.period > 0 {
+				pi = circleInput(h, w.Tick(), float64(way.period))
+			}
+			if dir, ok := f.dodge(w.View(), p); ok {
+				pi.Input = Input{MoveX: dir.X, MoveY: dir.Y}
+			} else if way.keep > 0 && p.Pos.Len() > way.keep*0.8 {
+				dir := p.Pos.Scale(-1).Normalize()
+				pi.Input = Input{MoveX: dir.X, MoveY: dir.Y}
+			}
+			in = append(in, pi)
+		}
+		w.Step(in)
+		for _, e := range w.Events() {
+			if e.Kind == EventHit && e.Target == PlayerRef(h) {
+				st.hurt[min(int(w.Seconds()/60), len(st.hurt)-1)] += e.Amount
+			}
+		}
+		if w.Seconds() >= 240 {
+			lingerSum += w.Linger()
+			lingerN++
+		}
+	}
+	p, _ := w.View().Player(h)
+	st.alive, st.seconds = p.Alive, w.Seconds()
+	if !p.Alive {
+		st.seconds = float64(p.DeathTick) / float64(d.World.TickRate)
+	}
+	st.linger = lingerSum / float64(max(lingerN, 1))
+	return st
+}
+
+// noHazards is the default data without the sigils, the linger and the hunters.
+func noHazards() *Data {
+	d := DefaultData()
+	d.Hazards.Sigils.Curve = nil
+	d.Hazards.Linger.StartSeconds, d.Hazards.Linger.HunterStartSeconds = 1e9, 1e9
+	return d
+}
+
+// TestBalanceMaxedBuildMustRoam plays a full build at the origin with no bots through whole runs, idling in each of idleWays, with the hazards and, on a third of the seeds, without them, and checks that the hazards catch every way of idling, however wide its loop up to 30 s: each lingers in full (0.85 or more from minute 4), takes at least 25 damage a minute from minute 4, 1.5 times what it takes without the hazards and 20 times what the roaming hero takes, and at least half the runs walking loops of 8 to 20 s fall before the run's end, while the roaming hero lingers at most 0.05 and falls in at most one run in twelve. Shuffling, like standing still, falls without the hazards too, to the timeline's bosses, which a hero who moves can kite; the loops are what the linger's trail is for (before it, a loop more than about 340 units across never lingered).
+func TestBalanceMaxedBuildMustRoam(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	// offSeeds is how many of the seeds the control without the hazards plays: it only has to show the damage the swarm alone deals, and the whole package must stay within go test's default timeout on CI's runners.
+	// The roaming hero plays twice the seeds: it takes no damage, so its band, at most one fall in twelve, can only sit one run from its edge on 12 seeds and sits two on 24.
+	const seeds, offSeeds, roamSeeds = 12, 4, 24
+	type result struct{ on, off []balanceStats }
+	results := make([]result, len(idleWays))
+	t.Run("runs", func(t *testing.T) {
+		for wi, way := range idleWays {
+			// Roaming needs no control.
+			on, off := seeds, offSeeds
+			if way.name == "roam" {
+				on, off = roamSeeds, 0
+			}
+			results[wi] = result{make([]balanceStats, on), make([]balanceStats, off)}
+			for i := range on {
+				t.Run(fmt.Sprint(way.name, "/", i+1), func(t *testing.T) {
+					t.Parallel()
+					results[wi].on[i] = idleRun(t, DefaultData(), uint64(i+1), way)
+					if i < len(results[wi].off) {
+						results[wi].off[i] = idleRun(t, noHazards(), uint64(i+1), way)
+					}
+				})
+			}
+		}
+	})
+	var roamRate float64
+	var idleRates []float64
+	loopFell, loopRuns := 0, 0
+	for wi, way := range idleWays {
+		fell := func(runs []balanceStats) (n int, secs []float64, linger float64) {
+			for _, st := range runs {
+				if !st.alive {
+					n++
+				}
+				secs = append(secs, st.seconds)
+				linger += st.linger / float64(len(runs))
+			}
+			return n, secs, linger
+		}
+		on, onSecs, onLinger := fell(results[wi].on)
+		off, _, _ := fell(results[wi].off)
+		rate, offRate := hurtRate(results[wi].on, 4, 10), hurtRate(results[wi].off, 4, 10)
+		t.Logf("%s: with the hazards %d of %d fall, median at %.0f s, linger %.2f, %.1f damage a minute from minute 4; without them %d of %d fall, %.1f a minute", way.name, on, len(results[wi].on), median(onSecs), onLinger, rate, off, len(results[wi].off), offRate)
+		if way.name == "roam" {
+			if on > roamSeeds/12 || onLinger > 0.05 {
+				t.Errorf("roaming: %d of %d fall, linger %.2f; want at most %d and at most 0.05", on, roamSeeds, onLinger, roamSeeds/12)
+			}
+			roamRate = rate
+			continue
+		}
+		if onLinger < 0.85 {
+			t.Errorf("%s: linger %.2f from minute 4, want at least 0.85", way.name, onLinger)
+		}
+		if rate < 25 || rate < 1.5*offRate {
+			t.Errorf("%s: %.1f damage a minute from minute 4 with the hazards, %.1f without; want at least 25 and 1.5 times as much", way.name, rate, offRate)
+		}
+		if way.period > 0 && way.period <= 600 {
+			loopFell += on
+			loopRuns += seeds
+		}
+		idleRates = append(idleRates, rate)
+	}
+	if loopFell*2 < loopRuns {
+		t.Errorf("only %d of %d runs walking loops of 8 to 20 s fall, want at least half", loopFell, loopRuns)
+	}
+	for _, r := range idleRates {
+		if r < 20*roamRate {
+			t.Errorf("an idle way takes %.1f damage a minute, roaming %.1f; want every idle way at least 20 times as much", r, roamRate)
+		}
+	}
+}
+
+// TestBalanceLastMinutesStayTense plays the moving fighter through whole runs and checks that the climax, the last two minutes, is the hardest stretch: more damage a minute than in minutes 5 to 7, most runs brought low, some but not most falling, and a crowd on screen.
+func TestBalanceLastMinutesStayTense(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	const seeds = fightSeeds
+	length := int(DefaultData().Run.LengthSeconds)
+	runs := fightRuns(t)
+	low, fell, crowd := 0, 0, 0.0
+	lasted9 := 0
+	for i, st := range runs {
+		t.Logf("seed %d: lasted %.0f s, lowest %.2f of its health in the climax, %.1f monsters near in minute 9, linger %.2f, hurt a minute %.0f, by sigils %.0f, by students %.0f", i+1, st.seconds, st.climaxLow, st.nearby9, st.linger, st.hurt, st.sigilHurt, st.pvpDamage)
+		if st.climaxLow < 0.6 {
+			low++
+		}
+		if !st.alive && st.seconds >= climaxStart && st.seconds < float64(length) {
+			fell++
+		}
+		if st.seconds >= 9*60 {
+			crowd += st.nearby9
+			lasted9++
+		}
+	}
+	crowd /= float64(max(lasted9, 1))
+	mid, late := hurtRate(runs, 5, 7), hurtRate(runs, 8, 10)
+	t.Logf("damage a minute: %.1f in minutes 5 to 7, %.1f in the climax; %d of %d runs fall below 60%% of their health in the climax, %d fall in it; %.1f monsters near in minute 9", mid, late, low, seeds, fell, crowd)
+	if late < 1.5*mid || late < 15 {
+		t.Errorf("the climax deals %.1f damage a minute, minutes 5 to 7 %.1f; want at least 1.5 times as much and at least 15", late, mid)
+	}
+	if low < seeds/2 {
+		t.Errorf("only %d of %d runs fall below 60%% of their health in the climax, want at least half", low, seeds)
+	}
+	if fell < seeds*2/24 || fell > seeds*10/24 {
+		t.Errorf("%d of %d runs fall in the climax, want %d to %d", fell, seeds, seeds*2/24, seeds*10/24)
+	}
+	if crowd < 30 {
+		t.Errorf("only %.1f monsters within 600 units in minute 9 on average, want at least 30", crowd)
 	}
 }

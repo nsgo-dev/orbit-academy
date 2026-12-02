@@ -22,8 +22,8 @@ const DefaultURL = "https://api.orbit-academy.nsgo.games"
 
 // The boards the game submits to and shows, as the backend's configuration names them.
 const (
-	BoardAllTime = "all-time"
-	BoardWeekly  = "weekly"
+	BoardAllTime = "v2-all-time"
+	BoardWeekly  = "v2-weekly"
 )
 
 // SessionKey is the secret store key the device's session is kept under.

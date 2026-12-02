@@ -70,10 +70,12 @@ strings:
   dir.se: 东南
   dir.sw: 西南
   dir.w: 西
+  hazard.sigil: 星印
   hint.altar: 星辉祭坛：站进光圈守住它，点亮后三选一，还能获得星辉
   hint.boss: 首领出现：保持移动，击败它可得宝箱
   hint.clash: 同等级的法器相撞会互相弹开
   hint.final: 星辉越多，你对星蚀巨像的伤害越高
+  hint.linger: 待在一处不动会激怒魔物群，保持移动
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
   hint.move.keys: 法器会自动攻击靠近的魔物
   hint.move.touch: 在屏幕左侧拖动移动，法器会自动攻击
@@ -93,12 +95,14 @@ strings:
   hint.pickup.weapon: 拾到法器：获得它，或升级已有的
   hint.rival: 其他学员的法器也会伤到你，击败可得掉落
   hint.shatter: 等级高的法器会击碎等级低的，升级法器来击碎对手的
+  hint.sigil: 流星！在红圈爆开前走出去
   hint.tier: 离起点越远，魔物越强，奖励也越好
   hint.vault: 封印宝库：击败守护的精英，宝库就会打开
   hud.area: '{area} · 危险 {tier}'
   hud.arrow: 目标 {dir}方向 距离 {dist}
   hud.board.collapse: 收起排行榜
   hud.board.expand: 展开排行榜
+  hud.climax: 群星坠落！
   hud.dash: 冲刺
   hud.dashKey: 空格
   hud.final: 星蚀巨像将在 {time} 后降临
@@ -235,6 +239,7 @@ strings:
   result.tip.final: 先点亮星辉祭坛收集星辉，再迎战星蚀巨像
   result.tip.objective: 跟着青色箭头完成目标，奖励更丰厚
   result.tip.rival: 小地图上的红点比你强，先远离他们
+  result.tip.sigil: 红圈出现片刻就会爆开：一看到就走出去
   result.title: 挑战结束
   settings.back: 返回
   settings.haptics: 震动：{state}

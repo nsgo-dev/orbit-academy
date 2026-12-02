@@ -70,10 +70,12 @@ strings:
   dir.se: đông nam
   dir.sw: tây nam
   dir.w: tây
+  hazard.sigil: Ấn sao
   hint.altar: 'Tế Đàn Sao: đứng trong vòng sáng để thắp, rồi chọn 1 trong 3 và nhận Tinh Quang'
   hint.boss: 'Trùm xuất hiện: liên tục di chuyển, hạ nó để nhận rương'
   hint.clash: Vũ khí cùng cấp va nhau sẽ bật ra
   hint.final: Càng nhiều Tinh Quang, càng đánh mạnh Cự Thần Nhật Thực
+  hint.linger: Đứng yên một chỗ khiến bầy quái nổi giận; hãy tiếp tục di chuyển
   hint.lowhp: 'Sắp hết máu: né quái và tìm Bình Hồi Máu'
   hint.move.keys: Vũ khí tự tấn công quái ở gần
   hint.move.touch: Kéo ở nửa trái màn hình để di chuyển; vũ khí tự tấn công
@@ -93,12 +95,14 @@ strings:
   hint.pickup.weapon: 'Có vũ khí: nhặt mới, hoặc nâng cấp cái đang có'
   hint.rival: Vũ khí của học viên khác cũng gây sát thương; hạ họ để nhận vật phẩm
   hint.shatter: Vũ khí cấp cao hơn sẽ đập vỡ vũ khí cấp thấp hơn; lên cấp để phá vũ khí đối thủ
+  hint.sigil: Sao băng! Hãy ra khỏi vòng đỏ trước khi nó nổ
   hint.tier: Càng xa điểm xuất phát, quái càng mạnh và thưởng càng tốt
   hint.vault: 'Kho Phong Ấn: hạ tinh anh canh giữ để mở'
   hud.area: '{area} · Nguy hiểm {tier}'
   hud.arrow: Mục tiêu hướng {dir}, cách {dist}
   hud.board.collapse: Thu gọn bảng xếp hạng
   hud.board.expand: Mở bảng xếp hạng
+  hud.climax: Sao đang rơi!
   hud.dash: Lướt
   hud.dashKey: Space
   hud.final: Cự Thần Nhật Thực đến sau {time}
@@ -235,6 +239,7 @@ strings:
   result.tip.final: Thắp Tế Đàn Sao lấy Tinh Quang trước khi đấu Cự Thần
   result.tip.objective: 'Theo mũi tên xanh: mục tiêu cho phần thưởng tốt nhất'
   result.tip.rival: 'Chấm đỏ trên bản đồ nhỏ mạnh hơn bạn: tránh xa'
+  result.tip.sigil: 'Vòng đỏ nổ ngay sau khi xuất hiện: hãy ra khỏi ngay'
   result.title: Kết thúc
   settings.back: Quay lại
   settings.haptics: 'Rung: {state}'

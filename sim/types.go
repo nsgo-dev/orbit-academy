@@ -162,6 +162,8 @@ const (
 	RefNone RefKind = iota
 	RefPlayer
 	RefMonster
+	// RefSigil is a sigil (Data.Hazards.Sigils). Sigils have no id: it only names what felled a player (Killer), never a Ref's target.
+	RefSigil
 )
 
 // Ref names a player or a monster by id.

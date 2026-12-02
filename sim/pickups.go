@@ -1,5 +1,7 @@
 package sim
 
+import "slices"
+
 // dropLoot rolls a loot table and scatters the drops around pos.
 func (w *World) dropLoot(table string, pos Vec) {
 	w.dropBuf, _ = w.roller.AppendRoll(w.dropBuf[:0], table)
@@ -273,6 +275,28 @@ func (w *World) offer(p *player) {
 	if o.NumCards < OfferCards {
 		o.Cards[o.NumCards] = OfferCard{Kind: OfferHeal}
 		o.NumCards++
+	}
+	p.NumOffers++
+	w.emit(Event{Kind: EventOffer, Source: p.ID, Pos: p.Pos, Level: p.NumOffers})
+}
+
+// armoryOffer queues for p an offer of new weapon kinds only (EventArmory): up to OfferCards of the kinds it lacks, drawn from the offer stream, while it has a free slot.
+func (w *World) armoryOffer(p *player) {
+	if p.NumOffers >= MaxOffers {
+		return
+	}
+	o := &p.Offers[p.NumOffers]
+	*o = Offer{}
+	var opts [8]OfferCard
+	list := w.offerOptions(p, o, OfferWeapon, opts[:0])
+	if len(list) == 0 {
+		return
+	}
+	for len(list) > 0 && o.NumCards < OfferCards {
+		i := w.offerRand.Intn(len(list))
+		o.Cards[o.NumCards] = list[i]
+		o.NumCards++
+		list = slices.Delete(list, i, i+1)
 	}
 	p.NumOffers++
 	w.emit(Event{Kind: EventOffer, Source: p.ID, Pos: p.Pos, Level: p.NumOffers})

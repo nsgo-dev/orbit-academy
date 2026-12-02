@@ -1014,7 +1014,10 @@ func (g *orbitGame) celebrate(step int) {
 // hpChipDrain is how fast the HUD health bar's pale chip drains down to the health left, in health points a second.
 const hpChipDrain = 40
 
-// followHero shows the area banner as the hero crosses into another danger tier and drains the health bar's chip.
+// lingerHintAt is how far the hero's linger (sim.View.Linger) has grown when its hint shows.
+const lingerHintAt = 0.5
+
+// followHero shows the area banner as the hero crosses into another danger tier, the linger's hint once the hero has lingered, and drains the health bar's chip.
 func (g *orbitGame) followHero(sec float64) {
 	h, ok := g.run.view.Player(g.run.human)
 	if !ok {
@@ -1025,6 +1028,9 @@ func (g *orbitGame) followHero(sec float64) {
 		g.areaBanner = g.areaText(h.Tier)
 		g.areaBannerUntil = g.playClock.Seconds() + bannerTime
 		g.showHint(hintTier)
+	}
+	if h.Alive && g.run.view.Linger() >= lingerHintAt {
+		g.showHint(hintLinger)
 	}
 	if h.HP >= g.hpChip {
 		g.hpChip = h.HP
@@ -1332,6 +1338,26 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			}
 			g.fx.sparks(e.Pos.X, e.Pos.Y, 40, colorGold, 280, 26)
 			g.kick(shakeBoss)
+		case sim.EventSigil:
+			if sim.PlayerID(e.Target.ID) == r.human {
+				g.showHint(hintSigil)
+			}
+		case sim.EventBurst:
+			// A sigil bursts: a flash over its circle and gold sparks, and a dull thud when it is the hero's own or catches them. Its damage shows as the hits it deals.
+			if seen {
+				g.fx.burst(e.Pos.X, e.Pos.Y, g.data.Hazards.Sigils.Radius, 0.3, colorSigil)
+				g.fx.sparks(e.Pos.X, e.Pos.Y, 8, colorEliteGold, 200, 14)
+			}
+			if sim.PlayerID(e.Target.ID) == r.human {
+				g.sounds.play(sfxHeavy, 0.35)
+			}
+		case sim.EventClimaxBegin:
+			// The climax begins: its banner, and a clang and a horn under it.
+			g.banner = g.ui.t("hud.climax")
+			g.bannerUntil = g.playClock.Seconds() + bannerTime
+			g.sounds.play(sfxClang, 0.6)
+			g.sounds.play(sfxHeavy, 0.5)
+			g.haptics.Medium()
 		case sim.EventWarning:
 			// A boss is on its way: its name over the coming arrival's banner, and a deep horn (the heavy hit and the clang pitched down; the game has no horn of its own yet). The rune, the glow along the edges and the arrow are drawn from the world's warnings.
 			g.banner = g.ui.t("banner.warning", l10n.Param("name", g.ui.monsterName(g.data, e.Monster)))

@@ -58,7 +58,28 @@ func (w *World) Checksum() uint64 {
 		h.v(wn.Pos)
 		h.u(uint64(wn.Start))
 		h.u(uint64(wn.Tick))
+		h.f(wn.hpScale)
 	}
+	h.u(uint64(len(w.hazards)))
+	for _, hz := range w.hazards {
+		h.v(hz.Pos)
+		h.f(hz.Radius)
+		h.u(uint64(hz.Start))
+		h.u(uint64(hz.Tick))
+		h.u(uint64(hz.Target))
+		h.f(hz.Damage)
+	}
+	h.b(w.climax)
+	h.v(w.linger.anchor)
+	h.b(w.linger.anchored)
+	h.f(w.linger.secs)
+	h.f(w.linger.frac)
+	h.u(uint64(w.linger.full))
+	h.u(uint64(w.linger.hunter))
+	for _, v := range w.linger.trail {
+		h.v(v)
+	}
+	h.u(uint64(w.linger.trailN))
 	h.b(w.finalSpawned)
 	h.b(w.won)
 	h.u(uint64(w.objNext))
@@ -123,6 +144,7 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(p.KilledBy.Kind)<<40 | uint64(p.KilledBy.Monster)<<32 | uint64(p.KilledBy.Player))
 		h.u(uint64(p.Rank)<<32 | uint64(p.RankOf))
 		h.u(uint64(p.localTicks))
+		h.u(uint64(p.sigilNext))
 		h.u(uint64(p.NumWeapons))
 		for s := 0; s < p.NumWeapons; s++ {
 			ws := p.Weapons[s]
@@ -147,6 +169,7 @@ func (w *World) Checksum() uint64 {
 		h.b(m.alive)
 		h.b(m.Elite)
 		h.b(m.extra)
+		h.b(m.hunter)
 		h.f(m.Radius)
 		h.f(m.Damage)
 		h.f(m.mass)
@@ -190,7 +213,7 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(uint32(k.X))<<32 | uint64(uint32(k.Y)))
 		h.u(uint64(w.taken[k]))
 	}
-	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.offerRand, w.dropRand, w.botRand, w.eventRand, w.localRand, w.chunkRand, w.roller.Stream()} {
+	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.offerRand, w.dropRand, w.botRand, w.eventRand, w.localRand, w.chunkRand, w.hazardRand, w.roller.Stream()} {
 		h.stream(s.State())
 	}
 	for ti := range w.data.Tiers {

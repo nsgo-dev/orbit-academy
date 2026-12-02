@@ -70,10 +70,12 @@ strings:
   dir.se: southeast
   dir.sw: southwest
   dir.w: west
+  hazard.sigil: Star Sigil
   hint.altar: 'Star Altar: stand in its ring to light it, then pick 1 of 3 and gain Starlight'
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
   hint.clash: Weapons of the same level bounce off each other
   hint.final: The more Starlight you have, the harder you hit the Eclipse Colossus
+  hint.linger: Staying in one place angers the swarm; keep moving
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'
   hint.move.keys: Your weapons attack nearby monsters on their own
   hint.move.touch: Drag on the left side of the screen to move; your weapons attack on their own
@@ -93,12 +95,14 @@ strings:
   hint.pickup.weapon: 'Weapon found: get it, or upgrade the one you have'
   hint.rival: Other students' weapons can hurt you too; defeat them for drops
   hint.shatter: A higher-level weapon shatters a lower one; level up to break theirs
+  hint.sigil: Falling star! Step out of the red circle before it bursts
   hint.tier: The farther from the start, the tougher the monsters and the better the rewards
   hint.vault: 'Sealed Vault: defeat its elite guard to open it'
   hud.area: '{area} · Danger {tier}'
   hud.arrow: Objective {dir}, {dist} away
   hud.board.collapse: Collapse leaderboard
   hud.board.expand: Expand leaderboard
+  hud.climax: The stars are falling!
   hud.dash: Dash
   hud.dashKey: Space
   hud.final: Eclipse Colossus arrives in {time}
@@ -235,6 +239,7 @@ strings:
   result.tip.final: Light Star Altars for Starlight before the Colossus
   result.tip.objective: 'Follow the cyan arrow: objectives give the best loot'
   result.tip.rival: 'Red dots on the minimap are stronger rivals: keep away'
+  result.tip.sigil: 'Red circles burst a moment after they appear: step out at once'
   result.title: Run Over
   settings.back: Back
   settings.haptics: 'Vibration: {state}'

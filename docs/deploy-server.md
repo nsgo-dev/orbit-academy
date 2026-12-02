@@ -9,7 +9,7 @@ The game's online leaderboard talks to one small server, `cmd/orbit-server`, at 
 | Path | Service |
 | --- | --- |
 | `/accounts/...` | Guest accounts (`pkg/online/accounts`). The game creates a guest on its first launch and keeps the session on the device. |
-| `/leaderboard/...` | Two boards (`pkg/online/leaderboard/selfhost`): `all-time` and `weekly` (resets Monday 00:00 UTC, the last 4 weeks stay readable), each ranking an account's best run. |
+| `/leaderboard/...` | Two boards (`pkg/online/leaderboard/selfhost`): `v2-all-time` and `v2-weekly` (resets Monday 00:00 UTC, the last 4 weeks stay readable), each ranking an account's best run. The `v2-` prefix is the sim's `DataVersion`: runs of 15 minutes (data version 1) went to `all-time` and `weekly`, which the configuration no longer lists, so ten-minute runs start on fresh boards; the old boards' rows stay in the SQLite file untouched. |
 | `POST /v1/rpc/profile.setName`, `profile.me`, `profile.names` | The usernames shown in the rankings: 3 to 20 lowercase letters, digits, `_` or `-`, unique, at most one change an hour. |
 
 It keeps three SQLite files in its data directory: `accounts.db`, `leaderboard.db` and `profiles.db` (usernames). It caps each client address at 10 requests a second (bursts of 40) and 20 new guest accounts an hour, reading the address Caddy adds to `X-Forwarded-For`. Web pages may call it only from `https://orbit-academy.nsgo.games` (`allowedOrigins` in both configuration files).
@@ -18,7 +18,7 @@ The configuration is checked in under `deploy/`: `accounts.yaml`, `leaderboard.y
 
 ### Score bounds
 
-Each board accepts scores from `min: 0` to `max: 36000` and refuses anything else. A run scores `pointsPerSecond` (10) for each whole second it lasts, counting at most the run's `lengthSeconds` (900), times the multiplier of the furthest danger tier it reached (at most 4, tier 6), all from `sim/data.yaml`, so no run can score more than 900 × 10 × 4 = 36000 or less than 0. `TestBoardBoundsFollowTheSim` in `internal/server` fails when `sim/data.yaml` changes the range without the configuration following. Each submission also carries the run's seed, ticks, furthest tier, kills, knockouts, whether it was cleared, the game version and when it ended, as metadata operators can read when judging an entry.
+Each board accepts scores from `min: 0` to `max: 24000` and refuses anything else. A run scores `pointsPerSecond` (10) for each whole second it lasts, counting at most the run's `lengthSeconds` (600), times the multiplier of the furthest danger tier it reached (at most 4, tier 6), all from `sim/data.yaml`, so no run can score more than 600 × 10 × 4 = 24000 or less than 0. `TestBoardBoundsFollowTheSim` in `internal/server` fails when `sim/data.yaml` changes the range without the configuration following. Each submission also carries the run's seed, ticks, furthest tier, kills, knockouts, whether it was cleared, the game version and when it ended, as metadata operators can read when judging an entry.
 
 The sim takes different paths on amd64 and arm64, so the server cannot replay a web player's run to check it yet. Until it can, operators hide cheating accounts (below).
 

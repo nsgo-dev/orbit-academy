@@ -33,8 +33,9 @@ jobs:
           cache-dependency-path: go.sum
       - name: Check
         run: go tool nsgo check
+      # The sim package's whole-run balance tests take about ten minutes on a hosted runner, go test's default timeout.
       - name: Test
-        run: go tool nsgo test ./...
+        run: go tool nsgo test ./... -- -timeout=25m
       - name: Check the game's data
         run: go tool game check
       - name: Check the web, Windows and Android targets
@@ -88,5 +89,6 @@ jobs:
           cache-dependency-path: go.sum
       - name: Check the macOS and iOS targets
         run: go tool nsgo check -target macos,ios
+      # The sim package's whole-run balance tests take about ten minutes on a hosted runner, go test's default timeout.
       - name: Test
-        run: go tool nsgo test ./...
+        run: go tool nsgo test ./... -- -timeout=25m

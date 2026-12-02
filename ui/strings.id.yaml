@@ -70,10 +70,12 @@ strings:
   dir.se: tenggara
   dir.sw: barat daya
   dir.w: barat
+  hazard.sigil: Segel bintang
   hint.altar: 'Altar Bintang: berdiri di lingkarannya untuk menyalakannya, lalu pilih 1 dari 3 dan dapatkan Starlight'
   hint.boss: 'Bos muncul: terus bergerak, kalahkan untuk dapat peti'
   hint.clash: Senjata dengan level sama saling memantul saat bertabrakan
   hint.final: Makin banyak Starlight, makin keras seranganmu ke Kolosus Gerhana
+  hint.linger: Diam di satu tempat membuat gerombolan marah; terus bergerak
   hint.lowhp: 'Nyawa tipis: hindari monster dan cari Ramuan Penyembuh'
   hint.move.keys: Senjatamu otomatis menyerang monster di dekatmu
   hint.move.touch: Geser di sisi kiri layar untuk bergerak; senjatamu menyerang otomatis
@@ -93,12 +95,14 @@ strings:
   hint.pickup.weapon: 'Senjata ditemukan: ambil, atau tingkatkan yang sudah ada'
   hint.rival: Senjata murid lain juga bisa melukaimu; kalahkan mereka untuk dapat item
   hint.shatter: Senjata level lebih tinggi menghancurkan yang lebih rendah; naikkan level untuk memecahkan milik lawan
+  hint.sigil: Bintang jatuh! Keluar dari lingkaran merah sebelum meledak
   hint.tier: Makin jauh dari awal, makin kuat monster dan makin bagus hadiahnya
   hint.vault: 'Brankas Segel: kalahkan elite penjaganya untuk membukanya'
   hud.area: '{area} · Bahaya {tier}'
   hud.arrow: Misi di {dir}, jarak {dist}
   hud.board.collapse: Tutup peringkat
   hud.board.expand: Buka peringkat
+  hud.climax: Bintang-bintang berjatuhan!
   hud.dash: Lari
   hud.dashKey: Spasi
   hud.final: Kolosus Gerhana tiba dalam {time}
@@ -235,6 +239,7 @@ strings:
   result.tip.final: Nyalakan Altar Bintang untuk Starlight sebelum Kolosus
   result.tip.objective: 'Ikuti panah biru: misi memberi hadiah terbaik'
   result.tip.rival: 'Titik merah di peta mini lebih kuat: jauhi mereka'
+  result.tip.sigil: 'Lingkaran merah meledak sesaat setelah muncul: segera keluar'
   result.title: Ronde Selesai
   settings.back: Kembali
   settings.haptics: 'Getar: {state}'

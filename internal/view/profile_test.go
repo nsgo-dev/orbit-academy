@@ -157,14 +157,15 @@ func TestProfileMigratesFromVersion1(t *testing.T) {
 		{Ticks: 30000, Kills: 95, Tier: 4, Weapon: "zap", Level: 6, Points: d.RunScore(30000, 4)},
 		{Ticks: 36000, Kills: 120, Tier: 1, Weapon: "bubble", Level: 5, Points: d.RunScore(36000, 1)},
 	}
-	if !slices.Equal(g.prof.Best, want) {
-		t.Fatalf("migrated best runs %+v, want %+v", g.prof.Best, want)
+	// Scored as version 2, the runs then move out of the best runs as version 4 sets the fifteen-minute runs aside.
+	if !slices.Equal(g.prof.LegacyBest, want) || len(g.prof.Best) != 0 {
+		t.Fatalf("migrated best runs %+v and set aside %+v, want none and %+v", g.prof.Best, g.prof.LegacyBest, want)
 	}
 	// The run that went further now ranks above the one that lasted longer.
 	if want[1].Points <= want[2].Points {
 		t.Fatalf("the tier 4 run scores %d, not above the longer tier 1 run's %d", want[1].Points, want[2].Points)
 	}
-	if got, w := label(g.ui.title, "best").Text, g.ui.t("title.bestCleared", l10n.Param("score", g.ui.num(want[0].Points)), l10n.Param("time", formatClock(float64(want[0].Ticks)/stepRate))); got != w {
+	if got, w := label(g.ui.title, "best").Text, g.ui.t("title.none"); got != w {
 		t.Errorf("the title shows %q, want %q", got, w)
 	}
 	tap(t, app, g.ui.title, "title_settings")
@@ -177,16 +178,16 @@ func TestProfileMigratesFromVersion1(t *testing.T) {
 	if err := json.Unmarshal([]byte(keep(app)[profileKey]), &saved); err != nil {
 		t.Fatal(err)
 	}
-	if saved.Version != profileVersion || profileVersion != 3 || !slices.Equal(saved.Data.Best, want) {
-		t.Fatalf("the profile saved as version %d with %+v", saved.Version, saved.Data.Best)
+	if saved.Version != profileVersion || profileVersion != 4 || !slices.Equal(saved.Data.LegacyBest, want) || len(saved.Data.Best) != 0 {
+		t.Fatalf("the profile saved as version %d with %+v and %+v", saved.Version, saved.Data.Best, saved.Data.LegacyBest)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
-	if !slices.Equal(g2.prof.Best, want) || g2.prof.Music != 0 || g2.prof.Sound != 0 {
+	if !slices.Equal(g2.prof.LegacyBest, want) || len(g2.prof.Best) != 0 || g2.prof.Music != 0 || g2.prof.Sound != 0 {
 		t.Fatalf("the saved profile loads as %+v", g2.prof)
 	}
 }
 
-// TestVersionTwoProfileMigrates loads profiles version 2 of the game wrote, with its one sound switch: the sound off becomes both volumes at 0, on or unset both at full, and the rest of the profile carries over; the next save writes version 3 without the old switch.
+// TestVersionTwoProfileMigrates loads profiles version 2 of the game wrote, with its one sound switch: the sound off becomes both volumes at 0, on or unset both at full, and the rest of the profile carries over, its best runs set aside as version 4 does; the next save writes version 4 without the old switch.
 func TestVersionTwoProfileMigrates(t *testing.T) {
 	for _, c := range []struct {
 		name, data string
@@ -202,7 +203,7 @@ func TestVersionTwoProfileMigrates(t *testing.T) {
 				t.Fatal("a version 2 profile made the store read-only")
 			}
 			p := g.prof
-			if p.Music != c.volume || p.Sound != c.volume || !p.HapticsOff || p.Runs != 3 || len(p.Best) != 1 || p.Best[0].Kills != 9 || p.Hints != 0 {
+			if p.Music != c.volume || p.Sound != c.volume || !p.HapticsOff || p.Runs != 3 || len(p.Best) != 0 || len(p.LegacyBest) != 1 || p.LegacyBest[0].Kills != 9 || p.Hints != 0 {
 				t.Fatalf("the migrated profile is %+v", p)
 			}
 			if got := g.sounds.mixer.Volume(musicBus); (got == 0) != (c.volume == 0) {
@@ -211,7 +212,7 @@ func TestVersionTwoProfileMigrates(t *testing.T) {
 			app.Key("enter")
 			app.Advance(stepTime)
 			saved := keep(app)[profileKey]
-			if !strings.Contains(saved, `"version":3`) || strings.Contains(saved, "soundOff") {
+			if !strings.Contains(saved, `"version":4`) || strings.Contains(saved, "soundOff") {
 				t.Fatalf("the next save wrote %s", saved)
 			}
 			_, g2 := startGame(t, phone, nsgotest.Storage(keep(app)))
@@ -219,5 +220,44 @@ func TestVersionTwoProfileMigrates(t *testing.T) {
 				t.Errorf("the saved profile loads as %+v", g2.prof)
 			}
 		})
+	}
+}
+
+// TestVersionThreeProfileMigrates loads a profile version 3 of the game wrote, from the fifteen-minute runs: the settings and the hints carry over, the best runs move to LegacyBest, kept but not shown, so the title shows no best run and a new run of any score becomes the best; the next save writes version 4 and keeps the old runs.
+func TestVersionThreeProfileMigrates(t *testing.T) {
+	v3 := `{"version":3,"data":{"music":40,"sound":70,"hapticsOff":true,"locale":"fr","runs":9,"hints":5,"best":[` +
+		`{"ticks":54000,"kills":900,"tier":5,"weapon":"star","level":8,"cleared":true,"score":36000},` +
+		`{"ticks":30000,"kills":95,"tier":4,"weapon":"zap","level":6,"score":12000}]}}`
+	app, g := startGame(t, desktopDev, nsgotest.Storage(map[string]string{profileKey: v3}))
+	if g.store.readOnly {
+		t.Fatal("a version 3 profile made the store read-only")
+	}
+	p := g.prof
+	if p.Music != 40 || p.Sound != 70 || !p.HapticsOff || p.Locale != "fr" || p.Runs != 9 || p.Hints != 5 {
+		t.Fatalf("the settings did not carry over: %+v", p)
+	}
+	legacy := []score{
+		{Ticks: 54000, Kills: 900, Tier: 5, Weapon: "star", Level: 8, Cleared: true, Points: 36000},
+		{Ticks: 30000, Kills: 95, Tier: 4, Weapon: "zap", Level: 6, Points: 12000},
+	}
+	if len(p.Best) != 0 || !slices.Equal(p.LegacyBest, legacy) {
+		t.Fatalf("best runs %+v, set aside %+v", p.Best, p.LegacyBest)
+	}
+	if got, w := label(g.ui.title, "best").Text, g.ui.t("title.none"); got != w {
+		t.Errorf("the title shows %q, want %q", got, w)
+	}
+	if !g.prof.record(score{Ticks: 600, Kills: 3, Tier: 0, Points: 60}) {
+		t.Error("a first ten-minute run is not the new best over the set-aside runs")
+	}
+	tap(t, app, g.ui.title, "title_settings")
+	tap(t, app, g.ui.settings, "motion")
+	tap(t, app, g.ui.settings, "settings_back")
+	saved := keep(app)[profileKey]
+	if !strings.Contains(saved, `"version":4`) || !strings.Contains(saved, `"legacyBest"`) {
+		t.Fatalf("the next save wrote %s", saved)
+	}
+	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
+	if !slices.Equal(g2.prof.LegacyBest, legacy) || g2.prof.Music != 40 {
+		t.Errorf("the saved profile loads as %+v", g2.prof)
 	}
 }

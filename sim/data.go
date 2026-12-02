@@ -17,7 +17,7 @@ import (
 )
 
 // DataVersion is the only accepted version of sim/data.yaml.
-const DataVersion = 1
+const DataVersion = 2
 
 // Fixed array sizes. Data values are validated against them so the world can keep every entity in flat, pre-sized storage.
 const (
@@ -69,12 +69,14 @@ type Data struct {
 	Landmarks  LandmarkData    `yaml:"landmarks"`
 	Objectives []ObjectiveData `yaml:"objectives"`
 	Spawning   SpawnData       `yaml:"spawning"`
-	Pickups    PickupData      `yaml:"pickups"`
-	Chunks     ChunkData       `yaml:"chunks"`
-	Tiers      []TierData      `yaml:"tiers"`
-	Bots       BotData         `yaml:"bots"`
-	Loot       loot.Document   `yaml:"loot"`
-	Score      ScoreData       `yaml:"score"`
+	// Hazards are the threats that make standing still a losing plan once a build has formed: the sigils that fall on every player and the linger pressure on a human who stays in one place.
+	Hazards HazardData    `yaml:"hazards"`
+	Pickups PickupData    `yaml:"pickups"`
+	Chunks  ChunkData     `yaml:"chunks"`
+	Tiers   []TierData    `yaml:"tiers"`
+	Bots    BotData       `yaml:"bots"`
+	Loot    loot.Document `yaml:"loot"`
+	Score   ScoreData     `yaml:"score"`
 
 	c *compiled
 }
@@ -235,6 +237,10 @@ const (
 	EventElite = "elite"
 	// EventBoss warns of a boss WarnSeconds ahead, then the boss arrives where the warning showed.
 	EventBoss = "boss"
+	// EventClimax starts the run's climax: from then on the live cap may rise to spawning.climax.capMax and every monster spawned is tougher by spawning.climax's scales. It names no monster.
+	EventClimax = "climax"
+	// EventArmory offers every live player who holds fewer than Count weapon kinds a chest of new weapon kinds only, so a run whose first chests and drops brought no second weapon still gets one. It names no monster.
+	EventArmory = "armory"
 )
 
 // EventsData is the run's timeline of peaks around the human: hordes, elites and bosses, each at a fixed match time, so a run has the same rhythm every time.
@@ -256,12 +262,14 @@ type EliteData struct {
 	Loot        string  `yaml:"loot"`
 }
 
-// TimedEvent is one entry of the timeline: at At seconds of match time, Kind (EventHorde, EventElite or EventBoss) of Monster; Count is how many for a horde or elites, and unset for a boss. Events from the run's length on never come: every spawn has stopped by then.
+// TimedEvent is one entry of the timeline: at At seconds of match time, Kind (EventHorde, EventElite, EventBoss, EventClimax or EventArmory) of Monster; Count is how many for a horde or elites, unset for a boss, and for an armory the weapon kinds a player must hold to be passed over; a climax and an armory name no monster. HPScale multiplies a boss's health on top of its scaling, so the mid-run bosses keep up with the builds they meet; MassScale multiplies an elite's mass, so a hunter elite shrugs off the orbit's knockback and breaks through it. Events from the run's length on never come: every spawn has stopped by then.
 type TimedEvent struct {
-	At      float64 `yaml:"at"`
-	Kind    string  `yaml:"kind"`
-	Monster string  `yaml:"monster"`
-	Count   int     `yaml:"count,omitempty"`
+	At        float64 `yaml:"at"`
+	Kind      string  `yaml:"kind"`
+	Monster   string  `yaml:"monster,omitempty"`
+	Count     int     `yaml:"count,omitempty"`
+	HPScale   float64 `yaml:"hpScale,omitempty"`
+	MassScale float64 `yaml:"massScale,omitempty"`
 }
 
 type timedEventYAML TimedEvent
@@ -356,12 +364,103 @@ type SpawnData struct {
 	CapMax       int     `yaml:"capMax"`
 	CapPerMinute float64 `yaml:"capPerMinute"`
 	// MaxPerTick is the most monsters the tier director may add in one tick, so a cap that opens up all at once refills over several ticks.
-	MaxPerTick        int       `yaml:"maxPerTick"`
-	HPPerMinute       float64   `yaml:"hpPerMinute"`
-	DamagePerMinute   float64   `yaml:"damagePerMinute"`
-	Local             LocalData `yaml:"local"`
-	SplitScatter      float64   `yaml:"splitScatter"`
-	DespawnCheckTicks int       `yaml:"despawnCheckTicks"`
+	MaxPerTick      int     `yaml:"maxPerTick"`
+	HPPerMinute     float64 `yaml:"hpPerMinute"`
+	DamagePerMinute float64 `yaml:"damagePerMinute"`
+	// PaceAfterSeconds and Pace set the clock the cap, health and damage grow by (capPerMinute, hpPerMinute, damagePerMinute): match time through PaceAfterSeconds, then Pace times as fast, so the opening keeps its feel while the rest of a shorter run grows the swarm as far as a longer one did.
+	PaceAfterSeconds float64 `yaml:"paceAfterSeconds"`
+	Pace             float64 `yaml:"pace"`
+	// Climax is what the timeline's climax event switches on for the rest of the run.
+	Climax            ClimaxData `yaml:"climax"`
+	Local             LocalData  `yaml:"local"`
+	SplitScatter      float64    `yaml:"splitScatter"`
+	DespawnCheckTicks int        `yaml:"despawnCheckTicks"`
+}
+
+// ClimaxData tunes the run's climax (EventClimax): the live cap's ceiling rises from capMax to CapMax, and every monster spawned from then on, the final boss aside, has HPScale times the health and DamageScale times the damage; the swarm is scaled as if it spawned in tier MinTier at least, and the elites (the timeline's and the hunters) as if in tier EliteMinTier at least, while the bosses keep their own tier. World.maxMonsters still bounds everything. The floors lift the safe inner tiers without making the outer ones, already the hardest, harder still; the elites' is lower, so the climax's elites strain a hero without ending most runs before its last minute.
+type ClimaxData struct {
+	CapMax       int     `yaml:"capMax"`
+	HPScale      float64 `yaml:"hpScale"`
+	DamageScale  float64 `yaml:"damageScale"`
+	MinTier      int     `yaml:"minTier"`
+	EliteMinTier int     `yaml:"eliteMinTier"`
+}
+
+type climaxDataYAML ClimaxData
+
+// MarshalYAML writes the climax on one line.
+func (c ClimaxData) MarshalYAML() (any, error) {
+	var n yaml.Node
+	if err := n.Encode(climaxDataYAML(c)); err != nil {
+		return nil, err
+	}
+	n.Style = yaml.FlowStyle
+	return &n, nil
+}
+
+// HazardData tunes the hazards (Data.Hazards).
+type HazardData struct {
+	Sigils SigilData  `yaml:"sigils"`
+	Linger LingerData `yaml:"linger"`
+}
+
+// SigilData tunes the sigil bombardment: from StartSeconds every live player gets, every interval of the curve's current step, a volley of up to three sigils on the ground: the first on the player, the second where the player's velocity takes it in LeadSeconds, the third at a seeded spot within Scatter of the player. A sigil shows for WarnSeconds, then bursts once, dealing Damage (raised by DamagePerMinute for every minute past StartSeconds) to every player within Radius of its centre, whoever it fell for, and knocking them Knockback away from it. It never hurts monsters. Once the run's length has passed no sigil falls, and those on the ground fade.
+type SigilData struct {
+	StartSeconds    float64     `yaml:"startSeconds"`
+	Radius          float64     `yaml:"radius"`
+	WarnSeconds     float64     `yaml:"warnSeconds"`
+	LeadSeconds     float64     `yaml:"leadSeconds"`
+	Scatter         float64     `yaml:"scatter"`
+	Damage          float64     `yaml:"damage"`
+	DamagePerMinute float64     `yaml:"damagePerMinute"`
+	Knockback       float64     `yaml:"knockback"`
+	Curve           []SigilStep `yaml:"curve"`
+}
+
+// SigilStep is one step of the sigils' curve: from At seconds of match time, a volley of Count sigils (1 to MaxVolley) every Interval seconds.
+type SigilStep struct {
+	At       float64 `yaml:"at"`
+	Interval float64 `yaml:"interval"`
+	Count    int     `yaml:"count"`
+}
+
+type sigilStepYAML SigilStep
+
+// MarshalYAML writes a step of the curve on one line.
+func (s SigilStep) MarshalYAML() (any, error) {
+	var n yaml.Node
+	if err := n.Encode(sigilStepYAML(s)); err != nil {
+		return nil, err
+	}
+	n.Style = yaml.FlowStyle
+	return &n, nil
+}
+
+// MaxVolley is the most sigils one volley holds: on the player, ahead of it and scattered.
+const MaxVolley = 3
+
+// MaxTrail is the most seconds of the human's trail the linger keeps (LingerData.TrailSeconds).
+const MaxTrail = 60
+
+// LingerData tunes the pressure on a human who stays in one place. From StartSeconds the world keeps an anchor that drifts towards the human over AnchorSeconds, the human's trail (where it was once a second over the last TrailSeconds) and a linger time: it grows while the human stays within Radius of the anchor (stepping to and fro inside it does not reset it) or comes back within Radius of where its trail was at least ReturnSeconds ago (walking round in a loop of up to TrailSeconds, however wide, does not escape it), and drains Decay times as fast otherwise, as a hero on the move leaves the anchor and its trail behind; holding a star altar neither grows nor drains it. Its fraction f rises from 0 at GraceSeconds to 1 at FullSeconds. While f is above 0 the monsters spawned for the human have 1 + HPScale·f times the health and 1 + DamageScale·f times the damage, the spawn ring is pulled in by RingPull·f, and the sigils hurt the human 1 + SigilDamageScale·f times as much. From HunterStartSeconds, once f has been 1 for HunterAfter seconds, a hunter comes every HunterEvery seconds until the human moves on: an elite HunterKind with HunterMassScale times its mass, which the orbit's knockback barely moves and which drops no elite chest.
+type LingerData struct {
+	StartSeconds       float64 `yaml:"startSeconds"`
+	Radius             float64 `yaml:"radius"`
+	AnchorSeconds      float64 `yaml:"anchorSeconds"`
+	TrailSeconds       float64 `yaml:"trailSeconds"`
+	ReturnSeconds      float64 `yaml:"returnSeconds"`
+	GraceSeconds       float64 `yaml:"graceSeconds"`
+	FullSeconds        float64 `yaml:"fullSeconds"`
+	Decay              float64 `yaml:"decay"`
+	HPScale            float64 `yaml:"hpScale"`
+	DamageScale        float64 `yaml:"damageScale"`
+	RingPull           float64 `yaml:"ringPull"`
+	SigilDamageScale   float64 `yaml:"sigilDamageScale"`
+	HunterStartSeconds float64 `yaml:"hunterStartSeconds"`
+	HunterAfter        float64 `yaml:"hunterAfter"`
+	HunterEvery        float64 `yaml:"hunterEvery"`
+	HunterKind         string  `yaml:"hunterKind"`
+	HunterMassScale    float64 `yaml:"hunterMassScale"`
 }
 
 // LocalData is the light spawn that keeps the world around a far bot alive.
@@ -581,8 +680,12 @@ type compiled struct {
 	// vaultGuard is the kind of the sealed vaults' guards.
 	vaultGuard MonsterKind
 	// timeline is Data.Events.Timeline as monster kinds, and schedule its entries in the order they fire: a boss's at its warning, WarnSeconds early.
-	timeline    []timedEvent
-	schedule    []int
+	timeline []timedEvent
+	schedule []int
+	// hunterKind is the kind of the linger's hunters.
+	hunterKind  MonsterKind
+	// hazardCap is how many sigils the world stores, sized from the curve (compileHazards).
+	hazardCap int
 	splitKinds  []int
 	tierLocal   [MaxTiers][]MonsterKind
 	maxMonsterR float64
@@ -599,6 +702,8 @@ type timedEvent struct {
 	kind    string
 	monster MonsterKind
 	count   int
+	// hpScale and massScale are the entry's HPScale and MassScale, 1 when unset.
+	hpScale, massScale float64
 	// fire is when the entry fires, in seconds: a boss's warning comes WarnSeconds before it.
 	fire float64
 }
@@ -838,6 +943,15 @@ func (d *Data) compile() (*compiled, error) {
 	if s.MaxPerTick < 1 {
 		return nil, errors.New("spawning.maxPerTick must be positive")
 	}
+	if !nonNegative(s.PaceAfterSeconds) || !positive(s.Pace) {
+		return nil, errors.New("spawning: paceAfterSeconds must not be negative and pace must be positive")
+	}
+	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) || cl.MinTier < 0 || cl.MinTier > w.MaxTier || cl.EliteMinTier < 0 || cl.EliteMinTier > w.MaxTier {
+		return nil, errors.New("spawning.climax: need capMax <= climax.capMax <= world.maxMonsters, positive scales, and minTier and eliteMinTier in [0, world.maxTier]")
+	}
+	if err := c.compileHazards(d); err != nil {
+		return nil, err
+	}
 	c.maxRingMargin = max(d.Events.RingMargin, s.Local.RingMargin)
 	if s.DespawnCheckTicks < 1 {
 		return nil, errors.New("spawning.despawnCheckTicks must be positive")
@@ -932,8 +1046,8 @@ func (d *Data) compile() (*compiled, error) {
 		if err := spawn.Validate(&t.Spawn); err != nil {
 			return nil, fmt.Errorf("tier %d: %w", ti, err)
 		}
-		if t.Spawn.MaxLive < s.CapMax {
-			return nil, fmt.Errorf("tier %d: spawn.maxLive must be at least spawning.capMax", ti)
+		if t.Spawn.MaxLive < s.Climax.CapMax {
+			return nil, fmt.Errorf("tier %d: spawn.maxLive must be at least spawning.climax.capMax", ti)
 		}
 		for _, wv := range t.Spawn.Waves {
 			for _, g := range wv.Groups {
@@ -1009,15 +1123,41 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 	}
 	last := 0.0
 	for i, e := range ev.Timeline {
-		k, ok := c.monsterIndex[e.Monster]
-		if !ok || k == c.finalKind {
-			return fmt.Errorf("events.timeline[%d]: monster %q does not exist or is the final boss", i, e.Monster)
-		}
 		if !nonNegative(e.At) || e.At < last {
 			return fmt.Errorf("events.timeline[%d]: at must not be negative and the timeline must be in order", i)
 		}
 		last = e.At
-		te := timedEvent{kind: e.Kind, monster: k, count: e.Count, fire: e.At}
+		if !nonNegative(e.HPScale, e.MassScale) || e.HPScale != 0 && e.Kind != EventBoss || e.MassScale != 0 && e.Kind != EventElite {
+			return fmt.Errorf("events.timeline[%d]: hpScale belongs to a boss and massScale to an elite, neither negative", i)
+		}
+		te := timedEvent{kind: e.Kind, count: e.Count, fire: e.At, hpScale: 1, massScale: 1}
+		if e.HPScale > 0 {
+			te.hpScale = e.HPScale
+		}
+		if e.MassScale > 0 {
+			te.massScale = e.MassScale
+		}
+		if e.Kind == EventClimax {
+			if e.Monster != "" || e.Count != 0 {
+				return fmt.Errorf("events.timeline[%d]: a climax names no monster and takes no count", i)
+			}
+			c.timeline = append(c.timeline, te)
+			c.schedule = append(c.schedule, i)
+			continue
+		}
+		if e.Kind == EventArmory {
+			if e.Monster != "" || e.Count < 2 || e.Count > d.Player.MaxWeapons {
+				return fmt.Errorf("events.timeline[%d]: an armory names no monster and takes a count from 2 to player.maxWeapons", i)
+			}
+			c.timeline = append(c.timeline, te)
+			c.schedule = append(c.schedule, i)
+			continue
+		}
+		k, ok := c.monsterIndex[e.Monster]
+		if !ok || k == c.finalKind {
+			return fmt.Errorf("events.timeline[%d]: monster %q does not exist or is the final boss", i, e.Monster)
+		}
+		te.monster = k
 		switch e.Kind {
 		case EventHorde, EventElite:
 			if e.Count < 1 {
@@ -1029,7 +1169,7 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 			}
 			te.fire = e.At - ev.WarnSeconds
 		default:
-			return fmt.Errorf("events.timeline[%d]: unknown kind %q (use horde, elite or boss)", i, e.Kind)
+			return fmt.Errorf("events.timeline[%d]: unknown kind %q (use horde, elite, boss, climax or armory)", i, e.Kind)
 		}
 		if e.Kind == EventElite {
 			c.maxMonsterR = max(c.maxMonsterR, d.Monsters[k].Radius*el.SizeScale)
@@ -1039,6 +1179,43 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 	}
 	// A boss fires at its warning, so the order of firing can differ from the timeline's; keep the timeline's among ties.
 	slices.SortStableFunc(c.schedule, func(a, b int) int { return cmp.Compare(c.timeline[a].fire, c.timeline[b].fire) })
+	return nil
+}
+
+// compileHazards checks the sigils and the linger pressure.
+func (c *compiled) compileHazards(d *Data) error {
+	sg := &d.Hazards.Sigils
+	if !positive(sg.Radius, sg.WarnSeconds) || !nonNegative(sg.StartSeconds, sg.LeadSeconds, sg.Scatter, sg.Damage, sg.DamagePerMinute, sg.Knockback) {
+		return errors.New("hazards.sigils: radius and warnSeconds must be positive, the rest not negative")
+	}
+	last := sg.StartSeconds
+	rate := float64(d.World.TickRate)
+	warn := max(1, int(math.Round(sg.WarnSeconds*rate)))
+	volleys := 0
+	for i, st := range sg.Curve {
+		if st.At < last || !positive(st.Interval) || st.Count < 1 || st.Count > MaxVolley {
+			return fmt.Errorf("hazards.sigils.curve[%d]: steps must be in order from startSeconds, with a positive interval and a count in [1, %d]", i, MaxVolley)
+		}
+		last = st.At
+		// A volley's sigils lie on the ground for warnSeconds, so a player has at most this many volleys of the step down at once.
+		every := max(1, int(math.Round(st.Interval*rate)))
+		volleys = max(volleys, st.Count*((warn+every-1)/every))
+	}
+	// The storage holds every player's volleys at once, and as many again for those of players who fell or left while theirs still lay, so no sigil is ever turned away.
+	c.hazardCap = 2 * d.World.MaxPlayers * volleys
+	l := &d.Hazards.Linger
+	if !positive(l.Radius, l.AnchorSeconds, l.HunterEvery, l.HunterMassScale) || !nonNegative(l.StartSeconds, l.GraceSeconds, l.Decay, l.HPScale, l.DamageScale, l.SigilDamageScale, l.HunterStartSeconds, l.HunterAfter) || l.FullSeconds <= l.GraceSeconds || l.RingPull < 0 || l.RingPull >= 1 {
+		return errors.New("hazards.linger: radius, anchorSeconds, hunterEvery and hunterMassScale must be positive, fullSeconds past graceSeconds, ringPull in [0, 1) and the rest not negative")
+	}
+	if l.ReturnSeconds < 1 || l.TrailSeconds <= l.ReturnSeconds || l.TrailSeconds > MaxTrail || l.ReturnSeconds != math.Round(l.ReturnSeconds) || l.TrailSeconds != math.Round(l.TrailSeconds) {
+		return fmt.Errorf("hazards.linger: returnSeconds and trailSeconds must be whole seconds, returnSeconds at least 1 and trailSeconds past it and at most %d", MaxTrail)
+	}
+	hk, ok := c.monsterIndex[l.HunterKind]
+	if !ok || hk == c.finalKind {
+		return fmt.Errorf("hazards.linger: hunterKind %q does not exist or is the final boss", l.HunterKind)
+	}
+	c.hunterKind = hk
+	c.maxMonsterR = max(c.maxMonsterR, d.Monsters[hk].Radius*d.Events.Elite.SizeScale)
 	return nil
 }
 

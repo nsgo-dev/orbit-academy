@@ -70,10 +70,12 @@ strings:
   dir.se: a sud-est
   dir.sw: a sud-ovest
   dir.w: a ovest
+  hazard.sigil: Sigillo stellare
   hint.altar: 'Altare Stellare: resta nel suo cerchio per accenderlo, poi scegli 1 su 3 e ottieni Stelle'
   hint.boss: È apparso un boss! Continua a muoverti e sconfiggilo per un forziere
   hint.clash: Le armi dello stesso livello rimbalzano quando si scontrano
   hint.final: Più Stelle hai, più forte colpisci il Colosso dell'Eclissi
+  hint.linger: Restare fermo in un posto fa infuriare lo sciame; continua a muoverti
   hint.lowhp: 'Vita bassa: schiva i mostri e trova una Pozione Curativa'
   hint.move.keys: Le tue armi attaccano da sole i mostri vicini
   hint.move.touch: Trascina sul lato sinistro dello schermo per muoverti; le tue armi attaccano da sole
@@ -93,12 +95,14 @@ strings:
   hint.pickup.weapon: 'Arma trovata: prendila o potenzia quella che hai'
   hint.rival: Anche le armi dei compagni ti feriscono; sconfiggili per ottenere bottino
   hint.shatter: Un'arma di livello più alto frantuma una più debole; sali di livello per spezzare le loro
+  hint.sigil: Stella cadente! Esci dal cerchio rosso prima che esploda
   hint.tier: Più ti allontani dall'inizio, più i mostri sono forti e le ricompense migliori
   hint.vault: 'Camera Sigillata: sconfiggi il suo guardiano d''élite per aprirla'
   hud.area: '{area} · Pericolo {tier}'
   hud.arrow: Obiettivo {dir}, a {dist}
   hud.board.collapse: Comprimi classifica
   hud.board.expand: Espandi classifica
+  hud.climax: Cadono le stelle!
   hud.dash: Scatto
   hud.dashKey: Spazio
   hud.final: Il Colosso dell'Eclissi arriva tra {time}
@@ -235,6 +239,7 @@ strings:
   result.tip.final: Accendi gli Altari per le Stelle prima del Colosso
   result.tip.objective: 'Segui la freccia azzurra: gli obiettivi danno più bottino'
   result.tip.rival: 'I punti rossi sulla minimappa sono più forti: stai lontano'
+  result.tip.sigil: 'I cerchi rossi esplodono poco dopo essere apparsi: esci subito'
   result.title: Partita finita
   settings.back: Indietro
   settings.haptics: 'Vibrazione: {state}'

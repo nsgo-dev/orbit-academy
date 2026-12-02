@@ -180,3 +180,47 @@ func TestChargeTelegraphsItsLane(t *testing.T) {
 		})
 	}
 }
+
+// TestArmoryOffersASecondWeapon checks the timeline's armory: at its time every live player holding fewer weapon kinds than its count, the human and a bot alike, is offered a chest of new weapon kinds only, all different and all kinds it lacks, and takes one with a choice; a player who holds enough is passed over, and none is offered anything before.
+func TestArmoryOffersASecondWeapon(t *testing.T) {
+	d := eventData(t, TimedEvent{At: 1, Kind: EventArmory, Count: 2})
+	w := newWorld(t, d, 9, false)
+	one := WeaponState{Kind: WeaponStar, Level: 1}
+	h := addAt(t, w, Vec{}, false, one)
+	bot := addAt(t, w, Vec{900, 0}, true, one)
+	armed := addAt(t, w, Vec{-900, 0}, true, one, WeaponState{Kind: WeaponZap, Level: 1})
+	for _, p := range []*player{h, bot, armed} {
+		invulnerable(p)
+	}
+	w.collectItems()
+	steps(w, int(0.9*float64(d.World.TickRate)))
+	for _, p := range []*player{h, bot, armed} {
+		if p.NumOffers != 0 {
+			t.Fatalf("player %d was offered a chest before the armory", p.ID)
+		}
+	}
+	steps(w, int(0.2*float64(d.World.TickRate)))
+	for _, p := range []*player{h, bot} {
+		if p.NumOffers != 1 {
+			t.Fatalf("player %d with one weapon has %d offers after the armory, want 1", p.ID, p.NumOffers)
+		}
+		cards := p.Offers[0].CardList()
+		if len(cards) != OfferCards {
+			t.Fatalf("player %d's armory offer holds %d cards, want %d", p.ID, len(cards), OfferCards)
+		}
+		seen := map[WeaponKind]bool{}
+		for _, c := range cards {
+			if c.Kind != OfferWeapon || c.Weapon == WeaponStar || seen[c.Weapon] {
+				t.Fatalf("player %d's armory offer holds %+v, want only new weapon kinds, each once", p.ID, cards)
+			}
+			seen[c.Weapon] = true
+		}
+	}
+	if armed.NumOffers != 0 {
+		t.Fatalf("a player with two weapons has %d offers after the armory, want none", armed.NumOffers)
+	}
+	steps(w, 1, PlayerInput{Player: h.ID, Input: Input{Choice: 1}})
+	if h.NumWeapons != 2 || h.NumOffers != 0 {
+		t.Fatalf("after taking the armory's first card the human holds %d weapons and %d offers, want 2 and none", h.NumWeapons, h.NumOffers)
+	}
+}

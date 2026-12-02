@@ -70,10 +70,12 @@ strings:
   dir.se: au sud-est
   dir.sw: au sud-ouest
   dir.w: à l'ouest
+  hazard.sigil: Sceau stellaire
   hint.altar: 'Autel stellaire : reste dans son cercle pour l''allumer, choisis 1 sur 3 et gagne des étoiles'
   hint.boss: Un boss est apparu ! Bouge sans arrêt et bats-le pour obtenir un coffre
   hint.clash: Les armes de même niveau rebondissent quand elles se heurtent
   hint.final: Plus tu as d'étoiles, plus tu frappes fort le Colosse de l'Éclipse
+  hint.linger: Rester sur place enrage la nuée ; continue de bouger
   hint.lowhp: 'Vie faible : esquive les monstres et trouve une Potion de soin'
   hint.move.keys: Tes armes attaquent seules les monstres proches
   hint.move.touch: Glisse sur la gauche de l'écran pour te déplacer ; tes armes attaquent seules
@@ -93,12 +95,14 @@ strings:
   hint.pickup.weapon: 'Arme trouvée : prends-la ou améliore celle que tu as'
   hint.rival: Les armes des autres élèves te blessent aussi ; bats-les pour du butin
   hint.shatter: Une arme de niveau supérieur brise une plus faible ; monte de niveau pour briser les leurs
+  hint.sigil: Étoile filante ! Sors du cercle rouge avant qu'il éclate
   hint.tier: Plus tu t'éloignes du départ, plus les monstres sont coriaces et les récompenses belles
   hint.vault: 'Chambre scellée : bats son gardien d''élite pour l''ouvrir'
   hud.area: '{area} · Danger {tier}'
   hud.arrow: Objectif {dir}, à {dist}
   hud.board.collapse: Réduire le classement
   hud.board.expand: Afficher le classement
+  hud.climax: Les étoiles tombent !
   hud.dash: Ruée
   hud.dashKey: Espace
   hud.final: Le Colosse de l'Éclipse arrive dans {time}
@@ -235,6 +239,7 @@ strings:
   result.tip.final: Allume des autels pour des étoiles avant le Colosse
   result.tip.objective: 'Suis la flèche cyan : les objectifs rapportent gros'
   result.tip.rival: 'Points rouges sur la minicarte : plus forts que toi'
+  result.tip.sigil: 'Les cercles rouges éclatent peu après leur apparition : sors-en vite'
   result.title: Partie terminée
   settings.back: Retour
   settings.haptics: 'Vibrations : {state}'

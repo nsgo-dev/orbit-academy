@@ -2,6 +2,7 @@ package view
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"regexp"
@@ -20,8 +21,8 @@ import (
 const (
 	// onlineSlot is the save slot that remembers the online side between launches: whether the player was asked for a name, the name, and the runs still to submit.
 	onlineSlot = "online"
-	// onlineVersion is the version of onlineSave's saved form.
-	onlineVersion = 1
+	// onlineVersion is the version of onlineSave's saved form; bump it and register a save.Migration in newOnlineView when the form or the meaning of its runs changes.
+	onlineVersion = 2
 	// maxPending is how many unsubmitted runs the game keeps for the next launch; older ones go first.
 	maxPending = 10
 	// boardShown is how many rows the leaderboard view has, and boardRadius how many rows it shows on each side of the player's own when they rank below them.
@@ -89,6 +90,8 @@ type onlineView struct {
 	version string
 	store   *save.Store
 	data    onlineSave
+	// readOnly is set when the stored online state is from a newer version of the game: the game plays on without writing over it.
+	readOnly bool
 	// account and name are the account the server signed in this launch and its name, account "" until it has; offline is set while the server cannot be reached.
 	account string
 	name    string
@@ -135,7 +138,7 @@ type boardRow struct {
 func newOnlineView(cx *core.Scope, url, version string) *onlineView {
 	o := &onlineView{
 		version:  version,
-		store:    save.NewStore(save.StorageBackend(cx.Storage(), profilePrefix), save.WithVersion(onlineVersion)),
+		store:    save.NewStore(save.StorageBackend(cx.Storage(), profilePrefix), save.WithVersion(onlineVersion), save.WithMigration(1, migrateOnline1)),
 		text:     core.NewSignal(cx, ""),
 		shown:    core.NewSignal(cx, false),
 		fieldBox: core.NewSignal(cx, core.Bounds{}),
@@ -143,7 +146,13 @@ func newOnlineView(cx *core.Scope, url, version string) *onlineView {
 	if url != "" {
 		o.client = online.New(online.Options{URL: url, Secrets: &deviceSecrets{cx: cx, secrets: cx.Secrets(), storage: cx.Storage()}})
 	}
-	if err := o.store.Load(onlineSlot, &o.data); err != nil && !errors.Is(err, save.ErrNotFound) {
+	switch err := o.store.Load(onlineSlot, &o.data); {
+	case err == nil, errors.Is(err, save.ErrNotFound):
+	case errors.Is(err, save.ErrFutureVersion), errors.Is(err, save.ErrMissingMigration):
+		log.Printf("orbitacademy: the online state is from another version of the game; playing on without it and leaving it untouched: %v", err)
+		// The newer game asked for the name already: this one does not ask again over it.
+		o.data, o.readOnly = onlineSave{Prompted: true}, true
+	default:
 		log.Printf("orbitacademy: the online state is unreadable, starting afresh: %v", err)
 		o.data = onlineSave{}
 	}
@@ -151,8 +160,21 @@ func newOnlineView(cx *core.Scope, url, version string) *onlineView {
 	return o
 }
 
-// saveOnline writes the online state, logging a failure: the game plays on without it.
+// migrateOnline1 upgrades a version 1 online state to version 2. Version 1's pending runs were runs of fifteen minutes, which the ten-minute boards (sim data version 2) would rank against runs they cannot be compared with, or refuse: they are dropped. The name and whether the player was asked for one carry over.
+func migrateOnline1(data json.RawMessage) (json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	delete(m, "pending")
+	return json.Marshal(m)
+}
+
+// saveOnline writes the online state, logging a failure: the game plays on without it. A state from a newer version of the game is never written over.
 func (g *orbitGame) saveOnline() {
+	if g.online.readOnly {
+		return
+	}
 	if err := g.online.store.Save(onlineSlot, g.online.data); err != nil {
 		log.Printf("orbitacademy: saving the online state: %v", err)
 	}
