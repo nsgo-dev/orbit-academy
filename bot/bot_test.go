@@ -453,7 +453,7 @@ func TestHeroFacesSwarmWithBots(t *testing.T) {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	// One seed is chaotic: what the bots open, choose and where they wander moves the shared monster cap (spawning.capStart and capPerMinute count every monster, the trickle around far bots included), so one seed can fall to about five monsters while the mean over eight stays at eight to nine. Judge the mean, and each seed only against the failure this guards against.
+	// One seed is chaotic: what the bots open, choose and where they wander changes how many of the human's monsters they kill or draw away, so one seed can fall well below the mean. Judge the mean, and each seed only against the failure this guards against.
 	const seeds = 8
 	var mean float64
 	for seed := uint64(1); seed <= seeds; seed++ {
