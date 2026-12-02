@@ -73,7 +73,7 @@ func effectProgress(v sim.View, ef sim.EffectState, alpha float64) float32 {
 	return float32(min(1, max(0, (float64(v.Tick()-ef.Start)+alpha)/span)))
 }
 
-// drawEffectGround draws the effects that lie on the ground under everything standing: a tide's waves, the gravity wheels' arms and the marks where meteors will land.
+// drawEffectGround draws the effects that lie on the ground under everything standing: a tide's waves, the gravity wheels' arms, the tempest fields' rims and the marks where meteors will land.
 func (g *orbitGame) drawEffectGround(d *core.Drawing, p projection, alpha float64) {
 	v := g.run.view
 	view := p.worldRect()
@@ -121,6 +121,11 @@ func (g *orbitGame) drawEffectGround(d *core.Drawing, p projection, alpha float6
 			vortexArms(d, vx, vy, r, g.effectClock())
 			d.SetStrokeColor(weaponColors[sim.WeaponYoyo].Faded(fade)).SetLineWidth(3 * z)
 			vortexArms(d, vx, vy, r, g.effectClock())
+		case sim.EffectField:
+			// The field's rim, the crystal's colour edged in navy, fading over its life, so its light reads on bright ground.
+			fade := 1 - k
+			d.SetStrokeColor(colorNavy.Faded(0.6*fade)).SetLineWidth(4*z).BeginPath().Ellipse(vx, vy, r, r*0.8).Stroke()
+			d.SetStrokeColor(weaponColors[sim.WeaponZap].Faded(fade)).SetLineWidth(2*z).BeginPath().Ellipse(vx, vy, r, r*0.8).Stroke()
 		}
 	}
 }
