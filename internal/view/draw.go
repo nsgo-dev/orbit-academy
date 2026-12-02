@@ -974,6 +974,17 @@ func (g *orbitGame) drawParticles(d *core.Drawing, p projection) {
 			d.Rotate(float32(pt.rot))
 			d.FillRect(-s, -s*0.5, 2*s, s)
 			d.Restore()
+		case particleShard:
+			d.SetAlpha(float32(min(1, (1-k)*2)))
+			s := float32(pt.size) * z
+			d.Save()
+			d.Translate(x, y)
+			d.Rotate(float32(pt.rot))
+			d.BeginPath().MoveTo(-s, -s*0.35).LineTo(s, 0).LineTo(-s*0.6, s*0.45).ClosePath()
+			d.SetFillColor(pt.color).Fill()
+			d.SetStrokeColor(colorWhite).SetLineWidth(z).Stroke()
+			d.Restore()
+			filled = false
 		}
 	}
 	d.Restore()

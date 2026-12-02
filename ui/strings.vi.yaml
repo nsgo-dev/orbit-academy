@@ -72,7 +72,7 @@ strings:
   dir.w: tây
   hint.altar: 'Tế Đàn Sao: đứng trong vòng sáng để thắp, rồi chọn 1 trong 3 và nhận Tinh Quang'
   hint.boss: 'Trùm xuất hiện: liên tục di chuyển, hạ nó để nhận rương'
-  hint.clash: Vũ khí va nhau sẽ bật ra
+  hint.clash: Vũ khí cùng cấp va nhau sẽ bật ra
   hint.final: Càng nhiều Tinh Quang, càng đánh mạnh Cự Thần Nhật Thực
   hint.lowhp: 'Sắp hết máu: né quái và tìm Bình Hồi Máu'
   hint.move.keys: Vũ khí tự tấn công quái ở gần
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 'Bùa Sinh Mệnh: tăng máu tối đa'
   hint.pickup.weapon: 'Có vũ khí: nhặt mới, hoặc nâng cấp cái đang có'
   hint.rival: Vũ khí của học viên khác cũng gây sát thương; hạ họ để nhận vật phẩm
+  hint.shatter: Vũ khí cấp cao hơn sẽ đập vỡ vũ khí cấp thấp hơn; lên cấp để phá vũ khí đối thủ
   hint.tier: Càng xa điểm xuất phát, quái càng mạnh và thưởng càng tốt
   hint.vault: 'Kho Phong Ấn: hạ tinh anh canh giữ để mở'
   hud.area: '{area} · Nguy hiểm {tier}'

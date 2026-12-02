@@ -72,7 +72,7 @@ strings:
   dir.w: a ovest
   hint.altar: 'Altare Stellare: resta nel suo cerchio per accenderlo, poi scegli 1 su 3 e ottieni Stelle'
   hint.boss: È apparso un boss! Continua a muoverti e sconfiggilo per un forziere
-  hint.clash: Le armi rimbalzano quando si scontrano
+  hint.clash: Le armi dello stesso livello rimbalzano quando si scontrano
   hint.final: Più Stelle hai, più forte colpisci il Colosso dell'Eclissi
   hint.lowhp: 'Vita bassa: schiva i mostri e trova una Pozione Curativa'
   hint.move.keys: Le tue armi attaccano da sole i mostri vicini
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 'Amuleto della Vita: aumenta la vita massima'
   hint.pickup.weapon: 'Arma trovata: prendila o potenzia quella che hai'
   hint.rival: Anche le armi dei compagni ti feriscono; sconfiggili per ottenere bottino
+  hint.shatter: Un'arma di livello più alto frantuma una più debole; sali di livello per spezzare le loro
   hint.tier: Più ti allontani dall'inizio, più i mostri sono forti e le ricompense migliori
   hint.vault: 'Camera Sigillata: sconfiggi il suo guardiano d''élite per aprirla'
   hud.area: '{area} · Pericolo {tier}'

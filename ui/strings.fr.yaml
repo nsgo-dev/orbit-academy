@@ -72,7 +72,7 @@ strings:
   dir.w: à l'ouest
   hint.altar: 'Autel stellaire : reste dans son cercle pour l''allumer, choisis 1 sur 3 et gagne des étoiles'
   hint.boss: Un boss est apparu ! Bouge sans arrêt et bats-le pour obtenir un coffre
-  hint.clash: Les armes rebondissent quand elles se heurtent
+  hint.clash: Les armes de même niveau rebondissent quand elles se heurtent
   hint.final: Plus tu as d'étoiles, plus tu frappes fort le Colosse de l'Éclipse
   hint.lowhp: 'Vie faible : esquive les monstres et trouve une Potion de soin'
   hint.move.keys: Tes armes attaquent seules les monstres proches
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 'Amulette de vie : augmente ta vie max'
   hint.pickup.weapon: 'Arme trouvée : prends-la ou améliore celle que tu as'
   hint.rival: Les armes des autres élèves te blessent aussi ; bats-les pour du butin
+  hint.shatter: Une arme de niveau supérieur brise une plus faible ; monte de niveau pour briser les leurs
   hint.tier: Plus tu t'éloignes du départ, plus les monstres sont coriaces et les récompenses belles
   hint.vault: 'Chambre scellée : bats son gardien d''élite pour l''ouvrir'
   hud.area: '{area} · Danger {tier}'
