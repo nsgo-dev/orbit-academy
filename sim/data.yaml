@@ -355,8 +355,8 @@ hazards:
     graceSeconds: 6
     fullSeconds: 20
     decay: 2
-    hpScale: 1.0
-    damageScale: 1.0
+    hpScale: 1
+    damageScale: 1
     ringPull: 0.45
     sigilDamageScale: 4
     hunterStartSeconds: 240

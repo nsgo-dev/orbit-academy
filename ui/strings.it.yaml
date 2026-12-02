@@ -74,7 +74,7 @@ strings:
   hint.altar: 'Altare Stellare: resta nel suo cerchio per accenderlo, poi scegli 1 su 3 e ottieni Stelle'
   hint.boss: È apparso un boss! Continua a muoverti e sconfiggilo per un forziere
   hint.clash: Le armi dello stesso livello rimbalzano quando si scontrano
-  hint.evolve: 'Un''arma al massimo si evolve col catalizzatore'
+  hint.evolve: Un'arma al massimo si evolve col catalizzatore
   hint.final: Più Stelle hai, più forte colpisci il Colosso dell'Eclissi
   hint.linger: Restare fermo in un posto fa infuriare lo sciame; continua a muoverti
   hint.lowhp: 'Vita bassa: schiva i mostri e trova una Pozione Curativa'
