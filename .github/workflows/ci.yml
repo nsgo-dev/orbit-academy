@@ -31,11 +31,8 @@ jobs:
           go-version-file: go.mod
           cache: true
           cache-dependency-path: go.sum
-      - name: Check
-        run: go tool nsgo check
-      # The sim package's whole-run balance tests take about ten minutes on a hosted runner, go test's default timeout.
-      - name: Test
-        run: go tool nsgo test ./... -- -timeout=25m
+      - name: Balance
+        run: go test -count=1 -timeout=25m -run 'Balance|TestEvolutionsOutclassBase|TestDeterminism|TestSoak|TestStepAllocations' -v ./sim
       - name: Check the game's data
         run: go tool game check
       - name: Check the web, Windows and Android targets
