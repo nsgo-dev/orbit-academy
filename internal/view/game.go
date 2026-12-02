@@ -1272,7 +1272,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				case e.Other == r.human:
 					flash = colorCrimson
 				}
-				g.fx.shards(e.Pos.X, e.Pos.Y, 14, weaponColors[e.OtherWeapon])
+				g.fx.shards(e.Pos.X, e.Pos.Y, 18, weaponColors[e.OtherWeapon])
 				g.fx.sparks(e.Pos.X, e.Pos.Y, 10, flash, 240, 20)
 				g.fx.burst(e.Pos.X, e.Pos.Y, 56, 0.34, flash)
 				g.sounds.play(sfxShatter, float32(0.95+0.1*g.fx.rand()))

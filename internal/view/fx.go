@@ -247,7 +247,7 @@ func (f *fxState) shards(x, y float64, n int, c core.Color) {
 		a := f.rand() * 2 * math.Pi
 		v := 120 + 200*f.rand()
 		f.add(particle{kind: particleShard, x: x, y: y, vx: math.Cos(a) * v, vy: math.Sin(a)*v - 40,
-			life: 0.45 + 0.3*f.rand(), size: 4 + 4*f.rand(), rot: a, spin: f.spread() * 16,
+			life: 0.45 + 0.3*f.rand(), size: 6 + 5*f.rand(), rot: a, spin: f.spread() * 16,
 			color: c, drag: 3, rise: -120})
 	}
 }
