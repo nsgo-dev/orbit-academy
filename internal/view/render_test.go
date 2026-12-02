@@ -64,7 +64,7 @@ func loadResourceImages(t *testing.T) (map[string]image.Image, map[string][]byte
 	return resourceImages, resourceBytes
 }
 
-// shoot draws the game's current frame on dev and writes it as <name>_<device>.png with the software renderer gametest.RenderOps, and, with SHOTS_TEXT=1 where the platform has a windowless renderer with its fonts, as <name>_<device>_text.png too, which shows the Chinese text that RenderOps's bitmap font, by design, only marks with placeholder boxes. It fails on a frame that is one flat colour.
+// shoot draws the game's current frame on dev and writes it as <name>_<device>.png with the software renderer gametest.RenderOps, and, with SHOTS_TEXT=1 where the platform has a windowless renderer with its fonts, as <name>_<device>_text.png too, which shows the text that RenderOps's bitmap font, by design, only marks with placeholder boxes. It fails on a frame that is one flat colour.
 func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name string) {
 	t.Helper()
 	imgs, raw := loadResourceImages(t)
@@ -86,10 +86,10 @@ func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name strin
 	if colors := distinctColors(img); colors < 64 {
 		t.Errorf("%s on %s renders only %d colours", name, dev.name, colors)
 	}
-	if err := os.MkdirAll(shotsDir, 0o755); err != nil {
+	file := filepath.Join(shotsDir, name+"_"+dev.name+".png")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	file := filepath.Join(shotsDir, name+"_"+dev.name+".png")
 	if err := gametest.WritePNG(file, img); err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func TestRenderScreens(t *testing.T) {
 			g.beginRun(midRunHero(g), true)
 			app.Advance(500 * time.Millisecond)
 			h := hero(t, g)
-			g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Bot: true, Personality: 1, Pos: h.Pos.Add(sim.Vec{X: 70, Y: 10}),
+			g.run.world.AddPlayer(sim.PlayerSpec{Name: "selene", Skin: "bear", Bot: true, Personality: 1, Pos: h.Pos.Add(sim.Vec{X: 70, Y: 10}),
 				Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 6}, {Kind: sim.WeaponLolly, Level: 3}}})
 			clashed := false
 			for range 600 {
@@ -333,6 +333,47 @@ func TestRenderScreens(t *testing.T) {
 			settleResult(app)
 			shoot(t, app, g, dev, "cleared")
 		})
+	}
+}
+
+// TestRenderLocales renders the title, the settings, the language menu, play at the start with the HUD and its first hint, the pause menu and the result after a fall in a few languages, those of SHOTS_LOCALES (comma-separated) or by default English, Japanese, German and Thai, the long, the tall and the dense, on a phone, a tablet and a desktop, into PNGs under .game/shots/<locale>/ for review.
+func TestRenderLocales(t *testing.T) {
+	locales := []string{"en", "ja", "de", "th"}
+	if env := os.Getenv("SHOTS_LOCALES"); env != "" {
+		locales = strings.Split(env, ",")
+	}
+	for _, loc := range locales {
+		if _, ok := languageOf(loc); !ok {
+			t.Fatalf("the game does not speak %q", loc)
+		}
+		for _, dev := range devices {
+			t.Run(loc+"/"+dev.name, func(t *testing.T) {
+				app, g := startGame(t, dev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()), nsgotest.Environment(core.Environment{SafeArea: dev.safe, Locale: loc}))
+				if g.ui.locale != loc {
+					t.Fatalf("the game speaks %q", g.ui.locale)
+				}
+				app.Advance(700 * time.Millisecond)
+				shoot(t, app, g, dev, loc+"/title")
+				g.openSettings()
+				app.Advance(stepTime)
+				shoot(t, app, g, dev, loc+"/settings")
+				g.openLanguages()
+				app.Advance(stepTime)
+				shoot(t, app, g, dev, loc+"/language")
+				g.closeSettings()
+				g.startRun()
+				app.Advance(1500 * time.Millisecond)
+				shoot(t, app, g, dev, loc+"/play")
+				g.setPaused(true)
+				app.Advance(stepTime)
+				shoot(t, app, g, dev, loc+"/pause")
+				g.setPaused(false)
+				app.Advance(3 * time.Second)
+				playToTheEnd(t, app, g, overwhelm(g))
+				settleResult(app)
+				shoot(t, app, g, dev, loc+"/result")
+			})
+		}
 	}
 }
 

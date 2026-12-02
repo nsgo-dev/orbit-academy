@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"log"
 	"math"
-	"strconv"
 	"strings"
 	"time"
 
@@ -132,6 +131,8 @@ type orbitGame struct {
 	screen       screenID
 	paused       bool
 	settingsOpen bool
+	// languageOpen is whether the language menu shows over the settings.
+	languageOpen bool
 	// confirmOpen is whether the pause menu asks whether to give the run up.
 	confirmOpen bool
 	// offerOpen is whether the offer screen showed at the last look (followOffer), offerAt when it opened on the view's clock, and offerChoice the card taken, which the next step carries to the world, 0 for none.
@@ -214,7 +215,7 @@ type orbitGame struct {
 	frame *core.Signal[uint64]
 }
 
-// Root is the game's root NSGo component: a full-screen Canvas driven by a fixed-step game.Loop, drawing the world, the HUD and the menus. proj is the parsed game.yaml; files hold the data the view reads as it starts, at their paths from the project root: ui/*.screen.yaml, ui/strings.zh-Hans.yaml, ui/controls.touch.yaml, the JSON of the atlases under resources/sprites/chars and resources/sprites/monsters, and resources/ground/*.jpg. serverURL is the online leaderboard's server (cmd/orbit-server), empty for none.
+// Root is the game's root NSGo component: a full-screen Canvas driven by a fixed-step game.Loop, drawing the world, the HUD and the menus. proj is the parsed game.yaml; files hold the data the view reads as it starts, at their paths from the project root: ui/*.screen.yaml, ui/strings.*.yaml, ui/controls.touch.yaml, the JSON of the atlases under resources/sprites/chars and resources/sprites/monsters, and resources/ground/*.jpg. serverURL is the online leaderboard's server (cmd/orbit-server), empty for none.
 func Root(cx *core.Scope, proj *project.File, files fs.FS, serverURL string) core.Node {
 	return root(cx, gameOptions{seed: uint64(time.Now().UnixNano()), project: proj, files: files, serverURL: serverURL}, nil)
 }
@@ -267,7 +268,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	}
 	g.size = cx.Env().Window()
 	g.class = classify(cx.Env().Pointer(), g.size)
-	g.ui, err = buildScreens(opts.files, g.class, g.clicks())
+	g.ui, err = buildScreens(opts.files, g.class, g.locale(), g.clicks())
 	if err != nil {
 		return nil, err
 	}
@@ -291,6 +292,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 		return nil, err
 	}
 	g.touch.BindActions(g.actions)
+	g.nameTouchControls()
 	g.actions.WatchKeys(cx)
 	g.actions.WatchGamepads(cx)
 	g.actions.WatchLifecycle(cx)
@@ -303,6 +305,11 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.applySettings()
 	g.showTitle()
 	g.loadCore()
+	// The game follows the system's or the browser's language as it changes, until the player chooses one.
+	cx.Effect(func() {
+		_ = cx.Env().Locale()
+		cx.Untrack(g.applyLocale)
+	})
 	g.startOnline()
 
 	g.loop = &game.Loop{
@@ -369,7 +376,7 @@ func classify(pointer core.Pointer, size core.Size) gameui.DeviceClass {
 // clicks are the actions of the screens' buttons, by node ID.
 func (g *orbitGame) clicks() map[string]func() {
 	pause := func() { g.setPaused(true) }
-	return map[string]func(){
+	clicks := map[string]func(){
 		"start":            g.startFromTitle,
 		"title_board":      g.openBoard,
 		"title_settings":   g.openSettings,
@@ -393,6 +400,9 @@ func (g *orbitGame) clicks() map[string]func() {
 		"haptics":          g.toggleHaptics,
 		"motion":           g.toggleMotion,
 		"settings_back":    g.closeSettings,
+		"language":         g.openLanguages,
+		"language_back":    g.closeLanguages,
+		languageSystem:     func() { g.chooseLanguage("") },
 		"retry":            g.startRun,
 		"home":             g.showTitle,
 		"offer_phone_1":    func() { g.chooseOffer(1) },
@@ -405,6 +415,10 @@ func (g *orbitGame) clicks() map[string]func() {
 		"offer_desktop_2":  func() { g.chooseOffer(2) },
 		"offer_desktop_3":  func() { g.chooseOffer(3) },
 	}
+	for _, l := range languages {
+		clicks[languageButton(l.tag)] = func() { g.chooseLanguage(l.tag) }
+	}
+	return clicks
 }
 
 // viewSize is the size of the game view as last laid out, or the window's before the first layout.
@@ -505,6 +519,7 @@ func (g *orbitGame) openSettings() {
 
 func (g *orbitGame) closeSettings() {
 	g.settingsOpen = false
+	g.languageOpen = false
 	g.clearInput()
 }
 
@@ -521,7 +536,7 @@ func (g *orbitGame) clearInput() {
 func (g *orbitGame) showTitle() {
 	g.screen = screenTitle
 	g.paused = false
-	g.settingsOpen = false
+	g.settingsOpen, g.languageOpen = false, false
 	g.online.board.open = false
 	g.confirmOpen = false
 	g.offerOpen, g.offerChoice = false, 0
@@ -545,7 +560,7 @@ func (g *orbitGame) fillBest() {
 		if b.Cleared {
 			key = "title.bestCleared"
 		}
-		best = g.ui.t(key, l10n.Param("score", b.Points), l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)))
+		best = g.ui.t(key, l10n.Param("score", g.ui.num(b.Points)), l10n.Param("time", formatClock(float64(b.Ticks)/stepRate)))
 	}
 	label(g.ui.title, "best").Text = best
 	// The other saved runs, best first, as their scores.
@@ -554,7 +569,7 @@ func (g *orbitGame) fillBest() {
 	if !more.Hidden {
 		scores := make([]string, 0, len(g.prof.Best)-1)
 		for _, b := range g.prof.Best[1:] {
-			scores = append(scores, strconv.Itoa(b.Points))
+			scores = append(scores, g.ui.num(b.Points))
 		}
 		more.Text = g.ui.t("title.more", l10n.Param("scores", strings.Join(scores, " · ")))
 	}
@@ -602,7 +617,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.cam.snap(h.Pos)
 	g.screen = screenPlay
 	g.paused = false
-	g.settingsOpen = false
+	g.settingsOpen, g.languageOpen = false, false
 	g.confirmOpen = false
 	g.offerOpen, g.offerChoice = false, 0
 	g.sounds.pause(false)
@@ -620,7 +635,7 @@ func (g *orbitGame) setPaused(paused bool) {
 	}
 	g.paused = paused
 	if !paused {
-		g.settingsOpen = false
+		g.settingsOpen, g.languageOpen = false, false
 		g.confirmOpen = false
 		g.touch.Wake()
 	}
@@ -680,7 +695,7 @@ func (g *orbitGame) systemBack() bool {
 
 // takesBack reports whether back stays in the game: everywhere but on the title itself.
 func (g *orbitGame) takesBack() bool {
-	return g.screen != screenTitle || g.settingsOpen || g.online.prompt.open || g.online.board.open
+	return g.screen != screenTitle || g.settingsOpen || g.languageOpen || g.online.prompt.open || g.online.board.open
 }
 
 // activeMenu returns the menu that takes input now, or nil during play.
@@ -690,6 +705,8 @@ func (g *orbitGame) activeMenu() *gameui.BuiltScreen {
 		return g.ui.name
 	case g.online.board.open:
 		return g.ui.board
+	case g.languageOpen:
+		return g.ui.language
 	case g.settingsOpen:
 		return g.ui.settings
 	case g.confirmOpen && g.screen == screenPlay:
@@ -721,6 +738,8 @@ func (g *orbitGame) update(dt time.Duration) {
 	case screenPlay:
 		if g.actions.JustPressed(actionPause) {
 			switch {
+			case g.languageOpen:
+				g.closeLanguages()
 			case g.settingsOpen:
 				g.closeSettings()
 			case g.confirmOpen:
@@ -757,8 +776,13 @@ func (g *orbitGame) update(dt time.Duration) {
 			g.stepPlay(dt)
 		}
 	case screenTitle:
-		if g.settingsOpen && g.actions.JustPressed(actionPause) {
-			g.closeSettings()
+		if g.actions.JustPressed(actionPause) {
+			switch {
+			case g.languageOpen:
+				g.closeLanguages()
+			case g.settingsOpen:
+				g.closeSettings()
+			}
 		}
 	case screenResult:
 		g.fx.update(dt.Seconds())
@@ -802,6 +826,8 @@ func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 		g.setPaused(false)
 	case g.ui.settings:
 		g.closeSettings()
+	case g.ui.language:
+		g.closeLanguages()
 	case g.ui.confirm:
 		g.closeConfirm()
 	case g.ui.name:
@@ -823,6 +849,8 @@ func (g *orbitGame) back(m *gameui.BuiltScreen) {
 		g.closeBoard()
 	case g.ui.settings:
 		g.closeSettings()
+	case g.ui.language:
+		g.closeLanguages()
 	case g.ui.pause:
 		g.setPaused(false)
 	case g.ui.confirm:
@@ -971,7 +999,7 @@ func (g *orbitGame) followHero(sec float64) {
 
 // areaText names a danger tier's area and the tier, counted from 1: "魔法森林 · 危险 3".
 func (g *orbitGame) areaText(tier int) string {
-	return g.ui.t("hud.area", l10n.Param("area", g.ui.t("area."+areas[areaOf(tier)])), l10n.Param("tier", tier+1))
+	return g.ui.t("hud.area", l10n.Param("area", g.ui.areaName(tier)), l10n.Param("tier", tier+1))
 }
 
 // finishRun records the run and shows the result.
@@ -1174,7 +1202,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 						}
 					}
 					// The popup names the weapon, so a rune shard's level-up says which weapon it raised.
-					name := g.data.Weapons[e.Weapon].Name
+					name := g.ui.weaponName(g.data, e.Weapon)
 					text := g.ui.t("hud.weapon", l10n.Param("weapon", name), l10n.Param("level", e.Level))
 					if e.Kind == sim.EventNewWeapon {
 						text = g.ui.t("popup.new", l10n.Param("weapon", name))
@@ -1248,14 +1276,14 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			g.kick(shakeBoss)
 		case sim.EventWarning:
 			// A boss is on its way: its name over the coming arrival's banner, and a deep horn (the heavy hit and the clang pitched down; the game has no horn of its own yet). The rune, the glow along the edges and the arrow are drawn from the world's warnings.
-			g.banner = g.ui.t("banner.warning", l10n.Param("name", g.data.Monsters[e.Monster].Name))
+			g.banner = g.ui.t("banner.warning", l10n.Param("name", g.ui.monsterName(g.data, e.Monster)))
 			g.bannerUntil = g.playClock.Seconds() + bannerTime
 			g.sounds.play(sfxHeavy, 0.5)
 			g.sounds.play(sfxClang, 0.45)
 			g.haptics.Medium()
 		case sim.EventSpawn:
 			if e.Boss {
-				name := g.data.Monsters[e.Monster].Name
+				name := g.ui.monsterName(g.data, e.Monster)
 				g.banner = name
 				if e.Monster == g.data.FinalBoss() {
 					g.banner = g.ui.t("banner.final", l10n.Param("name", name))
@@ -1426,7 +1454,7 @@ func (g *orbitGame) passiveText(p sim.PassiveKind, n int) string {
 	case sim.PassiveVigor:
 		return g.ui.t("passive.vigor", l10n.Param("amount", int(math.Round(total*g.data.Player.MaxHP))))
 	case sim.PassiveRegen:
-		return g.ui.t("passive.regen", l10n.Param("amount", strconv.FormatFloat(math.Round(total*100)/100, 'f', -1, 64)))
+		return g.ui.t("passive.regen", l10n.Param("amount", g.ui.decimal(total)))
 	}
 	return g.ui.t("passive."+p.String(), l10n.Param("percent", int(math.Round(total*100))))
 }

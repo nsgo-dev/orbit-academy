@@ -11,7 +11,7 @@
 
 **在瀏覽器裡直接玩：https://orbit-academy.nsgo.games**（每次推送到 `main` 都會自動建置）。桌面版和行動版用的是同一份程式碼，目前還沒有發布安裝套件。
 
-遊戲目前只有簡體中文介面，遊戲內的名稱以簡體中文顯示。整個遊戲以 Go 撰寫，基於 [NSGo](https://github.com/nsgo-dev/nsgo) 及其遊戲層 [`nsgo-dev/game`](https://github.com/nsgo-dev/game)。
+遊戲支援英語、簡體中文、繁體中文、日語、韓語、西班牙語、巴西葡萄牙語、法語、德語、俄語、義大利語、土耳其語、印尼語、越南語、泰語和波蘭語。首次啟動時跟隨系統或瀏覽器的語言，不支援的語言改用英語；玩家可以在「設定 → 語言」裡改選，選擇會被儲存。整個遊戲以 Go 撰寫，基於 [NSGo](https://github.com/nsgo-dev/nsgo) 及其遊戲層 [`nsgo-dev/game`](https://github.com/nsgo-dev/game)。
 
 > 本文譯自英文版 [README.md](README.md)，兩者不一致時以英文版為準。
 
@@ -102,7 +102,7 @@ go tool game check                    # 檢查介面、圖集和檔案參照
 
 所有測試都不需要視窗。除了單元測試之外，`sim/balance_test.go` 和 `bot/bot_test.go` 會用多個隨機種子完整模擬對局，用具體數字約束遊戲手感：第一分鐘有多難、畫面上有多熱鬧、法器成長多快、一局通常能不能撐到第十分鐘、最終頭目被打倒的比例。模擬是確定性的，但對初始條件非常敏感，在 amd64 和 arm64 上會走出不同的路徑，所以 CI 在兩種架構上都會執行（Linux 和 macOS）。
 
-`internal/view/` 裡的 `TestRenderScreens`（`go tool nsgo test -run TestRenderScreens ./internal/view`）會用 `gametest.RenderOps` 把標題、遊戲中、混戰、拼刀、小地圖、最終頭目、通關、暫停選單、寶箱的三選一和結算畫面，依手機（844x390，左側有瀏海）、平板（1180x820）和桌面（1440x900）三種尺寸繪製到 `.game/shots/`。設定 `SHOTS_TEXT=1` 時，若平台有自己的繪製器，還會額外輸出 `*_text.png` 來顯示中文文字；軟體繪製器的點陣字型依設計只會用佔位方框標出文字位置。本文的截圖就是這樣產生的。
+`internal/view/` 裡的 `TestRenderScreens`（`go tool nsgo test -run TestRenderScreens ./internal/view`）會用 `gametest.RenderOps` 把標題、遊戲中、混戰、拼刀、小地圖、最終頭目、通關、暫停選單、寶箱的三選一和結算畫面，依手機（844x390，左側有瀏海）、平板（1180x820）和桌面（1440x900）三種尺寸繪製到 `.game/shots/`。設定 `SHOTS_TEXT=1` 時，若平台有自己的繪製器，還會額外輸出 `*_text.png` 來顯示文字；軟體繪製器的點陣字型依設計只會用佔位方框標出文字位置。本文的截圖就是這樣產生的。
 
 ### 持續整合與部署
 
@@ -119,7 +119,7 @@ go tool game check                    # 檢查介面、圖集和檔案參照
   - `camera.go`：跟隨主角的鏡頭，以及世界座標到畫面座標的投影。
   - `draw.go`、`looks.go`、`fx.go`、`ground.go`：繪製世界（地面、裝飾物、學員、魔物、掉落物、環繞的法器、光效）、每個實體的動畫狀態、飛行中的特效，以及地面紋理和區域之間的過渡。
   - `view.go`：畫布、指標處理、標題畫面和浮動搖桿。
-  - `ui.go`、`result.go`：HUD 和選單、結算的數字滾動和暫停選單也用的構築顯示，由 `gameui` 依 `ui/*.screen.yaml` 和 `ui/strings.zh-Hans.yaml` 為各類裝置分別排版，並在參考尺寸下檢查。
+  - `ui.go`、`result.go`：HUD 和選單、結算的數字滾動和暫停選單也用的構築顯示，由 `gameui` 依 `ui/*.screen.yaml` 和 `ui/strings.<locale>.yaml`（每種語言一張字串表，以英語為來源）為各類裝置分別排版，並在參考尺寸下檢查。
   - `art.go`、`audio.go`、`profile.go`：`resources/` 裡的美術和音效，以及儲存的設定、已看過的提示和最佳成績。
   - `online.go`：線上排行榜的介面：取名提示、排行榜畫面、設定裡的名字和結算時的成績提交。
 - `internal/online/`：遊戲端的線上用戶端：訪客帳號、名字、提交成績和讀取排行榜。

@@ -64,7 +64,7 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 		t.Fatalf("the run's progress halfway is %+v", n)
 	}
 	finalBossInView(t, app, g)
-	want := g.ui.t("banner.final", l10n.Param("name", g.data.Monsters[g.data.FinalBoss()].Name))
+	want := g.ui.t("banner.final", l10n.Param("name", g.ui.monsterName(g.data, g.data.FinalBoss())))
 	if g.banner != want {
 		t.Errorf("the boss banner reads %q, want %q", g.banner, want)
 	}
@@ -98,7 +98,7 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 		t.Errorf("the result's time is %q, want %q", got, want)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
-	if got, want := label(g2.ui.title, "best").Text, g2.ui.t("title.bestCleared", l10n.Param("score", res.Points), l10n.Param("time", formatClock(float64(res.Ticks)/stepRate))); got != want {
+	if got, want := label(g2.ui.title, "best").Text, g2.ui.t("title.bestCleared", l10n.Param("score", g2.ui.num(res.Points)), l10n.Param("time", formatClock(float64(res.Ticks)/stepRate))); got != want {
 		t.Errorf("the title shows %q, want %q", got, want)
 	}
 
@@ -111,7 +111,7 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 	if got := label(g.ui.result, "result_title").Text; got != g.ui.t("result.title") {
 		t.Errorf("a defeat's title is %q", got)
 	}
-	if want := g.ui.t("result.bestCleared", l10n.Param("score", g.prof.Best[0].Points)); !g.prof.Best[0].Cleared || label(g.ui.result, "result_best").Text != want {
+	if want := g.ui.t("result.bestCleared", l10n.Param("score", g.ui.num(g.prof.Best[0].Points))); !g.prof.Best[0].Cleared || label(g.ui.result, "result_best").Text != want {
 		t.Errorf("the clear is not kept as the best: %+v, the result reads %q, want %q", g.prof.Best, label(g.ui.result, "result_best").Text, want)
 	}
 }

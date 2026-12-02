@@ -72,7 +72,7 @@ func (g *orbitGame) describeCard(h sim.PlayerState, c sim.OfferCard) offerCard {
 	t := g.ui.t
 	switch c.Kind {
 	case sim.OfferWeapon:
-		return offerCard{img: g.art.weapons[c.Weapon], name: g.data.Weapon(c.Weapon).Name, change: t("offer.new"), effect: t("offer.weapon." + c.Weapon.String())}
+		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.weaponName(g.data, c.Weapon), change: t("offer.new"), effect: t("offer.weapon." + c.Weapon.String())}
 	case sim.OfferLevel:
 		from := h.Level(c.Weapon)
 		to := min(from+1, sim.MaxLevel)
@@ -81,7 +81,7 @@ func (g *orbitGame) describeCard(h sim.PlayerState, c sim.OfferCard) offerCard {
 		if b.Count != a.Count {
 			effect = t("offer.count", l10n.Param("from", a.Count), l10n.Param("to", b.Count))
 		}
-		return offerCard{img: g.art.weapons[c.Weapon], name: g.data.Weapon(c.Weapon).Name, change: t("offer.level", l10n.Param("from", from), l10n.Param("to", to)), effect: effect}
+		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.weaponName(g.data, c.Weapon), change: t("offer.level", l10n.Param("from", from), l10n.Param("to", to)), effect: effect}
 	case sim.OfferBoost, sim.OfferPassive:
 		n := 0
 		if b, ok := c.Pickup.Boost(); ok {

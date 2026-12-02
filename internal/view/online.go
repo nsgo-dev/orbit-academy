@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -576,9 +575,9 @@ func (g *orbitGame) syncOnlineText() {
 			l.Text = ui.t("result.online.rejected")
 		case resultPlaced:
 			if o.result.weekly > 0 {
-				l.Text = ui.t("result.online.placed", l10n.Param("weekly", o.result.weekly), l10n.Param("allTime", o.result.allTime))
+				l.Text = ui.t("result.online.placed", l10n.Param("weekly", ui.num(o.result.weekly)), l10n.Param("allTime", ui.num(o.result.allTime)))
 			} else {
-				l.Text = ui.t("result.online.placedAllTime", l10n.Param("allTime", o.result.allTime))
+				l.Text = ui.t("result.online.placedAllTime", l10n.Param("allTime", ui.num(o.result.allTime)))
 			}
 		}
 	}
@@ -609,11 +608,11 @@ func (g *orbitGame) syncBoardText() {
 		case len(rows) == 0:
 			status = ui.t("board.empty")
 		case b.Mine != nil:
-			status = ui.t("board.mine", l10n.Param("rank", b.Mine.Rank), l10n.Param("total", b.Total))
+			status = ui.t("board.mine", l10n.Param("rank", ui.num(b.Mine.Rank)), l10n.Param("total", ui.num(b.Total)))
 		case o.name == "":
 			status = ui.t("board.noName")
 		default:
-			status = ui.t("board.unranked", l10n.Param("total", b.Total))
+			status = ui.t("board.unranked", l10n.Param("total", ui.num(b.Total)))
 		}
 	}
 	for j := range boardShown {
@@ -631,9 +630,9 @@ func (g *orbitGame) syncBoardText() {
 		case r.gap:
 			l.Text = ui.t("board.gap")
 		case r.me:
-			l.Text = ui.t("board.rowMe", l10n.Param("rank", r.rank), l10n.Param("name", r.name), l10n.Param("score", r.score))
+			l.Text = ui.t("board.rowMe", l10n.Param("rank", ui.num(r.rank)), l10n.Param("name", r.name), l10n.Param("score", ui.num(int(r.score))))
 		case r.used:
-			l.Text = ui.t("board.row", l10n.Param("rank", r.rank), l10n.Param("name", r.name), l10n.Param("score", r.score))
+			l.Text = ui.t("board.row", l10n.Param("rank", ui.num(r.rank)), l10n.Param("name", r.name), l10n.Param("score", ui.num(int(r.score))))
 		}
 	}
 	label(ui.board, "board_status").Text = status
@@ -695,9 +694,9 @@ func (g *orbitGame) styleOnline() {
 			bold := p.Font
 			bold.Weight = core.FontWeightBold
 			d.SetFillColor(c)
-			d.SetTextAlign(core.TextAlignEnd).FillText(strconv.Itoa(r.rank)+".", x+40, y, bold)
+			d.SetTextAlign(core.TextAlignEnd).FillText(g.ui.num(r.rank)+".", x+40, y, bold)
 			d.SetTextAlign(core.TextAlignStart).FillText(r.name, x+52, y, p.Font)
-			d.SetTextAlign(core.TextAlignEnd).FillText(strconv.FormatInt(r.score, 10), x+w-10, y, bold)
+			d.SetTextAlign(core.TextAlignEnd).FillText(g.ui.num(int(r.score)), x+w-10, y, bold)
 		}
 	}
 }

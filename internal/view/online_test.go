@@ -17,6 +17,7 @@ import (
 	"github.com/nsgo-dev/game/pkg/online/accounts"
 	"github.com/nsgo-dev/game/pkg/online/accounts/authtoken"
 	"github.com/nsgo-dev/game/pkg/online/leaderboard/selfhost"
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/orbit-academy/internal/online"
 	"github.com/nsgo-dev/orbit-academy/internal/server"
@@ -207,7 +208,7 @@ func TestFirstLaunchAsksForANameAndLaterLaunchesDoNot(t *testing.T) {
 	if n := nodeByID(nodes, "board_weekly"); n == nil || !n.Selected {
 		t.Error("the weekly tab is not marked selected for screen readers")
 	}
-	if n := nodeByID(nodes, "board_row_2"); n == nil || !strings.Contains(n.Label, "star_mage（你）") {
+	if n, want := nodeByID(nodes, "board_row_2"), g2.ui.t("board.rowMe", l10n.Param("rank", "2"), l10n.Param("name", "star_mage"), l10n.Param("score", g2.ui.num(int(rows[1].score)))); n == nil || !strings.Contains(n.Label, want) {
 		t.Errorf("the player's row reads %+v", n)
 	}
 	tap(t, app2, g2.ui.board, "board_alltime")
@@ -427,5 +428,55 @@ func TestRenderScreensOnline(t *testing.T) {
 			waitOnline(t, app, g)
 			shoot(t, app, g, dev, "online_board_offline")
 		})
+	}
+}
+
+// TestRenderOnlineLocales renders the online leaderboard's screens in a few languages, those of SHOTS_LOCALES (comma-separated) or by default English, Japanese, German and Thai, against a server in process: the name prompt of the first launch, the settings with the player's name to change, the result with where the run placed and the leaderboard view with the player below its top, on a phone, a tablet and a desktop, into PNGs under .game/shots/<locale>/ for review.
+func TestRenderOnlineLocales(t *testing.T) {
+	locales := []string{"en", "ja", "de", "th"}
+	if env := os.Getenv("SHOTS_LOCALES"); env != "" {
+		locales = strings.Split(env, ",")
+	}
+	players := map[string]int64{}
+	for i, name := range []string{"comet", "nova", "luna_x", "orbit7", "starfall", "rune_kid", "pixel", "zephyr", "ember", "frost_owl", "kira", "maple"} {
+		players[name] = int64(34000 - 2500*i)
+	}
+	for _, loc := range locales {
+		if _, ok := languageOf(loc); !ok {
+			t.Fatalf("the game does not speak %q", loc)
+		}
+		for _, dev := range devices {
+			t.Run(loc+"/"+dev.name, func(t *testing.T) {
+				ts := startTestServer(t)
+				ts.seed(t, players)
+				app, g := startGameWith(t, dev, ts.url, nsgotest.TextEngine(nsgotest.PlatformTextEngine()), nsgotest.Environment(core.Environment{SafeArea: dev.safe, Locale: loc}))
+				waitOnline(t, app, g)
+				app.Advance(700 * time.Millisecond)
+				if !g.online.prompt.open {
+					t.Fatal("the first launch does not ask for a name")
+				}
+				shoot(t, app, g, dev, loc+"/name")
+				app.Type("name-input", "star_mage\n")
+				waitOnline(t, app, g)
+				if g.online.name != "star_mage" {
+					t.Fatalf("named %q", g.online.name)
+				}
+				g.openSettings()
+				app.Advance(stepTime)
+				shoot(t, app, g, dev, loc+"/settings_name")
+				g.closeSettings()
+				finishShortRun(app, g)
+				waitOnline(t, app, g)
+				settleResult(app)
+				if g.online.result.state != resultPlaced {
+					t.Fatalf("the result's submission: %+v", g.online.result)
+				}
+				shoot(t, app, g, dev, loc+"/result_online")
+				g.showTitle()
+				g.openBoard()
+				waitOnline(t, app, g)
+				shoot(t, app, g, dev, loc+"/board")
+			})
+		}
 	}
 }

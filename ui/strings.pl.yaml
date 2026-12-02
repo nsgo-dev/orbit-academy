@@ -1,0 +1,265 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/l10n.v1.json
+version: 1
+locale: pl
+strings:
+  area.courtyard: Dziedziniec Akademii
+  area.forest: Zaczarowany Las
+  area.ruins: Kryształowe Ruiny
+  banner.final: Ostatnia Próba · {name}
+  banner.victory: Próba zaliczona!
+  banner.warning: Uwaga · nadchodzi {name}
+  board.allTime: Ogółem
+  board.back: Wstecz
+  board.empty: Nikogo jeszcze nie ma w rankingu. Zajmij pierwsze miejsce!
+  board.gap: Pominięte miejsca pośrednie
+  board.join: Dołącz
+  board.loading: Wczytywanie rankingu…
+  board.mine: 'Twoje miejsce: {rank} z {total}'
+  board.noName: Wybierz nazwę, by twoje wyniki trafiły do rankingu
+  board.offline: Brak połączenia z rankingiem. Sprawdź sieć i spróbuj ponownie.
+  board.player: Uczeń {id}
+  board.retry: Ponów
+  board.row: '{rank}. {name} {score} pkt'
+  board.rowMe: '{rank}. {name} (ty) {score} pkt'
+  board.title: Ranking
+  board.unranked: Nie ma cię jeszcze w rankingu · łącznie {total}
+  board.weekly: Ten tydzień
+  boost.count: Liczba +{count}
+  boost.damage: Obrażenia +{percent}%
+  boost.reach: Zasięg +{percent}%
+  boost.speed: Obroty +{percent}%
+  bot.anan: Anan
+  bot.aura: Aura
+  bot.cici: Cici
+  bot.didi: Didi
+  bot.eileen: Eileen
+  bot.eve: Eve
+  bot.fifi: Fifi
+  bot.fio: Fio
+  bot.kali: Kali
+  bot.kane: Kane
+  bot.keke: Coco
+  bot.kiki: Kiki
+  bot.lala: Lala
+  bot.lia: Lia
+  bot.light: Light
+  bot.lolo: Lolo
+  bot.loran: Loran
+  bot.lulu: Lulu
+  bot.mira: Mira
+  bot.nana: Nana
+  bot.nini: Nini
+  bot.nox: Nox
+  bot.rain: Rain
+  bot.selene: Selene
+  bot.sera: Sera
+  bot.thea: Thea
+  bot.titi: Titi
+  bot.vin: Vin
+  bot.vivi: Vivi
+  bot.yiyi: Ivy
+  confirm.body: Ta rozgrywka nie wliczy się do rekordu
+  confirm.cancel: Graj dalej
+  confirm.quit: Poddaj się
+  confirm.title: Przerwać rozgrywkę?
+  dir.e: na wschodzie
+  dir.n: na północy
+  dir.ne: na północnym wschodzie
+  dir.nw: na północnym zachodzie
+  dir.s: na południu
+  dir.se: na południowym wschodzie
+  dir.sw: na południowym zachodzie
+  dir.w: na zachodzie
+  hint.altar: 'Gwiezdny Ołtarz: stań w jego kręgu, by go zapalić, potem wybierz 1 z 3 i zdobądź blask gwiazd'
+  hint.boss: 'Pojawił się boss: nie stój w miejscu i pokonaj go, by zdobyć skrzynię'
+  hint.clash: Bronie odbijają się od siebie przy zderzeniu
+  hint.final: Im więcej blasku gwiazd, tym mocniej ranisz Kolosa Zaćmienia
+  hint.lowhp: 'Mało zdrowia: unikaj potworów i znajdź Miksturę Leczenia'
+  hint.move.keys: Twoje bronie same atakują pobliskie potwory
+  hint.move.touch: Przeciągnij po lewej stronie ekranu, by się ruszać; bronie atakują same
+  hint.objective: Podążaj za turkusową strzałką, wykonuj cele i docieraj do dalszych stref
+  hint.pickup.box: 'Skrzynia: wybierz 1 z 3 nagród'
+  hint.pickup.candy: 'Odłamek Runy: napełnij pasek run, by ulepszyć losową broń'
+  hint.pickup.guard: 'Herb Ochrony: otrzymujesz mniej obrażeń'
+  hint.pickup.haste: 'Odznaka Wichru: wszystkie bronie kręcą się szybciej'
+  hint.pickup.heart: 'Mikstura Leczenia: przywraca zdrowie'
+  hint.pickup.magnet: 'Magnetyczny Amulet: przyciąga pobliskie łupy'
+  hint.pickup.might: 'Kryształ Mocy: wszystkie bronie biją mocniej'
+  hint.pickup.multi: 'Bliźniacza Gwiazda: o jedną sztukę więcej każdej broni'
+  hint.pickup.reach: 'Szeroki Pierścień: wszystkie bronie krążą szerzej'
+  hint.pickup.regen: 'Liść Odnowy: powoli przywraca zdrowie'
+  hint.pickup.swift: 'Buty z Piór: poruszasz się szybciej'
+  hint.pickup.vigor: 'Amulet Życia: zwiększa maks. zdrowie'
+  hint.pickup.weapon: 'Znaleziono broń: weź ją lub ulepsz posiadaną'
+  hint.rival: Bronie innych uczniów też cię ranią; pokonuj ich, by zdobyć łupy
+  hint.tier: Im dalej od startu, tym silniejsze potwory i lepsze nagrody
+  hint.vault: 'Zapieczętowany Skarbiec: pokonaj elitarnego strażnika, by go otworzyć'
+  hud.area: '{area} · Ryzyko {tier}'
+  hud.arrow: Cel {dir}, odległość {dist}
+  hud.board.collapse: Zwiń ranking
+  hud.board.expand: Rozwiń ranking
+  hud.dash: Zryw
+  hud.dashKey: Spacja
+  hud.final: Kolos Zaćmienia nadejdzie za {time}
+  hud.hint: WASD / strzałki – ruch
+  hud.hp: Zdrowie {hp}/{max}
+  hud.kills: Pokonano {kills}
+  hud.level: Poz. {level}
+  hud.map: 'Minimapa: {items}'
+  hud.map.boss: Boss {name}, {dir}, odległość {dist}
+  hud.map.collapse: Zwiń minimapę
+  hud.map.even: równe siły
+  hud.map.expand: Rozwiń minimapę
+  hud.map.landmark: '{name}, {dir}, odległość {dist}'
+  hud.map.none: W pobliżu brak uczniów i bossów
+  hud.map.rival: Najbliższy uczeń {name} ({standing}), {dir}, odległość {dist}
+  hud.map.sep: '; '
+  hud.map.stronger: ma przewagę
+  hud.map.weaker: masz przewagę
+  hud.objective: Cel {n}/{total} · {text}
+  hud.objectiveDone: 'Wszystkie cele wykonane · Zbadaj strefę: {area}'
+  hud.objectiveWait: Następny cel za {time}
+  hud.pause: Pauza
+  hud.power: Moc {power}/{recommended} · Blask gwiazd {starlight}/{need}
+  hud.row: '{rank}. {name} {score}'
+  hud.run: Próba {time} / {total}
+  hud.settings: Ustawienia
+  hud.timer: '{time}'
+  hud.weapon: '{weapon} poz. {level}'
+  landmark.altar: Gwiezdny Ołtarz
+  landmark.vault: Zapieczętowany Skarbiec
+  language.system: Język systemu
+  language.title: Język
+  monster.bigblob: Olbrzymi Szlam Cienia
+  monster.blob: Szlam Cienia
+  monster.colossus: Kolos Zaćmienia
+  monster.jelly: Skrzydlaty Chochlik
+  monster.phantom: Władca Widm
+  monster.puff: Duszek
+  monster.shroom: Golem Run
+  name.body: '3–20 znaków: A–Z, 0–9, _ lub -'
+  name.cancel: Anuluj
+  name.cooldown: Nazwę zmieniono niedawno. Spróbuj później.
+  name.field: Nazwa
+  name.invalid: 'Użyj 3–20 znaków: A–Z, 0–9, _ lub -'
+  name.offline: Brak połączenia z serwerem. Spróbuj później.
+  name.ok: OK
+  name.placeholder: np. star_mage
+  name.renameTitle: Zmień nazwę
+  name.saving: Zapisywanie…
+  name.skip: Nie teraz
+  name.taken: Ta nazwa jest już zajęta
+  name.title: Wybierz nazwę do rankingu
+  objective.altar: Zapal Gwiezdny Ołtarz
+  objective.altarIn: '{area}: zapal Gwiezdny Ołtarz'
+  objective.elite: Pokonaj elitarnego wroga
+  objective.reach: 'Dotrzyj do strefy: {area}'
+  objective.vault: Otwórz Zapieczętowany Skarbiec
+  objective.vaultIn: '{area}: otwórz Zapieczętowany Skarbiec'
+  offer.card: '{name}, {change}, {effect}'
+  offer.count: Liczba {from} → {to}
+  offer.damage: Obrażenia {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: Przywraca zdrowie
+  offer.healName: Leczenie
+  offer.level: Poz. {from} → {to}
+  offer.new: Nowa broń
+  offer.stack: x{from} → x{to}
+  offer.title: Wybierz nagrodę
+  offer.weapon.bubble: Duże, wolne kule o silnym odrzucie
+  offer.weapon.lolly: Wolne, ciężkie ciosy o dużych obrażeniach
+  offer.weapon.star: Szybkie ostrza wirujące tuż przy tobie
+  offer.weapon.yoyo: Wysuwa się i wraca, omiatając wszystko wokół
+  offer.weapon.zap: Razi wrogów łańcuchem błyskawic
+  passive.guard: Otrzymane obrażenia −{percent}%
+  passive.regen: Regeneracja {amount}/s
+  passive.swift: Szybkość +{percent}%
+  passive.vigor: Maks. zdrowie +{amount}
+  pause.build: Zestaw tej rozgrywki
+  pause.quit: Menu główne
+  pause.resume: Wznów
+  pause.settings: Ustawienia
+  pause.title: Pauza
+  pickup.guard: Herb Ochrony
+  pickup.haste: Odznaka Wichru
+  pickup.might: Kryształ Mocy
+  pickup.multi: Bliźniacza Gwiazda
+  pickup.reach: Szeroki Pierścień
+  pickup.regen: Liść Odnowy
+  pickup.swift: Buty z Piór
+  pickup.vigor: Amulet Życia
+  popup.new: 'Zdobyto: {weapon}'
+  popup.objective: Cel wykonany!
+  popup.shard: Runy {have}/{need}
+  popup.starlight: Blask gwiazd ×{count}
+  result.best: Rekord {score} · brakuje {diff}
+  result.bestCleared: 'Rekord: ukończono, {score} pkt'
+  result.bestPlain: Rekord {score} pkt
+  result.build: Zestaw tej rozgrywki
+  result.clearTime: Czas przejścia {time}
+  result.cleared: Próba zaliczona
+  result.home: Menu główne
+  result.killer: 'Nokaut: {name}'
+  result.kills: Pokonane potwory {kills}
+  result.knockouts: Pokonani uczniowie {knockouts}
+  result.newBest: Nowy rekord!
+  result.newBestBy: Nowy rekord! O {diff} więcej niż dotąd
+  result.online.noName: Wybierz nazwę, by ten wynik trafił do rankingu
+  result.online.offline: Nie udało się wysłać; spróbujemy przy następnej grze
+  result.online.placed: 'Tydzień: {weekly}. miejsce · Ogółem: {allTime}. miejsce'
+  result.online.placedAllTime: 'Ogółem: {allTime}. miejsce'
+  result.online.rejected: Ranking nie przyjął tej rozgrywki
+  result.online.sending: Wysyłanie wyniku…
+  result.rank: Miejsce {rank}/{of}
+  result.retry: Zagraj znów
+  result.score: Wynik {score}
+  result.slain: 'Pokonano: {name}'
+  result.tier: 'Najdalej: {area} · Ryzyko {tier}'
+  result.time: Przetrwano {time}
+  result.title: Koniec rozgrywki
+  settings.back: Wstecz
+  settings.haptics: 'Wibracje: {state}'
+  settings.language: 'Język: {name}'
+  settings.motion: 'Mniej animacji: {state}'
+  settings.music: Muzyka
+  settings.name: 'Nazwa: {name}'
+  settings.noName: Wybierz nazwę
+  settings.off: Wył.
+  settings.on: Wł.
+  settings.sound: Dźwięki
+  settings.title: Ustawienia
+  settings.volume: '{name} {percent}%'
+  tip.damage: Obrażenia {damage} · Liczba {count}
+  tip.name: '{weapon}  Poz. {level}'
+  tip.orbit: Orbita {radius} · Odrzut {knockback}
+  tip.zap: Błyskawica {damage} · Zasięg {range}
+  title.best: Rekord {score} pkt · {time}
+  title.bestCleared: 'Rekord: ukończono, {score} pkt · {time}'
+  title.board: Ranking
+  title.loading: Ładowanie {percent}%
+  title.loadingName: Ładowanie
+  title.more: Dalej {scores}
+  title.name: Orbit Academy
+  title.none: Brak rekordów
+  title.retry: Błąd ładowania · Dotknij, by ponowić
+  title.settings: Ustawienia
+  title.start: Rozpocznij przygodę
+  title.subtitle: Przetrwanie w Akademii Magii
+  touch.move: Gałka ruchu
+  weapon.bubble: Tajemna Kula
+  weapon.lolly: Księga Czarów
+  weapon.star: Gwiezdne Ostrze
+  weapon.yoyo: Wirujące Koło
+  weapon.zap: Kryształ Burzy
+  you: Ty
+plurals:
+  hud.dashCooling:
+    one: Zryw · gotowy za {count} sekundę
+    few: Zryw · gotowy za {count} sekundy
+    many: Zryw · gotowy za {count} sekund
+    other: Zryw · gotowy za {count} sekundy
+  hud.magnet:
+    one: Magnetyczny Amulet · jeszcze {count} sekunda
+    few: Magnetyczny Amulet · jeszcze {count} sekundy
+    many: Magnetyczny Amulet · jeszcze {count} sekund
+    other: Magnetyczny Amulet · jeszcze {count} sekundy

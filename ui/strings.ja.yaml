@@ -1,0 +1,259 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/l10n.v1.json
+version: 1
+locale: ja
+strings:
+  area.courtyard: 学院の中庭
+  area.forest: 魔法の森
+  area.ruins: 水晶の遺跡
+  banner.final: 最終試練 · {name}
+  banner.victory: 試練クリア！
+  banner.warning: 警告 · {name}が来る
+  board.allTime: 総合
+  board.back: 戻る
+  board.empty: まだ誰もランクインしていません。一番乗りを目指そう
+  board.gap: 間の順位は省略
+  board.join: 名前を登録
+  board.loading: ランキングを読み込み中…
+  board.mine: あなたは {rank}位 · 全{total}人
+  board.noName: 名前を決めるとスコアがランキングに載ります
+  board.offline: ランキングに接続できません。通信を確認して再試行してください
+  board.player: 生徒 {id}
+  board.retry: 再試行
+  board.row: '{rank}. {name} {score}点'
+  board.rowMe: '{rank}. {name}（あなた）{score}点'
+  board.title: ランキング
+  board.unranked: まだランク外 · 全{total}人
+  board.weekly: 今週
+  boost.count: 数 +{count}
+  boost.damage: ダメージ +{percent}%
+  boost.reach: 範囲 +{percent}%
+  boost.speed: 回転 +{percent}%
+  bot.anan: アナン
+  bot.aura: オーラ
+  bot.cici: シシ
+  bot.didi: ディディ
+  bot.eileen: アイリーン
+  bot.eve: イヴ
+  bot.fifi: フィフィ
+  bot.fio: フィオ
+  bot.kali: カリ
+  bot.kane: ケイン
+  bot.keke: ココ
+  bot.kiki: キキ
+  bot.lala: ララ
+  bot.lia: リア
+  bot.light: ライト
+  bot.lolo: ロロ
+  bot.loran: ローラン
+  bot.lulu: ルル
+  bot.mira: ミラ
+  bot.nana: ナナ
+  bot.nini: ニニ
+  bot.nox: ノクス
+  bot.rain: レイン
+  bot.selene: セレネ
+  bot.sera: セラ
+  bot.thea: テア
+  bot.titi: ティティ
+  bot.vin: ヴィン
+  bot.vivi: ヴィヴィ
+  bot.yiyi: アイビー
+  confirm.body: この回はベスト記録に残りません
+  confirm.cancel: 続ける
+  confirm.quit: あきらめる
+  confirm.title: この回をあきらめる？
+  dir.e: 東
+  dir.n: 北
+  dir.ne: 北東
+  dir.nw: 北西
+  dir.s: 南
+  dir.se: 南東
+  dir.sw: 南西
+  dir.w: 西
+  hint.altar: 星光の祭壇：光の輪の中に立って灯し、3つから1つ選んで星光をゲット
+  hint.boss: ボス出現：動き続けよう。倒すと宝箱がもらえる
+  hint.clash: 武器どうしがぶつかると弾き合う
+  hint.final: 星光が多いほど、星蝕の巨像に大ダメージ
+  hint.lowhp: 体力ピンチ：モンスターを避けて回復ポーションを探そう
+  hint.move.keys: 武器が近くのモンスターを自動で攻撃
+  hint.move.touch: 画面の左側をドラッグで移動、武器は自動で攻撃
+  hint.objective: 水色の矢印をたどって目標を達成し、遠くのエリアへ進もう
+  hint.pickup.box: 宝箱：3つの報酬から1つ選べる
+  hint.pickup.candy: ルーンのかけら：ルーンゲージが満タンで武器がランダムに強化
+  hint.pickup.guard: 守護の紋章：受けるダメージが減る
+  hint.pickup.haste: 疾風のバッジ：全武器の回転が速くなる
+  hint.pickup.heart: 回復ポーション：体力を回復
+  hint.pickup.magnet: 引力のお守り：近くのドロップを引き寄せる
+  hint.pickup.might: 力の結晶：全武器のダメージアップ
+  hint.pickup.multi: 双子星の飾り：各武器が1つ増える
+  hint.pickup.reach: ワイドリング：全武器の軌道が広がる
+  hint.pickup.regen: 再生の葉：体力が少しずつ回復
+  hint.pickup.swift: 羽根のブーツ：移動が速くなる
+  hint.pickup.vigor: 生命のアミュレット：最大体力アップ
+  hint.pickup.weapon: 武器発見：手に入れるか、持っている武器を強化
+  hint.rival: ほかの生徒の武器でもダメージを受ける。倒すとドロップあり
+  hint.tier: スタートから遠いほどモンスターは強く、報酬も豪華に
+  hint.vault: 封印の宝物庫：守るエリートを倒すと開く
+  hud.area: '{area} · 危険度{tier}'
+  hud.arrow: 目標：{dir} {dist}先
+  hud.board.collapse: ランキングを閉じる
+  hud.board.expand: ランキングを開く
+  hud.dash: ダッシュ
+  hud.dashKey: スペース
+  hud.final: 星蝕の巨像まで {time}
+  hud.hint: WASD / 矢印キーで移動
+  hud.hp: 体力 {hp}/{max}
+  hud.kills: 撃破 {kills}
+  hud.level: Lv{level}
+  hud.map: ミニマップ：{items}
+  hud.map.boss: ボス {name}、{dir} {dist}先
+  hud.map.collapse: ミニマップを閉じる
+  hud.map.even: 互角
+  hud.map.expand: ミニマップを開く
+  hud.map.landmark: '{name}、{dir} {dist}先'
+  hud.map.none: 近くに生徒もボスもいない
+  hud.map.rival: 最寄りの生徒 {name}（{standing}）、{dir} {dist}先
+  hud.map.sep: ；
+  hud.map.stronger: 格上
+  hud.map.weaker: 格下
+  hud.objective: 目標 {n}/{total} · {text}
+  hud.objectiveDone: 目標すべて達成 · {area}を探索
+  hud.objectiveWait: 次の目標まで {time}
+  hud.pause: 一時停止
+  hud.power: 戦力 {power}/推奨 {recommended} · 星光 {starlight}/{need}
+  hud.row: '{rank}. {name} {score}'
+  hud.run: 試練の進行 {time} / {total}
+  hud.settings: 設定
+  hud.timer: '{time}'
+  hud.weapon: '{weapon} Lv{level}'
+  landmark.altar: 星光の祭壇
+  landmark.vault: 封印の宝物庫
+  language.system: システムに合わせる
+  language.title: 言語
+  monster.bigblob: 巨大シャドウスライム
+  monster.blob: シャドウスライム
+  monster.colossus: 星蝕の巨像
+  monster.jelly: ウイングインプ
+  monster.phantom: ファントムロード
+  monster.puff: ゴースト
+  monster.shroom: ルーンゴーレム
+  name.body: 半角英数字・_・- で3〜20文字
+  name.cancel: キャンセル
+  name.cooldown: 名前を変更したばかりです。しばらくしてからお試しください
+  name.field: 名前
+  name.invalid: 名前は半角英数字・_・- で3〜20文字にしてください
+  name.offline: サーバーに接続できません。しばらくしてからお試しください
+  name.ok: OK
+  name.placeholder: 例：star_mage
+  name.renameTitle: 名前を変更
+  name.saving: 保存中…
+  name.skip: あとで
+  name.taken: その名前はすでに使われています
+  name.title: 名前を決めてランキングに参加
+  objective.altar: 星光の祭壇を灯す
+  objective.altarIn: '{area}の星光の祭壇を灯す'
+  objective.elite: エリートを倒す
+  objective.reach: '{area}へ行く'
+  objective.vault: 封印の宝物庫を開ける
+  objective.vaultIn: '{area}の封印の宝物庫を開ける'
+  offer.card: '{name}、{change}、{effect}'
+  offer.count: 数 {from} → {to}
+  offer.damage: ダメージ {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: 体力を回復
+  offer.healName: 回復
+  offer.level: Lv{from} → Lv{to}
+  offer.new: 新しい武器
+  offer.stack: x{from} → x{to}
+  offer.title: 報酬を選ぼう
+  offer.weapon.bubble: 大きくゆっくり回り、強く弾き飛ばす
+  offer.weapon.lolly: 遅いが重い一撃で大ダメージ
+  offer.weapon.star: 近くを高速で回る刃
+  offer.weapon.yoyo: 伸び縮みしながら周囲をなぎ払う
+  offer.weapon.zap: 連鎖する雷で敵を撃つ
+  passive.guard: 被ダメージ −{percent}%
+  passive.regen: 回復 {amount}/秒
+  passive.swift: 移動速度 +{percent}%
+  passive.vigor: 最大体力 +{amount}
+  pause.build: 今回のビルド
+  pause.quit: タイトルへ
+  pause.resume: 再開
+  pause.settings: 設定
+  pause.title: 一時停止中
+  pickup.guard: 守護の紋章
+  pickup.haste: 疾風のバッジ
+  pickup.might: 力の結晶
+  pickup.multi: 双子星の飾り
+  pickup.reach: ワイドリング
+  pickup.regen: 再生の葉
+  pickup.swift: 羽根のブーツ
+  pickup.vigor: 生命のアミュレット
+  popup.new: '{weapon}を入手'
+  popup.objective: 目標達成！
+  popup.shard: ルーン {have}/{need}
+  popup.starlight: 星光 ×{count}
+  result.best: ベスト {score}点 · あと{diff}点
+  result.bestCleared: ベスト：クリア {score}点
+  result.bestPlain: ベスト {score}点
+  result.build: 今回のビルド
+  result.clearTime: クリアタイム {time}
+  result.cleared: 試練クリア
+  result.home: タイトルへ
+  result.killer: '{name}に倒された'
+  result.kills: モンスター撃破 {kills}
+  result.knockouts: 生徒撃破 {knockouts}
+  result.newBest: 新記録！
+  result.newBestBy: 新記録！ベストを{diff}点更新
+  result.online.noName: 名前を決めるとこのスコアがランキングに載ります
+  result.online.offline: 今は送信できません。次回起動時に再送します
+  result.online.placed: 今週 {weekly}位 · 総合 {allTime}位
+  result.online.placedAllTime: 総合 {allTime}位
+  result.online.rejected: このスコアはランキングに受け付けられませんでした
+  result.online.sending: スコアを送信中…
+  result.rank: 順位 {rank}位 / {of}
+  result.retry: もう一度
+  result.score: スコア {score}
+  result.slain: '{name}を倒した'
+  result.tier: 最遠：{area} 危険度{tier}
+  result.time: 生存時間 {time}
+  result.title: 冒険終了
+  settings.back: 戻る
+  settings.haptics: 振動：{state}
+  settings.language: 言語：{name}
+  settings.motion: 動きを減らす：{state}
+  settings.music: 音楽
+  settings.name: 名前：{name}
+  settings.noName: 名前を決める
+  settings.off: オフ
+  settings.on: オン
+  settings.sound: 効果音
+  settings.title: 設定
+  settings.volume: '{name} {percent}%'
+  tip.damage: ダメージ {damage} · 数 {count}
+  tip.name: '{weapon}  Lv{level}'
+  tip.orbit: 軌道 {radius} · ノックバック {knockback}
+  tip.zap: 雷撃 {damage} · 射程 {range}
+  title.best: ベスト {score}点 · {time}
+  title.bestCleared: ベスト：クリア {score}点 · {time}
+  title.board: ランキング
+  title.loading: 読み込み中 {percent}%
+  title.loadingName: 読み込み中
+  title.more: 以下 {scores}
+  title.name: 星環学院
+  title.none: まだ記録なし
+  title.retry: 読み込み失敗 · タップで再試行
+  title.settings: 設定
+  title.start: 冒険をはじめる
+  title.subtitle: ORBIT ACADEMY
+  touch.move: 移動スティック
+  weapon.bubble: アルカナオーブ
+  weapon.lolly: 魔導書
+  weapon.star: スターブレード
+  weapon.yoyo: 旋風リング
+  weapon.zap: 雷晶石
+  you: あなた
+plurals:
+  hud.dashCooling:
+    other: ダッシュ · あと{count}秒
+  hud.magnet:
+    other: 引力のお守り 残り{count}秒

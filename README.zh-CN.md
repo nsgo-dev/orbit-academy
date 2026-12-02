@@ -11,7 +11,7 @@
 
 **在浏览器里直接玩：https://orbit-academy.nsgo.games**（每次推送到 `main` 都会自动构建）。桌面端和移动端用的是同一份代码，目前还没有发布安装包。
 
-游戏目前只有简体中文。整个游戏用 Go 编写，基于 [NSGo](https://github.com/nsgo-dev/nsgo) 及其游戏层 [`nsgo-dev/game`](https://github.com/nsgo-dev/game)。
+游戏支持英语、简体中文、繁体中文、日语、韩语、西班牙语、巴西葡萄牙语、法语、德语、俄语、意大利语、土耳其语、印度尼西亚语、越南语、泰语和波兰语。首次启动时跟随系统或浏览器的语言，不支持的语言回退到英语；玩家可以在“设置 → 语言”里改选，选择会被保存。整个游戏用 Go 编写，基于 [NSGo](https://github.com/nsgo-dev/nsgo) 及其游戏层 [`nsgo-dev/game`](https://github.com/nsgo-dev/game)。
 
 > 本文译自英文版 [README.md](README.md)，两者不一致时以英文版为准。
 
@@ -102,7 +102,7 @@ go tool game check                    # 检查界面、图集和文件引用
 
 所有测试都不需要窗口。除了单元测试，`sim/balance_test.go` 和 `bot/bot_test.go` 会用多个随机种子完整地模拟对局，用具体数字约束游戏手感：第一分钟有多难、屏幕上有多热闹、法器成长多快、一局通常能不能撑到第十分钟、最终首领被打败的比例。模拟是确定性的，但对初始条件很敏感，在 amd64 和 arm64 上会走出不同的路径，所以 CI 在两种架构上都会跑（Linux 和 macOS）。
 
-`internal/view/` 里的 `TestRenderScreens`（`go tool nsgo test -run TestRenderScreens ./internal/view`）会用 `gametest.RenderOps` 把标题、游戏中、混战、拼刀、小地图、最终首领、通关、暂停菜单、宝箱的三选一和结算画面，按手机（844x390，左侧有刘海）、平板（1180x820）和桌面（1440x900）三种尺寸画到 `.game/shots/` 里。设置 `SHOTS_TEXT=1` 时，如果平台有自己的渲染器，还会额外输出 `*_text.png`，用来显示中文文字；软件渲染器的位图字体按设计只会用占位方框标出文字位置。本文的截图就是这样生成的。
+`internal/view/` 里的 `TestRenderScreens`（`go tool nsgo test -run TestRenderScreens ./internal/view`）会用 `gametest.RenderOps` 把标题、游戏中、混战、拼刀、小地图、最终首领、通关、暂停菜单、宝箱的三选一和结算画面，按手机（844x390，左侧有刘海）、平板（1180x820）和桌面（1440x900）三种尺寸画到 `.game/shots/` 里。设置 `SHOTS_TEXT=1` 时，如果平台有自己的渲染器，还会额外输出 `*_text.png`，用来显示文字；软件渲染器的位图字体按设计只会用占位方框标出文字位置。本文的截图就是这样生成的。
 
 ### 持续集成和部署
 
@@ -119,7 +119,7 @@ go tool game check                    # 检查界面、图集和文件引用
   - `camera.go`：跟随主角的镜头，以及世界坐标到画面坐标的投影。
   - `draw.go`、`looks.go`、`fx.go`、`ground.go`：绘制世界（地面、装饰物、学员、魔物、掉落物、环绕的法器、光效），每个实体的动画状态，飞行中的特效，以及地面纹理和区域之间的过渡。
   - `view.go`：画布、指针处理、标题画面和浮动摇杆。
-  - `ui.go`、`result.go`：HUD 和菜单、结算的数字滚动和暂停菜单也用的构筑显示，由 `gameui` 根据 `ui/*.screen.yaml` 和 `ui/strings.zh-Hans.yaml` 按设备分别布局，并在参考尺寸下检查。
+  - `ui.go`、`result.go`：HUD 和菜单、结算的数字滚动和暂停菜单也用的构筑显示，由 `gameui` 根据 `ui/*.screen.yaml` 和 `ui/strings.<locale>.yaml`（每种语言一张字符串表，以英语为源）按设备分别布局，并在参考尺寸下检查。
   - `art.go`、`audio.go`、`profile.go`：`resources/` 里的美术和音效，以及保存的设置、已看过的提示和最佳成绩。
   - `online.go`：在线排行榜的界面：取名提示、排行榜画面、设置里的名字和结算时的成绩提交。
 - `internal/online/`：游戏一侧的在线客户端：游客账号、名字、提交成绩和读取排行榜。

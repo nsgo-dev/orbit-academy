@@ -28,6 +28,36 @@ strings:
   boost.damage: 伤害 +{percent}%
   boost.reach: 距离 +{percent}%
   boost.speed: 转速 +{percent}%
+  bot.anan: 安安
+  bot.aura: 奥萝
+  bot.cici: 茜茜
+  bot.didi: 蒂蒂
+  bot.eileen: 艾琳
+  bot.eve: 伊芙
+  bot.fifi: 菲菲
+  bot.fio: 菲奥
+  bot.kali: 卡莉
+  bot.kane: 凯恩
+  bot.keke: 珂珂
+  bot.kiki: 琪琪
+  bot.lala: 拉拉
+  bot.lia: 莉娅
+  bot.light: 莱特
+  bot.lolo: 洛洛
+  bot.loran: 洛兰
+  bot.lulu: 露露
+  bot.mira: 米菈
+  bot.nana: 娜娜
+  bot.nini: 妮妮
+  bot.nox: 诺克斯
+  bot.rain: 雷恩
+  bot.selene: 赛琳
+  bot.sera: 塞拉
+  bot.thea: 希雅
+  bot.titi: 缇缇
+  bot.vin: 维恩
+  bot.vivi: 薇薇
+  bot.yiyi: 伊伊
   confirm.body: 本局不会计入最佳纪录
   confirm.cancel: 继续冒险
   confirm.quit: 放弃本局
@@ -69,13 +99,12 @@ strings:
   hud.board.collapse: 收起排行榜
   hud.board.expand: 展开排行榜
   hud.dash: 冲刺
-  hud.dashCooling: 冲刺 · {seconds} 秒后可用
   hud.dashKey: 空格
   hud.final: 星蚀巨像将在 {time} 后降临
   hud.hint: WASD / 方向键 移动
   hud.hp: 生命 {hp}/{max}
   hud.kills: 击败 {kills}
-  hud.magnet: 引力护符 {seconds} 秒
+  hud.level: Lv{level}
   hud.map: 小地图：{items}
   hud.map.boss: 首领 {name} {dir}方向 距离 {dist}
   hud.map.collapse: 收起小地图
@@ -99,6 +128,15 @@ strings:
   hud.weapon: '{weapon} Lv{level}'
   landmark.altar: 星辉祭坛
   landmark.vault: 封印宝库
+  language.system: 跟随系统
+  language.title: 语言
+  monster.bigblob: 巨型暗影史莱姆
+  monster.blob: 暗影史莱姆
+  monster.colossus: 星蚀巨像
+  monster.jelly: 翼魔
+  monster.phantom: 幽冥领主
+  monster.puff: 幽灵
+  monster.shroom: 符文魔像
   name.body: 3–20 个英文字母、数字、_ 或 -
   name.cancel: 取消
   name.cooldown: 刚改过名字，请稍后再试
@@ -181,6 +219,7 @@ strings:
   result.title: 挑战结束
   settings.back: 返回
   settings.haptics: 震动：{state}
+  settings.language: 语言：{name}
   settings.motion: 减少动态：{state}
   settings.music: 音乐
   settings.name: 名字：{name}
@@ -190,15 +229,31 @@ strings:
   settings.sound: 音效
   settings.title: 设置
   settings.volume: '{name} {percent}%'
+  tip.damage: 伤害 {damage} · 数量 {count}
+  tip.name: '{weapon}  Lv{level}'
+  tip.orbit: 轨道 {radius} · 击退 {knockback}
+  tip.zap: 雷击 {damage} · 射程 {range}
   title.best: 最佳 {score} 分 · {time}
   title.bestCleared: 最佳 通关 {score} 分 · {time}
   title.board: 排行榜
   title.loading: 加载中 {percent}%
   title.loadingName: 加载中
   title.more: 其后 {scores}
+  title.name: 星环学院
   title.none: 还没有记录
   title.retry: 加载失败，点按重试
   title.settings: 设置
   title.start: 开始冒险
   title.subtitle: ORBIT ACADEMY
+  touch.move: 移动摇杆
+  weapon.bubble: 奥术法球
+  weapon.lolly: 魔导书
+  weapon.star: 星刃
+  weapon.yoyo: 回旋轮
+  weapon.zap: 雷晶
   you: 你
+plurals:
+  hud.dashCooling:
+    other: 冲刺 · {count} 秒后可用
+  hud.magnet:
+    other: 引力护符 {count} 秒

@@ -68,6 +68,9 @@ var (
 	devices    = []device{phone, tablet, desktopDev}
 )
 
+// testLocale is the system locale the tests play in unless they say otherwise: the game's first language, whose strings they check.
+const testLocale = "zh-Hans"
+
 // startWith starts a headless app of root.
 func startWith(t testing.TB, root func(*core.Scope) core.Node, opts ...nsgotest.Option) *nsgotest.App {
 	t.Helper()
@@ -90,7 +93,7 @@ func startGameWith(t testing.TB, dev device, serverURL string, opts ...nsgotest.
 		imagesLoad(t, files),
 		nsgotest.Size(dev.w, dev.h),
 		nsgotest.Idiom(dev.idiom),
-		nsgotest.Environment(core.Environment{SafeArea: dev.safe}),
+		nsgotest.Environment(core.Environment{SafeArea: dev.safe, Locale: testLocale}),
 	}, opts...)
 	app := startWith(t, func(cx *core.Scope) core.Node {
 		return root(cx, gameOptions{seed: 20261130, project: proj, files: files, serverURL: serverURL}, func(gg *orbitGame) { g = gg })
@@ -236,8 +239,8 @@ func checkHUD(t *testing.T, g *orbitGame) {
 			best = p
 		}
 	}
-	if got := labelText(g, "row_1"); !strings.Contains(got, best.Name) || !strings.Contains(got, fmt.Sprint(v.Score(best))) {
-		t.Errorf("the leaderboard's first row is %q, want %s with score %d", got, best.Name, v.Score(best))
+	if got, name := labelText(g, "row_1"), g.playerName(&best); !strings.Contains(got, name) || !strings.Contains(got, g.ui.num(v.Score(best))) {
+		t.Errorf("the leaderboard's first row is %q, want %s with score %d", got, name, v.Score(best))
 	}
 }
 
@@ -436,7 +439,7 @@ func keep(app *nsgotest.App) map[string]string {
 func overwhelm(g *orbitGame) sim.PlayerID {
 	h, _ := g.run.view.Player(g.run.human)
 	return g.run.world.AddPlayer(sim.PlayerSpec{
-		Name: "测试", Skin: "cat", Personality: 0,
+		Name: "kane", Skin: "cat", Personality: 0,
 		Pos: h.Pos.Add(sim.Vec{X: 36}),
 		Weapons: []sim.WeaponState{
 			{Kind: sim.WeaponLolly, Level: sim.MaxLevel},
@@ -519,7 +522,7 @@ func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
 	}
 
 	again, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
-	want := g2.ui.t("title.best", l10n.Param("score", res.Points), l10n.Param("time", formatClock(float64(res.Ticks)/stepRate)))
+	want := g2.ui.t("title.best", l10n.Param("score", g2.ui.num(res.Points)), l10n.Param("time", formatClock(float64(res.Ticks)/stepRate)))
 	if got := label(g2.ui.title, "best").Text; got != want {
 		t.Errorf("the title shows %q, want %q", got, want)
 	}
@@ -780,7 +783,7 @@ func barOf(bars []hpBar, id sim.MonsterID) *hpBar {
 
 // TestDesktopDrawRateFollowsFocus checks that a desktop window draws at most at the world's 60 steps a second, that a run pauses and the drawing drops to a few frames a second as the window loses the focus and stops once it is hidden, and that the drawing comes back with the focus while the run waits on the pause menu; and that a phone draws as fast as its display and keeps playing while only inactive.
 func TestDesktopDrawRateFollowsFocus(t *testing.T) {
-	env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, WindowFrame: core.WindowFrame{Width: 1440, Height: 900}}
+	env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: testLocale, WindowFrame: core.WindowFrame{Width: 1440, Height: 900}}
 	app, g := startGame(t, desktopDev, nsgotest.Environment(env))
 	draws := func(d time.Duration) uint64 {
 		var before, after uint64
@@ -826,11 +829,11 @@ func TestDesktopDrawRateFollowsFocus(t *testing.T) {
 		t.Errorf("a phone caps its drawing at %d frames a second", g.loop.DrawRate)
 	}
 	tap(t, app, g.ui.title, "start")
-	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Lifecycle: core.LifecycleInactive})
+	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Locale: testLocale, Lifecycle: core.LifecycleInactive})
 	if g.paused {
 		t.Error("a phone paused the run while only inactive")
 	}
-	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Lifecycle: core.LifecycleBackground})
+	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Locale: testLocale, Lifecycle: core.LifecycleBackground})
 	if !g.paused {
 		t.Error("a phone did not pause the run in the background")
 	}
@@ -839,7 +842,7 @@ func TestDesktopDrawRateFollowsFocus(t *testing.T) {
 // TestHitsLandWithImpact fights for a while and checks the hit feedback: every hit the hero lands bursts at the weapon's contact point with streaks along its motion, a connecting orbiting weapon smears, a struck monster's sprite recoils away from the weapon, damage numbers pop and fly off, kills pop and shake the screen no more often than killShakeGap, and the effects stay within their caps; with reduced motion nothing shakes or freezes.
 func TestHitsLandWithImpact(t *testing.T) {
 	for _, reduce := range []bool{false, true} {
-		app, g := startGame(t, desktopDev, nsgotest.Environment(core.Environment{ReduceMotion: reduce}))
+		app, g := startGame(t, desktopDev, nsgotest.Environment(core.Environment{Locale: testLocale, ReduceMotion: reduce}))
 		app.Key("enter")
 		app.Advance(stepTime)
 		var impacts, kills, smears, recoils, pops, shakes, freezes int

@@ -1,0 +1,259 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/l10n.v1.json
+version: 1
+locale: th
+strings:
+  area.courtyard: ลานวิทยาลัย
+  area.forest: ป่ามนตรา
+  area.ruins: ซากคริสตัล
+  banner.final: บททดสอบสุดท้าย · {name}
+  banner.victory: ผ่านบททดสอบ!
+  banner.warning: คำเตือน · {name} กำลังมา
+  board.allTime: ตลอดกาล
+  board.back: กลับ
+  board.empty: ยังไม่มีใครติดอันดับ มาเป็นคนแรกกัน!
+  board.gap: ซ่อนอันดับระหว่างกลาง
+  board.join: ร่วมจัดอันดับ
+  board.loading: กำลังโหลดอันดับ…
+  board.mine: คุณอยู่อันดับ {rank} จาก {total}
+  board.noName: ตั้งชื่อเพื่อให้แต้มของคุณขึ้นอันดับ
+  board.offline: เชื่อมต่อตารางอันดับไม่ได้ ตรวจสอบเครือข่ายแล้วลองใหม่
+  board.player: นักเรียน {id}
+  board.retry: ลองใหม่
+  board.row: '{rank}. {name} {score} แต้ม'
+  board.rowMe: '{rank}. {name} (คุณ) {score} แต้ม'
+  board.title: อันดับ
+  board.unranked: คุณยังไม่ติดอันดับ · ทั้งหมด {total} คน
+  board.weekly: สัปดาห์นี้
+  boost.count: จำนวน +{count}
+  boost.damage: ดาเมจ +{percent}%
+  boost.reach: ระยะ +{percent}%
+  boost.speed: หมุนเร็ว +{percent}%
+  bot.anan: อานัน
+  bot.aura: ออร่า
+  bot.cici: ซีซี
+  bot.didi: ดีดี
+  bot.eileen: ไอลีน
+  bot.eve: อีฟ
+  bot.fifi: ฟีฟี
+  bot.fio: ฟีโอ
+  bot.kali: คาลี
+  bot.kane: เคน
+  bot.keke: โคโค่
+  bot.kiki: คีคี
+  bot.lala: ลาลา
+  bot.lia: ลีอา
+  bot.light: ไลท์
+  bot.lolo: โลโล
+  bot.loran: ลอแรน
+  bot.lulu: ลูลู
+  bot.mira: มีรา
+  bot.nana: นานา
+  bot.nini: นีนี
+  bot.nox: น็อกซ์
+  bot.rain: เรน
+  bot.selene: เซลีน
+  bot.sera: เซรา
+  bot.thea: ธีอา
+  bot.titi: ทีที
+  bot.vin: วิน
+  bot.vivi: วีวี
+  bot.yiyi: ไอวี่
+  confirm.body: รอบนี้จะไม่นับเป็นสถิติ
+  confirm.cancel: เล่นต่อ
+  confirm.quit: ยอมแพ้
+  confirm.title: ยอมแพ้รอบนี้?
+  dir.e: ทิศตะวันออก
+  dir.n: ทิศเหนือ
+  dir.ne: ทิศตะวันออกเฉียงเหนือ
+  dir.nw: ทิศตะวันตกเฉียงเหนือ
+  dir.s: ทิศใต้
+  dir.se: ทิศตะวันออกเฉียงใต้
+  dir.sw: ทิศตะวันตกเฉียงใต้
+  dir.w: ทิศตะวันตก
+  hint.altar: 'แท่นดารา: ยืนในวงแสงเพื่อจุดไฟ แล้วเลือก 1 ใน 3 และรับแสงดาว'
+  hint.boss: 'บอสปรากฏ: เคลื่อนที่ไว้ ชนะแล้วได้หีบ'
+  hint.clash: อาวุธที่ชนกันจะกระเด็นออก
+  hint.final: ยิ่งมีแสงดาวมาก ยิ่งตียักษ์สุริยคราสแรง
+  hint.lowhp: 'เลือดน้อย: หลบมอนสเตอร์แล้วหายารักษา'
+  hint.move.keys: อาวุธจะโจมตีมอนสเตอร์ใกล้ๆ เอง
+  hint.move.touch: ลากจอฝั่งซ้ายเพื่อเดิน อาวุธจะโจมตีเอง
+  hint.objective: ตามลูกศรสีฟ้าเพื่อทำภารกิจและไปยังพื้นที่ไกลขึ้น
+  hint.pickup.box: 'หีบ: เลือกรางวัล 1 ใน 3'
+  hint.pickup.candy: 'เศษรูน: เติมเกจรูนให้เต็มเพื่ออัปอาวุธแบบสุ่ม'
+  hint.pickup.guard: 'ตราพิทักษ์: รับดาเมจน้อยลง'
+  hint.pickup.haste: 'เข็มวายุ: อาวุธทุกชิ้นหมุนเร็วขึ้น'
+  hint.pickup.heart: 'ยารักษา: ฟื้นเลือด'
+  hint.pickup.magnet: 'เครื่องรางแม่เหล็ก: ดูดของรอบตัว'
+  hint.pickup.might: 'ผลึกพลัง: อาวุธทุกชิ้นตีแรงขึ้น'
+  hint.pickup.multi: 'เครื่องรางดาวคู่: อาวุธทุกชนิดเพิ่มอีก 1'
+  hint.pickup.reach: 'วงแหวนกว้าง: อาวุธทุกชิ้นโคจรกว้างขึ้น'
+  hint.pickup.regen: 'ใบไม้ฟื้นฟู: ค่อยๆ ฟื้นเลือด'
+  hint.pickup.swift: 'รองเท้าขนนก: เดินเร็วขึ้น'
+  hint.pickup.vigor: 'เครื่องรางชีวิต: เพิ่มเลือดสูงสุด'
+  hint.pickup.weapon: 'พบอาวุธ: เก็บใหม่ หรืออัปชิ้นที่มีอยู่'
+  hint.rival: อาวุธของนักเรียนคนอื่นก็ทำร้ายคุณได้ ชนะแล้วได้ของ
+  hint.tier: ยิ่งไกลจุดเริ่ม มอนสเตอร์ยิ่งเก่ง รางวัลยิ่งดี
+  hint.vault: 'คลังผนึก: ชนะอีลีทที่เฝ้าอยู่เพื่อเปิด'
+  hud.area: '{area} · อันตราย {tier}'
+  hud.arrow: ภารกิจอยู่{dir} ห่าง {dist}
+  hud.board.collapse: ย่ออันดับ
+  hud.board.expand: ขยายอันดับ
+  hud.dash: พุ่ง
+  hud.dashKey: Space
+  hud.final: ยักษ์สุริยคราสจะมาใน {time}
+  hud.hint: WASD / ลูกศร เพื่อเดิน
+  hud.hp: เลือด {hp}/{max}
+  hud.kills: ล้ม {kills}
+  hud.level: Lv{level}
+  hud.map: 'แผนที่ย่อ: {items}'
+  hud.map.boss: บอส {name} {dir} ห่าง {dist}
+  hud.map.collapse: ย่อแผนที่
+  hud.map.even: สูสี
+  hud.map.expand: ขยายแผนที่
+  hud.map.landmark: '{name} {dir} ห่าง {dist}'
+  hud.map.none: ไม่มีเพื่อนหรือบอสอยู่ใกล้
+  hud.map.rival: เพื่อนที่ใกล้สุด {name} ({standing}) {dir} ห่าง {dist}
+  hud.map.sep: '; '
+  hud.map.stronger: เก่งกว่าคุณ
+  hud.map.weaker: อ่อนกว่าคุณ
+  hud.objective: ภารกิจ {n}/{total} · {text}
+  hud.objectiveDone: ทำภารกิจครบ · สำรวจ{area}
+  hud.objectiveWait: ภารกิจถัดไปใน {time}
+  hud.pause: พัก
+  hud.power: พลัง {power}/{recommended} · แสงดาว {starlight}/{need}
+  hud.row: '{rank}. {name} {score}'
+  hud.run: บททดสอบ {time} / {total}
+  hud.settings: ตั้งค่า
+  hud.timer: '{time}'
+  hud.weapon: '{weapon} Lv{level}'
+  landmark.altar: แท่นดารา
+  landmark.vault: คลังผนึก
+  language.system: ตามระบบ
+  language.title: ภาษา
+  monster.bigblob: สไลม์เงายักษ์
+  monster.blob: สไลม์เงา
+  monster.colossus: ยักษ์สุริยคราส
+  monster.jelly: อิมป์ปีก
+  monster.phantom: จอมภูตมืด
+  monster.puff: ภูตผี
+  monster.shroom: โกเลมรูน
+  name.body: A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว
+  name.cancel: ยกเลิก
+  name.cooldown: เพิ่งเปลี่ยนชื่อไป ลองใหม่ภายหลัง
+  name.field: ชื่อ
+  name.invalid: ใช้ A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว
+  name.offline: เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่ภายหลัง
+  name.ok: ตกลง
+  name.placeholder: เช่น star_mage
+  name.renameTitle: เปลี่ยนชื่อ
+  name.saving: กำลังบันทึก…
+  name.skip: ไว้ทีหลัง
+  name.taken: ชื่อนี้มีคนใช้แล้ว
+  name.title: ตั้งชื่อเพื่อขึ้นอันดับ
+  objective.altar: จุดแท่นดารา
+  objective.altarIn: จุดแท่นดาราที่{area}
+  objective.elite: ชนะอีลีท 1 ตัว
+  objective.reach: ไปที่{area}
+  objective.vault: เปิดคลังผนึก
+  objective.vaultIn: เปิดคลังผนึกที่{area}
+  offer.card: '{name}, {change}, {effect}'
+  offer.count: จำนวน {from} → {to}
+  offer.damage: ดาเมจ {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: ฟื้นเลือด
+  offer.healName: รักษา
+  offer.level: Lv{from} → Lv{to}
+  offer.new: อาวุธใหม่
+  offer.stack: x{from} → x{to}
+  offer.title: เลือกรางวัล
+  offer.weapon.bubble: ลูกใหญ่ หมุนช้า กระแทกแรง
+  offer.weapon.lolly: ตีช้าแต่หนัก ดาเมจสูง
+  offer.weapon.star: ใบมีดหมุนเร็วรอบตัว
+  offer.weapon.yoyo: เหวี่ยงเข้าออก กวาดรอบตัว
+  offer.weapon.zap: ช็อตศัตรูด้วยสายฟ้าต่อเนื่อง
+  passive.guard: ดาเมจที่รับ −{percent}%
+  passive.regen: ฟื้น {amount}/วิ
+  passive.swift: ความเร็ว +{percent}%
+  passive.vigor: เลือดสูงสุด +{amount}
+  pause.build: บิลด์รอบนี้
+  pause.quit: กลับหน้าแรก
+  pause.resume: เล่นต่อ
+  pause.settings: ตั้งค่า
+  pause.title: พักเกม
+  pickup.guard: ตราพิทักษ์
+  pickup.haste: เข็มวายุ
+  pickup.might: ผลึกพลัง
+  pickup.multi: เครื่องรางดาวคู่
+  pickup.reach: วงแหวนกว้าง
+  pickup.regen: ใบไม้ฟื้นฟู
+  pickup.swift: รองเท้าขนนก
+  pickup.vigor: เครื่องรางชีวิต
+  popup.new: ได้ {weapon}
+  popup.objective: ภารกิจสำเร็จ!
+  popup.shard: รูน {have}/{need}
+  popup.starlight: แสงดาว ×{count}
+  result.best: ดีสุด {score} · ขาดอีก {diff}
+  result.bestCleared: 'ดีสุด: ผ่าน {score} แต้ม'
+  result.bestPlain: ดีสุด {score} แต้ม
+  result.build: บิลด์รอบนี้
+  result.clearTime: เวลาผ่าน {time}
+  result.cleared: ผ่านบททดสอบ
+  result.home: กลับหน้าแรก
+  result.killer: แพ้ให้ {name}
+  result.kills: ล้มมอนสเตอร์ {kills}
+  result.knockouts: ล้มเพื่อน {knockouts}
+  result.newBest: สถิติใหม่!
+  result.newBestBy: สถิติใหม่! มากกว่าเดิม {diff}
+  result.online.noName: ตั้งชื่อเพื่อให้แต้มนี้ขึ้นอันดับ
+  result.online.offline: ยังส่งไม่ได้ จะลองใหม่เมื่อเล่นครั้งถัดไป
+  result.online.placed: สัปดาห์นี้อันดับ {weekly} · ตลอดกาลอันดับ {allTime}
+  result.online.placedAllTime: ตลอดกาลอันดับ {allTime}
+  result.online.rejected: ตารางอันดับไม่รับผลการเล่นรอบนี้
+  result.online.sending: กำลังส่งแต้ม…
+  result.rank: 'อันดับ #{rank} / {of}'
+  result.retry: เล่นอีกครั้ง
+  result.score: คะแนน {score}
+  result.slain: คุณล้ม {name} ได้
+  result.tier: 'ไกลสุด: {area} อันตราย {tier}'
+  result.time: รอด {time}
+  result.title: จบรอบ
+  settings.back: กลับ
+  settings.haptics: 'การสั่น: {state}'
+  settings.language: 'ภาษา: {name}'
+  settings.motion: 'ลดภาพเคลื่อนไหว: {state}'
+  settings.music: เพลง
+  settings.name: 'ชื่อ: {name}'
+  settings.noName: ตั้งชื่อ
+  settings.off: ปิด
+  settings.on: เปิด
+  settings.sound: เสียง
+  settings.title: ตั้งค่า
+  settings.volume: '{name} {percent}%'
+  tip.damage: ดาเมจ {damage} · จำนวน {count}
+  tip.name: '{weapon}  Lv{level}'
+  tip.orbit: วงโคจร {radius} · กระแทก {knockback}
+  tip.zap: สายฟ้า {damage} · ระยะ {range}
+  title.best: ดีสุด {score} แต้ม · {time}
+  title.bestCleared: 'ดีสุด: ผ่าน {score} แต้ม · {time}'
+  title.board: อันดับ
+  title.loading: กำลังโหลด {percent}%
+  title.loadingName: กำลังโหลด
+  title.more: ถัดมา {scores}
+  title.name: ออร์บิท อะคาเดมี
+  title.none: ยังไม่มีสถิติ
+  title.retry: โหลดไม่สำเร็จ · แตะเพื่อลองใหม่
+  title.settings: ตั้งค่า
+  title.start: เริ่มผจญภัย
+  title.subtitle: ORBIT ACADEMY
+  touch.move: จอยเดิน
+  weapon.bubble: ลูกแก้วเวท
+  weapon.lolly: ตำราเวท
+  weapon.star: ดาบดารา
+  weapon.yoyo: วงล้อหมุน
+  weapon.zap: ผลึกพายุ
+  you: คุณ
+plurals:
+  hud.dashCooling:
+    other: พุ่ง · พร้อมใน {count} วิ
+  hud.magnet:
+    other: เครื่องรางแม่เหล็ก · อีก {count} วิ

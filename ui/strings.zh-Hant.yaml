@@ -1,0 +1,259 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/l10n.v1.json
+version: 1
+locale: zh-Hant
+strings:
+  area.courtyard: 學院中庭
+  area.forest: 魔法森林
+  area.ruins: 水晶遺跡
+  banner.final: 最終試煉 · {name}
+  banner.victory: 試煉通關！
+  banner.warning: 警告 · {name} 即將降臨
+  board.allTime: 總榜
+  board.back: 返回
+  board.empty: 還沒有人上榜，快來當第一名
+  board.gap: 中間省略的名次
+  board.join: 取名上榜
+  board.loading: 正在讀取排行榜…
+  board.mine: 你排第 {rank} 名 · 共 {total} 人
+  board.noName: 取個名字，你的成績就能上榜
+  board.offline: 無法連線到排行榜，請檢查網路後重試
+  board.player: 同學 {id}
+  board.retry: 重試
+  board.row: '{rank}. {name} {score} 分'
+  board.rowMe: '{rank}. {name}（你）{score} 分'
+  board.title: 排行榜
+  board.unranked: 你還沒有上榜 · 共 {total} 人
+  board.weekly: 本週
+  boost.count: 數量 +{count}
+  boost.damage: 傷害 +{percent}%
+  boost.reach: 距離 +{percent}%
+  boost.speed: 轉速 +{percent}%
+  bot.anan: 安安
+  bot.aura: 奧蘿
+  bot.cici: 茜茜
+  bot.didi: 蒂蒂
+  bot.eileen: 艾琳
+  bot.eve: 伊芙
+  bot.fifi: 菲菲
+  bot.fio: 菲奧
+  bot.kali: 卡莉
+  bot.kane: 凱恩
+  bot.keke: 珂珂
+  bot.kiki: 琪琪
+  bot.lala: 拉拉
+  bot.lia: 莉婭
+  bot.light: 萊特
+  bot.lolo: 洛洛
+  bot.loran: 洛蘭
+  bot.lulu: 露露
+  bot.mira: 米菈
+  bot.nana: 娜娜
+  bot.nini: 妮妮
+  bot.nox: 諾克斯
+  bot.rain: 雷恩
+  bot.selene: 賽琳
+  bot.sera: 塞拉
+  bot.thea: 希雅
+  bot.titi: 緹緹
+  bot.vin: 維恩
+  bot.vivi: 薇薇
+  bot.yiyi: 伊伊
+  confirm.body: 本局不會計入最佳紀錄
+  confirm.cancel: 繼續冒險
+  confirm.quit: 放棄本局
+  confirm.title: 放棄本局？
+  dir.e: 東
+  dir.n: 北
+  dir.ne: 東北
+  dir.nw: 西北
+  dir.s: 南
+  dir.se: 東南
+  dir.sw: 西南
+  dir.w: 西
+  hint.altar: 星輝祭壇：站進光圈守住它，點亮後三選一，還能獲得星輝
+  hint.boss: 首領出現：保持移動，擊敗它可得寶箱
+  hint.clash: 法器相撞會互相彈開
+  hint.final: 星輝越多，你對星蝕巨像的傷害越高
+  hint.lowhp: 生命危險：先避開魔物，找治癒藥水
+  hint.move.keys: 法器會自動攻擊靠近的魔物
+  hint.move.touch: 在螢幕左側拖曳移動，法器會自動攻擊
+  hint.objective: 跟著青色箭頭完成目標，一步步走向更遠的區域
+  hint.pickup.box: 寶箱：三選一，挑一項獎勵
+  hint.pickup.candy: 符文碎片：集滿符文槽，隨機一件法器升級
+  hint.pickup.guard: 守護盾徽：受到的傷害減少
+  hint.pickup.haste: 疾風徽章：所有法器轉得更快
+  hint.pickup.heart: 治癒藥水：恢復生命
+  hint.pickup.magnet: 引力護符：吸來附近的掉落物
+  hint.pickup.might: 力量結晶：所有法器傷害提升
+  hint.pickup.multi: 分身星飾：每種法器多一件
+  hint.pickup.reach: 擴環：所有法器的環繞更大
+  hint.pickup.regen: 再生靈葉：持續緩慢恢復生命
+  hint.pickup.swift: 輕靈羽靴：移動更快
+  hint.pickup.vigor: 生命護符：生命上限提升
+  hint.pickup.weapon: 拾到法器：獲得它，或升級已有的
+  hint.rival: 其他同學的法器也會傷到你，擊敗可得掉落物
+  hint.tier: 離起點越遠，魔物越強，獎勵也越好
+  hint.vault: 封印寶庫：擊敗守護的精英，寶庫就會打開
+  hud.area: '{area} · 危險 {tier}'
+  hud.arrow: 目標 {dir}方 距離 {dist}
+  hud.board.collapse: 收合排行榜
+  hud.board.expand: 展開排行榜
+  hud.dash: 衝刺
+  hud.dashKey: 空白鍵
+  hud.final: 星蝕巨像將在 {time} 後降臨
+  hud.hint: WASD / 方向鍵 移動
+  hud.hp: 生命 {hp}/{max}
+  hud.kills: 擊敗 {kills}
+  hud.level: Lv{level}
+  hud.map: 小地圖：{items}
+  hud.map.boss: 首領 {name} {dir}方 距離 {dist}
+  hud.map.collapse: 收合小地圖
+  hud.map.even: 勢均力敵
+  hud.map.expand: 展開小地圖
+  hud.map.landmark: '{name} {dir}方 距離 {dist}'
+  hud.map.none: 附近沒有同學和首領
+  hud.map.rival: 最近的同學 {name}（{standing}）{dir}方 距離 {dist}
+  hud.map.sep: ；
+  hud.map.stronger: 比你強
+  hud.map.weaker: 比你弱
+  hud.objective: 目標 {n}/{total} · {text}
+  hud.objectiveDone: 目標全部完成 · 探索{area}
+  hud.objectiveWait: 下一個目標 · {time} 後
+  hud.pause: 暫停
+  hud.power: 戰力 {power}/建議 {recommended} · 星輝 {starlight}/{need}
+  hud.row: '{rank}. {name} {score}'
+  hud.run: 試煉進度 {time} / {total}
+  hud.settings: 設定
+  hud.timer: '{time}'
+  hud.weapon: '{weapon} Lv{level}'
+  landmark.altar: 星輝祭壇
+  landmark.vault: 封印寶庫
+  language.system: 跟隨系統
+  language.title: 語言
+  monster.bigblob: 巨型暗影史萊姆
+  monster.blob: 暗影史萊姆
+  monster.colossus: 星蝕巨像
+  monster.jelly: 翼魔
+  monster.phantom: 幽冥領主
+  monster.puff: 幽靈
+  monster.shroom: 符文魔像
+  name.body: 3–20 個英文字母、數字、_ 或 -
+  name.cancel: 取消
+  name.cooldown: 剛改過名字，請稍後再試
+  name.field: 名字
+  name.invalid: 名字需要 3–20 個英文字母、數字、_ 或 -
+  name.offline: 無法連線到伺服器，請稍後再試
+  name.ok: 確定
+  name.placeholder: 例如 star_mage
+  name.renameTitle: 修改名字
+  name.saving: 正在儲存…
+  name.skip: 以後再說
+  name.taken: 這個名字已經有人用了
+  name.title: 取個名字，登上排行榜
+  objective.altar: 點亮星輝祭壇
+  objective.altarIn: 點亮{area}的星輝祭壇
+  objective.elite: 擊敗一隻精英
+  objective.reach: 前往{area}
+  objective.vault: 開啟封印寶庫
+  objective.vaultIn: 開啟{area}的封印寶庫
+  offer.card: '{name}，{change}，{effect}'
+  offer.count: 數量 {from} → {to}
+  offer.damage: 傷害 {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: 恢復生命
+  offer.healName: 治癒
+  offer.level: Lv{from} → Lv{to}
+  offer.new: 新法器
+  offer.stack: x{from} → x{to}
+  offer.title: 選擇一項獎勵
+  offer.weapon.bubble: 大球慢轉，擊退強
+  offer.weapon.lolly: 慢速重擊，傷害高
+  offer.weapon.star: 近身快轉的刀刃
+  offer.weapon.yoyo: 伸縮環繞，掃過一圈
+  offer.weapon.zap: 電擊並連鎖敵人
+  passive.guard: 減傷 {percent}%
+  passive.regen: 回復 {amount}/秒
+  passive.swift: 移速 +{percent}%
+  passive.vigor: 生命上限 +{amount}
+  pause.build: 本局配置
+  pause.quit: 返回標題
+  pause.resume: 繼續
+  pause.settings: 設定
+  pause.title: 暫停
+  pickup.guard: 守護盾徽
+  pickup.haste: 疾風徽章
+  pickup.might: 力量結晶
+  pickup.multi: 分身星飾
+  pickup.reach: 擴環
+  pickup.regen: 再生靈葉
+  pickup.swift: 輕靈羽靴
+  pickup.vigor: 生命護符
+  popup.new: 獲得 {weapon}
+  popup.objective: 目標完成！
+  popup.shard: 符文 {have}/{need}
+  popup.starlight: 星輝 ×{count}
+  result.best: 最佳 {score} 分 · 還差 {diff} 分
+  result.bestCleared: 最佳 通關 {score} 分
+  result.bestPlain: 最佳 {score} 分
+  result.build: 本局配置
+  result.clearTime: 通關時間 {time}
+  result.cleared: 試煉通關
+  result.home: 返回標題
+  result.killer: 擊倒你的是 {name}
+  result.kills: 擊敗魔物 {kills}
+  result.knockouts: 擊倒同學 {knockouts}
+  result.newBest: 新紀錄！
+  result.newBestBy: 新紀錄！比之前最佳高 {diff} 分
+  result.online.noName: 取個名字，成績就能登上排行榜
+  result.online.offline: 暫時無法提交，下次啟動時會自動重試
+  result.online.placed: 本週第 {weekly} 名 · 總榜第 {allTime} 名
+  result.online.placedAllTime: 總榜第 {allTime} 名
+  result.online.rejected: 這局成績沒有被排行榜接受
+  result.online.sending: 正在提交成績…
+  result.rank: '名次 #{rank} / {of}'
+  result.retry: 再來一局
+  result.score: 得分 {score}
+  result.slain: 你擊敗了 {name}
+  result.tier: 最遠到達 {area} 危險 {tier}
+  result.time: 存活時間 {time}
+  result.title: 挑戰結束
+  settings.back: 返回
+  settings.haptics: 震動：{state}
+  settings.language: 語言：{name}
+  settings.motion: 減少動態效果：{state}
+  settings.music: 音樂
+  settings.name: 名字：{name}
+  settings.noName: 取個名字
+  settings.off: 關
+  settings.on: 開
+  settings.sound: 音效
+  settings.title: 設定
+  settings.volume: '{name} {percent}%'
+  tip.damage: 傷害 {damage} · 數量 {count}
+  tip.name: '{weapon}  Lv{level}'
+  tip.orbit: 軌道 {radius} · 擊退 {knockback}
+  tip.zap: 雷擊 {damage} · 射程 {range}
+  title.best: 最佳 {score} 分 · {time}
+  title.bestCleared: 最佳 通關 {score} 分 · {time}
+  title.board: 排行榜
+  title.loading: 載入中 {percent}%
+  title.loadingName: 載入中
+  title.more: 其後 {scores}
+  title.name: 星環學院
+  title.none: 還沒有紀錄
+  title.retry: 載入失敗，點一下重試
+  title.settings: 設定
+  title.start: 開始冒險
+  title.subtitle: ORBIT ACADEMY
+  touch.move: 移動搖桿
+  weapon.bubble: 奧術法球
+  weapon.lolly: 魔導書
+  weapon.star: 星刃
+  weapon.yoyo: 迴旋輪
+  weapon.zap: 雷晶
+  you: 你
+plurals:
+  hud.dashCooling:
+    other: 衝刺 · {count} 秒後可用
+  hud.magnet:
+    other: 引力護符 {count} 秒

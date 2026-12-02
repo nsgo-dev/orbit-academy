@@ -1003,10 +1003,10 @@ func (g *orbitGame) drawLabels(d *core.Drawing, p projection, alpha float64) {
 			hp = core.RGB(0xff5d73)
 		}
 		d.SetFillColor(hp).BeginPath().RoundRect(vx-barW/2, top, barW*frac, barH, 2).Fill()
-		name := pl.Name
+		name := g.ui.botName(pl.Name)
 		col := colorWhite
 		if pl.ID == g.run.human {
-			col = colorGold
+			name, col = g.ui.t("you"), colorGold
 		}
 		textOutlined(d, name, vx, top-8, nameFont, col, colorNavy, 3)
 	}

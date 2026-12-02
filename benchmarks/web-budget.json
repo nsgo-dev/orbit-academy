@@ -1,7 +1,7 @@
 {
   "target": ".",
   "ldflags": "-s -w",
-  "max_raw_bytes": 33272953,
-  "max_gzip_bytes": 8005917,
-  "note": "WebAssembly size budget for the game (GOOS=js GOARCH=wasm -trimpath -ldflags=\"-s -w\"), checked by go tool game size in CI. Baseline measured 2026-12-01: 30.22 MiB raw / 7.27 MiB gzipped; the budget adds 5% headroom."
+  "max_raw_bytes": 34488153,
+  "max_gzip_bytes": 8288760,
+  "note": "WebAssembly size budget for the game (GOOS=js GOARCH=wasm -trimpath -ldflags=\"-s -w\"), checked by go tool game size in CI. Baseline measured 2026-12-01: 30.22 MiB raw / 7.27 MiB gzipped, with 5% headroom. Raised 2026-12-02 for the sixteen languages (#43), measured at 31.85 MiB raw / 7.67 MiB gzipped: the language menu's flags link NSGo's SVG renderer (about 0.5 MiB raw / 0.12 MiB gzipped with the flags) and the fourteen new string tables about 0.12 MiB raw. Re-measured 2026-12-02 after merging the online leaderboard (#44) into the sixteen languages: 32.25 MiB raw (33811915 B) / 7.75 MiB gzipped (8126235 B); the budget adds 2% headroom."
 }

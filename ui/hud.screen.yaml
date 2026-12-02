@@ -29,7 +29,7 @@ nodes:
         textColor: '#ffffff'
       - id: kills_phone
         type: label
-        width: 84
+        width: 120
         textKey: hud.kills
         fontSize: 14
         textColor: '#ffd76a'
@@ -41,7 +41,6 @@ nodes:
       "y": 6
     width: 44
     height: 44
-    textKey: hud.pause
     focusOrder: 1
     touchHitSize: 48
     deviceClasses:
@@ -174,7 +173,7 @@ nodes:
         cornerRadius: 12
       - id: kills_tablet
         type: label
-        width: 136
+        width: 176
         padding:
           top: 6
           right: 14
@@ -193,7 +192,6 @@ nodes:
       "y": 10
     width: 52
     height: 52
-    textKey: hud.pause
     focusOrder: 2
     touchHitSize: 52
     deviceClasses:
@@ -326,7 +324,7 @@ nodes:
         cornerRadius: 12
       - id: kills_desktop
         type: label
-        width: 120
+        width: 160
         padding:
           top: 5
           right: 12
@@ -352,7 +350,6 @@ nodes:
         type: button
         width: 40
         height: 40
-        textKey: hud.settings
         focusOrder: 3
         fontSize: 12
         textColor: '#ffffff'
@@ -362,7 +359,6 @@ nodes:
         type: button
         width: 40
         height: 40
-        textKey: hud.pause
         focusOrder: 4
         fontSize: 12
         textColor: '#ffffff'
@@ -474,7 +470,7 @@ nodes:
     offset:
       x: 14
       "y": 14
-    width: 124
+    width: 190
     padding:
       top: 6
       right: 12
@@ -506,7 +502,7 @@ nodes:
         cornerRadius: 10
       - id: area_phone
         type: label
-        width: 130
+        width: 180
         padding:
           top: 2
           right: 8
@@ -535,7 +531,7 @@ nodes:
         cornerRadius: 12
       - id: area_tablet
         type: label
-        width: 166
+        width: 230
         padding:
           top: 3
           right: 12
@@ -565,7 +561,7 @@ nodes:
         cornerRadius: 11
       - id: area_desktop
         type: label
-        width: 148
+        width: 210
         padding:
           top: 3
           right: 12
@@ -588,7 +584,7 @@ nodes:
     children:
       - id: objective_phone
         type: label
-        width: 236
+        width: 320
         padding:
           top: 2
           right: 8
@@ -601,7 +597,7 @@ nodes:
         cornerRadius: 10
       - id: final_phone
         type: label
-        width: 236
+        width: 320
         padding:
           top: 2
           right: 8
@@ -663,7 +659,7 @@ nodes:
         cornerRadius: 12
       - id: power_tablet
         type: label
-        width: 440
+        width: 480
         padding:
           top: 3
           right: 12

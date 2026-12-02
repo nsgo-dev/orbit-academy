@@ -10,6 +10,7 @@ tool (
 require (
 	github.com/nsgo-dev/game v0.3.1-0.20261201044651-9543faa868f4
 	github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261201143203-0c3fce3fb276
+	github.com/nsgo-dev/nsgo-icons-flags v0.1.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/time v0.15.0
 )

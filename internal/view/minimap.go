@@ -451,6 +451,7 @@ func (g *orbitGame) drawMapButton(d *core.Drawing, b core.Bounds) {
 
 // mapSummaryKey is what the radar's screen reader summary says, so it is worded again only when that changes.
 type mapSummaryKey struct {
+	// rival is the nearest student's name, which for a bot is the ID of a name in the string tables, and boss the nearest boss's monster ID: IDs, so wording the key each frame allocates nothing.
 	rival, boss         string
 	rivalKind           blipKind
 	rivalDir, bossDir   int
@@ -493,7 +494,7 @@ func (g *orbitGame) mapSummary(h *sim.PlayerState, c sim.Vec) string {
 		}
 		if dd := m.Pos.DistSq(c); dd < best {
 			best = dd
-			key.boss = g.data.Monsters[m.Kind].Name
+			key.boss = g.data.Monsters[m.Kind].ID
 			key.bossDir, key.bossDist = compassOf(m.Pos.X-c.X, m.Pos.Y-c.Y), roundTo(math.Sqrt(dd), mapSummaryStep)
 		}
 	}
@@ -517,11 +518,11 @@ func (g *orbitGame) mapSummary(h *sim.PlayerState, c sim.Vec) string {
 	t := g.ui.t
 	var items []string
 	if key.rival != "" {
-		items = append(items, t("hud.map.rival", l10n.Param("name", key.rival), l10n.Param("standing", t(standingKeys[key.rivalKind-blipWeaker])),
+		items = append(items, t("hud.map.rival", l10n.Param("name", g.ui.botName(key.rival)), l10n.Param("standing", t(standingKeys[key.rivalKind-blipWeaker])),
 			l10n.Param("dir", t(compass[key.rivalDir])), l10n.Param("dist", key.rivalDist)))
 	}
 	if key.boss != "" {
-		items = append(items, t("hud.map.boss", l10n.Param("name", key.boss), l10n.Param("dir", t(compass[key.bossDir])), l10n.Param("dist", key.bossDist)))
+		items = append(items, t("hud.map.boss", l10n.Param("name", t("monster."+key.boss)), l10n.Param("dir", t(compass[key.bossDir])), l10n.Param("dist", key.bossDist)))
 	}
 	if key.mark != "" {
 		items = append(items, t("hud.map.landmark", l10n.Param("name", t(key.mark)), l10n.Param("dir", t(compass[key.markDir])), l10n.Param("dist", key.markDist)))

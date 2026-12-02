@@ -75,6 +75,8 @@ github.com/nsgo-dev/goja v0.1.0-nsgo.2.0.20261122032045-fee2b34506fc h1:+NcUDZPr
 github.com/nsgo-dev/goja v0.1.0-nsgo.2.0.20261122032045-fee2b34506fc/go.mod h1:a8RchL/4Hq7YGP5XrWPTMOEFFyo2J6qe8GLHZQNRxxo=
 github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261201143203-0c3fce3fb276 h1:ZOVEjBv5I1anEkNH/CiwL8xDq2jCgNXBIHpmUO1QH/g=
 github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261201143203-0c3fce3fb276/go.mod h1:Smk9YPIEtxTxFroiB669qbvhBa1qDNRLnBDH5ksKv0g=
+github.com/nsgo-dev/nsgo-icons-flags v0.1.0 h1:AClYz6v6KRbitH2mu1gIOqeWPnKSOJ1Yc/2Olse46uo=
+github.com/nsgo-dev/nsgo-icons-flags v0.1.0/go.mod h1:rxY9SxgpIZmPNcVqnb9SfPN1m+QLkFJCQQ/Q6Ryyrq4=
 github.com/pb33f/go-yaml v0.2.0 h1:t9fYMVk2BGlBIu6L07gryB+gOWt8rjEJO7e/jdBSqCo=
 github.com/pb33f/go-yaml v0.2.0/go.mod h1:QvWdkHP5VjFYAeHMQUkaPQqREaQnBNOXmWzAjNrnSdo=
 github.com/pb33f/jsonpath v0.8.5 h1:wsbwJbz6MPUTy5fAtiIlOyQb3oblaa5M7qjtdz6orPw=

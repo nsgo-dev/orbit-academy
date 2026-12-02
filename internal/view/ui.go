@@ -14,11 +14,8 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// uiLocale is the locale of the game's strings.
-const uiLocale = "zh-Hans"
-
 // screenFiles are the screens the game builds, by name.
-var screenFiles = []string{"hud", "title", "pause", "confirm", "settings", "result", "offer", "name", "board"}
+var screenFiles = []string{"hud", "title", "pause", "confirm", "settings", "language", "result", "offer", "name", "board"}
 
 // uiTheme is the look of the HUD and menus: dark navy panels with thin gold trim and rounded corners, white text, gold highlights.
 func uiTheme() gameui.Theme {
@@ -37,20 +34,41 @@ func uiTheme() gameui.Theme {
 	th.CornerRadius = 12
 	th.BorderWidth = 1.5
 	th.FocusWidth = 2.5
+	th.TextDrawer = drawFittedText
 	return th
 }
 
-// loadCatalog reads the game's string table from files.
-func loadCatalog(files fs.FS) (*l10n.Catalog, error) {
-	data, err := fs.ReadFile(files, "ui/strings."+uiLocale+".yaml")
-	if err != nil {
-		return nil, err
+// drawFittedText draws a label's or a button's text as gameui would, set smaller when it is too wide for its box (fitFont), so a long translation or a long name it holds stays inside.
+func drawFittedText(d *core.Drawing, p gameui.TextDrawParams) {
+	b := p.Bounds
+	left, right := float32(b.Origin.X), float32(b.Origin.X+b.Size.Width)
+	var width float32
+	switch p.Align {
+	case core.TextAlignCenter:
+		width = right - left - 2*textInset
+	case core.TextAlignEnd, core.TextAlignRight:
+		width = p.X - left - textInset
+	default:
+		// The text starts at its box's left padding; the same padding is kept on the right.
+		width = right - p.X - (p.X - left)
 	}
-	cat := l10n.NewCatalog(uiLocale)
-	if err := cat.LoadYAML(data); err != nil {
-		return nil, err
+	d.SetFillColor(p.Color).SetTextAlign(p.Align).SetTextBaseline(p.Baseline)
+	d.FillText(p.Text, p.X, p.Y, fitFont(d, p.Text, p.Font, width))
+}
+
+// textInset is the least room drawFittedText keeps between centred or end-aligned text and its box's edge.
+const textInset = 4
+
+// iconKeys are the keys of the names of the HUD's icon buttons, which draw an icon in place of their text: the name is what screen readers say.
+var iconKeys = map[string]string{"pause_phone": "hud.pause", "pause_tablet": "hud.pause", "pause_desktop": "hud.pause", "settings_desktop": "hud.settings"}
+
+// nameIcons names the HUD's icon buttons in the screens' language.
+func (s *screens) nameIcons() {
+	for id, key := range iconKeys {
+		if b := button(s.hud, id); b != nil {
+			b.Text = s.t(key)
+		}
 	}
-	return cat, nil
 }
 
 // loadScreenDoc reads one screen file from files.
@@ -64,22 +82,29 @@ func loadScreenDoc(files fs.FS, name string) (*gameui.ScreenDoc, error) {
 
 // screens are the built HUD and menus.
 type screens struct {
-	cat                        *l10n.Catalog
+	cat *l10n.Catalog
+	// locale is the language the screens are in, one of languages' tags.
+	locale                     string
 	theme                      gameui.Theme
 	byName                     map[string]*gameui.BuiltScreen
 	hud, title, pause, confirm *gameui.BuiltScreen
 	settings, result, offer    *gameui.BuiltScreen
+	// language is the language menu.
+	language *gameui.BuiltScreen
 	// name is the name prompt and board the leaderboard view (online.go).
 	name, board *gameui.BuiltScreen
-	class       gameui.DeviceClass
+	// chosen is the language the player chose, "" when they follow the system's; the language menu marks its button.
+	chosen string
+	class  gameui.DeviceClass
 	// ids are the current class's HUD node ids, built once per class rather than on every step and frame.
 	ids hudIDs
 	// shown is what the HUD labels show now, so a step only formats the ones whose values changed.
 	shown hudShown
 	// music and sound are the settings' volume sliders, in percent.
 	music, sound *gameui.Slider
-	// sliderNames name each slider for screen readers and its label.
+	// sliderNames name each slider for screen readers and its label, and sliderKeys are the keys of the names.
 	sliderNames map[*gameui.Slider]string
+	sliderKeys  []sliderKey
 }
 
 // hudIDs are the node ids of one device class's HUD.
@@ -130,16 +155,54 @@ func (s *screens) buildIDs() {
 	s.shown = hudShown{}
 }
 
-// t returns the string key names.
-func (s *screens) t(key string, args ...l10n.Arg) string { return s.cat.T(uiLocale, key, args...) }
+// t returns the string key names in the screens' language.
+func (s *screens) t(key string, args ...l10n.Arg) string { return s.cat.T(s.locale, key, args...) }
 
-// buildScreens builds every screen for a device class, calling the actions onClick names by node ID.
-func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func()) (*screens, error) {
+// plural returns the string key names in the screens' language, in the plural form the language takes for count, which fills in its {count}.
+func (s *screens) plural(key string, count int, args ...l10n.Arg) string {
+	return s.cat.Plural(s.locale, key, count, args...)
+}
+
+// num writes a whole number as the screens' language groups its digits: 12,345 in English, 12.345 in German, 12 345 in French.
+func (s *screens) num(n int) string { return l10n.FormatNumber(s.locale, float64(n), 0) }
+
+// decimal writes v rounded to two decimal places, with no trailing zeros, in the screens' language: 0.5 in English, 0,5 in German.
+func (s *screens) decimal(v float64) string {
+	v = math.Round(v*100) / 100
+	places := 0
+	for places < 2 && math.Abs(v*math.Pow10(places)-math.Round(v*math.Pow10(places))) > 1e-9 {
+		places++
+	}
+	return l10n.FormatNumber(s.locale, v, places)
+}
+
+// weaponName, monsterName and areaName name a weapon, a monster and an area in the screens' language.
+func (s *screens) weaponName(d *sim.Data, k sim.WeaponKind) string {
+	return s.t("weapon." + d.Weapons[k].ID)
+}
+
+func (s *screens) monsterName(d *sim.Data, k sim.MonsterKind) string {
+	return s.t("monster." + d.Monsters[k].ID)
+}
+
+func (s *screens) areaName(tier int) string { return s.t("area." + areas[areaOf(tier)]) }
+
+// botName says a student's name, which the sim keeps as the ID of a name in the string tables ("lia", "lulu"), in the screens' language; a name that is no such ID, as tests give, shows as it is.
+func (s *screens) botName(name string) string {
+	key := "bot." + name
+	if !s.cat.Has(s.locale, key) {
+		return name
+	}
+	return s.t(key)
+}
+
+// buildScreens builds every screen for a device class in a language, calling the actions onClick names by node ID.
+func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick map[string]func()) (*screens, error) {
 	cat, err := loadCatalog(files)
 	if err != nil {
 		return nil, err
 	}
-	s := &screens{cat: cat, theme: uiTheme(), byName: map[string]*gameui.BuiltScreen{}, class: class}
+	s := &screens{cat: cat, locale: locale, theme: uiTheme(), byName: map[string]*gameui.BuiltScreen{}, class: class}
 	for _, name := range screenFiles {
 		doc, err := loadScreenDoc(files, name)
 		if err != nil {
@@ -149,7 +212,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 		b, err := gameui.BuildScreen(doc, gameui.ScreenBuildOptions{
 			DeviceClass: class,
 			Catalog:     cat,
-			Locale:      uiLocale,
+			Locale:      locale,
 			Theme:       &th,
 			OnClick:     onClick,
 		})
@@ -162,6 +225,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 		s.byName[name] = b
 	}
 	s.hud, s.title, s.pause, s.confirm, s.settings, s.result, s.offer = s.byName["hud"], s.byName["title"], s.byName["pause"], s.byName["confirm"], s.byName["settings"], s.byName["result"], s.byName["offer"]
+	s.language = s.byName["language"]
 	s.name, s.board = s.byName["name"], s.byName["board"]
 	s.sliderNames = map[*gameui.Slider]string{}
 	if s.music, err = s.volumeSlider("music", "settings.music"); err != nil {
@@ -170,7 +234,10 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 	if s.sound, err = s.volumeSlider("sound", "settings.sound"); err != nil {
 		return nil, err
 	}
-	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title", "name_title", "name_body", "name_error", "board_title", "board_status"} {
+	if err := s.setupLanguages(); err != nil {
+		return nil, err
+	}
+	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "language_title", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title", "name_title", "name_body", "name_error", "board_title", "board_status"} {
 		for _, b := range s.byName {
 			if l, ok := b.Widget(id).(*gameui.Label); ok {
 				l.TextAlign = core.TextAlignCenter
@@ -185,6 +252,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, onClick map[string]func
 	if b, ok := s.hud.Widget("settings_desktop").(*gameui.Button); ok {
 		b.TextDrawer = drawGearIcon
 	}
+	s.nameIcons()
 	s.buildIDs()
 	return s, nil
 }
@@ -196,13 +264,13 @@ func (s *screens) volumeSlider(id, nameKey string) (*gameui.Slider, error) {
 	if old == nil {
 		return nil, fmt.Errorf("screen settings: no button %s for the %s slider", id, id)
 	}
-	name := s.t(nameKey)
 	sl := &gameui.Slider{Min: 0, Max: fullVolume, Step: 10, Value: fullVolume, Width: old.Width, Height: old.Height, Font: old.Font}
-	// The label is laid out at its widest, so the track stays put as the percent changes, and drawn with the percent the slider holds. The slider has no value text of its own, and its track starts after the label (https://github.com/nsgo-dev/game/issues/2787).
-	sl.Label = s.volumeText(name, fullVolume) + "\u3000"
 	sl.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) {
 		d.SetFillColor(p.Color).SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
-		d.FillText(s.volumeText(name, int(math.Round(float64(sl.Value)))), p.X+8, p.Y, p.Font)
+		// The label shrinks to the room the slider leaves before its track, which it caps at under half its width, so a long name in another language does not run under the knob.
+		text := s.volumeText(s.sliderNames[sl], int(math.Round(float64(sl.Value))))
+		x := p.X + 8
+		d.FillText(text, x, p.Y, fitFont(d, text, p.Font, float32(sl.TrackBounds().Origin.X)-x-4))
 	}
 	bg, r := old.Background, old.CornerRadius
 	sl.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
@@ -237,8 +305,39 @@ func (s *screens) volumeSlider(id, nameKey string) (*gameui.Slider, error) {
 	for i, w := range b.FocusOrder {
 		b.Navigator.SetOverrides(w, gameui.NavOverrides{Up: b.FocusOrder[(i-1+n)%n], Down: b.FocusOrder[(i+1)%n]})
 	}
-	s.sliderNames[sl] = name
+	s.sliderKeys = append(s.sliderKeys, sliderKey{sl, nameKey})
+	s.nameSlider(sl, nameKey)
 	return sl, nil
+}
+
+// sliderKey is a volume slider and the key of its name.
+type sliderKey struct {
+	slider *gameui.Slider
+	key    string
+}
+
+// nameSlider names a volume slider in the screens' language. The label is laid out at its widest, so the track stays put as the percent changes, and drawn with the percent the slider holds. The slider has no value text of its own, and its track starts after the label (https://github.com/nsgo-dev/game/issues/2787).
+func (s *screens) nameSlider(sl *gameui.Slider, nameKey string) {
+	name := s.t(nameKey)
+	s.sliderNames[sl] = name
+	sl.Label = s.volumeText(name, fullVolume) + "\u3000"
+}
+
+// setLocale puts every screen into another language: the texts the screen files name and the sliders' names now, the HUD's labels at their next fill. The texts the game fills in itself are the caller's to fill again.
+func (s *screens) setLocale(locale string) {
+	if locale == s.locale {
+		return
+	}
+	s.locale = locale
+	for _, b := range s.byName {
+		b.ApplyCatalog(s.cat, locale)
+	}
+	for _, sk := range s.sliderKeys {
+		s.nameSlider(sk.slider, sk.key)
+	}
+	s.nameLanguages()
+	s.nameIcons()
+	s.shown = hudShown{}
 }
 
 // volumeText is a volume slider's label: its name and percent.
@@ -420,7 +519,7 @@ func (g *orbitGame) syncHUD() {
 		shown = 3
 	}
 	rowText := func(row hudRow) string {
-		return s.t("hud.row", l10n.Param("rank", row.rank), l10n.Param("name", row.name), l10n.Param("score", row.score))
+		return s.t("hud.row", l10n.Param("rank", row.rank), l10n.Param("name", row.name), l10n.Param("score", s.num(row.score)))
 	}
 	for i := range boardRows {
 		l := label(s.hud, s.ids.rows[i])
@@ -432,7 +531,7 @@ func (g *orbitGame) syncHUD() {
 			continue
 		}
 		p := board[i]
-		row := hudRow{rank: i + 1, score: r.view.Score(p), name: p.Name}
+		row := hudRow{rank: i + 1, score: r.view.Score(p), name: g.playerName(&p)}
 		if !s.shown.valid || row != s.shown.rows[i] {
 			l.Text = rowText(row)
 			s.shown.rows[i] = row
@@ -444,7 +543,7 @@ func (g *orbitGame) syncHUD() {
 	}
 	if l := label(s.hud, s.ids.rowYou); l != nil {
 		l.Hidden = rank <= shown
-		you := hudRow{rank: rank, score: r.view.Score(h), name: h.Name}
+		you := hudRow{rank: rank, score: r.view.Score(h), name: g.playerName(&h)}
 		if !l.Hidden && (!s.shown.valid || you != s.shown.you) {
 			l.Text = rowText(you)
 			s.shown.you = you
@@ -523,7 +622,7 @@ func (g *orbitGame) drawSlots(d *core.Drawing) {
 				font := core.Font{Size: core.Points(max(11, sz*0.28)), Weight: core.FontWeightBold}
 				d.SetTextAlign(core.TextAlignCenter)
 				d.SetTextBaseline(core.BaselineMiddle)
-				textOutlined(d, fmt.Sprintf("Lv%d", wp.Level), x+sz/2, y+sz-float32(font.Size)/2-pipInset, font, colorGold, colorNavy, 3)
+				textOutlined(d, s.t("hud.level", l10n.Param("level", wp.Level)), x+sz/2, y+sz-float32(font.Size)/2-pipInset, font, colorGold, colorNavy, 3)
 			} else {
 				drawImage(d, img, x+sz/2, y+sz*0.43, wdt, 0, false)
 				py := y + sz - pip - pipInset
@@ -599,14 +698,15 @@ func (g *orbitGame) drawTooltip(d *core.Drawing, safe core.Edges) {
 	wp := h.Weapons[slot]
 	wd := &g.data.Weapons[wp.Kind]
 	lv := &wd.Levels[wp.Level-1]
+	whole := func(v float64) string { return s.num(int(math.Round(v))) }
 	lines := []string{
-		fmt.Sprintf("%s  Lv%d", wd.Name, wp.Level),
-		fmt.Sprintf("伤害 %.0f · 数量 %d", lv.Damage, lv.Count),
+		s.t("tip.name", l10n.Param("weapon", s.weaponName(g.data, wp.Kind)), l10n.Param("level", wp.Level)),
+		s.t("tip.damage", l10n.Param("damage", whole(lv.Damage)), l10n.Param("count", lv.Count)),
 	}
 	if wp.Kind == sim.WeaponZap {
-		lines = append(lines, fmt.Sprintf("雷击 %.0f · 射程 %.0f", lv.ZapDamage, lv.ZapRange))
+		lines = append(lines, s.t("tip.zap", l10n.Param("damage", whole(lv.ZapDamage)), l10n.Param("range", whole(lv.ZapRange))))
 	} else {
-		lines = append(lines, fmt.Sprintf("轨道 %.0f · 击退 %.0f", lv.Radius, lv.Knockback))
+		lines = append(lines, s.t("tip.orbit", l10n.Param("radius", whole(lv.Radius)), l10n.Param("knockback", whole(lv.Knockback))))
 	}
 	b := s.hud.Widget(s.ids.slots[slot]).Bounds()
 	font := core.Font{Size: 13, Weight: core.FontWeightSemibold}
@@ -691,7 +791,7 @@ func (g *orbitGame) hudNodes(d *core.Drawing, h sim.PlayerState) {
 	}
 	if b, ok := g.magnetBounds(h); ok {
 		d.Node(core.CanvasNode{ID: "magnet", TestID: "magnet", Bounds: b, Role: core.RoleText,
-			Label: s.t("hud.magnet", l10n.Param("seconds", int(math.Ceil(float64(h.MagnetTicks)/float64(g.data.World.TickRate)))))})
+			Label: s.plural("hud.magnet", int(math.Ceil(float64(h.MagnetTicks)/float64(g.data.World.TickRate))))})
 	}
 	for _, c := range g.boostChips(h) {
 		id := "boost-"
@@ -709,7 +809,7 @@ func (g *orbitGame) hudNodes(d *core.Drawing, h sim.PlayerState) {
 			continue
 		}
 		d.Node(core.CanvasNode{ID: s.ids.slots[i], TestID: s.ids.slots[i], Bounds: w.Bounds(), Role: core.RoleButton,
-			Label: s.t("hud.weapon", l10n.Param("weapon", g.data.Weapons[wp.Kind].Name), l10n.Param("level", wp.Level))})
+			Label: s.t("hud.weapon", l10n.Param("weapon", s.weaponName(g.data, wp.Kind)), l10n.Param("level", wp.Level))})
 	}
 	if s.class == gameui.DevicePhone {
 		if w := s.hud.Widget(s.ids.board); w != nil && w.Bounds().Size.Width > 0 {

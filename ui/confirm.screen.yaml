@@ -18,19 +18,19 @@ nodes:
     children:
       - id: confirm_title
         type: label
-        width: 220
+        width: 280
         textKey: confirm.title
         fontSize: 22
         textColor: '#ffd76a'
       - id: confirm_body
         type: label
-        width: 220
+        width: 280
         textKey: confirm.body
         fontSize: 14
         textColor: '#c7d0e8'
       - id: confirm_cancel
         type: button
-        width: 220
+        width: 280
         height: 46
         textKey: confirm.cancel
         focusOrder: 1
@@ -41,7 +41,7 @@ nodes:
         cornerRadius: 12
       - id: confirm_quit
         type: button
-        width: 220
+        width: 280
         height: 46
         textKey: confirm.quit
         focusOrder: 2

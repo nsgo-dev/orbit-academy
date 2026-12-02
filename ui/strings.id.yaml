@@ -1,0 +1,259 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/l10n.v1.json
+version: 1
+locale: id
+strings:
+  area.courtyard: Halaman Akademi
+  area.forest: Hutan Ajaib
+  area.ruins: Reruntuhan Kristal
+  banner.final: Ujian Akhir · {name}
+  banner.victory: Ujian Selesai!
+  banner.warning: Awas · {name} datang
+  board.allTime: Sepanjang Masa
+  board.back: Kembali
+  board.empty: Belum ada yang masuk peringkat. Jadilah yang pertama!
+  board.gap: Peringkat di antaranya disembunyikan
+  board.join: Ikut
+  board.loading: Memuat peringkat…
+  board.mine: 'Peringkatmu #{rank} dari {total}'
+  board.noName: Pilih nama agar poinmu masuk peringkat
+  board.offline: Tidak bisa terhubung ke peringkat. Periksa koneksi lalu coba lagi.
+  board.player: Murid {id}
+  board.retry: Coba Lagi
+  board.row: '{rank}. {name} {score} poin'
+  board.rowMe: '{rank}. {name} (kamu) {score} poin'
+  board.title: Peringkat
+  board.unranked: Kamu belum masuk peringkat · total {total}
+  board.weekly: Minggu Ini
+  boost.count: Jumlah +{count}
+  boost.damage: Damage +{percent}%
+  boost.reach: Jangkauan +{percent}%
+  boost.speed: Putaran +{percent}%
+  bot.anan: Anan
+  bot.aura: Aura
+  bot.cici: Cici
+  bot.didi: Didi
+  bot.eileen: Eileen
+  bot.eve: Eve
+  bot.fifi: Fifi
+  bot.fio: Fio
+  bot.kali: Kali
+  bot.kane: Kane
+  bot.keke: Coco
+  bot.kiki: Kiki
+  bot.lala: Lala
+  bot.lia: Lia
+  bot.light: Light
+  bot.lolo: Lolo
+  bot.loran: Loran
+  bot.lulu: Lulu
+  bot.mira: Mira
+  bot.nana: Nana
+  bot.nini: Nini
+  bot.nox: Nox
+  bot.rain: Rain
+  bot.selene: Selene
+  bot.sera: Sera
+  bot.thea: Thea
+  bot.titi: Titi
+  bot.vin: Vin
+  bot.vivi: Vivi
+  bot.yiyi: Ivy
+  confirm.body: Ronde ini tak masuk rekor terbaikmu
+  confirm.cancel: Lanjut
+  confirm.quit: Menyerah
+  confirm.title: Menyerah di ronde ini?
+  dir.e: timur
+  dir.n: utara
+  dir.ne: timur laut
+  dir.nw: barat laut
+  dir.s: selatan
+  dir.se: tenggara
+  dir.sw: barat daya
+  dir.w: barat
+  hint.altar: 'Altar Bintang: berdiri di lingkarannya untuk menyalakannya, lalu pilih 1 dari 3 dan dapatkan Starlight'
+  hint.boss: 'Bos muncul: terus bergerak, kalahkan untuk dapat peti'
+  hint.clash: Senjata saling memantul saat bertabrakan
+  hint.final: Makin banyak Starlight, makin keras seranganmu ke Kolosus Gerhana
+  hint.lowhp: 'Nyawa tipis: hindari monster dan cari Ramuan Penyembuh'
+  hint.move.keys: Senjatamu otomatis menyerang monster di dekatmu
+  hint.move.touch: Geser di sisi kiri layar untuk bergerak; senjatamu menyerang otomatis
+  hint.objective: Ikuti panah biru untuk menyelesaikan misi dan menuju area yang lebih jauh
+  hint.pickup.box: 'Peti: pilih 1 dari 3 hadiah'
+  hint.pickup.candy: 'Pecahan Rune: isi bar rune untuk meningkatkan senjata acak'
+  hint.pickup.guard: 'Lambang Perisai: kurangi damage yang diterima'
+  hint.pickup.haste: 'Lencana Angin: semua senjata berputar lebih cepat'
+  hint.pickup.heart: 'Ramuan Penyembuh: memulihkan nyawa'
+  hint.pickup.magnet: 'Jimat Magnet: menarik item di sekitar'
+  hint.pickup.might: 'Kristal Kekuatan: semua senjata makin kuat'
+  hint.pickup.multi: 'Jimat Bintang Kembar: +1 untuk tiap senjata'
+  hint.pickup.reach: 'Cincin Luas: orbit semua senjata makin lebar'
+  hint.pickup.regen: 'Daun Pemulih: pulihkan nyawa perlahan'
+  hint.pickup.swift: 'Sepatu Bulu: bergerak lebih cepat'
+  hint.pickup.vigor: 'Amulet Kehidupan: menambah nyawa maksimal'
+  hint.pickup.weapon: 'Senjata ditemukan: ambil, atau tingkatkan yang sudah ada'
+  hint.rival: Senjata murid lain juga bisa melukaimu; kalahkan mereka untuk dapat item
+  hint.tier: Makin jauh dari awal, makin kuat monster dan makin bagus hadiahnya
+  hint.vault: 'Brankas Segel: kalahkan elite penjaganya untuk membukanya'
+  hud.area: '{area} · Bahaya {tier}'
+  hud.arrow: Misi di {dir}, jarak {dist}
+  hud.board.collapse: Tutup peringkat
+  hud.board.expand: Buka peringkat
+  hud.dash: Lari
+  hud.dashKey: Spasi
+  hud.final: Kolosus Gerhana tiba dalam {time}
+  hud.hint: WASD / panah untuk bergerak
+  hud.hp: Nyawa {hp}/{max}
+  hud.kills: Tumbang {kills}
+  hud.level: Lv{level}
+  hud.map: 'Peta mini: {items}'
+  hud.map.boss: Bos {name}, di {dir}, jarak {dist}
+  hud.map.collapse: Tutup peta mini
+  hud.map.even: seimbang
+  hud.map.expand: Buka peta mini
+  hud.map.landmark: '{name}, di {dir}, jarak {dist}'
+  hud.map.none: Tak ada teman atau bos di dekatmu
+  hud.map.rival: Teman terdekat {name} ({standing}), di {dir}, jarak {dist}
+  hud.map.sep: '; '
+  hud.map.stronger: lebih kuat darimu
+  hud.map.weaker: lebih lemah darimu
+  hud.objective: Misi {n}/{total} · {text}
+  hud.objectiveDone: Semua misi selesai · Jelajahi {area}
+  hud.objectiveWait: Misi berikutnya {time}
+  hud.pause: Jeda
+  hud.power: Daya {power}/{recommended} · Starlight {starlight}/{need}
+  hud.row: '{rank}. {name} {score}'
+  hud.run: Ujian {time} / {total}
+  hud.settings: Pengaturan
+  hud.timer: '{time}'
+  hud.weapon: '{weapon} Lv{level}'
+  landmark.altar: Altar Bintang
+  landmark.vault: Brankas Segel
+  language.system: Bahasa sistem
+  language.title: Bahasa
+  monster.bigblob: Slime Bayangan Raksasa
+  monster.blob: Slime Bayangan
+  monster.colossus: Kolosus Gerhana
+  monster.jelly: Imp Bersayap
+  monster.phantom: Raja Arwah
+  monster.puff: Hantu
+  monster.shroom: Golem Rune
+  name.body: '3–20 karakter: A–Z, 0–9, _ atau -'
+  name.cancel: Batal
+  name.cooldown: Kamu baru saja ganti nama. Coba lagi nanti.
+  name.field: Nama
+  name.invalid: 'Gunakan 3–20 karakter: A–Z, 0–9, _ atau -'
+  name.offline: Server tidak terjangkau. Coba lagi nanti.
+  name.ok: OK
+  name.placeholder: mis. star_mage
+  name.renameTitle: Ganti Nama
+  name.saving: Menyimpan…
+  name.skip: Nanti Saja
+  name.taken: Nama itu sudah dipakai
+  name.title: Pilih nama untuk peringkat
+  objective.altar: Nyalakan Altar Bintang
+  objective.altarIn: Nyalakan Altar Bintang di {area}
+  objective.elite: Kalahkan satu elite
+  objective.reach: Capai {area}
+  objective.vault: Buka Brankas Segel
+  objective.vaultIn: Buka Brankas Segel di {area}
+  offer.card: '{name}, {change}, {effect}'
+  offer.count: Jumlah {from} → {to}
+  offer.damage: Damage {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: Memulihkan nyawa
+  offer.healName: Pulihkan
+  offer.level: Lv{from} → Lv{to}
+  offer.new: Senjata baru
+  offer.stack: x{from} → x{to}
+  offer.title: Pilih hadiah
+  offer.weapon.bubble: Bola besar lambat, pukulan mundur kuat
+  offer.weapon.lolly: Serangan lambat dan berat, damage tinggi
+  offer.weapon.star: Bilah cepat yang berputar dekat
+  offer.weapon.yoyo: Maju-mundur, menyapu sekelilingmu
+  offer.weapon.zap: Menyetrum musuh dengan petir berantai
+  passive.guard: Damage diterima −{percent}%
+  passive.regen: Pulih {amount}/dtk
+  passive.swift: Kecepatan +{percent}%
+  passive.vigor: Nyawa maks +{amount}
+  pause.build: Build Ronde Ini
+  pause.quit: Ke Menu Utama
+  pause.resume: Lanjut
+  pause.settings: Pengaturan
+  pause.title: Jeda
+  pickup.guard: Lambang Perisai
+  pickup.haste: Lencana Angin
+  pickup.might: Kristal Kekuatan
+  pickup.multi: Jimat Bintang Kembar
+  pickup.reach: Cincin Luas
+  pickup.regen: Daun Pemulih
+  pickup.swift: Sepatu Bulu
+  pickup.vigor: Amulet Kehidupan
+  popup.new: Dapat {weapon}
+  popup.objective: Misi selesai!
+  popup.shard: Rune {have}/{need}
+  popup.starlight: Starlight ×{count}
+  result.best: Terbaik {score} · kurang {diff}
+  result.bestCleared: 'Terbaik: lulus, {score} poin'
+  result.bestPlain: Terbaik {score} poin
+  result.build: Build Ronde Ini
+  result.clearTime: Waktu lulus {time}
+  result.cleared: Ujian Selesai
+  result.home: Ke Menu Utama
+  result.killer: Kalah oleh {name}
+  result.kills: Monster dikalahkan {kills}
+  result.knockouts: Teman dikalahkan {knockouts}
+  result.newBest: Rekor baru!
+  result.newBestBy: Rekor baru! {diff} di atas terbaikmu
+  result.online.noName: Pilih nama agar poin ini masuk peringkat
+  result.online.offline: Belum bisa dikirim; akan dicoba lagi saat kamu main berikutnya
+  result.online.placed: 'Minggu ini #{weekly} · Sepanjang masa #{allTime}'
+  result.online.placedAllTime: 'Sepanjang masa #{allTime}'
+  result.online.rejected: Peringkat tidak menerima permainan ini
+  result.online.sending: Mengirim poin…
+  result.rank: 'Peringkat #{rank} / {of}'
+  result.retry: Main Lagi
+  result.score: Skor {score}
+  result.slain: Kamu mengalahkan {name}
+  result.tier: 'Terjauh: {area}, Bahaya {tier}'
+  result.time: Bertahan {time}
+  result.title: Ronde Selesai
+  settings.back: Kembali
+  settings.haptics: 'Getar: {state}'
+  settings.language: 'Bahasa: {name}'
+  settings.motion: 'Kurangi gerak: {state}'
+  settings.music: Musik
+  settings.name: 'Nama: {name}'
+  settings.noName: Pilih Nama
+  settings.off: Mati
+  settings.on: Nyala
+  settings.sound: Suara
+  settings.title: Pengaturan
+  settings.volume: '{name} {percent}%'
+  tip.damage: Damage {damage} · Jumlah {count}
+  tip.name: '{weapon}  Lv{level}'
+  tip.orbit: Orbit {radius} · Pukul mundur {knockback}
+  tip.zap: Petir {damage} · Jarak {range}
+  title.best: Terbaik {score} poin · {time}
+  title.bestCleared: 'Terbaik: lulus, {score} poin · {time}'
+  title.board: Peringkat
+  title.loading: Memuat {percent}%
+  title.loadingName: Memuat
+  title.more: Lalu {scores}
+  title.name: Orbit Academy
+  title.none: Belum ada rekor
+  title.retry: Gagal memuat · Ketuk untuk ulang
+  title.settings: Pengaturan
+  title.start: Mulai Petualangan
+  title.subtitle: Bertahan di Akademi Sihir
+  touch.move: Stik gerak
+  weapon.bubble: Bola Arkana
+  weapon.lolly: Kitab Sihir
+  weapon.star: Pedang Bintang
+  weapon.yoyo: Roda Pusar
+  weapon.zap: Kristal Badai
+  you: Kamu
+plurals:
+  hud.dashCooling:
+    other: Lari · siap dalam {count} dtk
+  hud.magnet:
+    other: Jimat Magnet · sisa {count} dtk
