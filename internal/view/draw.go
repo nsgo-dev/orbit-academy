@@ -324,7 +324,7 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	}
 	g.drawEffectLight(d, p, alpha)
 	d.Restore()
-	g.drawComets(d, p, alpha)
+	g.drawEffectSolid(d, p, alpha)
 	for _, b := range g.fx.bursts {
 		t := b.age / b.life
 		x, y := p.toView(b.x, b.y)
