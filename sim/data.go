@@ -239,6 +239,8 @@ const (
 	EventBoss = "boss"
 	// EventClimax starts the run's climax: from then on the live cap may rise to spawning.climax.capMax and every monster spawned is tougher by spawning.climax's scales. It names no monster.
 	EventClimax = "climax"
+	// EventArmory offers every live player who holds fewer than Count weapon kinds a chest of new weapon kinds only, so a run whose first chests and drops brought no second weapon still gets one. It names no monster.
+	EventArmory = "armory"
 )
 
 // EventsData is the run's timeline of peaks around the human: hordes, elites and bosses, each at a fixed match time, so a run has the same rhythm every time.
@@ -260,7 +262,7 @@ type EliteData struct {
 	Loot        string  `yaml:"loot"`
 }
 
-// TimedEvent is one entry of the timeline: at At seconds of match time, Kind (EventHorde, EventElite, EventBoss or EventClimax) of Monster; Count is how many for a horde or elites, and unset for a boss; a climax names no monster. HPScale multiplies a boss's health on top of its scaling, so the mid-run bosses keep up with the builds they meet; MassScale multiplies an elite's mass, so a hunter elite shrugs off the orbit's knockback and breaks through it. Events from the run's length on never come: every spawn has stopped by then.
+// TimedEvent is one entry of the timeline: at At seconds of match time, Kind (EventHorde, EventElite, EventBoss, EventClimax or EventArmory) of Monster; Count is how many for a horde or elites, unset for a boss, and for an armory the weapon kinds a player must hold to be passed over; a climax and an armory name no monster. HPScale multiplies a boss's health on top of its scaling, so the mid-run bosses keep up with the builds they meet; MassScale multiplies an elite's mass, so a hunter elite shrugs off the orbit's knockback and breaks through it. Events from the run's length on never come: every spawn has stopped by then.
 type TimedEvent struct {
 	At        float64 `yaml:"at"`
 	Kind      string  `yaml:"kind"`
@@ -682,6 +684,8 @@ type compiled struct {
 	schedule []int
 	// hunterKind is the kind of the linger's hunters.
 	hunterKind  MonsterKind
+	// hazardCap is how many sigils the world stores, sized from the curve (compileHazards).
+	hazardCap int
 	splitKinds  []int
 	tierLocal   [MaxTiers][]MonsterKind
 	maxMonsterR float64
@@ -1141,6 +1145,14 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 			c.schedule = append(c.schedule, i)
 			continue
 		}
+		if e.Kind == EventArmory {
+			if e.Monster != "" || e.Count < 2 || e.Count > d.Player.MaxWeapons {
+				return fmt.Errorf("events.timeline[%d]: an armory names no monster and takes a count from 2 to player.maxWeapons", i)
+			}
+			c.timeline = append(c.timeline, te)
+			c.schedule = append(c.schedule, i)
+			continue
+		}
 		k, ok := c.monsterIndex[e.Monster]
 		if !ok || k == c.finalKind {
 			return fmt.Errorf("events.timeline[%d]: monster %q does not exist or is the final boss", i, e.Monster)
@@ -1157,7 +1169,7 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 			}
 			te.fire = e.At - ev.WarnSeconds
 		default:
-			return fmt.Errorf("events.timeline[%d]: unknown kind %q (use horde, elite, boss or climax)", i, e.Kind)
+			return fmt.Errorf("events.timeline[%d]: unknown kind %q (use horde, elite, boss, climax or armory)", i, e.Kind)
 		}
 		if e.Kind == EventElite {
 			c.maxMonsterR = max(c.maxMonsterR, d.Monsters[k].Radius*el.SizeScale)
@@ -1177,12 +1189,20 @@ func (c *compiled) compileHazards(d *Data) error {
 		return errors.New("hazards.sigils: radius and warnSeconds must be positive, the rest not negative")
 	}
 	last := sg.StartSeconds
+	rate := float64(d.World.TickRate)
+	warn := max(1, int(math.Round(sg.WarnSeconds*rate)))
+	volleys := 0
 	for i, st := range sg.Curve {
 		if st.At < last || !positive(st.Interval) || st.Count < 1 || st.Count > MaxVolley {
 			return fmt.Errorf("hazards.sigils.curve[%d]: steps must be in order from startSeconds, with a positive interval and a count in [1, %d]", i, MaxVolley)
 		}
 		last = st.At
+		// A volley's sigils lie on the ground for warnSeconds, so a player has at most this many volleys of the step down at once.
+		every := max(1, int(math.Round(st.Interval*rate)))
+		volleys = max(volleys, st.Count*((warn+every-1)/every))
 	}
+	// The storage holds every player's volleys at once, and as many again for those of players who fell or left while theirs still lay, so no sigil is ever turned away.
+	c.hazardCap = 2 * d.World.MaxPlayers * volleys
 	l := &d.Hazards.Linger
 	if !positive(l.Radius, l.AnchorSeconds, l.HunterEvery, l.HunterMassScale) || !nonNegative(l.StartSeconds, l.GraceSeconds, l.Decay, l.HPScale, l.DamageScale, l.SigilDamageScale, l.HunterStartSeconds, l.HunterAfter) || l.FullSeconds <= l.GraceSeconds || l.RingPull < 0 || l.RingPull >= 1 {
 		return errors.New("hazards.linger: radius, anchorSeconds, hunterEvery and hunterMassScale must be positive, fullSeconds past graceSeconds, ringPull in [0, 1) and the rest not negative")

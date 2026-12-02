@@ -593,6 +593,75 @@ func TestDeterminism(t *testing.T) {
 	}
 }
 
+// TestDeterminismThroughTheHazards plays a whole run, past the final boss's arrival, with a hero too sturdy to fall who stands still for 40 s and walks a wide circle for the next 40, by turns, among bots, and checks that two runs with the same seed and inputs stay equal step by step through what the run brings after TestDeterminism's three minutes: the armory, the sigils on every player, the linger and its hunters, the climax and the final boss. It also checks that the inputs do bring the sigils, a full linger, hunters, the climax and the final boss.
+func TestDeterminismThroughTheHazards(t *testing.T) {
+	if testing.Short() {
+		t.Skip("a whole run, twice")
+	}
+	d := DefaultData()
+	d.Player.MaxHP = 1e7
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	steps := int(d.Run.LengthSeconds+20) * d.World.TickRate
+	start := func() (*World, func() []PlayerInput) {
+		w := newWorld(t, d, 91, true)
+		w.AddPlayer(HumanSpec("me"))
+		var buf []PlayerInput
+		return w, func() []PlayerInput {
+			buf = scripted(w, buf)
+			// The hero stands still for 40 s and circles for the next 40, by turns.
+			if w.Tick()/int64(40*d.World.TickRate)%2 == 0 {
+				for i := range buf {
+					if p, _ := w.View().Player(buf[i].Player); !p.Bot {
+						buf[i].Input = Input{Choice: buf[i].Input.Choice}
+					}
+				}
+			}
+			return buf
+		}
+	}
+	// The first of the two runs also counts what the run brings.
+	var botSigils, humanSigils, hunters, climax, finals int
+	full, runs := false, 0
+	var first *World
+	random.AssertDeterministicSteps(t, steps, func() func(int) uint64 {
+		w, inputs := start()
+		if runs++; runs == 1 {
+			first = w
+		}
+		h, _ := w.Human()
+		return func(int) uint64 {
+			w.Step(inputs())
+			if w != first {
+				return w.Checksum()
+			}
+			full = full || w.Linger() >= 1
+			for _, e := range w.Events() {
+				switch {
+				case e.Kind == EventSigil && PlayerID(e.Target.ID) == h:
+					humanSigils++
+				case e.Kind == EventSigil:
+					botSigils++
+				case e.Kind == EventClimaxBegin:
+					climax++
+				case e.Kind == EventSpawn && e.Monster == d.FinalBoss():
+					finals++
+				case e.Kind == EventSpawn && e.Elite:
+					if m := monsterByID(w, MonsterID(e.Target.ID)); m != nil && m.hunter {
+						hunters++
+					}
+				}
+			}
+			return w.Checksum()
+		}
+	}, nil)
+	h, _ := first.Human()
+	if p, _ := first.View().Player(h); !p.Alive || humanSigils == 0 || botSigils == 0 || !full || hunters == 0 || climax != 1 || finals != 1 {
+		t.Fatalf("the run brought: hero alive %v, %d sigils on the hero and %d on bots, linger full %v, %d hunters, %d climaxes, %d final bosses; want every one", p.Alive, humanSigils, botSigils, full, hunters, climax, finals)
+	}
+}
+
 // busyWorld returns a world at the monster cap with the human and eight bots, for the soak, the benchmark and the allocation check.
 func busyWorld(t testing.TB) (*World, []PlayerInput) {
 	d := DefaultData()

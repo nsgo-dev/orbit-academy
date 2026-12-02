@@ -396,13 +396,14 @@ func TestClimaxAndTimelineScales(t *testing.T) {
 	if !climaxed || !w.Climax() {
 		t.Fatal("the climax never began")
 	}
-	// In the climax a blob in the first tier is as tough as one in minTier, an elite one as one in eliteMinTier and a boss one as one in its own tier, and one further out keeps its own tier's toughness; all on top take the climax's scales, and keep the tier they stand in.
+	// In the climax a blob it brings (the human's swarm, the timeline's, a hunter) in the first tier is as tough as one in minTier, an elite one as one in eliteMinTier and a boss one as one in its own tier, and one further out keeps its own tier's toughness; all on top take the climax's scales, and keep the tier they stand in. A blob the climax does not bring (a split, a landmark's, a far bot's local spawn) keeps its own tier and takes no climax scale.
 	for _, c := range []struct {
 		pos      Vec
 		r        rank
 		tier, as int
-	}{{Vec{400, 0}, rankNormal, 0, 2}, {Vec{400, 0}, rankElite, 0, 1}, {Vec{400, 0}, rankBoss, 0, 0}, {Vec{d.World.TierDistance*4 + 100, 0}, rankNormal, 4, 4}} {
-		if !w.spawnMonster(blob, c.pos, c.r, 0) {
+		climax   bool
+	}{{Vec{400, 0}, rankNormal, 0, 2, true}, {Vec{400, 0}, rankElite, 0, 1, true}, {Vec{400, 0}, rankBoss, 0, 0, true}, {Vec{d.World.TierDistance*4 + 100, 0}, rankNormal, 4, 4, true}, {Vec{400, 0}, rankNormal, 0, 0, false}, {Vec{400, 0}, rankElite, 0, 0, false}} {
+		if !w.spawnScaled(blob, c.pos, c.r, 0, 1, 1, c.climax) {
 			t.Fatal("world full")
 		}
 		m := w.monsters[len(w.monsters)-1]
@@ -412,14 +413,18 @@ func TestClimaxAndTimelineScales(t *testing.T) {
 		if c.r == rankElite {
 			hpRank, dmgRank = el.HPScale, el.DamageScale
 		}
+		if c.climax {
+			hpRank *= d.Spawning.Climax.HPScale
+			dmgRank *= d.Spawning.Climax.DamageScale
+		}
 		if m.Tier != c.tier {
 			t.Errorf("a blob of rank %d spawned in tier %d is in tier %d", c.r, c.tier, m.Tier)
 		}
-		if want := d.Monster(blob).HP * td.HPScale * hpRank * d.Spawning.Climax.HPScale * (1 + d.Spawning.HPPerMinute*w.minutes()); !near(m.MaxHP, want, 1e-6) {
-			t.Errorf("a blob of rank %d spawned in the climax in tier %d has %v health, want %v", c.r, c.tier, m.MaxHP, want)
+		if want := d.Monster(blob).HP * td.HPScale * hpRank * (1 + d.Spawning.HPPerMinute*w.minutes()); !near(m.MaxHP, want, 1e-6) {
+			t.Errorf("a blob of rank %d spawned in the climax in tier %d (brought by it: %v) has %v health, want %v", c.r, c.tier, c.climax, m.MaxHP, want)
 		}
-		if want := d.Monster(blob).Damage * td.DamageScale * dmgRank * d.Spawning.Climax.DamageScale * (1 + d.Spawning.DamagePerMinute*w.minutes()); !near(m.Damage, want, 1e-6) {
-			t.Errorf("a blob of rank %d spawned in the climax in tier %d deals %v, want %v", c.r, c.tier, m.Damage, want)
+		if want := d.Monster(blob).Damage * td.DamageScale * dmgRank * (1 + d.Spawning.DamagePerMinute*w.minutes()); !near(m.Damage, want, 1e-6) {
+			t.Errorf("a blob of rank %d spawned in the climax in tier %d (brought by it: %v) deals %v, want %v", c.r, c.tier, c.climax, m.Damage, want)
 		}
 	}
 }
@@ -458,5 +463,64 @@ func TestSigilAheadCatchesAStraightWalker(t *testing.T) {
 	}
 	if v, hit := run(true); v == 0 || hit != 0 {
 		t.Fatalf("turning aside: %d hits in %d volleys, want none", hit, v)
+	}
+}
+
+// TestSigilStorageHoldsEveryVolley lets volleys fall faster than their sigils burst, every quarter second while each lies 1.2 s, on the human and eight bots, and checks that the world's storage, sized from the curve, holds them all: every volley lands its full count, and the storage never grows.
+func TestSigilStorageHoldsEveryVolley(t *testing.T) {
+	d := hazardData(t, true, false)
+	d.Hazards.Sigils.StartSeconds = 0
+	d.Hazards.Sigils.Curve = []SigilStep{{At: 0, Interval: 0.25, Count: MaxVolley}}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	w := newWorld(t, d, 4, false)
+	ps := []*player{addAt(t, w, Vec{}, false)}
+	for i := range 8 {
+		ps = append(ps, addAt(t, w, Vec{float64(i+1) * 900, 0}, true))
+	}
+	for _, p := range ps {
+		p.NumWeapons = 0
+		invulnerable(p)
+	}
+	w.collectItems()
+	capacity := cap(w.hazards)
+	most := 0
+	for range 5 * d.World.TickRate {
+		w.Step(nil)
+		landed := map[PlayerID]int{}
+		for _, e := range w.Events() {
+			if e.Kind == EventSigil {
+				landed[PlayerID(e.Target.ID)]++
+			}
+		}
+		for id, n := range landed {
+			if n != MaxVolley {
+				t.Fatalf("a volley for player %d landed %d sigils at %.2f s, want %d", id, n, w.Seconds(), MaxVolley)
+			}
+		}
+		most = max(most, len(w.hazards))
+	}
+	if cap(w.hazards) != capacity {
+		t.Fatalf("the sigils' storage grew from %d to %d", capacity, cap(w.hazards))
+	}
+	// Five volleys of each of the nine players lie at once.
+	if want := 9 * MaxVolley * 5; most < want {
+		t.Fatalf("at most %d sigils lay at once, want %d: the volleys did not overlap", most, want)
+	}
+}
+
+// TestSigilFallNamesTheSigil lets a sigil burst on a player too weak to take it and checks that the fall records the sigil as what felled it.
+func TestSigilFallNamesTheSigil(t *testing.T) {
+	d := hazardData(t, true, false)
+	w := newWorld(t, d, 6, false)
+	h := addAt(t, w, Vec{}, false)
+	h.NumWeapons = 0
+	h.HP = 1
+	w.collectItems()
+	w.hazards = append(w.hazards, HazardState{Pos: h.Pos, Radius: d.Hazards.Sigils.Radius, Start: w.tick, Tick: w.tick + 1, Target: h.ID, Damage: 10})
+	steps(w, 3)
+	if p, _ := w.View().Player(h.ID); p.Alive || p.KilledBy != (Killer{Kind: RefSigil}) {
+		t.Fatalf("after the burst the player is alive %v, felled by %+v; want felled by a sigil", p.Alive, p.KilledBy)
 	}
 }

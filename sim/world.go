@@ -257,7 +257,7 @@ func New(cfg Config) (*World, error) {
 		chunks:       make([]chunk, 0, 512),
 		botQueue:     make([]int64, 0, d.World.MaxPlayers),
 		warnings:     make([]WarningState, 0, 4),
-		hazards:      make([]HazardState, 0, d.World.MaxPlayers*MaxVolley*2),
+		hazards:      make([]HazardState, 0, d.c.hazardCap),
 		landmarks:    make([]landmark, 0, 16),
 		landmarkDone: make(map[ChunkKey]bool, 16),
 		lmBuf:        make([]LandmarkState, 0, 128),

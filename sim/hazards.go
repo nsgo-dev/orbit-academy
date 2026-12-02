@@ -84,7 +84,7 @@ func (w *World) updateSigils() {
 	}
 }
 
-// volley lets count sigils fall for player p: on it, where its velocity takes it in leadSeconds, and at a seeded spot within scatter of it. A world whose sigils fill their storage drops the rest.
+// volley lets count sigils fall for player p: on it, where its velocity takes it in leadSeconds, and at a seeded spot within scatter of it. The storage is sized from the curve so that it never fills (compileHazards); should it, it grows rather than turn a sigil away.
 func (w *World) volley(p *player, count int) {
 	sg := &w.data.Hazards.Sigils
 	mins := max(0, w.minutes()-sg.StartSeconds/60)
@@ -97,9 +97,6 @@ func (w *World) volley(p *player, count int) {
 		case 2:
 			x, y := w.hazardRand.OnCircle()
 			pos = p.Pos.AddScaled(Vec{x, y}, float64(sg.Scatter*math.Sqrt(w.hazardRand.Float64())))
-		}
-		if len(w.hazards) >= cap(w.hazards) {
-			return
 		}
 		hz := HazardState{Pos: pos, Radius: sg.Radius, Start: w.tick, Tick: w.tick + w.t.sigilWarn, Target: p.ID, Damage: dmg}
 		w.hazards = append(w.hazards, hz)
@@ -123,6 +120,10 @@ func (w *World) burst(hz HazardState) {
 			dmg = float64(dmg * (1 + float64(w.data.Hazards.Linger.SigilDamageScale*w.linger.frac)))
 		}
 		w.hitPlayer(int(pj), dmg, nil, 0, sg.Knockback, true, hz.Pos, 0)
+		// A fall to a sigil names it, so the result says what felled the hero.
+		if !p.Alive {
+			p.KilledBy = Killer{Kind: RefSigil}
+		}
 	}
 }
 
@@ -169,7 +170,7 @@ func (w *World) updateLinger() {
 	centre := h.Pos.Add(w.viewOffset)
 	p := spawn.RingPosition(w.hazardRand, spawn.Vec2{X: centre.X, Y: centre.Y}, w.spawnRect(centre), w.data.Events.RingMargin)
 	// A world full of monsters tries again next step.
-	if w.spawnScaled(w.data.c.hunterKind, Vec{p.X, p.Y}, rankElite, h.ID, 1, l.HunterMassScale) {
+	if w.spawnScaled(w.data.c.hunterKind, Vec{p.X, p.Y}, rankElite, h.ID, 1, l.HunterMassScale, true) {
 		w.monsters[len(w.monsters)-1].hunter = true
 		ls.hunter = w.t.hunterEvery - 1
 	}

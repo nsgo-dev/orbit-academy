@@ -28,13 +28,13 @@ const (
 	rankBoss
 )
 
-// spawnMonster creates a monster of kind k and rank r at pos for player owner, scaled for the tier at pos and the elapsed time, for an elite by Data.Events.Elite, during the climax by spawning.climax (its tier at least climax.minTier) and, for the human's own, by how long the human has lingered. It returns false when the world is full.
+// spawnMonster creates a monster of kind k and rank r at pos for player owner, scaled for the tier at pos and the elapsed time, for an elite by Data.Events.Elite and, for the human's own, by how long the human has lingered. The climax leaves it as it is: spawnMonster is for the monsters the climax does not bring, a boss's split, a landmark's, the local spawns around far bots and the final boss. It returns false when the world is full.
 func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) bool {
-	return w.spawnScaled(k, pos, r, owner, 1, 1)
+	return w.spawnScaled(k, pos, r, owner, 1, 1, false)
 }
 
-// spawnScaled is spawnMonster with the health and the mass multiplied by hpScale and massScale on top: a timeline boss's hpScale, a hunter elite's massScale.
-func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpScale, massScale float64) bool {
+// spawnScaled is spawnMonster with the health and the mass multiplied by hpScale and massScale on top (a timeline boss's hpScale, a hunter elite's massScale) and, when climax is set, toughened by the climax once it has begun (spawning.climax): scaled as if in tier climax.minTier at least for the swarm and climax.eliteMinTier for an elite, and by climax.hpScale and damageScale on top. climax is set for what the climax brings: the human's swarm, the timeline's events and the hunters.
+func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpScale, massScale float64, climax bool) bool {
 	if len(w.monsters) >= cap(w.monsters) {
 		return false
 	}
@@ -42,7 +42,8 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	tier := w.TierAt(pos)
 	td := &w.data.Tiers[tier]
 	sp := &w.data.Spawning
-	if w.climax {
+	climax = climax && w.climax && k != w.data.c.finalKind
+	if climax {
 		floor := tier
 		switch r {
 		case rankNormal:
@@ -70,11 +71,11 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 		radius *= el.SizeScale
 		mass *= el.SizeScale
 	}
+	if climax {
+		hp *= sp.Climax.HPScale
+		dmg *= sp.Climax.DamageScale
+	}
 	if k != w.data.c.finalKind {
-		if w.climax {
-			hp *= sp.Climax.HPScale
-			dmg *= sp.Climax.DamageScale
-		}
 		if f := w.linger.frac; f > 0 && owner != 0 && owner == w.human {
 			l := &w.data.Hazards.Linger
 			hp *= 1 + float64(l.HPScale*f)
@@ -460,7 +461,7 @@ func (w *World) spawnMonsters() {
 		for _, s := range w.spawnBuf {
 			k, ok := w.data.c.monsterIndex[s.Enemy]
 			if ok {
-				w.spawnMonster(k, Vec{s.Position.X, s.Position.Y}, rankNormal, h.ID)
+				w.spawnScaled(k, Vec{s.Position.X, s.Position.Y}, rankNormal, h.ID, 1, 1, true)
 			}
 		}
 		w.runTimeline(h, centre, view)
@@ -486,12 +487,12 @@ func (w *World) runTimeline(h *player, centre Vec, view spawn.Rect) {
 			base := float64(w.eventRand.Float64() * twoPi)
 			for i := range e.count {
 				off, _ := itemOffset(base, i, e.count, r)
-				w.spawnMonster(e.monster, centre.Add(off), rankNormal, h.ID)
+				w.spawnScaled(e.monster, centre.Add(off), rankNormal, h.ID, 1, 1, true)
 			}
 		case EventElite:
 			for range e.count {
 				p := spawn.RingPosition(w.eventRand, target, view, margin)
-				w.spawnScaled(e.monster, Vec{p.X, p.Y}, rankElite, h.ID, 1, e.massScale)
+				w.spawnScaled(e.monster, Vec{p.X, p.Y}, rankElite, h.ID, 1, e.massScale, true)
 			}
 		case EventBoss:
 			// The boss's place is chosen as its warning starts, so the rune on the ground there tells the truth.
@@ -502,12 +503,19 @@ func (w *World) runTimeline(h *player, centre Vec, view spawn.Rect) {
 		case EventClimax:
 			w.climax = true
 			w.emit(Event{Kind: EventClimaxBegin, Target: PlayerRef(h.ID), Pos: h.Pos})
+		case EventArmory:
+			// Every student, bots included, plays by the same rules.
+			for pi := range w.players {
+				if p := &w.players[pi]; p.Alive && p.NumWeapons < e.count {
+					w.armoryOffer(p)
+				}
+			}
 		}
 	}
 	n := 0
 	for _, wn := range w.warnings {
 		// A world full of monsters keeps the warning and tries again next tick.
-		if w.tick >= wn.Tick && w.spawnScaled(wn.Monster, wn.Pos, rankBoss, h.ID, wn.hpScale, 1) {
+		if w.tick >= wn.Tick && w.spawnScaled(wn.Monster, wn.Pos, rankBoss, h.ID, wn.hpScale, 1, true) {
 			continue
 		}
 		w.warnings[n] = wn

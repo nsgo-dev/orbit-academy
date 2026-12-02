@@ -196,6 +196,7 @@ events:
     damageScale: 1.5
     loot: m_elite
   timeline:
+    - {at: 60, kind: armory, count: 2}
     - {at: 120, kind: boss, monster: bigblob}
     - {at: 140, kind: elite, monster: shroom, count: 1}
     - {at: 175, kind: horde, monster: blob, count: 18}
@@ -208,8 +209,8 @@ events:
     - {at: 405, kind: elite, monster: puff, count: 2, massScale: 3}
     - {at: 450, kind: boss, monster: phantom, hpScale: 4}
     - {at: 480, kind: climax}
-    - {at: 510, kind: elite, monster: shroom, count: 3, massScale: 4}
-    - {at: 540, kind: horde, monster: blob, count: 30}
+    - {at: 510, kind: horde, monster: blob, count: 30}
+    - {at: 540, kind: elite, monster: shroom, count: 3, massScale: 4}
     - {at: 570, kind: horde, monster: jelly, count: 30}
 run:
   lengthSeconds: 600

@@ -77,6 +77,8 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"event kind":        {"kind: horde", "kind: stampede"},
 		"event order":       {"{at: 210, kind: elite", "{at: 100, kind: elite"},
 		"climax names":      {"{at: 480, kind: climax}", "{at: 480, kind: climax, monster: blob}"},
+		"armory count":      {"kind: armory, count: 2}", "kind: armory, count: 1}"},
+		"armory names":      {"kind: armory, count: 2}", "kind: armory, monster: blob, count: 2}"},
 		"elite hp":          {"kind: elite, monster: shroom, count: 1}", "kind: elite, monster: shroom, count: 1, hpScale: 2}"},
 		"boss mass":         {"monster: bigblob, hpScale: 2.5}", "monster: bigblob, hpScale: 2.5, massScale: 2}"},
 		"climax cap":        {"climax: {capMax: 180,", "climax: {capMax: 100,"},

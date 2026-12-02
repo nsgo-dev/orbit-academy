@@ -85,7 +85,7 @@ type Offer struct {
 // CardList returns the offer's cards.
 func (o *Offer) CardList() []OfferCard { return o.Cards[:o.NumCards] }
 
-// Killer is what defeated a player: another player, by id with the name and skin it had then (a fallen bot leaves the world), or a kind of monster.
+// Killer is what defeated a player: another player, by id with the name and skin it had then (a fallen bot leaves the world), a kind of monster, or a sigil (Kind RefSigil).
 type Killer struct {
 	Kind    RefKind
 	Player  PlayerID
