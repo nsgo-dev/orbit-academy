@@ -70,6 +70,7 @@ strings:
   dir.se: 남동쪽
   dir.sw: 남서쪽
   dir.w: 서쪽
+  hazard.sigil: 별의 인장
   hint.altar: '별빛 제단: 빛의 원 안에 서서 밝히면 3개 중 1개를 고르고 별빛도 얻어요'
   hint.boss: '보스 등장: 계속 움직이세요. 물리치면 보물상자를 얻어요'
   hint.clash: 같은 레벨의 무기끼리 부딪히면 서로 튕겨 나가요
@@ -238,6 +239,7 @@ strings:
   result.tip.final: 별빛 제단을 밝혀 별빛을 모은 뒤 거상에 맞서세요
   result.tip.objective: 청록색 화살표를 따라가세요. 목표 보상이 가장 좋아요
   result.tip.rival: 미니맵의 빨간 점은 더 강한 학생이에요. 피하세요
+  result.tip.sigil: 붉은 원은 나타나고 곧 터져요. 보이면 바로 밖으로
   result.title: 도전 종료
   settings.back: 뒤로
   settings.haptics: '진동: {state}'

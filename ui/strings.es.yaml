@@ -70,6 +70,7 @@ strings:
   dir.se: al sureste
   dir.sw: al suroeste
   dir.w: al oeste
+  hazard.sigil: Sello estelar
   hint.altar: 'Altar Estelar: quédate en su anillo para encenderlo, elige 1 de 3 y gana Luz astral'
   hint.boss: ¡Apareció un jefe! Sigue moviéndote y derrótalo para ganar un cofre
   hint.clash: Las armas del mismo nivel rebotan al chocar
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Enciende altares por Luz astral antes del Coloso
   result.tip.objective: 'Sigue la flecha cian: los objetivos dan el mejor botín'
   result.tip.rival: 'Los puntos rojos del minimapa son más fuertes: aléjate'
+  result.tip.sigil: 'Los círculos rojos estallan al poco de aparecer: sal enseguida'
   result.title: Fin de la partida
   settings.back: Volver
   settings.haptics: 'Vibración: {state}'

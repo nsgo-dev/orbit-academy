@@ -70,6 +70,7 @@ strings:
   dir.se: southeast
   dir.sw: southwest
   dir.w: west
+  hazard.sigil: Star Sigil
   hint.altar: 'Star Altar: stand in its ring to light it, then pick 1 of 3 and gain Starlight'
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
   hint.clash: Weapons of the same level bounce off each other
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Light Star Altars for Starlight before the Colossus
   result.tip.objective: 'Follow the cyan arrow: objectives give the best loot'
   result.tip.rival: 'Red dots on the minimap are stronger rivals: keep away'
+  result.tip.sigil: 'Red circles burst a moment after they appear: step out at once'
   result.title: Run Over
   settings.back: Back
   settings.haptics: 'Vibration: {state}'

@@ -70,6 +70,7 @@ strings:
   dir.se: au sud-est
   dir.sw: au sud-ouest
   dir.w: à l'ouest
+  hazard.sigil: Sceau stellaire
   hint.altar: 'Autel stellaire : reste dans son cercle pour l''allumer, choisis 1 sur 3 et gagne des étoiles'
   hint.boss: Un boss est apparu ! Bouge sans arrêt et bats-le pour obtenir un coffre
   hint.clash: Les armes de même niveau rebondissent quand elles se heurtent
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Allume des autels pour des étoiles avant le Colosse
   result.tip.objective: 'Suis la flèche cyan : les objectifs rapportent gros'
   result.tip.rival: 'Points rouges sur la minicarte : plus forts que toi'
+  result.tip.sigil: 'Les cercles rouges éclatent peu après leur apparition : sors-en vite'
   result.title: Partie terminée
   settings.back: Retour
   settings.haptics: 'Vibrations : {state}'

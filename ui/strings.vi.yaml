@@ -70,6 +70,7 @@ strings:
   dir.se: đông nam
   dir.sw: tây nam
   dir.w: tây
+  hazard.sigil: Ấn sao
   hint.altar: 'Tế Đàn Sao: đứng trong vòng sáng để thắp, rồi chọn 1 trong 3 và nhận Tinh Quang'
   hint.boss: 'Trùm xuất hiện: liên tục di chuyển, hạ nó để nhận rương'
   hint.clash: Vũ khí cùng cấp va nhau sẽ bật ra
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Thắp Tế Đàn Sao lấy Tinh Quang trước khi đấu Cự Thần
   result.tip.objective: 'Theo mũi tên xanh: mục tiêu cho phần thưởng tốt nhất'
   result.tip.rival: 'Chấm đỏ trên bản đồ nhỏ mạnh hơn bạn: tránh xa'
+  result.tip.sigil: 'Vòng đỏ nổ ngay sau khi xuất hiện: hãy ra khỏi ngay'
   result.title: Kết thúc
   settings.back: Quay lại
   settings.haptics: 'Rung: {state}'

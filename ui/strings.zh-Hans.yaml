@@ -70,6 +70,7 @@ strings:
   dir.se: 东南
   dir.sw: 西南
   dir.w: 西
+  hazard.sigil: 星印
   hint.altar: 星辉祭坛：站进光圈守住它，点亮后三选一，还能获得星辉
   hint.boss: 首领出现：保持移动，击败它可得宝箱
   hint.clash: 同等级的法器相撞会互相弹开
@@ -238,6 +239,7 @@ strings:
   result.tip.final: 先点亮星辉祭坛收集星辉，再迎战星蚀巨像
   result.tip.objective: 跟着青色箭头完成目标，奖励更丰厚
   result.tip.rival: 小地图上的红点比你强，先远离他们
+  result.tip.sigil: 红圈出现片刻就会爆开：一看到就走出去
   result.title: 挑战结束
   settings.back: 返回
   settings.haptics: 震动：{state}

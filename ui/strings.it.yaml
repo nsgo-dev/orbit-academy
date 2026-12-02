@@ -70,6 +70,7 @@ strings:
   dir.se: a sud-est
   dir.sw: a sud-ovest
   dir.w: a ovest
+  hazard.sigil: Sigillo stellare
   hint.altar: 'Altare Stellare: resta nel suo cerchio per accenderlo, poi scegli 1 su 3 e ottieni Stelle'
   hint.boss: È apparso un boss! Continua a muoverti e sconfiggilo per un forziere
   hint.clash: Le armi dello stesso livello rimbalzano quando si scontrano
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Accendi gli Altari per le Stelle prima del Colosso
   result.tip.objective: 'Segui la freccia azzurra: gli obiettivi danno più bottino'
   result.tip.rival: 'I punti rossi sulla minimappa sono più forti: stai lontano'
+  result.tip.sigil: 'I cerchi rossi esplodono poco dopo essere apparsi: esci subito'
   result.title: Partita finita
   settings.back: Indietro
   settings.haptics: 'Vibrazione: {state}'

@@ -107,6 +107,8 @@ func (g *orbitGame) fillResult() {
 		killer = ui.t("result.killer", l10n.Param("name", ui.botName(h.KilledBy.Name)))
 	case h.KilledBy.Kind == sim.RefMonster:
 		killer = ui.t("result.killer", l10n.Param("name", ui.monsterName(g.data, h.KilledBy.Monster)))
+	case h.KilledBy.Kind == sim.RefSigil:
+		killer = ui.t("result.killer", l10n.Param("name", ui.t("hazard.sigil")))
 	}
 	g.setResultText("result_killer", killer)
 	g.hideResult("result_killer_row", killer == "")
@@ -133,7 +135,7 @@ func (g *orbitGame) bestText() string {
 	return ui.t("result.bestPlain", l10n.Param("score", ui.num(best.Points)))
 }
 
-// tipKey picks the card's tip from how the run ended: a clear, a rival's knockout, the final boss, another boss, an early fall to the swarm, or a later one.
+// tipKey picks the card's tip from how the run ended: a clear, a rival's knockout, a sigil, the final boss, another boss, an early fall to the swarm, or a later one.
 func (g *orbitGame) tipKey() string {
 	r := g.run
 	s, k := r.result, r.hero.KilledBy
@@ -142,6 +144,8 @@ func (g *orbitGame) tipKey() string {
 		return "result.tip.cleared"
 	case k.Kind == sim.RefPlayer:
 		return "result.tip.rival"
+	case k.Kind == sim.RefSigil:
+		return "result.tip.sigil"
 	case k.Kind == sim.RefMonster && k.Monster == g.data.FinalBoss():
 		return "result.tip.final"
 	case k.Kind == sim.RefMonster && g.isBoss(k.Monster):
@@ -393,7 +397,7 @@ func (g *orbitGame) drawBuildTile(d *core.Drawing, e buildEntry, x, y, sz float3
 	textOutlined(d, e.text, x+sz/2, y+sz-float32(font.Size)*0.55-2, font, color, colorNavy, 3)
 }
 
-// drawKiller draws what the result names in its killer row's picture, popping in with the side column: the portrait of the student who felled the hero, or the monster that did, or for a clear the final boss the hero felled.
+// drawKiller draws what the result names in its killer row's picture, popping in with the side column: the portrait of the student who felled the hero, the monster or the sigil that did, or for a clear the final boss the hero felled.
 func (g *orbitGame) drawKiller(d *core.Drawing) {
 	r := g.run
 	w := g.ui.result.Widget("result_killer_pic")
@@ -405,7 +409,7 @@ func (g *orbitGame) drawKiller(d *core.Drawing) {
 	x, y, sz := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width)
 	cx, cy, rad := x+sz/2, y+sz/2, sz/2
 	k := r.hero.KilledBy
-	monster, student := sim.MonsterKind(0), ""
+	monster, student, sigil := sim.MonsterKind(0), "", false
 	switch {
 	case r.result.Cleared:
 		monster = g.data.FinalBoss()
@@ -413,6 +417,8 @@ func (g *orbitGame) drawKiller(d *core.Drawing) {
 		student = k.Skin
 	case k.Kind == sim.RefMonster:
 		monster = k.Monster
+	case k.Kind == sim.RefSigil:
+		sigil = true
 	}
 	// The picture pops in with the side column.
 	pop := g.cardShare(sideAt, sideSteps)
@@ -427,13 +433,17 @@ func (g *orbitGame) drawKiller(d *core.Drawing) {
 	d.Translate(-cx, -cy)
 	d.Save()
 	d.BeginPath().Ellipse(cx, cy, rad-1, rad-1).Clip()
-	if student != "" {
+	switch {
+	case sigil:
+		// A burst sigil, still: its disc full and its rune at rest.
+		g.drawSigilMark(d, cx, cy, rad*0.62, 1.5, 1, 0)
+	case student != "":
 		if img, ok := g.art.portraits[student]; ok {
 			// The portrait's face sits in its upper half: show the head and shoulders, a little larger than the circle.
 			s := sz * 1.25
 			d.DrawImageIn(img.src, cx-s/2, y-sz*0.06, s, s)
 		}
-	} else {
+	default:
 		a := g.art.monsters[g.data.Monsters[monster].ID]
 		if f := a.walk.at(0); f.Height > 0 {
 			scale := min(sz*0.86/f.Width, sz*0.86/f.Height)

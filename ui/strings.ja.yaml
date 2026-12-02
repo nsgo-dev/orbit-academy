@@ -70,6 +70,7 @@ strings:
   dir.se: 南東
   dir.sw: 南西
   dir.w: 西
+  hazard.sigil: 星の刻印
   hint.altar: 星光の祭壇：光の輪の中に立って灯し、3つから1つ選んで星光をゲット
   hint.boss: ボス出現：動き続けよう。倒すと宝箱がもらえる
   hint.clash: 同じレベルの武器どうしがぶつかると弾き合う
@@ -238,6 +239,7 @@ strings:
   result.tip.final: 星光の祭壇を灯して星光を集めてから巨像に挑もう
   result.tip.objective: 水色の矢印をたどろう。目標の報酬はいちばん豪華
   result.tip.rival: ミニマップの赤い点は格上の生徒。近づかないで
+  result.tip.sigil: 赤い円は現れてすぐ弾ける。見えたらすぐ外へ
   result.title: 冒険終了
   settings.back: 戻る
   settings.haptics: 振動：{state}

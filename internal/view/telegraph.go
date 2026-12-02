@@ -212,16 +212,20 @@ func (g *orbitGame) drawSigils(d *core.Drawing, p projection, alpha float64) {
 			k = float32(min(1, max(0, (float64(v.Tick()-hz.Start)+alpha)/span)))
 		}
 		vx, vy := p.toView(hz.Pos.X, hz.Pos.Y)
-		r := float32(hz.Radius) * z
-		d.Save()
-		d.SetFillColor(colorSigil.Faded(0.12+0.1*k)).BeginPath().Ellipse(vx, vy, r, r).Fill()
-		d.SetFillColor(colorSigil.Faded(0.3+0.25*k)).BeginPath().Ellipse(vx, vy, r*k, r*k).Fill()
-		d.SetStrokeColor(colorSigil.Faded(0.55 + 0.4*k)).SetLineWidth(2.5 * z)
-		d.BeginPath().Ellipse(vx, vy, r, r).Stroke()
-		d.SetAlpha(0.5 + 0.4*k)
-		drawTinted(d, g.art.ring, colorEliteGold, vx, vy, r*1.5, float32(t*(1+2*float64(k))))
-		d.Restore()
+		g.drawSigilMark(d, vx, vy, float32(hz.Radius)*z, 2.5*z, k, float32(t*(1+2*float64(k))))
 	}
+}
+
+// drawSigilMark draws a sigil of radius r at (vx, vy): its crimson disc filled k of the way from its centre, its rim width wide and the gold rune turned by spin.
+func (g *orbitGame) drawSigilMark(d *core.Drawing, vx, vy, r, width, k, spin float32) {
+	d.Save()
+	d.SetFillColor(colorSigil.Faded(0.12+0.1*k)).BeginPath().Ellipse(vx, vy, r, r).Fill()
+	d.SetFillColor(colorSigil.Faded(0.3+0.25*k)).BeginPath().Ellipse(vx, vy, r*k, r*k).Fill()
+	d.SetStrokeColor(colorSigil.Faded(0.55 + 0.4*k)).SetLineWidth(width)
+	d.BeginPath().Ellipse(vx, vy, r, r).Stroke()
+	d.SetAlpha(0.5 + 0.4*k)
+	drawTinted(d, g.art.ring, colorEliteGold, vx, vy, r*1.5, spin)
+	d.Restore()
 }
 
 // drawLingerRing draws a faint ring on the ground under the hero while they linger (sim.View.Linger), deepening and tightening as the swarm grows angrier, and beating once it is at its angriest, held steady with reduced motion.

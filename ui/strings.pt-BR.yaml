@@ -70,6 +70,7 @@ strings:
   dir.se: a sudeste
   dir.sw: a sudoeste
   dir.w: a oeste
+  hazard.sigil: Selo estelar
   hint.altar: 'Altar Estelar: fique no anel para acendê-lo, escolha 1 de 3 e ganhe Luz Astral'
   hint.boss: Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú
   hint.clash: Armas do mesmo nível ricocheteiam quando se chocam
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Acenda Altares Estelares por Luz Astral antes do Colosso
   result.tip.objective: 'Siga a seta ciano: os objetivos dão os melhores itens'
   result.tip.rival: 'Pontos vermelhos no minimapa são mais fortes: fique longe'
+  result.tip.sigil: 'Os círculos vermelhos estouram logo depois de surgir: saia na hora'
   result.title: Fim da partida
   settings.back: Voltar
   settings.haptics: 'Vibração: {state}'

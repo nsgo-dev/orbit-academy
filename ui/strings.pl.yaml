@@ -70,6 +70,7 @@ strings:
   dir.se: na południowym wschodzie
   dir.sw: na południowym zachodzie
   dir.w: na zachodzie
+  hazard.sigil: Gwiezdna pieczęć
   hint.altar: 'Gwiezdny Ołtarz: stań w jego kręgu, by go zapalić, potem wybierz 1 z 3 i zdobądź blask gwiazd'
   hint.boss: 'Pojawił się boss: nie stój w miejscu i pokonaj go, by zdobyć skrzynię'
   hint.clash: Bronie tego samego poziomu odbijają się od siebie
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Zapal Gwiezdne Ołtarze dla blasku gwiazd przed Kolosem
   result.tip.objective: 'Podążaj za turkusową strzałką: cele dają najlepsze łupy'
   result.tip.rival: 'Czerwone kropki na minimapie są silniejsze: unikaj ich'
+  result.tip.sigil: 'Czerwone kręgi wybuchają chwilę po pojawieniu się: od razu wyjdź'
   result.title: Koniec rozgrywki
   settings.back: Wstecz
   settings.haptics: 'Wibracje: {state}'

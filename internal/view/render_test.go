@@ -391,6 +391,11 @@ func TestRenderScreens(t *testing.T) {
 			// A volley of sigils around a hero who lingers, as the climax begins.
 			hazardScene(t, app, g)
 			shoot(t, app, g, dev, "hazards")
+
+			// The result after a sigil felled the hero.
+			sigilFall(t, app, g)
+			settleResult(app)
+			shoot(t, app, g, dev, "result_sigil")
 		})
 	}
 }

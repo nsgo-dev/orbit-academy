@@ -70,6 +70,7 @@ strings:
   dir.se: im Südosten
   dir.sw: im Südwesten
   dir.w: im Westen
+  hazard.sigil: Sternsiegel
   hint.altar: 'Sternaltar: Stell dich in seinen Ring, um ihn zu entzünden, dann wähle 1 von 3 und erhalte Sternlicht'
   hint.boss: 'Ein Boss ist da: Bleib in Bewegung und besiege ihn für eine Truhe'
   hint.clash: Waffen gleicher Stufe prallen voneinander ab
@@ -238,6 +239,7 @@ strings:
   result.tip.final: Entzünde Sternaltäre für Sternlicht vor dem Koloss
   result.tip.objective: 'Folge dem türkisen Pfeil: Ziele geben die beste Beute'
   result.tip.rival: 'Rote Punkte auf der Minikarte sind stärker: Abstand!'
+  result.tip.sigil: 'Rote Kreise bersten kurz nach dem Erscheinen: sofort hinaus'
   result.title: Runde vorbei
   settings.back: Zurück
   settings.haptics: 'Vibration: {state}'
