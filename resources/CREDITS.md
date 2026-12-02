@@ -476,7 +476,7 @@ Rejected takes: a first hurt take ("Soft muffled body impact with a short dull w
 
 ### Synthesized sounds (no files)
 
-The result card's four sounds are made in code at load time (`internal/view/synth.go`), not shipped as files: original procedural synthesis (sine partials and seeded white noise through simple filters and the game library's reverb), with no samples or recordings, so there is nothing to credit and they are as free as the code. Each is mono 44.1 kHz, peak-normalized to -1 dBFS and the same on every load. Loudness measured with ffmpeg 8's `ebur128` on the WAVs `SYNTH_DUMP` writes (see `TestSynthesizedSoundsAreSound`):
+The result card's four sounds and the weapons' shatter are made in code at load time (`internal/view/synth.go`), not shipped as files: original procedural synthesis (sine partials and seeded white noise through simple filters and the game library's reverb), with no samples or recordings, so there is nothing to credit and they are as free as the code. Each is mono 44.1 kHz, peak-normalized to -1 dBFS and the same on every load. Loudness measured with ffmpeg 8's `ebur128` on the WAVs `SYNTH_DUMP` writes (see `TestSynthesizedSoundsAreSound`):
 
 | Sound | What it is | Final |
 |---|---|---|
@@ -484,3 +484,4 @@ The result card's four sounds are made in code at load time (`internal/view/synt
 | chime | the score landing: a glassy bell (five inharmonic partials) on E6 with B6 struck 35 ms after, in a small room | 1.10 s, -14.4 LUFS |
 | sparkle | a new record or a top-3 place: bells climbing C6 E6 G6 C7 E7 60 ms apart over high-passed (6.5 kHz) noise shimmer, in a larger room | 1.50 s, -12.9 LUFS |
 | whoosh | the card's entrance: white noise through a band-pass sweeping 350 Hz to 2.65 kHz, swelling and fading | 0.50 s, -11.0 LUFS |
+| shatter | a weapon item shattering against a higher-level one: an 18 ms snap and a decaying hiss of noise high-passed at 1.2 kHz, a thump falling from 140 Hz to 70 Hz, and 26 glassy tinkles (pairs of inharmonic partials between 2.4 and 7.5 kHz, decaying in 25-75 ms, most in the first 0.15 s) | 0.75 s, -18.0 LUFS |

@@ -132,7 +132,7 @@ func synthShatter() []float64 {
 	out := make([]float64, int(0.75*synthRate))
 	n := noise(0x6a09e667f3bcc909)
 	crack := make([]float64, len(out))
-	for i := range int(0.018 * synthRate) {
+	for i := range synthRate * 18 / 1000 {
 		t := float64(i) / synthRate
 		crack[i] = 0.9 * n.next() * math.Exp(-t/0.006)
 	}
@@ -162,7 +162,7 @@ func synthShatter() []float64 {
 		}
 	}
 	// A 3 ms fade-in keeps the snap from clicking.
-	for i := range int(0.003 * synthRate) {
+	for i := range synthRate * 3 / 1000 {
 		out[i] *= float64(i) / (0.003 * synthRate)
 	}
 	return finish(out, 0.03)

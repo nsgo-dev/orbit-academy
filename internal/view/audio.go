@@ -79,7 +79,7 @@ var effectSpecs = [numSfx]effectSpec{
 	sfxChime:   {"", -14.4, 0.8, 1, 300 * time.Millisecond, synthChime},
 	sfxSparkle: {"", -12.9, 0.85, 2, 400 * time.Millisecond, synthSparkle},
 	sfxWhoosh:  {"", -11.0, 0.6, 1, 300 * time.Millisecond, synthWhoosh},
-	sfxShatter: {"", -20.0, 1, 2, 120 * time.Millisecond, synthShatter},
+	sfxShatter: {"", -18.0, 1, 2, 120 * time.Millisecond, synthShatter},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.
