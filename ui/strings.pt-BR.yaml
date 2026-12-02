@@ -15,8 +15,8 @@ strings:
   board.join: Participar
   board.loading: Carregando placar…
   board.mine: Você está em {rank}º de {total}
-  board.noName: Escolha um nome para suas pontuações entrarem no placar
-  board.offline: Não foi possível conectar ao placar. Verifique a conexão e tente de novo.
+  board.noName: Escolha um nome para entrar no placar
+  board.offline: Sem conexão com o placar. Verifique a rede e tente de novo.
   board.player: Aluno {id}
   board.retry: Tentar de novo
   board.row: '{rank}. {name} {score} pts'
@@ -139,10 +139,10 @@ strings:
   monster.shroom: Golem Rúnico
   name.body: '3–20 caracteres: A–Z, 0–9, _ ou -'
   name.cancel: Cancelar
-  name.cooldown: Você acabou de mudar de nome. Tente mais tarde.
+  name.cooldown: Nome alterado há pouco. Tente mais tarde.
   name.field: Nome
-  name.invalid: 'O nome deve ter 3–20 caracteres: A–Z, 0–9, _ ou -'
-  name.offline: Não foi possível conectar ao servidor. Tente mais tarde.
+  name.invalid: 'Use 3–20 caracteres: A–Z, 0–9, _ ou -'
+  name.offline: Servidor indisponível. Tente mais tarde.
   name.ok: OK
   name.placeholder: 'ex.: star_mage'
   name.renameTitle: Mudar nome
@@ -205,7 +205,7 @@ strings:
   result.newBest: Novo recorde!
   result.newBestBy: Novo recorde! {diff} acima do anterior
   result.online.noName: Escolha um nome para esta pontuação entrar no placar
-  result.online.offline: Não deu para enviar agora; vamos tentar de novo na próxima vez que você jogar
+  result.online.offline: Não deu para enviar; tentaremos de novo na próxima partida
   result.online.placed: 'Semana: {weekly}º · Geral: {allTime}º'
   result.online.placedAllTime: 'Geral: {allTime}º'
   result.online.rejected: O placar não aceitou esta partida

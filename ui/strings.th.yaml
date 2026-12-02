@@ -141,7 +141,7 @@ strings:
   name.cancel: ยกเลิก
   name.cooldown: เพิ่งเปลี่ยนชื่อไป ลองใหม่ภายหลัง
   name.field: ชื่อ
-  name.invalid: ชื่อต้องเป็น A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว
+  name.invalid: ใช้ A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว
   name.offline: เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่ภายหลัง
   name.ok: ตกลง
   name.placeholder: เช่น star_mage

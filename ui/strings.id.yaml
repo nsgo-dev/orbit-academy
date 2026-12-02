@@ -141,8 +141,8 @@ strings:
   name.cancel: Batal
   name.cooldown: Kamu baru saja ganti nama. Coba lagi nanti.
   name.field: Nama
-  name.invalid: 'Nama harus 3–20 karakter: A–Z, 0–9, _ atau -'
-  name.offline: Tidak bisa terhubung ke server. Coba lagi nanti.
+  name.invalid: 'Gunakan 3–20 karakter: A–Z, 0–9, _ atau -'
+  name.offline: Server tidak terjangkau. Coba lagi nanti.
   name.ok: OK
   name.placeholder: mis. star_mage
   name.renameTitle: Ganti Nama

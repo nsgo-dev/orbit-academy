@@ -139,9 +139,9 @@ strings:
   monster.shroom: Golem Run
   name.body: '3–20 znaków: A–Z, 0–9, _ lub -'
   name.cancel: Anuluj
-  name.cooldown: Nazwa została niedawno zmieniona. Spróbuj później.
+  name.cooldown: Nazwę zmieniono niedawno. Spróbuj później.
   name.field: Nazwa
-  name.invalid: 'Nazwa musi mieć 3–20 znaków: A–Z, 0–9, _ lub -'
+  name.invalid: 'Użyj 3–20 znaków: A–Z, 0–9, _ lub -'
   name.offline: Brak połączenia z serwerem. Spróbuj później.
   name.ok: OK
   name.placeholder: np. star_mage

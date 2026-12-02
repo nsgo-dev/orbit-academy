@@ -141,7 +141,7 @@ strings:
   name.cancel: Hủy
   name.cooldown: Bạn vừa đổi tên. Hãy thử lại sau.
   name.field: Tên
-  name.invalid: 'Tên cần 3–20 ký tự: A–Z, 0–9, _ hoặc -'
+  name.invalid: 'Cần 3–20 ký tự: A–Z, 0–9, _ hoặc -'
   name.offline: Không kết nối được máy chủ. Hãy thử lại sau.
   name.ok: OK
   name.placeholder: vd. star_mage

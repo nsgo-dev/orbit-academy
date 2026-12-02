@@ -15,8 +15,8 @@ strings:
   board.join: Partecipa
   board.loading: Caricamento classifica…
   board.mine: Sei in posizione {rank} su {total}
-  board.noName: Scegli un nome per far entrare i tuoi punteggi in classifica
-  board.offline: Impossibile raggiungere la classifica. Controlla la connessione e riprova.
+  board.noName: Scegli un nome per entrare in classifica
+  board.offline: Classifica non raggiungibile. Controlla la connessione.
   board.player: Studente {id}
   board.retry: Riprova
   board.row: '{rank}. {name} {score} pt'
@@ -141,8 +141,8 @@ strings:
   name.cancel: Annulla
   name.cooldown: Hai appena cambiato nome. Riprova più tardi.
   name.field: Nome
-  name.invalid: 'Il nome deve avere 3–20 caratteri: A–Z, 0–9, _ o -'
-  name.offline: Impossibile raggiungere il server. Riprova più tardi.
+  name.invalid: 'Usa 3–20 caratteri: A–Z, 0–9, _ o -'
+  name.offline: Server non raggiungibile. Riprova più tardi.
   name.ok: OK
   name.placeholder: es. star_mage
   name.renameTitle: Cambia nome

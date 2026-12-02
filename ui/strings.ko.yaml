@@ -149,7 +149,7 @@ strings:
   name.saving: 저장 중…
   name.skip: 나중에
   name.taken: 이미 사용 중인 이름이에요
-  name.title: 이름을 정하고 순위표에 올라가세요
+  name.title: 순위표에 올릴 이름 정하기
   objective.altar: 별빛 제단 밝히기
   objective.altarIn: '{area}의 별빛 제단 밝히기'
   objective.elite: 정예 처치

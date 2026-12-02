@@ -15,8 +15,8 @@ strings:
   board.join: Mitmachen
   board.loading: Rangliste wird geladen…
   board.mine: Du bist auf Platz {rank} von {total}
-  board.noName: Wähle einen Namen, damit deine Punkte in die Rangliste kommen
-  board.offline: Rangliste nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.
+  board.noName: Wähle einen Namen, um in die Rangliste zu kommen
+  board.offline: Rangliste nicht erreichbar. Prüfe die Verbindung.
   board.player: Schüler {id}
   board.retry: Nochmal
   board.row: '{rank}. {name} {score} Pkt.'
@@ -139,17 +139,17 @@ strings:
   monster.shroom: Runengolem
   name.body: '3–20 Zeichen: A–Z, 0–9, _ oder -'
   name.cancel: Abbrechen
-  name.cooldown: Du hast deinen Namen gerade erst geändert. Versuch es später erneut.
+  name.cooldown: Name gerade geändert. Versuch es später.
   name.field: Name
-  name.invalid: 'Der Name braucht 3–20 Zeichen: A–Z, 0–9, _ oder -'
-  name.offline: Server nicht erreichbar. Versuch es später erneut.
+  name.invalid: 'Nur 3–20 Zeichen: A–Z, 0–9, _ oder -'
+  name.offline: Server nicht erreichbar. Versuch es später.
   name.ok: OK
   name.placeholder: z. B. star_mage
   name.renameTitle: Namen ändern
-  name.saving: Wird gespeichert…
+  name.saving: Speichern…
   name.skip: Später
   name.taken: Dieser Name ist schon vergeben
-  name.title: Wähle einen Namen für die Rangliste
+  name.title: Name für die Rangliste
   objective.altar: Sternaltar entzünden
   objective.altarIn: '{area}: Sternaltar entzünden'
   objective.elite: Elitegegner besiegen

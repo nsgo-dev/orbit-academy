@@ -15,8 +15,8 @@ strings:
   board.join: Participar
   board.loading: Cargando clasificación…
   board.mine: Vas en el puesto {rank} de {total}
-  board.noName: Elige un nombre para que tus puntuaciones entren en la clasificación
-  board.offline: No se puede conectar con la clasificación. Revisa tu conexión y reintenta.
+  board.noName: Elige un nombre para entrar en la clasificación
+  board.offline: Sin conexión con la clasificación. Revisa tu red.
   board.player: Alumno {id}
   board.retry: Reintentar
   board.row: '{rank}. {name} {score} pts'
@@ -139,17 +139,17 @@ strings:
   monster.shroom: Gólem Rúnico
   name.body: '3–20 caracteres: A–Z, 0–9, _ o -'
   name.cancel: Cancelar
-  name.cooldown: Acabas de cambiar de nombre. Inténtalo más tarde.
+  name.cooldown: Nombre cambiado hace poco. Prueba más tarde.
   name.field: Nombre
-  name.invalid: 'El nombre debe tener 3–20 caracteres: A–Z, 0–9, _ o -'
-  name.offline: No se puede conectar con el servidor. Inténtalo más tarde.
+  name.invalid: 'Usa 3–20 caracteres: A–Z, 0–9, _ o -'
+  name.offline: Servidor no disponible. Prueba más tarde.
   name.ok: Aceptar
   name.placeholder: p. ej. star_mage
   name.renameTitle: Cambiar nombre
   name.saving: Guardando…
   name.skip: Ahora no
   name.taken: Ese nombre ya está en uso
-  name.title: Elige un nombre para la clasificación
+  name.title: Nombre para la clasificación
   objective.altar: Enciende el Altar Estelar
   objective.altarIn: Enciende el Altar Estelar en {area}
   objective.elite: Derrota a un élite

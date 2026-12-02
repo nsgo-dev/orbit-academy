@@ -141,7 +141,7 @@ strings:
   name.cancel: Cancel
   name.cooldown: You just changed your name. Try again later.
   name.field: Name
-  name.invalid: 'Names need 3–20 characters: A–Z, 0–9, _ or -'
+  name.invalid: 'Use 3–20 characters: A–Z, 0–9, _ or -'
   name.offline: Can't reach the server. Try again later.
   name.ok: OK
   name.placeholder: e.g. star_mage

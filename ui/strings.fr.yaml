@@ -15,8 +15,8 @@ strings:
   board.join: Participer
   board.loading: Chargement du classement…
   board.mine: 'Ton rang : {rank} sur {total}'
-  board.noName: Choisis un nom pour que tes scores entrent au classement
-  board.offline: Impossible de joindre le classement. Vérifie ta connexion et réessaie.
+  board.noName: Choisis un nom pour entrer au classement
+  board.offline: Classement injoignable. Vérifie ta connexion et réessaie.
   board.player: Élève {id}
   board.retry: Réessayer
   board.row: '{rank}. {name} {score} pts'
@@ -139,17 +139,17 @@ strings:
   monster.shroom: Golem runique
   name.body: '3 à 20 caractères : A–Z, 0–9, _ ou -'
   name.cancel: Annuler
-  name.cooldown: Tu viens de changer de nom. Réessaie plus tard.
+  name.cooldown: Nom changé récemment. Réessaie plus tard.
   name.field: Nom
-  name.invalid: 'Le nom doit faire 3 à 20 caractères : A–Z, 0–9, _ ou -'
-  name.offline: Impossible de joindre le serveur. Réessaie plus tard.
+  name.invalid: '3–20 caractères requis : A–Z, 0–9, _ ou -'
+  name.offline: Serveur injoignable. Réessaie plus tard.
   name.ok: OK
   name.placeholder: 'ex. : star_mage'
   name.renameTitle: Changer de nom
   name.saving: Enregistrement…
   name.skip: Plus tard
   name.taken: Ce nom est déjà pris
-  name.title: Choisis un nom pour le classement
+  name.title: Ton nom au classement
   objective.altar: Allume l'Autel stellaire
   objective.altarIn: Allume l'Autel stellaire ({area})
   objective.elite: Bats une élite

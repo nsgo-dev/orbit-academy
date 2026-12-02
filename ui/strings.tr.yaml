@@ -139,10 +139,10 @@ strings:
   monster.shroom: Rün Golemi
   name.body: '3–20 karakter: A–Z, 0–9, _ veya -'
   name.cancel: İptal
-  name.cooldown: Adını az önce değiştirdin. Daha sonra tekrar dene.
+  name.cooldown: Ad az önce değişti. Sonra tekrar dene.
   name.field: Ad
-  name.invalid: 'Ad 3–20 karakter olmalı: A–Z, 0–9, _ veya -'
-  name.offline: Sunucuya bağlanılamıyor. Daha sonra tekrar dene.
+  name.invalid: '3–20 karakter kullan: A–Z, 0–9, _ veya -'
+  name.offline: Sunucuya ulaşılamıyor. Sonra tekrar dene.
   name.ok: Tamam
   name.placeholder: örn. star_mage
   name.renameTitle: Adı Değiştir
