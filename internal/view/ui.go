@@ -96,7 +96,7 @@ type screens struct {
 	resultWide, resultTall *gameui.BuiltScreen
 	// offerWide and offerTall are the offer with its cards side by side and stacked, for a phone held upright; offer is the one on show (pickOffer).
 	offerWide, offerTall *gameui.BuiltScreen
-	// name is the name prompt and board the leaderboard view (online.go), whose stacked layout is boardTall.
+	// name is the name prompt and board the leaderboard view (online.go).
 	name, board *gameui.BuiltScreen
 	// chosen is the language the player chose, "" when they follow the system's; the language menu marks its button.
 	chosen string
