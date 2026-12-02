@@ -360,6 +360,30 @@ func (w *World) choose(p *player, n int) {
 	}
 }
 
+// recommendPicks is how RecommendedCard rates the cards of an offer: a new weapon kind first, then a boost for every weapon, then a level, then a passive item; the heal card only below recommendHeal of the player's health, where it comes first.
+var recommendPicks = [...]float64{OfferWeapon: 4, OfferBoost: 3, OfferLevel: 2, OfferPassive: 1, OfferHeal: 0}
+
+// recommendHeal is the share of its health below which RecommendedCard takes the heal card first.
+const recommendHeal = 0.5
+
+// RecommendedCard is the card (from 1) of player p's first offer waiting that a player who does not choose would do well to take, 0 without an offer: the best by recommendPicks, the heal card first below recommendHeal of its health, the first card on a tie. It depends on the player's state alone, so the hero's offer screen marks it and takes it when its time runs out, and the scripted fighter of the balance tests takes it every time.
+func RecommendedCard(p PlayerState) int {
+	if p.NumOffers == 0 {
+		return 0
+	}
+	best, choice := -1.0, 0
+	for i, c := range p.Offers[0].CardList() {
+		v := recommendPicks[c.Kind]
+		if c.Kind == OfferHeal && p.HP < recommendHeal*p.MaxHP {
+			v = 5
+		}
+		if v > best {
+			best, choice = v, i+1
+		}
+	}
+	return choice
+}
+
 func (w *World) heal(p *player, amount float64) {
 	before := p.HP
 	p.HP = min(p.MaxHP, p.HP+amount)
