@@ -74,6 +74,7 @@ strings:
   hint.altar: '별빛 제단: 빛의 원 안에 서서 밝히면 3개 중 1개를 고르고 별빛도 얻어요'
   hint.boss: '보스 등장: 계속 움직이세요. 물리치면 보물상자를 얻어요'
   hint.clash: 같은 레벨의 무기끼리 부딪히면 서로 튕겨 나가요
+  hint.evolve: 최대 레벨 무기는 촉매가 있으면 진화합니다 — 상자 카드의 별을 찾아보세요
   hint.final: 별빛이 많을수록 일식 거상에게 더 큰 피해를 줘요
   hint.linger: 한곳에 머무르면 무리가 성난다. 계속 움직이자
   hint.lowhp: '체력 위험: 몬스터를 피해 회복 물약을 찾으세요'
@@ -105,6 +106,7 @@ strings:
   hud.climax: 별이 쏟아진다!
   hud.dash: 대시
   hud.dashKey: 스페이스
+  hud.evolved: '{weapon}(으)로 진화!'
   hud.final: '{time} 후 일식 거상 등장'
   hud.hint: WASD / 방향키로 이동
   hud.hp: 체력 {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: 개수 {from} → {to}
   offer.damage: 피해 {from} → {to}
+  offer.evolve: 진화
+  offer.evolve.comet: 칼날이 먼 적에게 날아갔다 돌아옵니다
+  offer.evolve.meteor: 범위 안 가장 강한 적에게 유성이 떨어집니다
+  offer.evolve.tempest: 번개가 지나간 자리에 전기장이 남습니다
+  offer.evolve.tide: 구슬마다 파도가 퍼져 강하게 밀어냅니다
+  offer.evolve.vortex: 링이 멈춰 몬스터를 끌어당깁니다
   offer.heal: +{hp}
   offer.healEffect: 체력 회복
   offer.healName: 회복
@@ -271,8 +279,13 @@ strings:
   title.subtitle: ORBIT ACADEMY
   touch.move: 이동 스틱
   weapon.bubble: 비전 구슬
+  weapon.comet: 혜성의 칼날
   weapon.lolly: 마도서
+  weapon.meteor: 유성 마도서
   weapon.star: 별의 칼날
+  weapon.tempest: 대폭풍 수정
+  weapon.tide: 해일 구슬
+  weapon.vortex: 중력 링
   weapon.yoyo: 회오리 링
   weapon.zap: 폭풍 수정
   you: 나

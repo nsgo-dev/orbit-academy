@@ -74,6 +74,7 @@ strings:
   hint.altar: 星光の祭壇：光の輪の中に立って灯し、3つから1つ選んで星光をゲット
   hint.boss: ボス出現：動き続けよう。倒すと宝箱がもらえる
   hint.clash: 同じレベルの武器どうしがぶつかると弾き合う
+  hint.evolve: 最大レベルの武器は触媒をそろえると進化する — 宝箱カードの星を探そう
   hint.final: 星光が多いほど、星蝕の巨像に大ダメージ
   hint.linger: 同じ場所に留まると群れが怒り出す。動き続けよう
   hint.lowhp: 体力ピンチ：モンスターを避けて回復ポーションを探そう
@@ -105,6 +106,7 @@ strings:
   hud.climax: 星が降ってくる！
   hud.dash: ダッシュ
   hud.dashKey: スペース
+  hud.evolved: '{weapon}に進化！'
   hud.final: 星蝕の巨像まで {time}
   hud.hint: WASD / 矢印キーで移動
   hud.hp: 体力 {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}、{change}、{effect}'
   offer.count: 数 {from} → {to}
   offer.damage: ダメージ {from} → {to}
+  offer.evolve: 進化
+  offer.evolve.comet: 刃が遠くの敵へ飛び、戻ってくる
+  offer.evolve.meteor: 範囲内で最もタフな敵に流星が落ちる
+  offer.evolve.tempest: 雷が走った跡に電場が残る
+  offer.evolve.tide: 各オーブから波が広がり、強く押し返す
+  offer.evolve.vortex: リングが止まり、モンスターを引き寄せる
   offer.heal: +{hp}
   offer.healEffect: 体力を回復
   offer.healName: 回復
@@ -271,8 +279,13 @@ strings:
   title.subtitle: ORBIT ACADEMY
   touch.move: 移動スティック
   weapon.bubble: アルカナオーブ
+  weapon.comet: コメットブレード
   weapon.lolly: 魔導書
+  weapon.meteor: 流星の魔導書
   weapon.star: スターブレード
+  weapon.tempest: 天嵐晶石
+  weapon.tide: タイドオーブ
+  weapon.vortex: 重力リング
   weapon.yoyo: 旋風リング
   weapon.zap: 雷晶石
   you: あなた

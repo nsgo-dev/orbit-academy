@@ -74,6 +74,7 @@ strings:
   hint.altar: 星辉祭坛：站进光圈守住它，点亮后三选一，还能获得星辉
   hint.boss: 首领出现：保持移动，击败它可得宝箱
   hint.clash: 同等级的法器相撞会互相弹开
+  hint.evolve: 满级法器集齐催化物即可进化——留意宝箱卡片上的星标
   hint.final: 星辉越多，你对星蚀巨像的伤害越高
   hint.linger: 待在一处不动会激怒魔物群，保持移动
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
@@ -105,6 +106,7 @@ strings:
   hud.climax: 群星坠落！
   hud.dash: 冲刺
   hud.dashKey: 空格
+  hud.evolved: 进化为{weapon}！
   hud.final: 星蚀巨像将在 {time} 后降临
   hud.hint: WASD / 方向键 移动
   hud.hp: 生命 {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}，{change}，{effect}'
   offer.count: 数量 {from} → {to}
   offer.damage: 伤害 {from} → {to}
+  offer.evolve: 进化
+  offer.evolve.comet: 刃片飞向远处的敌人再飞回
+  offer.evolve.meteor: 流星砸向范围内最耐打的敌人
+  offer.evolve.tempest: 雷电划过之处留下噼啪作响的电场
+  offer.evolve.tide: 每颗法球迸发出强力击退的波浪
+  offer.evolve.vortex: 轮子停住，将怪物吸向中心
   offer.heal: +{hp}
   offer.healEffect: 恢复生命
   offer.healName: 治愈
@@ -271,8 +279,13 @@ strings:
   title.subtitle: ORBIT ACADEMY
   touch.move: 移动摇杆
   weapon.bubble: 奥术法球
+  weapon.comet: 彗星刃
   weapon.lolly: 魔导书
+  weapon.meteor: 流星魔导书
   weapon.star: 星刃
+  weapon.tempest: 风暴雷晶
+  weapon.tide: 潮汐法球
+  weapon.vortex: 引力轮
   weapon.yoyo: 回旋轮
   weapon.zap: 雷晶
   you: 你

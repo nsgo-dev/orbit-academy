@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Autel stellaire : reste dans son cercle pour l''allumer, choisis 1 sur 3 et gagne des étoiles'
   hint.boss: Un boss est apparu ! Bouge sans arrêt et bats-le pour obtenir un coffre
   hint.clash: Les armes de même niveau rebondissent quand elles se heurtent
+  hint.evolve: 'Une arme au niveau max évolue avec son catalyseur : cherche l''étoile sur les cartes des coffres'
   hint.final: Plus tu as d'étoiles, plus tu frappes fort le Colosse de l'Éclipse
   hint.linger: Rester sur place enrage la nuée ; continue de bouger
   hint.lowhp: 'Vie faible : esquive les monstres et trouve une Potion de soin'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Les étoiles tombent !
   hud.dash: Ruée
   hud.dashKey: Espace
+  hud.evolved: 'Évolution : {weapon} !'
   hud.final: Le Colosse de l'Éclipse arrive dans {time}
   hud.hint: ZQSD / flèches pour bouger
   hud.hp: Vie {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Nombre {from} → {to}
   offer.damage: Dégâts {from} → {to}
+  offer.evolve: Évoluer
+  offer.evolve.comet: Les lames filent vers les ennemis lointains et reviennent
+  offer.evolve.meteor: Des météores frappent l'ennemi le plus coriace à portée
+  offer.evolve.tempest: La foudre laisse des champs crépitants derrière elle
+  offer.evolve.tide: Chaque orbe libère des vagues qui repoussent fort
+  offer.evolve.vortex: Les roues s'immobilisent et attirent les monstres
   offer.heal: +{hp}
   offer.healEffect: Rend de la vie
   offer.healName: Soin
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Survie à l'académie de magie
   touch.move: Joystick de déplacement
   weapon.bubble: Orbe arcanique
+  weapon.comet: Lame comète
   weapon.lolly: Grimoire
+  weapon.meteor: Grimoire météore
   weapon.star: Lame stellaire
+  weapon.tempest: Cristal de tempête
+  weapon.tide: Orbe des marées
+  weapon.vortex: Roue gravitationnelle
   weapon.yoyo: Roue tournoyante
   weapon.zap: Cristal d'orage
   you: Toi

@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Sternaltar: Stell dich in seinen Ring, um ihn zu entzünden, dann wähle 1 von 3 und erhalte Sternlicht'
   hint.boss: 'Ein Boss ist da: Bleib in Bewegung und besiege ihn für eine Truhe'
   hint.clash: Waffen gleicher Stufe prallen voneinander ab
+  hint.evolve: Eine Waffe auf Höchststufe entwickelt sich mit ihrem Katalysator – achte auf den Stern auf Truhenkarten
   hint.final: Je mehr Sternlicht du hast, desto härter triffst du den Finsterkoloss
   hint.linger: Wer an einem Ort bleibt, reizt den Schwarm; bleib in Bewegung
   hint.lowhp: 'Wenig Leben: Weich den Monstern aus und finde einen Heiltrank'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Die Sterne fallen!
   hud.dash: Sprint
   hud.dashKey: Leertaste
+  hud.evolved: Entwickelt zu {weapon}!
   hud.final: Finsterkoloss kommt in {time}
   hud.hint: 'WASD / Pfeiltasten: Laufen'
   hud.hp: Leben {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Anzahl {from} → {to}
   offer.damage: Schaden {from} → {to}
+  offer.evolve: Entwickeln
+  offer.evolve.comet: Klingen fliegen zu fernen Feinden und kehren zurück
+  offer.evolve.meteor: Meteore treffen den zähesten Feind in Reichweite
+  offer.evolve.tempest: Blitze hinterlassen knisternde Felder
+  offer.evolve.tide: Aus jeder Kugel brechen Wellen, die hart zurückstoßen
+  offer.evolve.vortex: Räder halten an und ziehen Monster heran
   offer.heal: +{hp}
   offer.healEffect: Stellt Leben her
   offer.healName: Heilung
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Überleben an der Zauberakademie
   touch.move: Bewegungsstick
   weapon.bubble: Arkankugel
+  weapon.comet: Kometenklinge
   weapon.lolly: Zauberbuch
+  weapon.meteor: Meteorbuch
   weapon.star: Sternklinge
+  weapon.tempest: Orkankristall
+  weapon.tide: Gezeitenkugel
+  weapon.vortex: Schwerkraftrad
   weapon.yoyo: Wirbelrad
   weapon.zap: Sturmkristall
   you: Du

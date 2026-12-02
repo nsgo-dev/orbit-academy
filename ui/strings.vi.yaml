@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Tế Đàn Sao: đứng trong vòng sáng để thắp, rồi chọn 1 trong 3 và nhận Tinh Quang'
   hint.boss: 'Trùm xuất hiện: liên tục di chuyển, hạ nó để nhận rương'
   hint.clash: Vũ khí cùng cấp va nhau sẽ bật ra
+  hint.evolve: Vũ khí cấp tối đa tiến hóa khi có chất xúc tác — tìm ngôi sao trên thẻ rương
   hint.final: Càng nhiều Tinh Quang, càng đánh mạnh Cự Thần Nhật Thực
   hint.linger: Đứng yên một chỗ khiến bầy quái nổi giận; hãy tiếp tục di chuyển
   hint.lowhp: 'Sắp hết máu: né quái và tìm Bình Hồi Máu'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Sao đang rơi!
   hud.dash: Lướt
   hud.dashKey: Space
+  hud.evolved: Tiến hóa thành {weapon}!
   hud.final: Cự Thần Nhật Thực đến sau {time}
   hud.hint: WASD / mũi tên để di chuyển
   hud.hp: Máu {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Số lượng {from} → {to}
   offer.damage: Sát thương {from} → {to}
+  offer.evolve: Tiến hóa
+  offer.evolve.comet: Lưỡi kiếm bay tới kẻ địch ở xa rồi quay về
+  offer.evolve.meteor: Thiên thạch rơi xuống kẻ địch lì nhất trong tầm
+  offer.evolve.tempest: Tia sét để lại vùng điện lách tách
+  offer.evolve.tide: Mỗi pháp cầu tỏa sóng đẩy lùi mạnh
+  offer.evolve.vortex: Vòng quay dừng lại và hút quái vật vào
   offer.heal: +{hp}
   offer.healEffect: Hồi máu
   offer.healName: Hồi phục
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Sinh tồn Học viện Phép thuật
   touch.move: Cần di chuyển
   weapon.bubble: Pháp Cầu
+  weapon.comet: Tuệ Tinh Kiếm
   weapon.lolly: Ma Thư
+  weapon.meteor: Lưu Tinh Ma Thư
   weapon.star: Tinh Kiếm
+  weapon.tempest: Bão Lôi Tinh
+  weapon.tide: Triều Pháp Cầu
+  weapon.vortex: Trọng Lực Luân
   weapon.yoyo: Hồi Luân
   weapon.zap: Lôi Tinh
   you: Bạn

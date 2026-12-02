@@ -212,6 +212,8 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	g.drawChargeLanes(d, p, alpha)
 	g.drawSigils(d, p, alpha)
 	g.drawLingerRing(d, p, alpha)
+	// The evolved weapons' waves and meteor marks lie on the ground too.
+	g.drawEffectGround(d, p, alpha)
 
 	// The final boss's aura glows on the ground under it.
 	final := g.data.FinalBoss()
@@ -320,7 +322,9 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	for _, bl := range g.fx.bolts {
 		g.drawBolt(d, p, bl)
 	}
+	g.drawEffectLight(d, p, alpha)
 	d.Restore()
+	g.drawComets(d, p, alpha)
 	for _, b := range g.fx.bursts {
 		t := b.age / b.life
 		x, y := p.toView(b.x, b.y)
@@ -812,6 +816,10 @@ func (g *orbitGame) drawItem(d *core.Drawing, p projection, it sim.ItemState, al
 	look := weaponArt[it.Kind]
 	img := g.art.weapons[it.Kind]
 	size := float32(it.Radius*look.size) * z
+	if it.Evolved {
+		// An evolved weapon's items glow gold under their own light.
+		g.drawGlow(d, colorGold, x, y, vx, vy, size*1.9, 0.8)
+	}
 	g.drawGlow(d, weaponColors[it.Kind], x, y, vx, vy, size*1.3, 1)
 	w := size
 	if img.h > img.w {

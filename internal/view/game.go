@@ -1017,7 +1017,7 @@ const hpChipDrain = 40
 // lingerHintAt is how far the hero's linger (sim.View.Linger) has grown when its hint shows.
 const lingerHintAt = 0.5
 
-// followHero shows the area banner as the hero crosses into another danger tier, the linger's hint once the hero has lingered, and drains the health bar's chip.
+// followHero shows the area banner as the hero crosses into another danger tier, the linger's hint once the hero has lingered, the evolutions' once a weapon of theirs stands at its most, and drains the health bar's chip.
 func (g *orbitGame) followHero(sec float64) {
 	h, ok := g.run.view.Player(g.run.human)
 	if !ok {
@@ -1031,6 +1031,11 @@ func (g *orbitGame) followHero(sec float64) {
 	}
 	if h.Alive && g.run.view.Linger() >= lingerHintAt {
 		g.showHint(hintLinger)
+	}
+	for _, ws := range h.WeaponList() {
+		if h.Alive && ws.Level >= sim.MaxLevel && !ws.Evolved {
+			g.showHint(hintEvolve)
+		}
 	}
 	if h.HP >= g.hpChip {
 		g.hpChip = h.HP
@@ -1059,7 +1064,7 @@ func (g *orbitGame) finishRun() {
 		Kills:     h.Kills,
 		Knockouts: h.Knockouts,
 		Tier:      h.FurthestTier,
-		Weapon:    h.BestWeapon.Kind.String(),
+		Weapon:    g.data.WeaponID(h.BestWeapon),
 		Level:     h.BestWeapon.Level,
 		Cleared:   cleared,
 	}
@@ -1253,6 +1258,10 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 					g.fx.popup(popup{x: h.Pos.X, y: h.Pos.Y - charHeight - 8, text: text, size: 17, color: colorGold, icon: &icon, life: 1.6})
 				}
 			}
+		case sim.EventEvolve:
+			g.evolveEvent(e, seen, byHero)
+		case sim.EventMeteor:
+			g.meteorEvent(e, seen, byHero)
 		case sim.EventHeal:
 			if byHero {
 				if h, ok := r.view.Player(r.human); ok {

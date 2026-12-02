@@ -267,6 +267,8 @@ type buildEntry struct {
 	maxed bool
 	// group starts a new row: weapons are one group, the player-wide stacks another.
 	group int
+	// weapon is the weapon a weapon's entry shows, so an evolved one draws its mark; nil for a stack.
+	weapon *sim.WeaponState
 }
 
 // buildEntries lists what a hero holds: their weapons with their levels, then every player-wide stack held in PlayerState (the boosts, then the passive items), in their order. A new kind of player-wide stack in PlayerState shows by adding its entries here as a further group.
@@ -274,10 +276,11 @@ func (g *orbitGame) buildEntries(h sim.PlayerState) []buildEntry {
 	var es []buildEntry
 	for _, wp := range h.WeaponList() {
 		es = append(es, buildEntry{
-			img:   g.art.weapons[wp.Kind],
-			text:  g.ui.t("hud.level", l10n.Param("level", wp.Level)),
-			name:  g.ui.t("hud.weapon", l10n.Param("weapon", g.ui.weaponName(g.data, wp.Kind)), l10n.Param("level", wp.Level)),
-			maxed: wp.Level >= sim.MaxLevel,
+			img:    g.art.weapons[wp.Kind],
+			text:   g.ui.t("hud.level", l10n.Param("level", wp.Level)),
+			name:   g.ui.t("hud.weapon", l10n.Param("weapon", g.ui.evolvedName(g.data, wp)), l10n.Param("level", wp.Level)),
+			maxed:  wp.Level >= sim.MaxLevel,
+			weapon: &wp,
 		})
 	}
 	for b := sim.BoostKind(0); b < sim.NumBoostKinds; b++ {
@@ -382,11 +385,15 @@ func (g *orbitGame) drawBuildTile(d *core.Drawing, e buildEntry, x, y, sz float3
 	d.SetFillColor(colorNavyPanel).BeginPath().RoundRect(x, y, sz, sz, 8).Fill()
 	d.SetStrokeColor(edge).SetLineWidth(1.25).BeginPath().RoundRect(x+0.6, y+0.6, sz-1.2, sz-1.2, 7.4).Stroke()
 	icon := sz * 0.56
-	iw := icon
-	if e.img.h > e.img.w {
-		iw = icon * e.img.w / e.img.h
+	if e.weapon != nil {
+		g.drawWeaponIcon(d, *e.weapon, x+sz/2, y+sz*0.4, icon)
+	} else {
+		iw := icon
+		if e.img.h > e.img.w {
+			iw = icon * e.img.w / e.img.h
+		}
+		drawImage(d, e.img, x+sz/2, y+sz*0.4, iw, 0, false)
 	}
-	drawImage(d, e.img, x+sz/2, y+sz*0.4, iw, 0, false)
 	color := colorWhite
 	if e.maxed {
 		color = colorGold

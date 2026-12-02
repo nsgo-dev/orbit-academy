@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Altar Estelar: quédate en su anillo para encenderlo, elige 1 de 3 y gana Luz astral'
   hint.boss: ¡Apareció un jefe! Sigue moviéndote y derrótalo para ganar un cofre
   hint.clash: Las armas del mismo nivel rebotan al chocar
+  hint.evolve: 'Un arma al nivel máximo evoluciona con su catalizador: busca la estrella en las cartas de los cofres'
   hint.final: Cuanta más Luz astral tengas, más daño harás al Coloso del Eclipse
   hint.linger: Quedarte en un sitio enfurece al enjambre; sigue moviéndote
   hint.lowhp: 'Poca vida: esquiva a los monstruos y busca una Poción Curativa'
@@ -105,6 +106,7 @@ strings:
   hud.climax: ¡Caen las estrellas!
   hud.dash: Impulso
   hud.dashKey: Espacio
+  hud.evolved: ¡Evolucionó a {weapon}!
   hud.final: El Coloso del Eclipse llega en {time}
   hud.hint: WASD / flechas para moverte
   hud.hp: Vida {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Cantidad {from} → {to}
   offer.damage: Daño {from} → {to}
+  offer.evolve: Evolucionar
+  offer.evolve.comet: Las hojas vuelan hacia enemigos lejanos y regresan
+  offer.evolve.meteor: Caen meteoros sobre el enemigo más duro a tu alcance
+  offer.evolve.tempest: Los rayos dejan campos eléctricos a su paso
+  offer.evolve.tide: De cada orbe brotan olas que empujan con fuerza
+  offer.evolve.vortex: Las ruedas se detienen y atraen a los monstruos
   offer.heal: +{hp}
   offer.healEffect: Recupera vida
   offer.healName: Curar
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Supervivencia en la academia de magia
   touch.move: Joystick de movimiento
   weapon.bubble: Orbe Arcano
+  weapon.comet: Filo Cometa
   weapon.lolly: Grimorio
+  weapon.meteor: Grimorio Meteoro
   weapon.star: Filo Estelar
+  weapon.tempest: Cristal del Vendaval
+  weapon.tide: Orbe de Marea
+  weapon.vortex: Rueda Gravitatoria
   weapon.yoyo: Rueda Giratoria
   weapon.zap: Cristal de Tormenta
   you: Tú

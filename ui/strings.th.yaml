@@ -74,6 +74,7 @@ strings:
   hint.altar: 'แท่นดารา: ยืนในวงแสงเพื่อจุดไฟ แล้วเลือก 1 ใน 3 และรับแสงดาว'
   hint.boss: 'บอสปรากฏ: เคลื่อนที่ไว้ ชนะแล้วได้หีบ'
   hint.clash: อาวุธเลเวลเท่ากันที่ชนกันจะกระเด็นออก
+  hint.evolve: อาวุธเลเวลสูงสุดจะวิวัฒนาการเมื่อมีตัวเร่ง — มองหาดาวบนการ์ดหีบ
   hint.final: ยิ่งมีแสงดาวมาก ยิ่งตียักษ์สุริยคราสแรง
   hint.linger: อยู่ที่เดิมนาน ๆ ฝูงมอนสเตอร์จะยิ่งดุ เคลื่อนที่ต่อไป
   hint.lowhp: 'เลือดน้อย: หลบมอนสเตอร์แล้วหายารักษา'
@@ -105,6 +106,7 @@ strings:
   hud.climax: ดวงดาวกำลังร่วงหล่น!
   hud.dash: พุ่ง
   hud.dashKey: Space
+  hud.evolved: วิวัฒนาการเป็น{weapon}!
   hud.final: ยักษ์สุริยคราสจะมาใน {time}
   hud.hint: WASD / ลูกศร เพื่อเดิน
   hud.hp: เลือด {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: จำนวน {from} → {to}
   offer.damage: ดาเมจ {from} → {to}
+  offer.evolve: วิวัฒนาการ
+  offer.evolve.comet: ดาบพุ่งไปหาศัตรูไกลแล้วกลับมา
+  offer.evolve.meteor: อุกกาบาตตกใส่ศัตรูที่อึดที่สุดในระยะ
+  offer.evolve.tempest: สายฟ้าทิ้งสนามไฟฟ้าไว้ข้างหลัง
+  offer.evolve.tide: คลื่นแผ่ออกจากลูกแก้วแต่ละลูกและผลักแรง
+  offer.evolve.vortex: วงล้อหยุดนิ่งและดูดมอนสเตอร์เข้ามา
   offer.heal: +{hp}
   offer.healEffect: ฟื้นเลือด
   offer.healName: รักษา
@@ -271,8 +279,13 @@ strings:
   title.subtitle: ORBIT ACADEMY
   touch.move: จอยเดิน
   weapon.bubble: ลูกแก้วเวท
+  weapon.comet: ดาบดาวหาง
   weapon.lolly: ตำราเวท
+  weapon.meteor: ตำราอุกกาบาต
   weapon.star: ดาบดารา
+  weapon.tempest: ผลึกพายุคลั่ง
+  weapon.tide: ลูกแก้วกระแสคลื่น
+  weapon.vortex: วงล้อแรงโน้มถ่วง
   weapon.yoyo: วงล้อหมุน
   weapon.zap: ผลึกพายุ
   you: คุณ
