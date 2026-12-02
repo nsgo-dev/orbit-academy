@@ -177,7 +177,7 @@ monsters:
   - id: colossus
     behavior: charge
     radius: 50
-    hp: 25000
+    hp: 24000
     speed: 40
     damage: 16
     mass: 14
@@ -230,7 +230,7 @@ landmarks:
     waveCount: 4
     waveRadius: 330
     starlight:
-      step: 0.08
+      step: 0.1
       max: 6
   vault:
     weight: 2
@@ -257,7 +257,7 @@ spawning:
   damagePerMinute: 0.08
   paceAfterSeconds: 120
   pace: 1.625
-  climax: {capMax: 180, hpScale: 1, damageScale: 1, minTier: 5}
+  climax: {capMax: 180, hpScale: 1, damageScale: 1, minTier: 5, eliteMinTier: 4}
   local:
     distance: 1200
     intervalSeconds: 2.5
@@ -305,8 +305,8 @@ pickups:
   dropPopSpeed: 120
   dropFriction: 360
   magnetSpeed: 480
-  candyHeal: 10
-  heartHeal: 30
+  candyHeal: 15
+  heartHeal: 40
   weaponDropDown: 2
   playerWeapon: p_weapon
   playerCandy: p_candy

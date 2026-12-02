@@ -344,7 +344,7 @@ func TestLingerAngersTheSwarm(t *testing.T) {
 	}
 }
 
-// TestClimaxAndTimelineScales checks the timeline's scales: a boss's hpScale, an elite's massScale, and the climax, which raises the live cap's ceiling and toughens what spawns after it, the inner tiers up to its minTier.
+// TestClimaxAndTimelineScales checks the timeline's scales: a boss's hpScale, an elite's massScale, and the climax, which raises the live cap's ceiling and toughens what spawns after it, the swarm of the inner tiers up to its minTier, their elites up to its eliteMinTier and their bosses not at all.
 func TestClimaxAndTimelineScales(t *testing.T) {
 	d := eventData(t,
 		TimedEvent{At: 3, Kind: EventBoss, Monster: "phantom", HPScale: 2},
@@ -353,7 +353,7 @@ func TestClimaxAndTimelineScales(t *testing.T) {
 	)
 	d.Spawning.CapStart, d.Spawning.CapMax, d.Spawning.CapPerMinute = 10, 10, 600
 	d.Spawning.Climax.CapMax = 20
-	d.Spawning.Climax.HPScale, d.Spawning.Climax.DamageScale, d.Spawning.Climax.MinTier = 1.5, 1.4, 2
+	d.Spawning.Climax.HPScale, d.Spawning.Climax.DamageScale, d.Spawning.Climax.MinTier, d.Spawning.Climax.EliteMinTier = 1.5, 1.4, 2, 1
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -391,24 +391,30 @@ func TestClimaxAndTimelineScales(t *testing.T) {
 	if !climaxed || !w.Climax() {
 		t.Fatal("the climax never began")
 	}
-	// In the climax a blob in the first tier is as tough as one in minTier, and one further out keeps its own tier's toughness; both on top take the climax's scales, and keep the tier they stand in.
+	// In the climax a blob in the first tier is as tough as one in minTier, an elite one as one in eliteMinTier and a boss one as one in its own tier, and one further out keeps its own tier's toughness; all on top take the climax's scales, and keep the tier they stand in.
 	for _, c := range []struct {
 		pos      Vec
+		r        rank
 		tier, as int
-	}{{Vec{400, 0}, 0, 2}, {Vec{d.World.TierDistance*4 + 100, 0}, 4, 4}} {
-		if !w.spawnMonster(blob, c.pos, rankNormal, 0) {
+	}{{Vec{400, 0}, rankNormal, 0, 2}, {Vec{400, 0}, rankElite, 0, 1}, {Vec{400, 0}, rankBoss, 0, 0}, {Vec{d.World.TierDistance*4 + 100, 0}, rankNormal, 4, 4}} {
+		if !w.spawnMonster(blob, c.pos, c.r, 0) {
 			t.Fatal("world full")
 		}
 		m := w.monsters[len(w.monsters)-1]
 		td := &d.Tiers[c.as]
+		el := &d.Events.Elite
+		hpRank, dmgRank := 1.0, 1.0
+		if c.r == rankElite {
+			hpRank, dmgRank = el.HPScale, el.DamageScale
+		}
 		if m.Tier != c.tier {
-			t.Errorf("a blob spawned in tier %d is in tier %d", c.tier, m.Tier)
+			t.Errorf("a blob of rank %d spawned in tier %d is in tier %d", c.r, c.tier, m.Tier)
 		}
-		if want := d.Monster(blob).HP * td.HPScale * d.Spawning.Climax.HPScale * (1 + d.Spawning.HPPerMinute*w.minutes()); !near(m.MaxHP, want, 1e-6) {
-			t.Errorf("a blob spawned in the climax in tier %d has %v health, want %v", c.tier, m.MaxHP, want)
+		if want := d.Monster(blob).HP * td.HPScale * hpRank * d.Spawning.Climax.HPScale * (1 + d.Spawning.HPPerMinute*w.minutes()); !near(m.MaxHP, want, 1e-6) {
+			t.Errorf("a blob of rank %d spawned in the climax in tier %d has %v health, want %v", c.r, c.tier, m.MaxHP, want)
 		}
-		if want := d.Monster(blob).Damage * td.DamageScale * d.Spawning.Climax.DamageScale * (1 + d.Spawning.DamagePerMinute*w.minutes()); !near(m.Damage, want, 1e-6) {
-			t.Errorf("a blob spawned in the climax in tier %d deals %v, want %v", c.tier, m.Damage, want)
+		if want := d.Monster(blob).Damage * td.DamageScale * dmgRank * d.Spawning.Climax.DamageScale * (1 + d.Spawning.DamagePerMinute*w.minutes()); !near(m.Damage, want, 1e-6) {
+			t.Errorf("a blob of rank %d spawned in the climax in tier %d deals %v, want %v", c.r, c.tier, m.Damage, want)
 		}
 	}
 }

@@ -42,8 +42,17 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	tier := w.TierAt(pos)
 	td := &w.data.Tiers[tier]
 	sp := &w.data.Spawning
-	if w.climax && k != w.data.c.finalKind && tier < sp.Climax.MinTier {
-		td = &w.data.Tiers[sp.Climax.MinTier]
+	if w.climax {
+		floor := tier
+		switch r {
+		case rankNormal:
+			floor = sp.Climax.MinTier
+		case rankElite:
+			floor = sp.Climax.EliteMinTier
+		}
+		if tier < floor {
+			td = &w.data.Tiers[floor]
+		}
 	}
 	mins := w.growth()
 	tierHP, dmgScale, speedScale := td.HPScale, td.DamageScale, td.SpeedScale
