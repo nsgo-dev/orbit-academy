@@ -1472,5 +1472,5 @@ func (g *orbitGame) pickupPopup(e *sim.Event) {
 // projection returns how a frame alpha of the way into the next step maps the world into a view of size.
 func (g *orbitGame) projection(size core.Size, alpha float64) projection {
 	x, y := g.cam.at(alpha)
-	return projection{camX: x, camY: y, zoom: g.cam.zoom(float64(size.Height)), w: float64(size.Width), h: float64(size.Height), shakeX: g.shakeX, shakeY: g.shakeY}
+	return projection{camX: x, camY: y, zoom: g.cam.zoom(size), w: float64(size.Width), h: float64(size.Height), shakeX: g.shakeX, shakeY: g.shakeY}
 }
