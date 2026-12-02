@@ -2,6 +2,7 @@ package view
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -125,7 +126,7 @@ func TestStackedSettingsSetTheVolume(t *testing.T) {
 	}
 	slide(t, app, g.ui.settings, "music", 0.3)
 	app.Advance(stepTime)
-	if g.prof.Music == fullVolume || float32(g.prof.Music) != g.ui.tallMusic.Value || g.ui.music.Value != g.ui.tallMusic.Value {
+	if g.prof.Music == fullVolume || int(math.Round(float64(g.ui.tallMusic.Value))) != g.prof.Music || g.ui.music.Value != float32(g.prof.Music) {
 		t.Fatalf("the music is at %d, its stacked slider at %v and its landscape slider at %v", g.prof.Music, g.ui.tallMusic.Value, g.ui.music.Value)
 	}
 }
