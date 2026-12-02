@@ -17,7 +17,7 @@ import (
 )
 
 // DataVersion is the only accepted version of sim/data.yaml.
-const DataVersion = 2
+const DataVersion = 3
 
 // Fixed array sizes. Data values are validated against them so the world can keep every entity in flat, pre-sized storage.
 const (
@@ -38,6 +38,10 @@ const (
 	MaxChunkPickups = 8
 	// MaxTiers is the number of danger tiers the world can have storage for.
 	MaxTiers = 8
+	// EvolvedLevel is the level an evolved weapon counts as in a player's power (PlayerState.Power): two above MaxLevel.
+	EvolvedLevel = 10
+	// MaxPierce is the most targets one comet can pierce in a flight.
+	MaxPierce = 8
 )
 
 //go:embed data.yaml
@@ -57,14 +61,16 @@ func DefaultData() *Data {
 
 // Data holds every tunable of the game rules. It is read-only once a World uses it.
 type Data struct {
-	Version  int           `yaml:"version"`
-	World    WorldData     `yaml:"world"`
-	Player   PlayerData    `yaml:"player"`
-	Combat   CombatData    `yaml:"combat"`
-	Weapons  []WeaponData  `yaml:"weapons"`
-	Monsters []MonsterData `yaml:"monsters"`
-	Events   EventsData    `yaml:"events"`
-	Run      RunData       `yaml:"run"`
+	Version int          `yaml:"version"`
+	World   WorldData    `yaml:"world"`
+	Player  PlayerData   `yaml:"player"`
+	Combat  CombatData   `yaml:"combat"`
+	Weapons []WeaponData `yaml:"weapons"`
+	// Evolutions are the weapons' evolved forms: a weapon at MaxLevel whose player holds its catalyst can evolve into one, which keeps its slot and level and adds a new attack pattern (DESIGN.md, Evolutions).
+	Evolutions []EvolutionData `yaml:"evolutions"`
+	Monsters   []MonsterData   `yaml:"monsters"`
+	Events     EventsData      `yaml:"events"`
+	Run        RunData         `yaml:"run"`
 	// Landmarks are the star altars and sealed vaults chunk generation places; Objectives the run's path outward, in order.
 	Landmarks  LandmarkData    `yaml:"landmarks"`
 	Objectives []ObjectiveData `yaml:"objectives"`
@@ -195,6 +201,68 @@ func (l WeaponLevel) MarshalYAML() (any, error) {
 	}
 	n.Style = yaml.FlowStyle
 	return &n, nil
+}
+
+// EvolutionData is one weapon's evolved form. A player's weapon From at MaxLevel evolves into it once the player holds Need stacks of Catalyst, a passive item (vigor, swift, guard, regen) or a boost (damage, speed, reach, count): the weapon keeps its slot and level, its orbit uses Base instead of its last level row (with the player's boosts, as every level row does), and it gains Pattern. The view names it in the player's language by its ID.
+type EvolutionData struct {
+	ID       string      `yaml:"id"`
+	From     string      `yaml:"from"`
+	Catalyst string      `yaml:"catalyst"`
+	Need     int         `yaml:"need"`
+	Base     WeaponLevel `yaml:"base"`
+	Pattern  PatternData `yaml:"pattern"`
+}
+
+// Evolution patterns: what an evolved weapon does beside its orbit.
+const (
+	// PatternComet: every Interval seconds the item nearest the nearest monster within Range detaches and flies straight at it at Speed, hitting each target it passes once for DamageScale times the weapon's damage, up to Pierce targets, then flies back to its place in the orbit over ReturnSeconds once it has flown Range or pierced its last.
+	PatternComet = "comet"
+	// PatternTide: every Interval seconds each item sends out a ring that grows from nothing to Radius around where it was over ExpandSeconds, dealing Damage once to each target a wave reaches, with Knockback as if the target weighed no more than MassCap.
+	PatternTide = "tide"
+	// PatternVortex: at the outer end of its pulse the weapon holds still for HoldSeconds, pulling the monsters within Radius of each item that are not bosses towards it at Pull units a second and dealing the weapon's damage to every monster within GrindRadius of an item every Every seconds.
+	PatternVortex = "vortex"
+	// PatternMeteor: every Interval seconds a meteor marks the monster with the most health within Range of the player and lands where it stood TelegraphSeconds later, dealing Damage with Knockback to everything within Radius.
+	PatternMeteor = "meteor"
+	// PatternTempest: every zap strike leaves a static field of Radius where it struck for FieldSeconds, dealing Damage to every monster in it every Every seconds.
+	PatternTempest = "tempest"
+)
+
+// patternKinds lists the patterns in the order of their PatternKind.
+var patternKinds = [...]string{PatternComet, PatternTide, PatternVortex, PatternMeteor, PatternTempest}
+
+// PatternKind is an evolution's pattern as a number, in the order of patternKinds.
+type PatternKind uint8
+
+// Pattern kinds.
+const (
+	KindComet PatternKind = iota
+	KindTide
+	KindVortex
+	KindMeteor
+	KindTempest
+	NumPatternKinds
+)
+
+// PatternData tunes an evolution's attack pattern. Kind names it (PatternComet and the others), and each kind reads only its own fields; the times are seconds and the distances world units.
+type PatternData struct {
+	Kind             string  `yaml:"kind"`
+	Interval         float64 `yaml:"interval,omitempty"`
+	Range            float64 `yaml:"range,omitempty"`
+	Speed            float64 `yaml:"speed,omitempty"`
+	Pierce           int     `yaml:"pierce,omitempty"`
+	DamageScale      float64 `yaml:"damageScale,omitempty"`
+	ReturnSeconds    float64 `yaml:"returnSeconds,omitempty"`
+	Radius           float64 `yaml:"radius,omitempty"`
+	ExpandSeconds    float64 `yaml:"expandSeconds,omitempty"`
+	Damage           float64 `yaml:"damage,omitempty"`
+	Knockback        float64 `yaml:"knockback,omitempty"`
+	MassCap          float64 `yaml:"massCap,omitempty"`
+	HoldSeconds      float64 `yaml:"holdSeconds,omitempty"`
+	Pull             float64 `yaml:"pull,omitempty"`
+	GrindRadius      float64 `yaml:"grindRadius,omitempty"`
+	Every            float64 `yaml:"every,omitempty"`
+	TelegraphSeconds float64 `yaml:"telegraphSeconds,omitempty"`
+	FieldSeconds     float64 `yaml:"fieldSeconds,omitempty"`
 }
 
 // Monster behaviours.
@@ -683,14 +751,16 @@ type compiled struct {
 	timeline []timedEvent
 	schedule []int
 	// hunterKind is the kind of the linger's hunters.
-	hunterKind  MonsterKind
+	hunterKind MonsterKind
 	// hazardCap is how many sigils the world stores, sized from the curve (compileHazards).
-	hazardCap int
+	hazardCap   int
 	splitKinds  []int
 	tierLocal   [MaxTiers][]MonsterKind
 	maxMonsterR float64
 	// maxRingMargin is the widest margin any spawn ring adds beyond the camera.
 	maxRingMargin float64
+	// evolutions is each weapon kind's evolution, in ticks where Data has seconds.
+	evolutions [NumWeaponKinds]evolution
 	// dashSpeeds is the dash's speed on each of its steps, easing out from its fastest to the walking speed; dashCooldown is the steps after it before the next.
 	dashSpeeds   []float64
 	dashCooldown int
@@ -860,6 +930,9 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, err
 	}
 	c := &compiled{monsterIndex: map[string]MonsterKind{}, pickupItems: map[string]pickupItem{}}
+	if err := c.compileEvolutions(d, float64(w.TickRate)); err != nil {
+		return nil, err
+	}
 	if err := c.compileDash(p, float64(w.TickRate)); err != nil {
 		return nil, err
 	}
@@ -927,8 +1000,8 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, errors.New("run.finalBoss must not split")
 	}
 	c.finalKind = fk
-	if d.Run.RecommendedPower < 1 || d.Run.RecommendedPower > int(NumWeaponKinds)*MaxLevel || d.Run.RecommendedStarlight < 0 || !nonNegative(d.Run.CountdownSeconds) {
-		return nil, fmt.Errorf("run: recommendedPower must be in [1, %d], recommendedStarlight and countdownSeconds not negative", int(NumWeaponKinds)*MaxLevel)
+	if d.Run.RecommendedPower < 1 || d.Run.RecommendedPower > d.maxPower() || d.Run.RecommendedStarlight < 0 || !nonNegative(d.Run.CountdownSeconds) {
+		return nil, fmt.Errorf("run: recommendedPower must be in [1, %d], recommendedStarlight and countdownSeconds not negative", d.maxPower())
 	}
 	if err := c.compileEvents(d, lib); err != nil {
 		return nil, err
@@ -1347,9 +1420,12 @@ func (d *Data) Level(k WeaponKind, level int) *WeaponLevel {
 	return &d.Weapons[k].Levels[level-1]
 }
 
-// Stats returns what weapon ws does for a player holding boosts b: its level's stats with damage (orbit and zap), spin speed, orbit radius (with the yoyo's pulse and the zap's range) and item count raised by the stacks.
+// Stats returns what weapon ws does for a player holding boosts b: its level's stats, or its evolution's base once evolved, with damage (orbit and zap), spin speed, orbit radius (with the yoyo's pulse and the zap's range) and item count raised by the stacks.
 func (d *Data) Stats(ws WeaponState, b Boosts) WeaponLevel {
 	lv := *d.Level(ws.Kind, ws.Level)
+	if e, ok := d.Evolution(ws.Kind); ok && ws.Evolved {
+		lv = e.Base
+	}
 	t := &d.Pickups.Boosts
 	scale := func(k BoostKind) float64 { return 1 + t.Boost(k).Step*float64(min(b[k], t.Boost(k).Max)) }
 	dmg, spd, reach := scale(BoostDamage), scale(BoostSpeed), scale(BoostReach)

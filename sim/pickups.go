@@ -246,13 +246,18 @@ func (w *World) levelUpRandom(p *player) bool {
 	return false
 }
 
-// offer rolls a choice of cards for p from the offer stream and queues it behind the offers already waiting (DESIGN.md, Pickups). Each card draws its kind by Data.Pickups.Offers.Weights among the kinds with something left that the offer does not hold yet (a weapon kind p lacks while a slot is free, a weapon below MaxLevel, a boost or a passive item below its most), then one of those uniformly; a heal card fills the offer when nothing else is left.
+// offer rolls a choice of cards for p from the offer stream and queues it behind the offers already waiting (DESIGN.md, Pickups). While one of p's weapons may evolve (Data.Evolvable), the first card evolves it. Each other card draws its kind by Data.Pickups.Offers.Weights among the kinds with something left that the offer does not hold yet (a weapon kind p lacks while a slot is free, a weapon below MaxLevel, a boost or a passive item below its most), then one of those uniformly; a heal card fills the offer when nothing else is left.
 func (w *World) offer(p *player) {
 	if p.NumOffers >= MaxOffers {
 		return
 	}
 	o := &p.Offers[p.NumOffers]
 	*o = Offer{}
+	// A weapon that may evolve takes the first card, the lowest slot's when several may; the others roll as ever.
+	if s := w.data.Evolvable(&p.PlayerState); s >= 0 {
+		o.Cards[0] = OfferCard{Kind: OfferEvolve, Weapon: p.Weapons[s].Kind}
+		o.NumCards = 1
+	}
 	weights := &w.data.Pickups.Offers.Weights
 	var opts [8]OfferCard
 	for o.NumCards < OfferCards {
@@ -381,17 +386,31 @@ func (w *World) choose(p *player, n int) {
 		}
 	case OfferHeal:
 		w.heal(p, w.data.Pickups.Offers.Heal)
+	case OfferEvolve:
+		// An evolve card of an older offer may have been taken already, by the offer before it; then it heals as a card at its most does.
+		for s := 0; s < p.NumWeapons; s++ {
+			if p.Weapons[s].Kind == c.Weapon && w.data.CanEvolve(&p.PlayerState, p.Weapons[s]) {
+				w.evolve(p, s)
+				return
+			}
+		}
+		w.heal(p, w.data.Pickups.CandyHeal)
 	}
 }
 
-// recommendPicks is how RecommendedCard rates the cards of an offer: a new weapon kind first, then a boost for every weapon, then a level, then a passive item; the heal card only below recommendHeal of the player's health, where it comes first.
-var recommendPicks = [...]float64{OfferWeapon: 4, OfferBoost: 3, OfferLevel: 2, OfferPassive: 1, OfferHeal: 0}
+// recommendPicks is how RecommendedCard rates the cards of an offer: an evolution first, then a new weapon kind, then a boost for every weapon, then a level, then a passive item; a boost or passive that is the catalyst a weapon at recommendCatalyst or above still lacks rates recommendCatalystPick, ahead of the other boosts and passives; the heal card only below recommendHeal of the player's health, where it comes first.
+var recommendPicks = [...]float64{OfferEvolve: 4.5, OfferWeapon: 4, OfferBoost: 3, OfferLevel: 2, OfferPassive: 1, OfferHeal: 0}
 
-// recommendHeal is the share of its health below which RecommendedCard takes the heal card first.
-const recommendHeal = 0.5
+const (
+	// recommendHeal is the share of its health below which RecommendedCard takes the heal card first.
+	recommendHeal = 0.5
+	// recommendCatalyst is the level from which a weapon's catalyst rates recommendCatalystPick.
+	recommendCatalyst     = 6
+	recommendCatalystPick = 3.5
+)
 
-// RecommendedCard is the card (from 1) of player p's first offer waiting that a player who does not choose would do well to take, 0 without an offer: the best by recommendPicks, the heal card first below recommendHeal of its health, the first card on a tie. It depends on the player's state alone, so the hero's offer screen marks it and takes it when its time runs out, and the scripted fighter of the balance tests takes it every time.
-func RecommendedCard(p PlayerState) int {
+// RecommendedCard is the card (from 1) of player p's first offer waiting that a player who does not choose would do well to take, 0 without an offer: the best by recommendPicks, the heal card first below recommendHeal of its health, the first card on a tie. It depends on the player's state and the data alone, so the hero's offer screen marks it and takes it when its time runs out, and the scripted fighter of the balance tests takes it every time.
+func RecommendedCard(d *Data, p PlayerState) int {
 	if p.NumOffers == 0 {
 		return 0
 	}
@@ -400,6 +419,11 @@ func RecommendedCard(p PlayerState) int {
 		v := recommendPicks[c.Kind]
 		if c.Kind == OfferHeal && p.HP < recommendHeal*p.MaxHP {
 			v = 5
+		}
+		if c.Kind == OfferBoost || c.Kind == OfferPassive {
+			if _, ok := d.CatalystFor(&p, c, recommendCatalyst); ok {
+				v = recommendCatalystPick
+			}
 		}
 		if v > best {
 			best, choice = v, i+1

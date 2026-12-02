@@ -67,9 +67,11 @@ const (
 	OfferPassive
 	// OfferHeal heals Data.Pickups.Offers.Heal; it fills an offer only when nothing else is left to offer.
 	OfferHeal
+	// OfferEvolve evolves an owned weapon (Data.CanEvolve); an offer rolled while one may evolve holds it as its first card.
+	OfferEvolve
 )
 
-// OfferCard is one card of an offer: its kind, the weapon of a weapon or level card, and the pickup kind of a boost or passive card.
+// OfferCard is one card of an offer: its kind, the weapon of a weapon, level or evolve card, and the pickup kind of a boost or passive card.
 type OfferCard struct {
 	Kind   OfferKind
 	Weapon WeaponKind
@@ -94,10 +96,11 @@ type Killer struct {
 	Monster MonsterKind
 }
 
-// WeaponState is one owned weapon. ReverseTicks is positive while a clash makes the weapon spin backwards.
+// WeaponState is one owned weapon. Evolved is set once it has evolved (Data.Evolutions), which it does at MaxLevel. ReverseTicks is positive while a clash makes the weapon spin backwards.
 type WeaponState struct {
 	Kind         WeaponKind
 	Level        int
+	Evolved      bool
 	ReverseTicks int
 }
 
@@ -273,6 +276,10 @@ const (
 	EventBurst
 	// EventClimaxBegin: the run's climax began (Data.Events' climax entry); Target is the human.
 	EventClimaxBegin
+	// EventEvolve: player Source's Weapon evolved (Data.Evolutions) at Pos.
+	EventEvolve
+	// EventMeteor: a meteor of player Source's Weapon landed at Pos with blast Amount (its radius); the targets it caught took EventHit.
+	EventMeteor
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.

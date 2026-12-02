@@ -19,10 +19,9 @@ func (w *World) botSpec(pos Vec, power int) PlayerSpec {
 		Pos:         pos,
 	}
 	maxW := min(int(NumWeaponKinds), w.data.Player.MaxWeapons)
-	power = min(max(power, 1), maxW*MaxLevel)
+	evolved := EvolvedLevel - MaxLevel
+	power = max(power, 1)
 	n := min(max(1+(power-1)/b.PowerPerWeapon, 1), maxW, power)
-	// A large PowerPerWeapon can leave fewer weapons than the power needs; the set cannot hold more than n*MaxLevel levels.
-	power = min(power, n*MaxLevel)
 	var kinds [NumWeaponKinds]WeaponKind
 	for i := range kinds {
 		kinds[i] = WeaponKind(i)
@@ -32,12 +31,28 @@ func (w *World) botSpec(pos Vec, power int) PlayerSpec {
 	for i := 0; i < n; i++ {
 		set[i] = WeaponState{Kind: kinds[i], Level: 1}
 	}
-	for rem := power - n; rem > 0; rem-- {
+	// A large PowerPerWeapon can leave fewer weapons than the power needs; the set cannot hold more than n*MaxLevel levels before it evolves.
+	rem := min(power, n*MaxLevel) - n
+	for ; rem > 0; rem-- {
 		s := r.Intn(n)
 		for set[s].Level >= MaxLevel {
 			s = (s + 1) % n
 		}
 		set[s].Level++
+	}
+	// Power beyond a full set evolves its weapons, in the set's order, each with the stacks of its catalyst its evolution needs, as a student who earned the evolution holds them.
+	for s, extra := 0, power-n*MaxLevel; s < n && extra >= evolved; s++ {
+		cat, need, ok := w.data.Catalyst(set[s].Kind)
+		if !ok {
+			continue
+		}
+		set[s].Evolved = true
+		extra -= evolved
+		if bk, ok := cat.Boost(); ok {
+			spec.Boosts[bk] = max(spec.Boosts[bk], need)
+		} else if pk, ok := cat.Passive(); ok {
+			spec.Passives[pk] = max(spec.Passives[pk], need)
+		}
 	}
 	spec.Weapons = set[:n]
 	return spec

@@ -367,7 +367,7 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 				pi = f.input(w, p.ID)
 				f.keep = keep
 			}
-			pi.Input.Choice = RecommendedCard(p)
+			pi.Input.Choice = RecommendedCard(d, p)
 			in = append(in, pi)
 		}
 		w.Step(in)

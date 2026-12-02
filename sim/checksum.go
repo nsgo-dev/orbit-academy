@@ -145,14 +145,18 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(p.Rank)<<32 | uint64(p.RankOf))
 		h.u(uint64(p.localTicks))
 		h.u(uint64(p.sigilNext))
+		h.evolved(p)
 		h.u(uint64(p.NumWeapons))
 		for s := 0; s < p.NumWeapons; s++ {
 			ws := p.Weapons[s]
 			rt := &p.rt[s]
 			h.u(uint64(ws.Kind)<<16 | uint64(ws.Level)<<8 | uint64(ws.ReverseTicks))
+			h.b(ws.Evolved)
 			h.f(rt.phase)
 			h.f(rt.pulse)
 			h.u(uint64(rt.zapTicks))
+			h.u(uint64(rt.evoTicks))
+			h.u(uint64(rt.hold)<<32 | uint64(rt.grind))
 			for it := 0; it < rt.items; it++ {
 				h.u(uint64(rt.broken[it]))
 				for _, m := range rt.cool[it] {
@@ -232,6 +236,43 @@ func (w *World) Checksum() uint64 {
 		}
 	}
 	return uint64(h)
+}
+
+// evolved hashes p's evolved patterns: its comet, tide wave, meteor and tempest fields.
+func (h *hasher) evolved(p *player) {
+	c := &p.comet
+	h.b(c.active)
+	h.u(uint64(c.slot)<<32 | uint64(c.index))
+	h.v(c.pos)
+	h.v(c.prev)
+	h.v(c.dir)
+	h.v(c.turn)
+	h.f(c.flown)
+	h.u(uint64(c.back)<<32 | uint64(c.n))
+	for _, k := range c.hits[:c.n] {
+		h.u(uint64(k))
+	}
+	td := &p.tide
+	h.b(td.active)
+	h.u(uint64(td.start))
+	h.u(uint64(td.n))
+	for _, v := range td.centres[:td.n] {
+		h.v(v)
+	}
+	h.u(uint64(td.nHits))
+	for _, k := range td.hits[:td.nHits] {
+		h.u(uint64(k))
+	}
+	mt := &p.meteor
+	h.b(mt.active)
+	h.v(mt.pos)
+	h.u(uint64(mt.start))
+	h.u(uint64(mt.tick))
+	h.u(uint64(p.nFields))
+	for _, f := range p.fields[:p.nFields] {
+		h.v(f.pos)
+		h.u(uint64(f.start))
+	}
 }
 
 // compareKeys orders chunk keys by X, then Y.

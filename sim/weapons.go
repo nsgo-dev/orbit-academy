@@ -32,12 +32,13 @@ func (w *World) setLevel(p *player, slot, level int) {
 	w.updatePower(p)
 }
 
+// updatePower sums p's power, each weapon's level and an evolved one's EvolvedLevel (WeaponState.Power), and keeps the most powerful weapon p has held.
 func (w *World) updatePower(p *player) {
 	power := 0
 	for _, ws := range p.Weapons[:p.NumWeapons] {
-		power += ws.Level
-		if ws.Level > p.BestWeapon.Level {
-			p.BestWeapon = WeaponState{Kind: ws.Kind, Level: ws.Level}
+		power += ws.Power()
+		if ws.Power() > p.BestWeapon.Power() {
+			p.BestWeapon = WeaponState{Kind: ws.Kind, Level: ws.Level, Evolved: ws.Evolved}
 		}
 	}
 	p.Power = power
@@ -94,9 +95,19 @@ func (w *World) advanceWeapons() {
 				dir = -1
 				ws.ReverseTicks--
 			}
-			rt.phase = wrapAngle(rt.phase + float64(dir*lv.Speed)*dt)
-			if lv.Pulse > 0 {
-				rt.pulse = wrapAngle(rt.pulse + float64(lv.PulseSpeed*dt))
+			switch {
+			case rt.hold > 0:
+				// A gravity wheel holding at the outer end of its pulse neither spins nor pulses (stepVortex pulls and grinds meanwhile).
+				rt.hold--
+			default:
+				rt.phase = wrapAngle(rt.phase + float64(dir*lv.Speed)*dt)
+				if lv.Pulse > 0 {
+					before := rt.pulse
+					rt.pulse = wrapAngle(rt.pulse + float64(lv.PulseSpeed*dt))
+					if e := &w.data.c.evolutions[ws.Kind]; ws.Evolved && e.ok && e.pattern == KindVortex && before < halfPi && rt.pulse >= halfPi {
+						rt.pulse, rt.hold, rt.grind = halfPi, e.hold, 0
+					}
+				}
 			}
 			r := orbitRadius(&lv, rt)
 			for i := 0; i < lv.Count; i++ {
@@ -132,6 +143,10 @@ func (w *World) collectItems() {
 			rt := &p.rt[s]
 			lv := w.stats(p, s)
 			for i := 0; i < rt.items; i++ {
+				// A comet in flight has left the orbit; collectEffects shows it.
+				if c := &p.comet; c.active && c.slot == s && c.index == i {
+					continue
+				}
 				_, a := itemOffset(rt.phase, i, rt.items, 1)
 				st := ItemState{
 					Owner: p.ID, Slot: s, Index: i, Kind: ws.Kind, Level: ws.Level,
@@ -312,15 +327,23 @@ func (w *World) zaps() {
 				continue
 			}
 			rt.zapTicks = max(1, int(lv.ZapInterval*w.t.rate))
+			e := &w.data.c.evolutions[ws.Kind]
+			fields := ws.Evolved && e.ok && e.pattern == KindTempest
 			for i := 0; i < rt.items; i++ {
-				w.zap(pi, rt.pos[i], ws.Kind, &lv)
+				ev := w.zap(pi, rt.pos[i], ws.Kind, &lv)
+				if fields {
+					// A tempest's every strike leaves a static field where it struck.
+					for _, at := range ev.Chain[:ev.ChainN] {
+						p.addField(at, w.tick)
+					}
+				}
 			}
 		}
 	}
 }
 
-// zap strikes the enemy nearest to from within the zap range, then chains to the nearest enemies not yet struck.
-func (w *World) zap(pi int, from Vec, kind WeaponKind, lv *WeaponLevel) {
+// zap strikes the enemy nearest to from within the zap range, then chains to the nearest enemies not yet struck, and returns the EventZap it emitted (ChainN 0 when it struck nothing).
+func (w *World) zap(pi int, from Vec, kind WeaponKind, lv *WeaponLevel) Event {
 	p := &w.players[pi]
 	ev := Event{Kind: EventZap, Source: p.ID, Pos: from, Weapon: kind, Level: p.Level(kind)}
 	at, radius := from, lv.ZapRange
@@ -346,6 +369,7 @@ func (w *World) zap(pi int, from Vec, kind WeaponKind, lv *WeaponLevel) {
 	if ev.ChainN > 0 {
 		w.emit(ev)
 	}
+	return ev
 }
 
 // nearestEnemy finds the alive monster or other vulnerable player nearest to at within radius that the zap has not struck yet.

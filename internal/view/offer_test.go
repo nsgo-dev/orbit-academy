@@ -224,7 +224,7 @@ func TestOfferCountsDown(t *testing.T) {
 	}
 	app.Advance(offerGuard)
 	before := hero(t, g)
-	rec := sim.RecommendedCard(before)
+	rec := sim.RecommendedCard(g.data, before)
 	if rec < 1 || rec > before.Offers[0].NumCards {
 		t.Fatalf("recommended card %d of %d", rec, before.Offers[0].NumCards)
 	}
@@ -265,7 +265,7 @@ func TestOfferPickStopsTheCountdown(t *testing.T) {
 	g.run.world.OfferChest(g.run.human)
 	app.Advance(offerTime / 2)
 	// A card the countdown would not take, so taking it shows the hand chose.
-	pick := sim.RecommendedCard(hero(t, g))%o.NumCards + 1
+	pick := sim.RecommendedCard(g.data, hero(t, g))%o.NumCards + 1
 	before := hero(t, g)
 	app.Key(slotKeys[pick-1])
 	app.Advance(2 * stepTime)
@@ -301,7 +301,7 @@ func TestOfferWaitsForScreenReaders(t *testing.T) {
 	if h := hero(t, g); h.NumOffers != 1 || !g.offerShowing() {
 		t.Fatal("the offer took a card itself under a screen reader")
 	}
-	rec := sim.RecommendedCard(hero(t, g))
+	rec := sim.RecommendedCard(g.data, hero(t, g))
 	found := map[string]core.CanvasNode{}
 	for _, n := range canvasNodes(t, app) {
 		found[n.ID] = n

@@ -83,7 +83,7 @@ func (g *orbitGame) countOffer(dt time.Duration) {
 	}
 	if left == 0 {
 		h, _ := g.run.view.Player(g.run.human)
-		g.chooseOffer(sim.RecommendedCard(h))
+		g.chooseOffer(sim.RecommendedCard(g.data, h))
 	}
 }
 
@@ -147,7 +147,7 @@ func (g *orbitGame) syncOffer() {
 		return
 	}
 	o := h.Offers[0]
-	rec := sim.RecommendedCard(h)
+	rec := sim.RecommendedCard(g.data, h)
 	for i := range sim.OfferCards {
 		text := ""
 		if i < o.NumCards {
@@ -265,7 +265,7 @@ func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 	c := g.describeCard(h, h.Offers[0].Cards[i])
 	x, y, w, ht := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
 	if w > ht*1.5 {
-		g.drawOfferRow(d, bounds, i, i+1 == sim.RecommendedCard(h), c)
+		g.drawOfferRow(d, bounds, i, i+1 == sim.RecommendedCard(g.data, h), c)
 		return
 	}
 	cx := x + w/2
@@ -283,7 +283,7 @@ func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 	textOutlined(d, c.change, cx, y+ht*0.71, core.Font{Size: core.Points(15 * scale), Weight: core.FontWeightBold}, colorGold, colorNavy, 3)
 	d.SetFillColor(core.RGB(0xc7d0e8))
 	d.FillText(c.effect, cx, y+ht*0.85, core.Font{Size: core.Points(13 * scale), Weight: core.FontWeightSemibold})
-	if i+1 == sim.RecommendedCard(h) {
+	if i+1 == sim.RecommendedCard(g.data, h) {
 		g.drawOfferBadge(d, x, y, w, scale)
 	}
 	g.drawOfferKey(d, x, y, i, scale)
