@@ -47,17 +47,17 @@ type balanceStats struct {
 	starlight      int
 	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
 	// evolveAt is the second of each evolution the human made, evolvedAt how many weapons it had evolved at the end of each of powerMinutes.
-	evolveAt  []float64
-	evolved   []WeaponKind
+	evolveAt []float64
+	evolved  []WeaponKind
 	// pvpBy is the damage other students dealt the human, by the weapon that dealt it, and pvpEvolved the part an evolved weapon of theirs dealt.
 	pvpBy      [NumWeaponKinds]float64
 	pvpEvolved float64
-	evolvedAt [len(powerMinutes)]int
-	hurt      [12]float64
-	sigilHurt [12]float64
-	climaxLow float64
-	nearby9   float64
-	linger    float64
+	evolvedAt  [len(powerMinutes)]int
+	hurt       [12]float64
+	sigilHurt  [12]float64
+	climaxLow  float64
+	nearby9    float64
+	linger     float64
 }
 
 // progress is how far the human got by some minute.

@@ -668,7 +668,47 @@ func TestBotChoosesOffer(t *testing.T) {
 	if got := choose(d, &me); got != 3 {
 		t.Fatalf("a hurt bot took card %d, want the heal", got)
 	}
+}
 
+// TestBotEvolvesAndValuesCatalysts checks that a bot always takes an evolution, and that a bot with a weapon at MaxLevel takes the catalyst it lacks over the card it would take otherwise.
+func TestBotEvolvesAndValuesCatalysts(t *testing.T) {
+	d := sim.DefaultData()
+	cat, _, ok := d.Catalyst(sim.WeaponStar)
+	if !ok {
+		t.Fatal("the star does not evolve")
+	}
+	kind := sim.OfferPassive
+	if _, boost := cat.Boost(); boost {
+		kind = sim.OfferBoost
+	}
+	me := sim.PlayerState{HP: 100, MaxHP: 100, NumOffers: 1, NumWeapons: 1}
+	me.Weapons[0] = sim.WeaponState{Kind: sim.WeaponStar, Level: sim.MaxLevel}
+	me.Offers[0] = sim.Offer{NumCards: 3, Cards: [sim.OfferCards]sim.OfferCard{
+		{Kind: sim.OfferWeapon, Weapon: sim.WeaponZap},
+		{Kind: sim.OfferBoost, Pickup: sim.PickupMight},
+		{Kind: sim.OfferEvolve, Weapon: sim.WeaponStar},
+	}}
+	for i := range d.Bots.Personalities {
+		me.Personality = i
+		if got := choose(d, &me); got != 3 {
+			t.Fatalf("personality %d took card %d, want the evolution", i, got)
+		}
+	}
+	me.Personality = personalityIndex(t, d, "bold")
+	me.Offers[0] = sim.Offer{NumCards: 2, Cards: [sim.OfferCards]sim.OfferCard{
+		{Kind: sim.OfferBoost, Pickup: sim.PickupMight},
+		{Kind: kind, Pickup: cat},
+	}}
+	if cat == sim.PickupMight {
+		t.Fatal("the star's catalyst is the boost the test offers beside it")
+	}
+	if got := choose(d, &me); got != 2 {
+		t.Fatalf("a bold bot with a star at its most took card %d, want its catalyst", got)
+	}
+	me.Weapons[0].Level = sim.MaxLevel - 1
+	if got := choose(d, &me); got != 1 {
+		t.Fatalf("a bold bot with a star below its most took card %d, want the boost", got)
+	}
 }
 
 // TestBotLightsAnAltar checks that bots contest the landmarks: a bot near a star altar walks into it, holds it through its wave, moving about inside the circle, and lights it.

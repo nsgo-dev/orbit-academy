@@ -3,6 +3,7 @@ package sim
 import (
 	"cmp"
 	"math"
+	"reflect"
 	"runtime"
 	"slices"
 	"testing"
@@ -604,25 +605,43 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := int(d.Run.LengthSeconds+20) * d.World.TickRate
+	// The hero starts with every weapon at its most and every catalyst, so that each chest evolves one, and its strength calls evolved bots.
+	hero := HumanSpec("me")
+	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
+		hero.Weapons = append(hero.Weapons, WeaponState{Kind: k, Level: MaxLevel})
+		cat, need, _ := d.Catalyst(k)
+		if b, ok := cat.Boost(); ok {
+			hero.Boosts[b] = max(hero.Boosts[b], need)
+		} else if pk, ok := cat.Passive(); ok {
+			hero.Passives[pk] = max(hero.Passives[pk], need)
+		}
+	}
 	start := func() (*World, func() []PlayerInput) {
 		w := newWorld(t, d, 91, true)
-		w.AddPlayer(HumanSpec("me"))
+		w.AddPlayer(hero)
 		var buf []PlayerInput
 		return w, func() []PlayerInput {
 			buf = scripted(w, buf)
-			// The hero stands still for 40 s and circles for the next 40, by turns.
-			if w.Tick()/int64(40*d.World.TickRate)%2 == 0 {
-				for i := range buf {
-					if p, _ := w.View().Player(buf[i].Player); !p.Bot {
-						buf[i].Input = Input{Choice: buf[i].Input.Choice}
-					}
+			for i := range buf {
+				p, _ := w.View().Player(buf[i].Player)
+				if p.Bot {
+					continue
+				}
+				// The hero takes the card its offer screen recommends, an evolution first.
+				if buf[i].Input.Choice > 0 {
+					buf[i].Input.Choice = RecommendedCard(d, p)
+				}
+				// The hero stands still for 40 s and circles for the next 40, by turns.
+				if w.Tick()/int64(40*d.World.TickRate)%2 == 0 {
+					buf[i].Input = Input{Choice: buf[i].Input.Choice}
 				}
 			}
 			return buf
 		}
 	}
 	// The first of the two runs also counts what the run brings.
-	var botSigils, humanSigils, hunters, climax, finals int
+	var botSigils, humanSigils, hunters, climax, finals, heroEvolved, botEvolved int
+	var effects [EffectField + 1]bool
 	full, runs := false, 0
 	var first *World
 	random.AssertDeterministicSteps(t, steps, func() func(int) uint64 {
@@ -637,8 +656,15 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 				return w.Checksum()
 			}
 			full = full || w.Linger() >= 1
+			for i := range w.View().EffectCount() {
+				effects[w.View().EffectAt(i).Kind] = true
+			}
 			for _, e := range w.Events() {
 				switch {
+				case e.Kind == EventEvolve && e.Source == h:
+					heroEvolved++
+				case e.Kind == EventEvolve:
+					botEvolved++
 				case e.Kind == EventSigil && PlayerID(e.Target.ID) == h:
 					humanSigils++
 				case e.Kind == EventSigil:
@@ -660,10 +686,13 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 	if p, _ := first.View().Player(h); !p.Alive || humanSigils == 0 || botSigils == 0 || !full || hunters == 0 || climax != 1 || finals != 1 {
 		t.Fatalf("the run brought: hero alive %v, %d sigils on the hero and %d on bots, linger full %v, %d hunters, %d climaxes, %d final bosses; want every one", p.Alive, humanSigils, botSigils, full, hunters, climax, finals)
 	}
+	if heroEvolved != int(NumWeaponKinds) || botEvolved == 0 || slices.Contains(effects[EffectComet:], false) {
+		t.Fatalf("the hero evolved %d weapons, bots %d, effects seen %v; want every weapon, some, and every kind", heroEvolved, botEvolved, effects[EffectComet:])
+	}
 }
 
-// busyWorld returns a world at the monster cap with the human and eight bots, for the soak, the benchmark and the allocation check.
-func busyWorld(t testing.TB) (*World, []PlayerInput) {
+// busyWorld returns a world at the monster cap with the human and eight bots, for the soak, the benchmark and the allocation check; evolved gives every player all five weapons evolved, so every attack pattern runs at once.
+func busyWorld(t testing.TB, evolved bool) (*World, []PlayerInput) {
 	d := DefaultData()
 	d.Player.MaxHP = 1e9
 	d.Spawning.CapStart = d.Spawning.CapMax
@@ -676,10 +705,17 @@ func busyWorld(t testing.TB) (*World, []PlayerInput) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.AddPlayer(HumanSpec("me"))
+	hero, botPower := HumanSpec("me"), 12
+	if evolved {
+		for k := WeaponKind(0); k < NumWeaponKinds; k++ {
+			hero.Weapons = append(hero.Weapons, WeaponState{Kind: k, Level: MaxLevel, Evolved: true})
+		}
+		botPower = d.MaxPower()
+	}
+	w.AddPlayer(hero)
 	for i := 0; i < 8; i++ {
 		x, y := w.botRand.OnCircle()
-		w.AddBot(Vec{x * 300, y * 300}, 12)
+		w.AddBot(Vec{x * 300, y * 300}, botPower)
 	}
 	for i := range w.players {
 		w.players[i].MaxHP, w.players[i].HP = 1e9, 1e9
@@ -695,16 +731,22 @@ func busyWorld(t testing.TB) (*World, []PlayerInput) {
 	return w, buf
 }
 
+// TestSoakTenMinutes plays a busy world to the end of the run within the time budget, once as it starts and once with every player's weapons evolved.
 func TestSoakTenMinutes(t *testing.T) {
 	if testing.Short() {
 		t.Skip("soak")
 	}
-	w, buf := busyWorld(t)
+	t.Run("base", func(t *testing.T) { soak(t, false) })
+	t.Run("evolved", func(t *testing.T) { soak(t, true) })
+}
+
+func soak(t *testing.T, evolved bool) {
+	w, buf := busyWorld(t, evolved)
 	const budget = 2 * time.Millisecond
 	// The soak plays out the rest of the run: the sigils falling on all nine players and the climax's higher cap.
 	ticks := int(w.RunTicks() - w.Tick())
 	var worst time.Duration
-	minMonsters, maxHuman, maxSigils := 1<<30, 0, 0
+	minMonsters, maxHuman, maxSigils, maxEffects := 1<<30, 0, 0, 0
 	targets := map[PlayerID]bool{}
 	start := time.Now()
 	for i := 0; i < ticks; i++ {
@@ -717,6 +759,7 @@ func TestSoakTenMinutes(t *testing.T) {
 		minMonsters = min(minMonsters, len(w.monsters))
 		maxHuman = max(maxHuman, w.humanMonsters(w.humanPlayer()))
 		maxSigils = max(maxSigils, len(w.hazards))
+		maxEffects = max(maxEffects, len(w.effects))
 		for _, e := range w.Events() {
 			if e.Kind == EventSigil {
 				targets[PlayerID(e.Target.ID)] = true
@@ -724,9 +767,12 @@ func TestSoakTenMinutes(t *testing.T) {
 		}
 	}
 	avg := time.Since(start) / time.Duration(ticks)
-	t.Logf("whole-run soak: %d ticks, avg %v per tick, worst %v, monsters >= %d, at most %d of the human's, at most %d sigils at once, players %d, pickups %d", ticks, avg, worst, minMonsters, maxHuman, maxSigils, len(w.players), len(w.pickups))
+	t.Logf("whole-run soak: %d ticks, avg %v per tick, worst %v, monsters >= %d, at most %d of the human's, at most %d sigils at once, at most %d effects, players %d, pickups %d", ticks, avg, worst, minMonsters, maxHuman, maxSigils, maxEffects, len(w.players), len(w.pickups))
 	if avg > budget {
 		t.Fatalf("average tick %v over the %v budget", avg, budget)
+	}
+	if evolved != (maxEffects > 0) {
+		t.Fatalf("at most %d effects at once with evolved weapons %v", maxEffects, evolved)
 	}
 	if len(w.players) != 9 {
 		t.Fatalf("%d players at the end of the soak", len(w.players))
@@ -739,8 +785,14 @@ func TestSoakTenMinutes(t *testing.T) {
 	}
 }
 
+// TestStepAllocations checks that a busy world steps without allocating, once as it starts and once with every player's weapons evolved.
 func TestStepAllocations(t *testing.T) {
-	w, buf := busyWorld(t)
+	t.Run("base", func(t *testing.T) { stepAllocations(t, false) })
+	t.Run("evolved", func(t *testing.T) { stepAllocations(t, true) })
+}
+
+func stepAllocations(t *testing.T, evolved bool) {
+	w, buf := busyWorld(t, evolved)
 	if len(w.players) != 9 || w.humanMonsters(w.humanPlayer()) < w.data.Spawning.CapMax {
 		t.Fatalf("setup: %d players, %d monsters", len(w.players), w.humanMonsters(w.humanPlayer()))
 	}
@@ -777,7 +829,7 @@ func TestStepAllocations(t *testing.T) {
 }
 
 func BenchmarkStep(b *testing.B) {
-	w, buf := busyWorld(b)
+	w, buf := busyWorld(b, false)
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -832,6 +884,43 @@ func TestBotSpecFitsAnyPowerPerWeapon(t *testing.T) {
 		}
 		if sum != min(power, len(spec.Weapons)*MaxLevel) {
 			t.Fatalf("power %d: %d weapons worth %d levels", power, len(spec.Weapons), sum)
+		}
+	}
+}
+
+// TestBotSpecEvolvesBeyondAFullSet checks that power beyond a full set of weapons at MaxLevel spawns a bot with evolved weapons, each with the catalyst stacks its evolution needs, that its power counts them, and that the same stream gives the same bot.
+func TestBotSpecEvolvesBeyondAFullSet(t *testing.T) {
+	d := quietData(t)
+	a, b := newWorld(t, d, 3, false), newWorld(t, d, 3, false)
+	for _, power := range []int{30, 40, 42, 46, 50, 60} {
+		spec := a.botSpec(Vec{}, power)
+		if again := b.botSpec(Vec{}, power); !reflect.DeepEqual(spec, again) {
+			t.Fatalf("power %d: the same stream gave %+v and %+v", power, spec, again)
+		}
+		p := a.playerByID(a.AddPlayer(spec))
+		if p == nil {
+			t.Fatalf("power %d: bot not added", power)
+		}
+		evolved := 0
+		for _, ws := range p.WeaponList() {
+			if !ws.Evolved {
+				continue
+			}
+			evolved++
+			if ws.Level != MaxLevel {
+				t.Fatalf("power %d: %v evolved at level %d", power, ws.Kind, ws.Level)
+			}
+			cat, need, _ := d.Catalyst(ws.Kind)
+			if p.Stacks(cat) < need {
+				t.Fatalf("power %d: %v evolved with %d of its catalyst, want %d", power, ws.Kind, p.Stacks(cat), need)
+			}
+		}
+		full := len(spec.Weapons) * MaxLevel
+		if want := min(max(0, power-full)/(EvolvedLevel-MaxLevel), len(spec.Weapons)); evolved != want {
+			t.Fatalf("power %d: %d weapons evolved, want %d", power, evolved, want)
+		}
+		if want := min(power, full+evolved*(EvolvedLevel-MaxLevel)); p.Power != want {
+			t.Fatalf("power %d: the bot counts %d, want %d", power, p.Power, want)
 		}
 	}
 }
