@@ -365,6 +365,9 @@ type SpawnData struct {
 	MaxPerTick      int     `yaml:"maxPerTick"`
 	HPPerMinute     float64 `yaml:"hpPerMinute"`
 	DamagePerMinute float64 `yaml:"damagePerMinute"`
+	// PaceAfterSeconds and Pace set the clock the cap, health and damage grow by (capPerMinute, hpPerMinute, damagePerMinute): match time through PaceAfterSeconds, then Pace times as fast, so the opening keeps its feel while the rest of a shorter run grows the swarm as far as a longer one did.
+	PaceAfterSeconds float64 `yaml:"paceAfterSeconds"`
+	Pace             float64 `yaml:"pace"`
 	// Climax is what the timeline's climax event switches on for the rest of the run.
 	Climax            ClimaxData `yaml:"climax"`
 	Local             LocalData  `yaml:"local"`
@@ -928,6 +931,9 @@ func (d *Data) compile() (*compiled, error) {
 	}
 	if s.MaxPerTick < 1 {
 		return nil, errors.New("spawning.maxPerTick must be positive")
+	}
+	if !nonNegative(s.PaceAfterSeconds) || !positive(s.Pace) {
+		return nil, errors.New("spawning: paceAfterSeconds must not be negative and pace must be positive")
 	}
 	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) {
 		return nil, errors.New("spawning.climax: need capMax <= climax.capMax <= world.maxMonsters and positive scales")

@@ -124,7 +124,57 @@ func Think(v sim.View, id sim.PlayerID, mem *Memory) sim.Input {
 	dir := mem.steer(d, &me, tick)
 	dash := mem.cur.dash
 	mem.cur.dash = false
+	// A sigil underfoot comes before farming and hunting: the bot steps out of it at once. A hurt bot breaking away with a dash keeps its dash's way.
+	if !(dash && me.HP < float64(d.Bots.LowHP*me.MaxHP)) {
+		if out, ok := mem.dodge(v, &me, tick); ok {
+			dir = out
+			mem.dir = out
+		}
+	}
 	return sim.Input{MoveX: dir.X, MoveY: dir.Y, Dash: dash, Choice: choose(d, &me)}
+}
+
+// dodgeMargin is how far outside a sigil's circle a bot still steps away from it.
+const dodgeMargin = 20
+
+// compass are the eight ways a bot weighs to step out of the sigils, written out so they are the same on every architecture.
+var compass = [8]sim.Vec{{X: 1}, {X: 0.7071067811865476, Y: 0.7071067811865476}, {Y: 1}, {X: -0.7071067811865476, Y: 0.7071067811865476}, {X: -1}, {X: -0.7071067811865476, Y: -0.7071067811865476}, {Y: -1}, {X: 0.7071067811865476, Y: -0.7071067811865476}}
+
+// dodge returns the way out of the sigils the bot has seen (those older than its reaction delay) when it stands in one of them or within dodgeMargin of its circle, and false when it stands clear: of the eight compass ways and straight away from the nearest sigil, the one whose step of about a second's walk ends furthest outside every sigil, the way it already heads winning a near tie.
+func (m *Memory) dodge(v sim.View, me *sim.PlayerState, tick int64) (sim.Vec, bool) {
+	threat := -1
+	nearest := math.Inf(1)
+	for i := range v.HazardCount() {
+		hz := v.HazardAt(i)
+		if tick-hz.Start < m.delay {
+			continue
+		}
+		dist := me.Pos.Dist(hz.Pos)
+		if gap := dist - hz.Radius - me.Radius; gap < dodgeMargin && gap < nearest {
+			threat, nearest = i, gap
+		}
+	}
+	if threat < 0 {
+		return sim.Vec{}, false
+	}
+	step := v.Data().Player.Speed
+	clearance := func(dir sim.Vec) float64 {
+		end := me.Pos.AddScaled(dir, step)
+		c := math.Inf(1)
+		for i := range v.HazardCount() {
+			hz := v.HazardAt(i)
+			c = min(c, end.Dist(hz.Pos)-hz.Radius-me.Radius)
+		}
+		return float64(c + float64(20*dir.Dot(m.dir)))
+	}
+	best := awayFrom(me.Pos.Sub(v.HazardAt(threat).Pos), me.ID, 0)
+	bestC := clearance(best)
+	for _, dir := range compass {
+		if c := clearance(dir); c > bestC {
+			best, bestC = dir, c
+		}
+	}
+	return best, true
 }
 
 // choose returns the card a bot takes from the first offer waiting for it, 0 without one: the card its personality's picks rate highest, the heal card by how hurt it is, the first on a tie. A bot chooses at once, without the reaction delay: a choice is a menu, not a move, and the world does not wait for bots.

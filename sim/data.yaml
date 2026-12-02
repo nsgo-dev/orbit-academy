@@ -208,9 +208,12 @@ events:
     - {at: 405, kind: elite, monster: puff, count: 2, massScale: 3}
     - {at: 450, kind: boss, monster: phantom, hpScale: 4}
     - {at: 480, kind: climax}
-    - {at: 510, kind: elite, monster: shroom, count: 3, massScale: 4}
+    - {at: 495, kind: elite, monster: shroom, count: 3, massScale: 4}
+    - {at: 520, kind: horde, monster: shroom, count: 20}
     - {at: 540, kind: horde, monster: blob, count: 30}
+    - {at: 550, kind: elite, monster: puff, count: 3, massScale: 4}
     - {at: 570, kind: horde, monster: jelly, count: 30}
+    - {at: 580, kind: elite, monster: shroom, count: 4, massScale: 4}
 run:
   lengthSeconds: 600
   finalBoss: colossus
@@ -251,11 +254,13 @@ objectives:
 spawning:
   capStart: 15
   capMax: 140
-  capPerMinute: 34
+  capPerMinute: 26
   maxPerTick: 3
-  hpPerMinute: 0.3
-  damagePerMinute: 0.12
-  climax: {capMax: 180, hpScale: 1.25, damageScale: 1.2}
+  hpPerMinute: 0.2
+  damagePerMinute: 0.08
+  paceAfterSeconds: 120
+  pace: 1.625
+  climax: {capMax: 180, hpScale: 1.5, damageScale: 1.4}
   local:
     distance: 1200
     intervalSeconds: 2.5

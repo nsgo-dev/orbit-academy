@@ -9,6 +9,16 @@ import (
 // minutes returns the simulated time in minutes.
 func (w *World) minutes() float64 { return float64(w.tick) / w.t.ticksPerMinute }
 
+// growth returns the clock the swarm grows by, in minutes: match time through spawning.paceAfterSeconds, then spawning.pace times as fast.
+func (w *World) growth() float64 {
+	sp := &w.data.Spawning
+	m, after := w.minutes(), sp.PaceAfterSeconds/60
+	if m <= after {
+		return m
+	}
+	return after + float64((m-after)*sp.Pace)
+}
+
 // rank is what a spawned monster is: one of the swarm, an elite variant or a boss.
 type rank uint8
 
@@ -32,7 +42,7 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	tier := w.TierAt(pos)
 	td := &w.data.Tiers[tier]
 	sp := &w.data.Spawning
-	mins := w.minutes()
+	mins := w.growth()
 	tierHP, dmgScale, speedScale := td.HPScale, td.DamageScale, td.SpeedScale
 	if k == w.data.c.finalKind {
 		// The final boss's data is its strength wherever and whenever it comes, so the hero faces the same colossus however far they went, and the power the HUD recommends for it holds.
@@ -352,7 +362,7 @@ func (w *World) winRun(id MonsterID, pos Vec, src *player) {
 // liveCap returns the cap at the current time on the human's own monsters, those spawned around its camera and by the timeline (see humanMonsters).
 func (w *World) liveCap() int {
 	sp := &w.data.Spawning
-	c := sp.CapStart + int(math.Floor(float64(sp.CapPerMinute*w.minutes())))
+	c := sp.CapStart + int(math.Floor(float64(sp.CapPerMinute*w.growth())))
 	return min(c, w.capCeiling())
 }
 
