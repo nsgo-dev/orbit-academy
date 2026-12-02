@@ -233,8 +233,8 @@ func checkHUD(t *testing.T, g *orbitGame) {
 			best = p
 		}
 	}
-	if got := labelText(g, "row_1"); !strings.Contains(got, best.Name) || !strings.Contains(got, fmt.Sprint(v.Score(best))) {
-		t.Errorf("the leaderboard's first row is %q, want %s with score %d", got, best.Name, v.Score(best))
+	if got, name := labelText(g, "row_1"), g.playerName(&best); !strings.Contains(got, name) || !strings.Contains(got, g.ui.num(v.Score(best))) {
+		t.Errorf("the leaderboard's first row is %q, want %s with score %d", got, name, v.Score(best))
 	}
 }
 

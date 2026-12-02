@@ -66,14 +66,15 @@ func TestStringTablesMatchTheSource(t *testing.T) {
 					t.Errorf("plural %s is missing", key)
 					continue
 				}
-				for c := range l10n.PluralCategory(pluralCategoryCount) {
+				for _, c := range l10n.UnusedPluralForms(l.tag, got) {
+					t.Errorf("plural %s gives a %s form, which %s never uses", key, c, l.tag)
+				}
+				// Other is every plural's fallback, so it is always given, even where whole numbers never pick it.
+				if !slices.Contains(want, l10n.PluralOther) {
+					want = append(want, l10n.PluralOther)
+				}
+				for _, c := range want {
 					text := pluralForm(got, c)
-					if !slices.Contains(want, c) {
-						if text != "" {
-							t.Errorf("plural %s gives a %s form, which %s never uses", key, c, l.tag)
-						}
-						continue
-					}
 					if strings.TrimSpace(text) == "" {
 						t.Errorf("plural %s has no %s form", key, c)
 						continue
@@ -91,9 +92,6 @@ func TestStringTablesMatchTheSource(t *testing.T) {
 		})
 	}
 }
-
-// pluralCategoryCount is the number of CLDR plural categories, zero to other.
-const pluralCategoryCount = 6
 
 // pluralForm returns forms' template for category c.
 func pluralForm(forms l10n.PluralForms, c l10n.PluralCategory) string {
@@ -141,33 +139,44 @@ func TestEveryStringIsUsed(t *testing.T) {
 	for _, lit := range viewStrings(t) {
 		used[lit] = true
 	}
+	// The keys the code builds from the sim's data and its own lists.
+	var built []string
 	d := sim.DefaultData()
 	for k := range sim.NumWeaponKinds {
-		used["weapon."+d.Weapon(k).ID] = true
-		used["offer.weapon."+k.String()] = true
+		built = append(built, "weapon."+d.Weapon(k).ID, "offer.weapon."+k.String())
 	}
 	for _, m := range d.Monsters {
-		used["monster."+m.ID] = true
+		built = append(built, "monster."+m.ID)
 	}
 	for _, n := range d.Bots.Names {
-		used["bot."+n] = true
+		built = append(built, "bot."+n)
 	}
 	for _, sy := range d.Bots.Syllables {
-		used["bot."+sy+sy] = true
+		built = append(built, "bot."+sy+sy)
 	}
 	for _, a := range areas {
-		used["area."+a] = true
+		built = append(built, "area."+a)
 	}
 	for k := range sim.NumPickupKinds {
-		used["pickup."+k.String()] = true
-		used["hint.pickup."+k.String()] = true
+		built = append(built, "hint.pickup."+k.String())
+		_, boost := k.Boost()
+		_, passive := k.Passive()
+		if boost || passive {
+			built = append(built, "pickup."+k.String())
+		}
 	}
 	for k := range sim.NumPassiveKinds {
-		used["passive."+k.String()] = true
+		built = append(built, "passive."+k.String())
 	}
 	for _, kind := range []string{sim.ObjectiveAltar, sim.ObjectiveVault} {
-		used["objective."+kind] = true
-		used["objective."+kind+"In"] = true
+		built = append(built, "objective."+kind, "objective."+kind+"In")
+	}
+	// Each is of something the game has, so each must have its string, or the game would show a key.
+	for _, key := range built {
+		used[key] = true
+		if !cat.Has(sourceLocale, key) {
+			t.Errorf("%s has no string", key)
+		}
 	}
 	src := sourceTable(t, cat)
 	for _, key := range slices.Sorted(maps.Keys(src.Strings)) {
@@ -178,14 +187,6 @@ func TestEveryStringIsUsed(t *testing.T) {
 	for _, key := range slices.Sorted(maps.Keys(src.Plurals)) {
 		if !used[key] {
 			t.Errorf("plural %s is in the string tables but the game never uses it", key)
-		}
-	}
-	// The families are of things the sim has: each must have its string, or the game would show a key.
-	for key := range used {
-		for _, family := range []string{"weapon.", "offer.weapon.", "monster.", "bot.", "area.", "pickup.", "hint.pickup.", "passive."} {
-			if strings.HasPrefix(key, family) && !cat.Has(sourceLocale, key) {
-				t.Errorf("%s has no string", key)
-			}
 		}
 	}
 }

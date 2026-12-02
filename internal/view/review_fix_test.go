@@ -249,7 +249,7 @@ func TestTitleListsSavedRuns(t *testing.T) {
 	g.prof.Best = []score{{Ticks: 200 * stepRate, Points: 2000}, {Ticks: 130 * stepRate, Points: 1300}, {Ticks: 75 * stepRate, Points: 750}}
 	g.fillBest()
 	more := label(g.ui.title, "best_more")
-	if more.Hidden || !strings.Contains(more.Text, "1300") || !strings.Contains(more.Text, "750") {
+	if more.Hidden || !strings.Contains(more.Text, g.ui.num(1300)) || !strings.Contains(more.Text, "750") {
 		t.Errorf("the other runs read %q (hidden %v)", more.Text, more.Hidden)
 	}
 }
