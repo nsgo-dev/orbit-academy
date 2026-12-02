@@ -15,7 +15,7 @@ import (
 )
 
 // screenFiles are the screens the game builds, by name.
-var screenFiles = []string{"hud", "title", "pause", "confirm", "settings", "language", "result", "result_tall", "offer", "offer_tall", "name", "board"}
+var screenFiles = []string{"hud", "title", "pause", "pause_tall", "confirm", "settings", "settings_tall", "language", "language_tall", "result", "result_tall", "offer", "offer_tall", "name", "board", "board_tall"}
 
 // uiTheme is the look of the HUD and menus: dark navy panels with thin gold trim and rounded corners, white text, gold highlights.
 func uiTheme() gameui.Theme {
@@ -91,11 +91,12 @@ type screens struct {
 	settings, result, offer    *gameui.BuiltScreen
 	// language is the language menu.
 	language *gameui.BuiltScreen
+	// The pause menu, the settings, the language menu and the leaderboard view each have a layout for a landscape view and a stacked one for a phone held upright, named for the menu and with "_tall"; pause, settings, language and board are the ones on show (pickMenus).
 	// resultWide and resultTall are the result card side by side and stacked, for a view held upright too narrow for the wide one; result is the one on show (pickResult).
 	resultWide, resultTall *gameui.BuiltScreen
 	// offerWide and offerTall are the offer with its cards side by side and stacked, for a phone held upright; offer is the one on show (pickOffer).
 	offerWide, offerTall *gameui.BuiltScreen
-	// name is the name prompt and board the leaderboard view (online.go).
+	// name is the name prompt and board the leaderboard view (online.go), whose stacked layout is boardTall.
 	name, board *gameui.BuiltScreen
 	// chosen is the language the player chose, "" when they follow the system's; the language menu marks its button.
 	chosen string
@@ -104,11 +105,13 @@ type screens struct {
 	ids hudIDs
 	// shown is what the HUD labels show now, so a step only formats the ones whose values changed.
 	shown hudShown
-	// music and sound are the settings' volume sliders, in percent.
-	music, sound *gameui.Slider
+	// music and sound are the volume sliders of the settings' landscape layout, in percent, and tallMusic and tallSound those of their stacked layout; the game keeps each pair at the same value.
+	music, sound, tallMusic, tallSound *gameui.Slider
 	// sliderNames name each slider for screen readers and its label, and sliderKeys are the keys of the names.
 	sliderNames map[*gameui.Slider]string
 	sliderKeys  []sliderKey
+	// powerWidth is the width the HUD's screen file gives the phone's power line (fitHUD).
+	powerWidth float32
 }
 
 // hudIDs are the node ids of one device class's HUD.
@@ -234,10 +237,17 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	s.offerWide, s.offerTall = s.offer, s.byName["offer_tall"]
 	s.name, s.board = s.byName["name"], s.byName["board"]
 	s.sliderNames = map[*gameui.Slider]string{}
-	if s.music, err = s.volumeSlider("music", "settings.music"); err != nil {
+	wide, tall := s.byName["settings"], s.byName["settings_tall"]
+	if s.music, err = s.volumeSlider(wide, "music", "settings.music"); err != nil {
 		return nil, err
 	}
-	if s.sound, err = s.volumeSlider("sound", "settings.sound"); err != nil {
+	if s.sound, err = s.volumeSlider(wide, "sound", "settings.sound"); err != nil {
+		return nil, err
+	}
+	if s.tallMusic, err = s.volumeSlider(tall, "music", "settings.music"); err != nil {
+		return nil, err
+	}
+	if s.tallSound, err = s.volumeSlider(tall, "sound", "settings.sound"); err != nil {
 		return nil, err
 	}
 	if err := s.setupLanguages(); err != nil {
@@ -260,12 +270,12 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	}
 	s.nameIcons()
 	s.buildIDs()
+	s.powerWidth = label(s.hud, "power_phone").Width
 	return s, nil
 }
 
-// volumeSlider puts a slider from 0 to 100 percent in place of the settings button with id, which the screen file lays out: the screen format has no slider node, so the file holds a button of the slider's size, place and focus order, and the slider takes its place in the panel, the focus order and the menu's up and down steps. Its label names the volume with the percent; a screen reader hears it as an adjustable value named by nameKey. Remove once screen files have slider nodes (https://github.com/nsgo-dev/game/issues/1344).
-func (s *screens) volumeSlider(id, nameKey string) (*gameui.Slider, error) {
-	b := s.settings
+// volumeSlider puts a slider from 0 to 100 percent in place of the button with id on b, a layout of the settings, which the screen file lays out: the screen format has no slider node, so the file holds a button of the slider's size, place and focus order, and the slider takes its place in the panel, the focus order and the menu's up and down steps. Its label names the volume with the percent; a screen reader hears it as an adjustable value named by nameKey. Remove once screen files have slider nodes (https://github.com/nsgo-dev/game/issues/1344).
+func (s *screens) volumeSlider(b *gameui.BuiltScreen, id, nameKey string) (*gameui.Slider, error) {
 	old := button(b, id)
 	if old == nil {
 		return nil, fmt.Errorf("screen settings: no button %s for the %s slider", id, id)
@@ -361,6 +371,73 @@ func (s *screens) setClass(class gameui.DeviceClass) {
 		b.SetDeviceClass(class)
 	}
 	s.buildIDs()
+}
+
+// tallMenus are the menus with a stacked layout for a phone held upright, by the name of their screen file; the stacked layout's file adds "_tall" to it.
+var tallMenus = [...]string{"pause", "settings", "language", "board"}
+
+// layouts returns both layouts of the menu named name, one of tallMenus: for a landscape view and stacked. The game fills both, so turning the device shows the same menu.
+func (s *screens) layouts(name string) [2]*gameui.BuiltScreen {
+	return [2]*gameui.BuiltScreen{s.byName[name], s.byName[name+"_tall"]}
+}
+
+// shownMenu returns where the layout on show of the menu named name, one of tallMenus, is kept.
+func (s *screens) shownMenu(name string) **gameui.BuiltScreen {
+	switch name {
+	case "pause":
+		return &s.pause
+	case "settings":
+		return &s.settings
+	case "language":
+		return &s.language
+	}
+	return &s.board
+}
+
+// tallMenuBelow is the widest view, in points inside the safe area, that shows the menus' stacked layouts on a phone held upright: the landscape layouts need up to 684 pt, the language menu's, and an upright phone gives far less, as for the offer.
+const tallMenuBelow = tallOfferBelow
+
+// pickMenus shows the stacked layouts of tallMenus on a phone held upright, too narrow for their landscape layouts, and the landscape layouts elsewhere, keeping the focus on the node it was on. Tablets and desktops keep the landscape layouts at any shape.
+func (g *orbitGame) pickMenus(size core.Size, safe core.Edges) {
+	tall := g.class == gameui.DevicePhone && size.Height > size.Width && float32(size.Width-safe.Left-safe.Right) < tallMenuBelow
+	for _, name := range tallMenus {
+		both := g.ui.layouts(name)
+		want := both[0]
+		if tall {
+			want = both[1]
+		}
+		shown := g.ui.shownMenu(name)
+		old := *shown
+		if want == old {
+			continue
+		}
+		*shown = want
+		// Both layouts give their nodes the same ids, so the focus moves to the same button or slider.
+		focused := old.Navigator.Focused()
+		old.Root.ClearFocus()
+		want.Root.ClearFocus()
+		if focused == nil {
+			continue
+		}
+		for id, w := range old.Nodes {
+			if w == focused && want.Nodes[id] != nil {
+				want.Navigator.SetFocus(want.Nodes[id])
+			}
+		}
+	}
+}
+
+// powerInset is how far in from the safe area's left edge the phone HUD's guide column, with the power line, stands (guide_phone in ui/hud.screen.yaml), and how far the power line keeps from its right edge where it is narrowed.
+const powerInset = 8
+
+// fitHUD narrows the phone HUD's power line to the safe area on a phone held upright narrower than the line, as a small Android phone is, and gives it back the width its screen file gives it elsewhere. gameui's layout check measures the line's strings with their placeholders, "{recommended}" and the like, which need that width in the longest languages; the numbers the line shows are far shorter, so its text still fits the narrower box (TestPowerLineFitsAnUprightPhone).
+func (g *orbitGame) fitHUD(size core.Size, safe core.Edges) {
+	l := label(g.ui.hud, "power_phone")
+	w := g.ui.powerWidth
+	if g.class == gameui.DevicePhone && size.Height > size.Width {
+		w = min(w, float32(size.Width-safe.Left-safe.Right)-2*powerInset)
+	}
+	l.Width = w
 }
 
 // hudID returns the id of a HUD node that exists once per device class, such as "timer" or "slot_3".

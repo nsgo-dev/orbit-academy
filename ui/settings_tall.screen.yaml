@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: SettingsTall
+designWidth: 360
+designHeight: 640
+nodes:
+  - id: settings_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 16
+      right: 18
+      bottom: 18
+      left: 18
+    spacing: 10
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: settings_head
+        type: vbox
+        spacing: 10
+        children:
+          - id: settings_title
+            type: label
+            width: 300
+            textKey: settings.title
+            fontSize: 22
+            textColor: '#ffd76a'
+          - id: name
+            type: button
+            width: 300
+            height: 32
+            textKey: settings.noName
+            focusOrder: 1
+            touchHitSize: 44
+            fontSize: 13
+            textColor: '#ffd76a'
+            background: '#0b1226'
+            cornerRadius: 10
+      - id: settings_columns
+        type: vbox
+        spacing: 10
+        children:
+          - id: settings_left
+            type: vbox
+            spacing: 10
+            children:
+              - id: music
+                type: button
+                width: 300
+                height: 46
+                textKey: settings.music
+                focusOrder: 2
+                touchHitSize: 46
+                fontSize: 16
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: sound
+                type: button
+                width: 300
+                height: 46
+                textKey: settings.sound
+                focusOrder: 3
+                touchHitSize: 46
+                fontSize: 16
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: motion
+                type: button
+                width: 300
+                height: 46
+                textKey: settings.motion
+                focusOrder: 4
+                touchHitSize: 46
+                fontSize: 16
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+          - id: settings_right
+            type: vbox
+            spacing: 10
+            children:
+              - id: language
+                type: button
+                width: 300
+                height: 46
+                textKey: settings.language
+                focusOrder: 5
+                touchHitSize: 46
+                fontSize: 16
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: haptics
+                type: button
+                width: 300
+                height: 46
+                textKey: settings.haptics
+                focusOrder: 6
+                touchHitSize: 46
+                fontSize: 16
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: settings_back
+                type: button
+                width: 300
+                height: 46
+                textKey: settings.back
+                focusOrder: 7
+                touchHitSize: 46
+                fontSize: 17
+                textColor: '#14213d'
+                background: '#f2c14e'
+                cornerRadius: 12

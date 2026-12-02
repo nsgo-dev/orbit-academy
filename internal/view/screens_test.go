@@ -160,6 +160,8 @@ func TestScreensFitTheSafeArea(t *testing.T) {
 			g := &orbitGame{ui: s, class: class}
 			g.pickResult(v.size, v.safe)
 			g.pickOffer(v.size, v.safe)
+			g.pickMenus(v.size, v.safe)
+			g.fitHUD(v.size, v.safe)
 			safe := core.Bounds{Origin: core.Point{X: v.safe.Left, Y: v.safe.Top}, Size: core.Size{Width: v.size.Width - v.safe.Left - v.safe.Right, Height: v.size.Height - v.safe.Top - v.safe.Bottom}}
 			for _, m := range []struct {
 				name   string
@@ -194,8 +196,8 @@ func TestScreensFitTheSafeArea(t *testing.T) {
 	}
 }
 
-// tooWideUpright are what TestScreensFitTheSafeArea leaves out on the upright phones, by screen or by screen/node, until each gets a layout of its own as the result card and the offer have: the menus still laid out for a landscape view only, whose panels are wider than a phone held upright (the pause menu 522 pt, the settings 536, the language menu 684 and the leaderboard 476 against 390), and the phone HUD's power line, 360 pt wide from 8 pt in, whose box a 360 pt phone cuts by 8 pt (narrower, its longest strings overflow the box in gameui's layout check).
-var tooWideUpright = map[string]bool{"pause": true, "settings": true, "language": true, "board": true, "hud/guide_phone": true, "hud/power_phone": true}
+// tooWideUpright are what TestScreensFitTheSafeArea leaves out on the upright phones, by screen or by screen/node, until each gets a layout of its own as the result card, the offer and the menus have. Nothing is left out now.
+var tooWideUpright = map[string]bool{}
 
 // contains2 reports whether b lies inside a.
 func contains2(a, b core.Bounds) bool {

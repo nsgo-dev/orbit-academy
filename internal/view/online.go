@@ -533,12 +533,14 @@ func (g *orbitGame) flushPending() {
 func (g *orbitGame) syncOnlineText() {
 	o, ui := g.online, g.ui
 	// The settings name the player, or offer to pick a name; without a server there is nothing to name.
-	if b := button(ui.settings, "name"); b != nil {
-		b.Hidden = o.client == nil
-		if o.name != "" {
-			b.Text = ui.t("settings.name", l10n.Param("name", o.name))
-		} else {
-			b.Text = ui.t("settings.noName")
+	for _, m := range ui.layouts("settings") {
+		if b := button(m, "name"); b != nil {
+			b.Hidden = o.client == nil
+			if o.name != "" {
+				b.Text = ui.t("settings.name", l10n.Param("name", o.name))
+			} else {
+				b.Text = ui.t("settings.noName")
+			}
 		}
 	}
 
@@ -584,15 +586,17 @@ func (g *orbitGame) syncOnlineText() {
 	g.hideResult("result_online", o.result.state == resultNone)
 }
 
-// syncBoardText fills the leaderboard view's rows and status line for the board on show.
+// syncBoardText fills the leaderboard view's rows and status line for the board on show, on both its layouts.
 func (g *orbitGame) syncBoardText() {
 	o, ui := g.online, g.ui
 	i := o.board.tab
-	for j, id := range boardTabs {
-		b := button(ui.board, tabID(id))
-		b.TextColor = colorWhite
-		if j == i {
-			b.TextColor = colorInk
+	for _, m := range ui.layouts("board") {
+		for j, id := range boardTabs {
+			b := button(m, tabID(id))
+			b.TextColor = colorWhite
+			if j == i {
+				b.TextColor = colorInk
+			}
 		}
 	}
 	var rows []boardRow
@@ -625,22 +629,28 @@ func (g *orbitGame) syncBoardText() {
 			}
 		}
 		o.board.rows[j] = r
-		l := label(ui.board, boardRowID(j))
-		l.Hidden = !r.used
+		text, set := "", r.gap || r.me || r.used
 		switch {
 		case r.gap:
-			l.Text = ui.t("board.gap")
+			text = ui.t("board.gap")
 		case r.me:
-			l.Text = ui.t("board.rowMe", l10n.Param("rank", ui.num(r.rank)), l10n.Param("name", r.name), l10n.Param("score", ui.num(int(r.score))))
+			text = ui.t("board.rowMe", l10n.Param("rank", ui.num(r.rank)), l10n.Param("name", r.name), l10n.Param("score", ui.num(int(r.score))))
 		case r.used:
-			l.Text = ui.t("board.row", l10n.Param("rank", ui.num(r.rank)), l10n.Param("name", r.name), l10n.Param("score", ui.num(int(r.score))))
+			text = ui.t("board.row", l10n.Param("rank", ui.num(r.rank)), l10n.Param("name", r.name), l10n.Param("score", ui.num(int(r.score))))
+		}
+		for _, m := range ui.layouts("board") {
+			l := label(m, boardRowID(j))
+			l.Hidden = !r.used
+			if set {
+				l.Text = text
+			}
 		}
 	}
-	label(ui.board, "board_status").Text = status
-	join := button(ui.board, "board_join")
-	join.Hidden = o.client == nil || o.name != ""
-	retry := button(ui.board, "board_retry")
-	retry.Hidden = o.board.state[i] != boardOffline || o.client == nil
+	for _, m := range ui.layouts("board") {
+		label(m, "board_status").Text = status
+		button(m, "board_join").Hidden = o.client == nil || o.name != ""
+		button(m, "board_retry").Hidden = o.board.state[i] != boardOffline || o.client == nil
+	}
 }
 
 func tabID(board string) string {
@@ -655,11 +665,37 @@ func boardRowID(i int) string { return "board_row_" + string(rune('1'+i)) }
 // colorInk is the dark text on a gold button.
 var colorInk = core.RGB(0x14213d)
 
-// styleOnline gives the leaderboard view's tabs and rows their looks, which the screen format cannot say: the tab on show filled gold, and each row's rank, name and score in columns, the player's own in gold on a gold wash.
+// styleOnline gives the leaderboard view's tabs and rows their looks on both its layouts, which the screen format cannot say: the tab on show filled gold, and each row's rank, name and score in columns, the player's own in gold on a gold wash. The stacked layout's status line, too narrow for the longest statuses on one line, takes two.
 func (g *orbitGame) styleOnline() {
-	ui := g.ui
+	for _, m := range g.ui.layouts("board") {
+		g.styleBoard(m)
+	}
+	status := label(g.ui.byName["board_tall"], "board_status")
+	status.TextDrawer = drawLines
+}
+
+// drawLines draws a label's text centred in its box, over two lines where one is too narrow for it (splitLine), each line shrunk to fit should it still be too wide.
+func drawLines(d *core.Drawing, p gameui.TextDrawParams) {
+	b := p.Bounds
+	w := float32(b.Size.Width)
+	lines := splitLine(d, p.Text, p.Font, w)
+	font := p.Font
+	for _, l := range lines {
+		font = fitFont(d, l, font, w)
+	}
+	d.SetFillColor(p.Color).SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle)
+	lh := float32(font.Size) * 1.25
+	x, y := float32(b.Origin.X)+w/2, float32(b.Origin.Y)+float32(b.Size.Height)/2-lh*float32(len(lines)-1)/2
+	for _, l := range lines {
+		d.FillText(l, x, y, font)
+		y += lh
+	}
+}
+
+// styleBoard gives one layout of the leaderboard view, m, the looks styleOnline describes.
+func (g *orbitGame) styleBoard(m *gameui.BuiltScreen) {
 	for i, id := range boardTabs {
-		b := button(ui.board, tabID(id))
+		b := button(m, tabID(id))
 		bg, r := b.Background, b.CornerRadius
 		b.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
 			fill := bg
@@ -673,7 +709,7 @@ func (g *orbitGame) styleOnline() {
 		}
 	}
 	for j := range boardShown {
-		l := label(ui.board, boardRowID(j))
+		l := label(m, boardRowID(j))
 		l.DrawBackground = func(d *core.Drawing, b core.Bounds) {
 			if r := g.online.board.rows[j]; r.me {
 				d.SetFillColor(colorGold.Faded(0.16)).BeginPath().RoundRect(float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width), float32(b.Size.Height), 6).Fill()

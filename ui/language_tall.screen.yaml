@@ -1,0 +1,258 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: LanguageTall
+designWidth: 360
+designHeight: 640
+nodes:
+  - id: language_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 12
+      right: 10
+      bottom: 12
+      left: 10
+    spacing: 6
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: language_title
+        type: label
+        width: 316
+        textKey: language.title
+        fontSize: 20
+        textColor: '#ffd76a'
+      - id: language_row_1
+        type: vbox
+        spacing: 6
+        children:
+          - id: language_row_1a
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_en
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 1
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_zh_Hans
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 2
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+          - id: language_row_1b
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_zh_Hant
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 3
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_ja
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 4
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+      - id: language_row_2
+        type: vbox
+        spacing: 6
+        children:
+          - id: language_row_2a
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_ko
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 5
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_es
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 6
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+          - id: language_row_2b
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_pt_BR
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 7
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_fr
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 8
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+      - id: language_row_3
+        type: vbox
+        spacing: 6
+        children:
+          - id: language_row_3a
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_de
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 9
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_ru
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 10
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+          - id: language_row_3b
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_it
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 11
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_tr
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 12
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+      - id: language_row_4
+        type: vbox
+        spacing: 6
+        children:
+          - id: language_row_4a
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_id
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 13
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_vi
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 14
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+          - id: language_row_4b
+            type: hbox
+            spacing: 6
+            children:
+              - id: lang_th
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 15
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+              - id: lang_pl
+                type: button
+                width: 155
+                height: 44
+                focusOrder: 16
+                touchHitSize: 44
+                fontSize: 13
+                textColor: '#ffffff'
+                background: '#22305a'
+                cornerRadius: 12
+      - id: language_row_5
+        type: hbox
+        spacing: 6
+        children:
+          - id: lang_system
+            type: button
+            width: 155
+            height: 44
+            textKey: language.system
+            focusOrder: 17
+            touchHitSize: 44
+            fontSize: 14
+            textColor: '#ffffff'
+            background: '#22305a'
+            cornerRadius: 12
+          - id: language_back
+            type: button
+            width: 155
+            height: 44
+            textKey: settings.back
+            focusOrder: 18
+            touchHitSize: 44
+            fontSize: 15
+            textColor: '#14213d'
+            background: '#f2c14e'
+            cornerRadius: 12
