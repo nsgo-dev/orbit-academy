@@ -285,9 +285,9 @@ hazards:
     startSeconds: 120
     radius: 160
     anchorSeconds: 3
-    trailSeconds: 28
-    returnSeconds: 5
-    graceSeconds: 5
+    trailSeconds: 32
+    returnSeconds: 4
+    graceSeconds: 6
     fullSeconds: 20
     decay: 2
     hpScale: 0.6
