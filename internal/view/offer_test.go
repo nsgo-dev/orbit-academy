@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/gamepad"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -424,5 +425,94 @@ func TestOfferStacksOnAnUprightPhone(t *testing.T) {
 	app.Advance(stepTime)
 	if h := hero(t, g); h.NumOffers != 0 || !took(before, h, o.Cards[2]) {
 		t.Fatalf("the tap did not take card %+v", o.Cards[2])
+	}
+}
+
+// TestOfferMarksEvolutions checks the cards on the way to an evolution: the evolve card names the evolved weapon, says it evolves and what its pattern does, and draws the weapon evolved; the catalyst a weapon at the catalyst level still lacks, and the level that brings a weapon holding its catalyst to its most, are marked with the evolved weapon, while other cards are not.
+func TestOfferMarksEvolutions(t *testing.T) {
+	_, g := startGame(t, desktopDev)
+	d := g.data
+	cat, need, _ := d.Catalyst(sim.WeaponStar)
+	kind := sim.OfferPassive
+	if _, ok := cat.Boost(); ok {
+		kind = sim.OfferBoost
+	}
+	h := sim.PlayerState{HP: 100, MaxHP: 100, NumWeapons: 2}
+	h.Weapons[0] = sim.WeaponState{Kind: sim.WeaponStar, Level: d.Pickups.Offers.CatalystLevel}
+	h.Weapons[1] = sim.WeaponState{Kind: sim.WeaponBubble, Level: 1}
+	evolved := sim.WeaponState{Kind: sim.WeaponStar, Level: sim.MaxLevel, Evolved: true}
+	got := g.describeCard(h, sim.OfferCard{Kind: sim.OfferEvolve, Weapon: sim.WeaponStar})
+	if got.name != "彗星刃" || got.change != "进化" || got.effect != g.ui.t("offer.evolve.comet") || got.weapon == nil || *got.weapon != evolved {
+		t.Errorf("the evolve card says %+v", got)
+	}
+	if c := g.describeCard(h, sim.OfferCard{Kind: kind, Pickup: cat}); c.leads == nil || *c.leads != evolved {
+		t.Errorf("the star's catalyst at Lv%d is not marked: %+v", h.Weapons[0].Level, c)
+	}
+	other := sim.PickupMight
+	if other == cat {
+		other = sim.PickupHaste
+	}
+	if c := g.describeCard(h, sim.OfferCard{Kind: sim.OfferBoost, Pickup: other}); c.leads != nil {
+		t.Errorf("a boost that is no catalyst is marked: %+v", c)
+	}
+	h.Weapons[0].Level = d.Pickups.Offers.CatalystLevel - 1
+	if c := g.describeCard(h, sim.OfferCard{Kind: kind, Pickup: cat}); c.leads != nil {
+		t.Errorf("the star's catalyst below the catalyst level is marked: %+v", c)
+	}
+	// The level to MaxLevel is marked once the catalyst is held.
+	h.Weapons[0].Level = sim.MaxLevel - 1
+	level := sim.OfferCard{Kind: sim.OfferLevel, Weapon: sim.WeaponStar}
+	if c := g.describeCard(h, level); c.leads != nil {
+		t.Errorf("the level to the star's most is marked without the catalyst: %+v", c)
+	}
+	if b, ok := cat.Boost(); ok {
+		h.Boosts[b] = need
+	} else if p, ok := cat.Passive(); ok {
+		h.Passives[p] = need
+	}
+	if c := g.describeCard(h, level); c.leads == nil || *c.leads != evolved {
+		t.Errorf("the level to the star's most with its catalyst is not marked: %+v", c)
+	}
+}
+
+// TestEvolutionShows evolves the hero's weapon in a run: the banner names the evolved weapon, the build names it on the pause screen, and the run's score keeps the evolved weapon's id.
+func TestEvolutionShows(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	g.autoOffers = false
+	g.data.Pickups.Offers.EvolveSeconds = 0
+	spec := midRunHero(g)
+	spec.Weapons[0].Level = sim.MaxLevel
+	cat, need, _ := g.data.Catalyst(spec.Weapons[0].Kind)
+	if b, ok := cat.Boost(); ok {
+		spec.Boosts[b] = max(spec.Boosts[b], need)
+	} else if p, ok := cat.Passive(); ok {
+		spec.Passives[p] = max(spec.Passives[p], need)
+	}
+	g.beginRun(spec, false)
+	app.Advance(time.Second)
+	if !g.prof.Hints.has(hintEvolve) && !slices.ContainsFunc(g.toasts.queue, func(t toast) bool { return t.hint == hintEvolve }) {
+		t.Errorf("no evolution hint with a weapon at its most")
+	}
+	o := openOffer(t, app.Advance, g)
+	if o.Cards[0].Kind != sim.OfferEvolve {
+		t.Fatalf("first card %+v, want the evolution", o.Cards[0])
+	}
+	g.chooseOffer(1)
+	app.Advance(4 * stepTime)
+	h := hero(t, g)
+	if !h.Weapons[0].Evolved {
+		t.Fatal("the hero's weapon did not evolve")
+	}
+	name := g.ui.evolvedName(g.data, h.Weapons[0])
+	if want := g.ui.t("hud.evolved", l10n.Param("weapon", name)); g.banner != want {
+		t.Errorf("banner %q, want %q", g.banner, want)
+	}
+	es := g.buildEntries(h)
+	if es[0].weapon == nil || !es[0].weapon.Evolved || !strings.Contains(es[0].name, name) {
+		t.Errorf("the build's first entry %+v does not name %q", es[0], name)
+	}
+	g.finishRun()
+	if g.run.result.Weapon != g.data.WeaponID(h.Weapons[0]) {
+		t.Errorf("the score keeps weapon %q, want %q", g.run.result.Weapon, g.data.WeaponID(h.Weapons[0]))
 	}
 }
