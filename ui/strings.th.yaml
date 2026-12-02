@@ -201,6 +201,7 @@ strings:
   result.build: บิลด์รอบนี้
   result.clearTime: เวลาผ่าน {time}
   result.cleared: ผ่านบททดสอบ
+  result.github: โอเพนซอร์ส · กดดาวให้เราบน GitHub
   result.home: กลับหน้าแรก
   result.killer: แพ้ให้ {name}
   result.kills: ล้มมอนสเตอร์ {kills}
@@ -217,8 +218,22 @@ strings:
   result.retry: เล่นอีกครั้ง
   result.score: คะแนน {score}
   result.slain: คุณล้ม {name} ได้
+  result.stat.clearTime: เวลาผ่าน
+  result.stat.kills: มอนสเตอร์
+  result.stat.knockouts: เพื่อน
+  result.stat.rank: อันดับ
+  result.stat.rankValue: '#{rank}/{of}'
+  result.stat.score: คะแนน
+  result.stat.tier: ไกลสุด
+  result.stat.time: รอด
   result.tier: 'ไกลสุด: {area} อันตราย {tier}'
   result.time: รอด {time}
+  result.tip.boss: 'บอสตีแรง: เคลื่อนที่ไว้แล้วพุ่งหลบ'
+  result.tip.cleared: ผ่านแล้ว! รอบหน้าลองชุดอุปกรณ์แบบอื่น
+  result.tip.early: โดนล้อมให้พุ่งหนี แล้วเก็บรางวัลจากหีบให้แกร่งขึ้น
+  result.tip.final: จุดแท่นดาราเก็บแสงดาวก่อนสู้ยักษ์สุริยคราส
+  result.tip.objective: 'ตามลูกศรสีฟ้า: ภารกิจให้รางวัลดีที่สุด'
+  result.tip.rival: 'จุดแดงบนแผนที่เล็กแข็งแกร่งกว่า: อยู่ห่างไว้'
   result.title: จบรอบ
   settings.back: กลับ
   settings.haptics: 'การสั่น: {state}'

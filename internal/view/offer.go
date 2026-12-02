@@ -77,7 +77,7 @@ func (g *orbitGame) countOffer(dt time.Duration) {
 	g.offerShown += dt
 	left := g.offerLeft()
 	if s := offerSecondsLeft(left); s < before && s > 0 && time.Duration(s)*time.Second <= offerWarn {
-		g.sounds.play(sfxTick, 1.5)
+		g.sounds.play(sfxTick, 0.8)
 	}
 	if left == 0 {
 		h, _ := g.run.view.Player(g.run.human)

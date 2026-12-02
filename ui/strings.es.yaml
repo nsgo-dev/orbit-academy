@@ -201,14 +201,15 @@ strings:
   result.build: Equipo de la partida
   result.clearTime: Tiempo final {time}
   result.cleared: Prueba superada
+  result.github: Código libre · Estrella en GitHub
   result.home: Volver al inicio
   result.killer: Te derrotó {name}
   result.kills: Monstruos derrotados {kills}
   result.knockouts: Compañeros vencidos {knockouts}
   result.newBest: ¡Nuevo récord!
   result.newBestBy: ¡Nuevo récord! {diff} más que tu marca
-  result.online.noName: Elige un nombre para que esta puntuación entre en la clasificación
-  result.online.offline: No se pudo enviar; se reintentará la próxima vez que juegues
+  result.online.noName: Elige un nombre para entrar en la clasificación
+  result.online.offline: No se pudo enviar; se reintentará en la próxima partida
   result.online.placed: 'Semana: puesto {weekly} · Histórico: puesto {allTime}'
   result.online.placedAllTime: 'Histórico: puesto {allTime}'
   result.online.rejected: La clasificación no aceptó esta partida
@@ -217,8 +218,22 @@ strings:
   result.retry: Jugar de nuevo
   result.score: Puntos {score}
   result.slain: Derrotaste a {name}
+  result.stat.clearTime: Tiempo final
+  result.stat.kills: Monstruos
+  result.stat.knockouts: Compañeros
+  result.stat.rank: Puesto
+  result.stat.rankValue: '{rank}/{of}'
+  result.stat.score: Puntos
+  result.stat.tier: Máximo
+  result.stat.time: Tiempo
   result.tier: 'Máximo: {area}, Peligro {tier}'
   result.time: Sobreviviste {time}
+  result.tip.boss: 'Los jefes pegan fuerte: muévete y esquiva'
+  result.tip.cleared: ¡Superado! Prueba otra combinación la próxima vez
+  result.tip.early: Escapa con el impulso y mejora con los cofres
+  result.tip.final: Enciende altares por Luz astral antes del Coloso
+  result.tip.objective: 'Sigue la flecha cian: los objetivos dan el mejor botín'
+  result.tip.rival: 'Los puntos rojos del minimapa son más fuertes: aléjate'
   result.title: Fin de la partida
   settings.back: Volver
   settings.haptics: 'Vibración: {state}'

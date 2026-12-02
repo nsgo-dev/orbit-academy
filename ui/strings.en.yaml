@@ -201,6 +201,7 @@ strings:
   result.build: This Run's Build
   result.clearTime: Clear time {time}
   result.cleared: Trial Cleared
+  result.github: Open source · Star us on GitHub
   result.home: Back to Title
   result.killer: Knocked out by {name}
   result.kills: Monsters defeated {kills}
@@ -217,8 +218,22 @@ strings:
   result.retry: Play Again
   result.score: Score {score}
   result.slain: You defeated {name}
+  result.stat.clearTime: Clear time
+  result.stat.kills: Monsters
+  result.stat.knockouts: Classmates
+  result.stat.rank: Rank
+  result.stat.rankValue: '#{rank}/{of}'
+  result.stat.score: Score
+  result.stat.tier: Farthest
+  result.stat.time: Survived
   result.tier: 'Farthest: {area}, Danger {tier}'
   result.time: Survived {time}
+  result.tip.boss: 'Bosses hit hard: keep moving and dash out of the way'
+  result.tip.cleared: Cleared! Try a different build next run
+  result.tip.early: Dash out of crowds and grab chest upgrades to grow
+  result.tip.final: Light Star Altars for Starlight before the Colossus
+  result.tip.objective: 'Follow the cyan arrow: objectives give the best loot'
+  result.tip.rival: 'Red dots on the minimap are stronger rivals: keep away'
   result.title: Run Over
   settings.back: Back
   settings.haptics: 'Vibration: {state}'

@@ -201,14 +201,15 @@ strings:
   result.build: Build della partita
   result.clearTime: Tempo finale {time}
   result.cleared: Prova superata
+  result.github: Open source · Una stella su GitHub
   result.home: Torna al titolo
   result.killer: Messo KO da {name}
   result.kills: Mostri sconfitti {kills}
   result.knockouts: Compagni battuti {knockouts}
   result.newBest: Nuovo record!
   result.newBestBy: Nuovo record! {diff} in più
-  result.online.noName: Scegli un nome per mettere questo punteggio in classifica
-  result.online.offline: Invio non riuscito; nuovo tentativo alla prossima partita
+  result.online.noName: Scegli un nome per entrare in classifica
+  result.online.offline: Invio non riuscito; si riprova alla prossima partita
   result.online.placed: 'Settimana: {weekly}° · Generale: {allTime}°'
   result.online.placedAllTime: 'Generale: {allTime}°'
   result.online.rejected: La classifica non ha accettato questa partita
@@ -217,8 +218,22 @@ strings:
   result.retry: Gioca ancora
   result.score: Punti {score}
   result.slain: Hai sconfitto {name}
+  result.stat.clearTime: Tempo finale
+  result.stat.kills: Mostri
+  result.stat.knockouts: Compagni
+  result.stat.rank: Posizione
+  result.stat.rankValue: '{rank}/{of}'
+  result.stat.score: Punti
+  result.stat.tier: Massimo
+  result.stat.time: Durata
   result.tier: 'Massimo: {area}, Pericolo {tier}'
   result.time: Sopravvivenza {time}
+  result.tip.boss: 'I boss picchiano duro: muoviti e schiva con lo scatto'
+  result.tip.cleared: Superata! La prossima volta prova un'altra build
+  result.tip.early: Esci dalla calca con lo scatto e potenziati coi forzieri
+  result.tip.final: Accendi gli Altari per le Stelle prima del Colosso
+  result.tip.objective: 'Segui la freccia azzurra: gli obiettivi danno più bottino'
+  result.tip.rival: 'I punti rossi sulla minimappa sono più forti: stai lontano'
   result.title: Partita finita
   settings.back: Indietro
   settings.haptics: 'Vibrazione: {state}'

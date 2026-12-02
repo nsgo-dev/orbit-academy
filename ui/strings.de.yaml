@@ -201,14 +201,15 @@ strings:
   result.build: Ausrüstung dieser Runde
   result.clearTime: Siegeszeit {time}
   result.cleared: Prüfung bestanden
+  result.github: Open Source · Stern auf GitHub
   result.home: Zum Titel
   result.killer: Besiegt von {name}
   result.kills: Monster besiegt {kills}
   result.knockouts: Mitschüler besiegt {knockouts}
   result.newBest: Neuer Rekord!
   result.newBestBy: Neuer Rekord! {diff} über deinem alten
-  result.online.noName: Wähle einen Namen, damit diese Punktzahl in die Rangliste kommt
-  result.online.offline: Senden gerade nicht möglich; neuer Versuch beim nächsten Spiel
+  result.online.noName: Wähle einen Namen für die Rangliste
+  result.online.offline: Nicht gesendet; neuer Versuch beim nächsten Spiel
   result.online.placed: 'Woche: Platz {weekly} · Gesamt: Platz {allTime}'
   result.online.placedAllTime: 'Gesamt: Platz {allTime}'
   result.online.rejected: Die Rangliste hat diese Runde nicht angenommen
@@ -217,8 +218,22 @@ strings:
   result.retry: Neue Runde
   result.score: Punkte {score}
   result.slain: Du hast {name} besiegt
+  result.stat.clearTime: Siegeszeit
+  result.stat.kills: Monster
+  result.stat.knockouts: Mitschüler
+  result.stat.rank: Platz
+  result.stat.rankValue: '{rank}/{of}'
+  result.stat.score: Punkte
+  result.stat.tier: Erreicht
+  result.stat.time: Überlebt
   result.tier: 'Erreicht: {area} · Gefahr {tier}'
   result.time: Überlebt {time}
+  result.tip.boss: 'Bosse schlagen hart zu: bleib in Bewegung, sprinte weg'
+  result.tip.cleared: Geschafft! Probier mal eine andere Ausrüstung
+  result.tip.early: Sprinte aus Gedränge und hol dir Truhen-Upgrades
+  result.tip.final: Entzünde Sternaltäre für Sternlicht vor dem Koloss
+  result.tip.objective: 'Folge dem türkisen Pfeil: Ziele geben die beste Beute'
+  result.tip.rival: 'Rote Punkte auf der Minikarte sind stärker: Abstand!'
   result.title: Runde vorbei
   settings.back: Zurück
   settings.haptics: 'Vibration: {state}'
