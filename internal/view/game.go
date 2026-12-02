@@ -144,6 +144,9 @@ type orbitGame struct {
 	offerOpen   bool
 	offerAt     time.Duration
 	offerChoice int
+	// offerShown is how long the offer on show has shown with the run not paused, which its countdown runs on (countOffer), and offerUntimed whether it waits without one (untimedOffers).
+	offerShown   time.Duration
+	offerUntimed bool
 	// autoOffers takes the first card of every offer at once instead of showing the offer screen. The game never sets it; the tests that play long stretches do, so a chest on the way does not stop them.
 	autoOffers bool
 	musicOn    bool
@@ -772,6 +775,7 @@ func (g *orbitGame) update(dt time.Duration) {
 			}
 		}
 		if offer {
+			g.countOffer(dt)
 			break
 		}
 		if g.actions.JustPressed(actionSlotNext) {

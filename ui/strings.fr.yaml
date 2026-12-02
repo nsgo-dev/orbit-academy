@@ -164,8 +164,11 @@ strings:
   offer.healName: Soin
   offer.level: Niv.{from} → Niv.{to}
   offer.new: Nouvelle arme
+  offer.recommended: Conseillée
+  offer.recommendedCard: '{card}, conseillée'
   offer.stack: x{from} → x{to}
   offer.title: Choisis une récompense
+  offer.untimed: 'Sans limite de temps : choisis quand tu veux'
   offer.weapon.bubble: Grosses orbes lentes qui repoussent fort
   offer.weapon.lolly: Coups lents et lourds, gros dégâts
   offer.weapon.star: Lames rapides qui tournent tout près

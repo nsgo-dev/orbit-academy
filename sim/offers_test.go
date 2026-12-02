@@ -225,3 +225,35 @@ func TestOffersClearOnDeath(t *testing.T) {
 		t.Fatalf("fallen player kept %d offers", q.NumOffers)
 	}
 }
+
+// TestRecommendedCard checks the card a player who does not choose is given: a new weapon kind before a boost, a boost before a level, a level before a passive item, the heal card first only below half health, the first card on a tie, and none without an offer.
+func TestRecommendedCard(t *testing.T) {
+	weapon := OfferCard{Kind: OfferWeapon, Weapon: WeaponBubble}
+	boost := OfferCard{Kind: OfferBoost, Pickup: PickupMight}
+	level := OfferCard{Kind: OfferLevel, Weapon: WeaponStar}
+	passive := OfferCard{Kind: OfferPassive, Pickup: PickupGuard}
+	heal := OfferCard{Kind: OfferHeal}
+	for _, tc := range []struct {
+		name  string
+		hp    float64
+		cards []OfferCard
+		want  int
+	}{
+		{"weapon first", 100, []OfferCard{passive, level, weapon}, 3},
+		{"boost before level", 100, []OfferCard{level, passive, boost}, 3},
+		{"level before passive", 100, []OfferCard{passive, level}, 2},
+		{"heal last when healthy", 100, []OfferCard{heal, passive}, 2},
+		{"heal at half health still last", 50, []OfferCard{passive, heal}, 1},
+		{"heal first when hurt", 49, []OfferCard{weapon, boost, heal}, 3},
+		{"first on a tie", 100, []OfferCard{level, OfferCard{Kind: OfferLevel, Weapon: WeaponZap}}, 1},
+	} {
+		p := PlayerState{HP: tc.hp, MaxHP: 100, NumOffers: 1}
+		p.Offers[0].NumCards = copy(p.Offers[0].Cards[:], tc.cards)
+		if got := RecommendedCard(p); got != tc.want {
+			t.Errorf("%s: recommended card %d, want %d", tc.name, got, tc.want)
+		}
+	}
+	if got := RecommendedCard(PlayerState{HP: 10, MaxHP: 100}); got != 0 {
+		t.Errorf("recommended card %d without an offer", got)
+	}
+}

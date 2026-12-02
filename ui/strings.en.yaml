@@ -164,8 +164,11 @@ strings:
   offer.healName: Heal
   offer.level: Lv{from} → Lv{to}
   offer.new: New weapon
+  offer.recommended: Recommended
+  offer.recommendedCard: '{card}, recommended'
   offer.stack: x{from} → x{to}
   offer.title: Choose a reward
+  offer.untimed: 'No time limit: choose when ready'
   offer.weapon.bubble: Big, slow orbs that knock back hard
   offer.weapon.lolly: Slow, heavy hits with high damage
   offer.weapon.star: Fast blades that spin up close

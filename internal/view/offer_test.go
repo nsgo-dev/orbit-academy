@@ -7,6 +7,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/gamepad"
+	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
@@ -204,5 +205,143 @@ func TestOfferCardsSayWhatTheyGive(t *testing.T) {
 		if got.name != tc.want.name || got.change != tc.want.change || got.effect != tc.want.effect {
 			t.Errorf("card %+v says %+v, want %+v", tc.card, got, tc.want)
 		}
+	}
+}
+
+// TestOfferCountsDown lets an offer's time run out on a desktop: its countdown waits out the guard, stands still while the run is paused, and then takes the recommended card through the same choice as a key; the recommended card is the one the sim names.
+func TestOfferCountsDown(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	g.autoOffers = false
+	g.beginRun(midRunHero(g), false)
+	app.Advance(time.Second)
+	if !g.run.world.OfferChest(g.run.human) {
+		t.Fatal("no offer")
+	}
+	app.Advance(offerGuard / 2)
+	if g.offerLeft() != offerTime {
+		t.Fatalf("the countdown ran during the guard: %v left", g.offerLeft())
+	}
+	app.Advance(offerGuard)
+	before := hero(t, g)
+	rec := sim.RecommendedCard(before)
+	if rec < 1 || rec > before.Offers[0].NumCards {
+		t.Fatalf("recommended card %d of %d", rec, before.Offers[0].NumCards)
+	}
+	card := before.Offers[0].Cards[rec-1]
+	app.Advance(offerTime - 2*time.Second)
+	if !g.offerShowing() || hero(t, g).NumOffers != 1 {
+		t.Fatal("the offer went before its time")
+	}
+	// Paused, the countdown stands still, however long the pause.
+	left := g.offerLeft()
+	g.setPaused(true)
+	app.Advance(10 * time.Second)
+	if g.offerLeft() != left || hero(t, g).NumOffers != 1 {
+		t.Fatalf("the countdown ran while paused: %v left, was %v", g.offerLeft(), left)
+	}
+	g.setPaused(false)
+	app.Advance(left - 2*stepTime)
+	if !g.offerShowing() {
+		t.Fatal("the offer went before its time after the pause")
+	}
+	app.Advance(4 * stepTime)
+	h := hero(t, g)
+	if h.NumOffers != 0 || !took(before, h, card) {
+		t.Fatalf("the countdown did not take the recommended card %d %+v: %d offers left", rec, card, h.NumOffers)
+	}
+	if g.offerShowing() || g.activeMenu() != nil {
+		t.Fatal("the offer screen stayed after its time ran out")
+	}
+}
+
+// TestOfferPickStopsTheCountdown takes a card by hand partway through the countdown, which takes nothing else, and the next offer waiting starts its own countdown from the full time.
+func TestOfferPickStopsTheCountdown(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	g.autoOffers = false
+	g.beginRun(midRunHero(g), false)
+	app.Advance(time.Second)
+	o := openOffer(t, app.Advance, g)
+	g.run.world.OfferChest(g.run.human)
+	app.Advance(offerTime / 2)
+	// A card the countdown would not take, so taking it shows the hand chose.
+	pick := sim.RecommendedCard(hero(t, g))%o.NumCards + 1
+	before := hero(t, g)
+	app.Key(slotKeys[pick-1])
+	app.Advance(2 * stepTime)
+	h := hero(t, g)
+	if h.NumOffers != 1 || !took(before, h, o.Cards[pick-1]) {
+		t.Fatalf("key %d did not take card %+v", pick, o.Cards[pick-1])
+	}
+	if !g.offerShowing() {
+		t.Fatal("the second offer did not show")
+	}
+	app.Advance(offerGuard)
+	if g.offerLeft() < offerTime-2*stepTime {
+		t.Fatalf("the second offer's countdown starts at %v, want %v", g.offerLeft(), offerTime)
+	}
+	app.Advance(offerTime - time.Second)
+	if h := hero(t, g); h.NumOffers != 1 || !g.offerShowing() {
+		t.Fatalf("the second offer went before its own time: %d offers left", h.NumOffers)
+	}
+	app.Advance(time.Second + 4*stepTime)
+	if h := hero(t, g); h.NumOffers != 0 {
+		t.Fatal("the second offer's countdown did not take a card")
+	}
+}
+
+// TestOfferWaitsForScreenReaders opens an offer while a screen reader runs: it never takes a card itself, its countdown row says so, and the recommended card says it is recommended.
+func TestOfferWaitsForScreenReaders(t *testing.T) {
+	app, g := startGame(t, desktopDev, nsgotest.Environment(core.Environment{Locale: testLocale, ScreenReader: true}))
+	g.autoOffers = false
+	g.beginRun(midRunHero(g), false)
+	app.Advance(time.Second)
+	o := openOffer(t, app.Advance, g)
+	app.Advance(3 * offerTime)
+	if h := hero(t, g); h.NumOffers != 1 || !g.offerShowing() {
+		t.Fatal("the offer took a card itself under a screen reader")
+	}
+	rec := sim.RecommendedCard(hero(t, g))
+	found := map[string]core.CanvasNode{}
+	for _, n := range canvasNodes(t, app) {
+		found[n.ID] = n
+	}
+	if n, ok := found["offer_desktop_timer"]; !ok || n.Label != g.ui.t("offer.untimed") {
+		t.Fatalf("the countdown row reads %+v, want %q", n, g.ui.t("offer.untimed"))
+	}
+	badge := g.ui.t("offer.recommended")
+	for i := range o.NumCards {
+		n := found[g.offerCardID(i)]
+		if got, want := strings.Contains(n.Label, badge), i+1 == rec; got != want {
+			t.Errorf("card %d reads %q: recommended %v, want %v", i+1, n.Label, got, want)
+		}
+	}
+	// The cards still take a choice.
+	before := hero(t, g)
+	g.onAccessibilityAction(core.CanvasActionEvent{NodeID: g.offerCardID(rec - 1), Action: core.ActionActivate})
+	app.Advance(2 * stepTime)
+	if h := hero(t, g); h.NumOffers != 0 || !took(before, h, o.Cards[rec-1]) {
+		t.Fatalf("activating the recommended card did not take %+v", o.Cards[rec-1])
+	}
+}
+
+// TestOfferCountdownIsDeterministic lets the same offer run out in two games from the same seed: both worlds go on the same, as the card taken travels to the world as an input like any choice.
+func TestOfferCountdownIsDeterministic(t *testing.T) {
+	var sums [2]uint64
+	for i := range sums {
+		app, g := startGame(t, desktopDev)
+		g.autoOffers = false
+		g.beginRun(midRunHero(g), false)
+		app.Advance(time.Second)
+		openOffer(t, app.Advance, g)
+		app.Advance(offerTime + time.Second)
+		if hero(t, g).NumOffers != 0 {
+			t.Fatal("the countdown took no card")
+		}
+		g.autoOffers = true
+		app.Advance(2 * time.Second)
+		sums[i] = g.run.world.Checksum()
+	}
+	if sums[0] != sums[1] {
+		t.Fatalf("the same run with the countdown's card went two ways: %x and %x", sums[0], sums[1])
 	}
 }

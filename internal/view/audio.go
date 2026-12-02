@@ -42,7 +42,7 @@ const (
 	sfxWin
 	// sfxDash is a dash's whoosh: the swish again, its own voice so it never waits on a kill's.
 	sfxDash
-	// sfxTick, sfxChime, sfxSparkle and sfxWhoosh are the result card's: the count-up's tick, the score landing, a new record or a top place on a board, and the card's entrance. They are synthesized (synth.go).
+	// sfxTick, sfxChime, sfxSparkle and sfxWhoosh are the result card's: the count-up's tick (played a little lower, also the offer's countdown in its last seconds), the score landing, a new record or a top place on a board, and the card's entrance. They are synthesized (synth.go).
 	sfxTick
 	sfxChime
 	sfxSparkle

@@ -167,7 +167,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the objective line and its arrow, a star altar being held, a sealed vault, the countdown to the final boss with the hero's power, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer as it opens and in its last seconds, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the objective line and its arrow, a star altar being held, a sealed vault, the countdown to the final boss with the hero's power, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -265,6 +265,9 @@ func TestRenderScreens(t *testing.T) {
 				t.Fatal("the offer screen did not show")
 			}
 			shoot(t, app, g, dev, "offer")
+			// Its last seconds, where the countdown turns warm.
+			app.Advance(offerTime - offerWarn + 700*time.Millisecond)
+			shoot(t, app, g, dev, "offer_warn")
 			g.chooseOffer(1)
 			app.Advance(2 * stepTime)
 			g.autoOffers = true
@@ -378,12 +381,28 @@ func TestRenderLocales(t *testing.T) {
 	}
 }
 
-// TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen; and the stacked result card after a fall.
+// TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen; a chest's offer, as it opens and in its last seconds; and the stacked result card after a fall.
 func TestRenderPortraitPhone(t *testing.T) {
 	app, g := startGame(t, upright, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
 	g.startRun()
 	app.Advance(1500 * time.Millisecond)
 	shoot(t, app, g, upright, "play")
+
+	// A chest's offer: its three cards across the narrow screen.
+	g.autoOffers = false
+	if !g.run.world.OfferChest(g.run.human) {
+		t.Fatal("the hero took no offer")
+	}
+	app.Advance(offerGuard)
+	if g.activeMenu() != g.ui.offer {
+		t.Fatal("the offer screen did not show")
+	}
+	shoot(t, app, g, upright, "offer")
+	app.Advance(offerTime - offerWarn + 700*time.Millisecond)
+	shoot(t, app, g, upright, "offer_warn")
+	g.chooseOffer(1)
+	app.Advance(2 * stepTime)
+	g.autoOffers = true
 
 	// The stacked result card after a fall.
 	playToTheEnd(t, app, g, overwhelm(g))
