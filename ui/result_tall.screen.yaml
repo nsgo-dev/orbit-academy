@@ -1,0 +1,185 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: ResultTall
+designWidth: 360
+designHeight: 640
+nodes:
+  - id: result_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 12
+      right: 14
+      bottom: 12
+      left: 14
+    spacing: 5
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: result_title
+        type: label
+        width: 316
+        height: 30
+        textKey: result.title
+        fontSize: 20
+        textColor: '#ffd76a'
+      - id: result_score
+        type: label
+        width: 316
+        height: 48
+        textKey: result.score
+        fontSize: 26
+        textColor: '#ffd76a'
+      - id: result_best
+        type: label
+        width: 316
+        height: 22
+        padding:
+          right: 10
+          left: 26
+        textKey: result.best
+        fontSize: 12
+        textColor: '#ffd76a'
+      - id: result_online
+        type: label
+        width: 316
+        height: 22
+        padding:
+          right: 10
+          left: 26
+        textKey: result.online.offline
+        fontSize: 12
+        textColor: '#c7d0e8'
+      - id: result_tiles_top
+        type: hbox
+        spacing: 6
+        children:
+          - id: result_time
+            type: label
+            width: 155
+            height: 26
+            padding:
+              right: 44
+              left: 26
+            textKey: result.stat.time
+            fontSize: 12
+            textColor: '#c7d0e8'
+          - id: result_rank
+            type: label
+            width: 155
+            height: 26
+            padding:
+              right: 44
+              left: 26
+            textKey: result.stat.rank
+            fontSize: 12
+            textColor: '#c7d0e8'
+      - id: result_tiles_bottom
+        type: hbox
+        spacing: 6
+        children:
+          - id: result_kills
+            type: label
+            width: 155
+            height: 26
+            padding:
+              right: 44
+              left: 26
+            textKey: result.stat.kills
+            fontSize: 12
+            textColor: '#c7d0e8'
+          - id: result_knockouts
+            type: label
+            width: 155
+            height: 26
+            padding:
+              right: 44
+              left: 26
+            textKey: result.stat.knockouts
+            fontSize: 12
+            textColor: '#c7d0e8'
+      - id: result_tier
+        type: label
+        width: 316
+        height: 26
+        padding:
+          right: 150
+          left: 26
+        textKey: result.stat.tier
+        fontSize: 12
+        textColor: '#c7d0e8'
+      - id: result_killer_row
+        type: hbox
+        spacing: 8
+        children:
+          - id: result_killer_pic
+            type: color_rect
+            width: 40
+            height: 40
+            background: '#0b1226cc'
+            cornerRadius: 20
+          - id: result_killer
+            type: label
+            width: 268
+            textKey: result.killer
+            fontSize: 14
+            textColor: '#ffffff'
+      - id: result_build_title
+        type: label
+        width: 316
+        textKey: result.build
+        fontSize: 12
+        textColor: '#c7d0e8'
+      - id: result_build
+        type: color_rect
+        width: 316
+        height: 84
+        background: '#0b122699'
+        cornerRadius: 10
+      - id: result_tip
+        type: label
+        width: 316
+        height: 16
+        textKey: result.tip.objective
+        fontSize: 11
+        textColor: '#c7d0e8'
+      - id: result_buttons
+        type: hbox
+        spacing: 6
+        children:
+          - id: retry
+            type: button
+            width: 155
+            height: 44
+            textKey: result.retry
+            focusOrder: 1
+            touchHitSize: 46
+            fontSize: 17
+            textColor: '#14213d'
+            background: '#f2c14e'
+            cornerRadius: 12
+          - id: home
+            type: button
+            width: 155
+            height: 44
+            textKey: result.home
+            focusOrder: 2
+            touchHitSize: 46
+            fontSize: 16
+            textColor: '#ffffff'
+            background: '#22305a'
+            cornerRadius: 12
+      - id: result_github
+        type: button
+        width: 316
+        height: 44
+        padding:
+          right: 10
+          left: 40
+        textKey: result.github
+        focusOrder: 3
+        touchHitSize: 46
+        fontSize: 13
+        textColor: '#ffffff'
+        background: '#0b1226'
+        cornerRadius: 12

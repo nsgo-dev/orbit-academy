@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: Roda Pusar
   weapon.zap: Kristal Badai
   you: Kamu
+  result.github: "Sumber terbuka · Bintang di GitHub"
+  result.stat.clearTime: "Waktu lulus"
+  result.stat.kills: "Monster"
+  result.stat.knockouts: "Teman"
+  result.stat.rank: "Peringkat"
+  result.stat.rankValue: "#{rank}/{of}"
+  result.stat.score: "Skor"
+  result.stat.tier: "Terjauh"
+  result.stat.time: "Bertahan"
+  result.tip.boss: "Bos memukul keras: terus bergerak dan menghindar"
+  result.tip.cleared: "Lulus! Coba susunan lain di ronde berikutnya"
+  result.tip.early: "Lari keluar dari kerumunan dan ambil upgrade dari peti"
+  result.tip.final: "Nyalakan Altar Bintang untuk Starlight sebelum Kolosus"
+  result.tip.objective: "Ikuti panah biru: misi memberi hadiah terbaik"
+  result.tip.rival: "Titik merah di peta mini lebih kuat: jauhi mereka"
 plurals:
   hud.dashCooling:
     other: Lari · siap dalam {count} dtk

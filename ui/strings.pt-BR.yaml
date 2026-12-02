@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: Roda Giratória
   weapon.zap: Cristal da Tempestade
   you: Você
+  result.github: "Código aberto · Estrela no GitHub"
+  result.stat.clearTime: "Tempo final"
+  result.stat.kills: "Monstros"
+  result.stat.knockouts: "Colegas"
+  result.stat.rank: "Posição"
+  result.stat.rankValue: "{rank}/{of}"
+  result.stat.score: "Pontos"
+  result.stat.tier: "Máximo"
+  result.stat.time: "Sobreviveu"
+  result.tip.boss: "Chefes batem forte: mova-se e desvie com a investida"
+  result.tip.cleared: "Concluído! Tente outra combinação na próxima"
+  result.tip.early: "Saia das multidões com a investida e melhore com baús"
+  result.tip.final: "Acenda Altares Estelares por Luz Astral antes do Colosso"
+  result.tip.objective: "Siga a seta ciano: os objetivos dão os melhores itens"
+  result.tip.rival: "Pontos vermelhos no minimapa são mais fortes: fique longe"
 plurals:
   hud.dashCooling:
     one: Investida · pronta em {count} segundo

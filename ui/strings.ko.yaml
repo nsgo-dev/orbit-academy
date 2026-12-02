@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: 회오리 링
   weapon.zap: 폭풍 수정
   you: 나
+  result.github: "오픈 소스 · GitHub에서 스타를"
+  result.stat.clearTime: "클리어 시간"
+  result.stat.kills: "몬스터"
+  result.stat.knockouts: "학생"
+  result.stat.rank: "순위"
+  result.stat.rankValue: "{rank}위/{of}"
+  result.stat.score: "점수"
+  result.stat.tier: "최대 도달"
+  result.stat.time: "생존 시간"
+  result.tip.boss: "보스는 한 방이 커요. 계속 움직이고 대시로 피하세요"
+  result.tip.cleared: "시련 클리어! 다음엔 다른 빌드로 도전해 보세요"
+  result.tip.early: "포위되면 대시로 빠져나가고 보물상자로 강해지세요"
+  result.tip.final: "별빛 제단을 밝혀 별빛을 모은 뒤 거상에 맞서세요"
+  result.tip.objective: "청록색 화살표를 따라가세요. 목표 보상이 가장 좋아요"
+  result.tip.rival: "미니맵의 빨간 점은 더 강한 학생이에요. 피하세요"
 plurals:
   hud.dashCooling:
     other: 대시 · {count}초 후 가능

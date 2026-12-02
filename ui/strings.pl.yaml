@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: Wirujące Koło
   weapon.zap: Kryształ Burzy
   you: Ty
+  result.github: "Open source · Gwiazdka na GitHubie"
+  result.stat.clearTime: "Czas przejścia"
+  result.stat.kills: "Potwory"
+  result.stat.knockouts: "Uczniowie"
+  result.stat.rank: "Miejsce"
+  result.stat.rankValue: "{rank}/{of}"
+  result.stat.score: "Wynik"
+  result.stat.tier: "Najdalej"
+  result.stat.time: "Przetrwano"
+  result.tip.boss: "Bossowie biją mocno: ruszaj się i unikaj zrywem"
+  result.tip.cleared: "Zaliczone! Następnym razem spróbuj innego zestawu"
+  result.tip.early: "Wyrywaj się z tłumu zrywem i ulepszaj się ze skrzyń"
+  result.tip.final: "Zapal Gwiezdne Ołtarze dla blasku gwiazd przed Kolosem"
+  result.tip.objective: "Podążaj za turkusową strzałką: cele dają najlepsze łupy"
+  result.tip.rival: "Czerwone kropki na minimapie są silniejsze: unikaj ich"
 plurals:
   hud.dashCooling:
     one: Zryw · gotowy za {count} sekundę

@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: Whirl Wheel
   weapon.zap: Storm Crystal
   you: You
+  result.github: "Open source · Star us on GitHub"
+  result.stat.clearTime: "Clear time"
+  result.stat.kills: "Monsters"
+  result.stat.knockouts: "Classmates"
+  result.stat.rank: "Rank"
+  result.stat.rankValue: "#{rank}/{of}"
+  result.stat.score: "Score"
+  result.stat.tier: "Farthest"
+  result.stat.time: "Survived"
+  result.tip.boss: "Bosses hit hard: keep moving and dash out of the way"
+  result.tip.cleared: "Cleared! Try a different build next run"
+  result.tip.early: "Dash out of crowds and grab chest upgrades to grow"
+  result.tip.final: "Light Star Altars for Starlight before the Colossus"
+  result.tip.objective: "Follow the cyan arrow: objectives give the best loot"
+  result.tip.rival: "Red dots on the minimap are stronger rivals: keep away"
 plurals:
   hud.dashCooling:
     one: Dash · ready in {count} second

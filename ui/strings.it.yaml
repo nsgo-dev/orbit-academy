@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: Ruota Vorticosa
   weapon.zap: Cristallo Tempesta
   you: Tu
+  result.github: "Open source · Una stella su GitHub"
+  result.stat.clearTime: "Tempo finale"
+  result.stat.kills: "Mostri"
+  result.stat.knockouts: "Compagni"
+  result.stat.rank: "Posizione"
+  result.stat.rankValue: "{rank}/{of}"
+  result.stat.score: "Punti"
+  result.stat.tier: "Massimo"
+  result.stat.time: "Sopravvivenza"
+  result.tip.boss: "I boss picchiano duro: muoviti e schiva con lo scatto"
+  result.tip.cleared: "Superata! La prossima volta prova un'altra build"
+  result.tip.early: "Esci dalla calca con lo scatto e potenziati coi forzieri"
+  result.tip.final: "Accendi gli Altari per le Stelle prima del Colosso"
+  result.tip.objective: "Segui la freccia azzurra: gli obiettivi danno più bottino"
+  result.tip.rival: "I punti rossi sulla minimappa sono più forti: stai lontano"
 plurals:
   hud.dashCooling:
     one: Scatto · pronto tra {count} secondo

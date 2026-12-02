@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: Wirbelrad
   weapon.zap: Sturmkristall
   you: Du
+  result.github: "Open Source · Stern auf GitHub"
+  result.stat.clearTime: "Siegeszeit"
+  result.stat.kills: "Monster"
+  result.stat.knockouts: "Mitschüler"
+  result.stat.rank: "Platz"
+  result.stat.rankValue: "{rank}/{of}"
+  result.stat.score: "Punkte"
+  result.stat.tier: "Erreicht"
+  result.stat.time: "Überlebt"
+  result.tip.boss: "Bosse schlagen hart zu: bleib in Bewegung, sprinte weg"
+  result.tip.cleared: "Geschafft! Probier mal eine andere Ausrüstung"
+  result.tip.early: "Sprinte aus Gedränge und hol dir Truhen-Upgrades"
+  result.tip.final: "Entzünde Sternaltäre für Sternlicht vor dem Koloss"
+  result.tip.objective: "Folge dem türkisen Pfeil: Ziele geben die beste Beute"
+  result.tip.rival: "Rote Punkte auf der Minikarte sind stärker: Abstand!"
 plurals:
   hud.dashCooling:
     one: Sprint · bereit in {count} Sekunde

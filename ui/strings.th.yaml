@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: วงล้อหมุน
   weapon.zap: ผลึกพายุ
   you: คุณ
+  result.github: "โอเพนซอร์ส · กดดาวให้เราบน GitHub"
+  result.stat.clearTime: "เวลาผ่าน"
+  result.stat.kills: "มอนสเตอร์"
+  result.stat.knockouts: "เพื่อน"
+  result.stat.rank: "อันดับ"
+  result.stat.rankValue: "#{rank}/{of}"
+  result.stat.score: "คะแนน"
+  result.stat.tier: "ไกลสุด"
+  result.stat.time: "รอด"
+  result.tip.boss: "บอสตีแรง: เคลื่อนที่ไว้แล้วพุ่งหลบ"
+  result.tip.cleared: "ผ่านแล้ว! รอบหน้าลองชุดอุปกรณ์แบบอื่น"
+  result.tip.early: "โดนล้อมให้พุ่งหนี แล้วเก็บรางวัลจากหีบให้แกร่งขึ้น"
+  result.tip.final: "จุดแท่นดาราเก็บแสงดาวก่อนสู้ยักษ์สุริยคราส"
+  result.tip.objective: "ตามลูกศรสีฟ้า: ภารกิจให้รางวัลดีที่สุด"
+  result.tip.rival: "จุดแดงบนแผนที่เล็กแข็งแกร่งกว่า: อยู่ห่างไว้"
 plurals:
   hud.dashCooling:
     other: พุ่ง · พร้อมใน {count} วิ

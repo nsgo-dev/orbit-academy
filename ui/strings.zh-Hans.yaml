@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: 回旋轮
   weapon.zap: 雷晶
   you: 你
+  result.github: "开源免费 · 在 GitHub 点个 Star"
+  result.stat.clearTime: "通关时间"
+  result.stat.kills: "击败魔物"
+  result.stat.knockouts: "击倒同学"
+  result.stat.rank: "名次"
+  result.stat.rankValue: "#{rank}/{of}"
+  result.stat.score: "得分"
+  result.stat.tier: "最远到达"
+  result.stat.time: "存活时间"
+  result.tip.boss: "首领出手很重：保持移动，用冲刺闪开"
+  result.tip.cleared: "试炼通关！下一局换个构筑再挑战"
+  result.tip.early: "被围住就冲刺突围，宝箱奖励能让你变强"
+  result.tip.final: "先点亮星辉祭坛收集星辉，再迎战星蚀巨像"
+  result.tip.objective: "跟着青色箭头完成目标，奖励更丰厚"
+  result.tip.rival: "小地图上的红点比你强，先远离他们"
 plurals:
   hud.dashCooling:
     other: 冲刺 · {count} 秒后可用

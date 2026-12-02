@@ -252,6 +252,21 @@ strings:
   weapon.yoyo: Вихревое колесо
   weapon.zap: Грозовой кристалл
   you: Ты
+  result.github: "Открытый код · Звезда на GitHub"
+  result.stat.clearTime: "Финиш"
+  result.stat.kills: "Монстры"
+  result.stat.knockouts: "Ученики"
+  result.stat.rank: "Место"
+  result.stat.rankValue: "{rank}/{of}"
+  result.stat.score: "Очки"
+  result.stat.tier: "Рубеж"
+  result.stat.time: "Время"
+  result.tip.boss: "Боссы бьют больно: двигайся и уходи рывком"
+  result.tip.cleared: "Пройдено! В следующий раз попробуй другую сборку"
+  result.tip.early: "Вырывайся из толпы рывком и усиливайся из сундуков"
+  result.tip.final: "Зажги звёздные алтари ради света звёзд перед Колоссом"
+  result.tip.objective: "Следуй за голубой стрелкой: цели дают лучшую добычу"
+  result.tip.rival: "Красные точки на миникарте сильнее тебя: держись подальше"
 plurals:
   hud.dashCooling:
     one: Рывок · через {count} секунду
