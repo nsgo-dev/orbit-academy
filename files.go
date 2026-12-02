@@ -12,5 +12,5 @@ import (
 //go:embed ui/*.screen.yaml ui/strings.zh-Hans.yaml ui/controls.touch.yaml resources/ui/title_small.jpg resources/sprites/chars/*.json resources/sprites/monsters/*.json resources/ground/*.jpg
 var files embed.FS
 
-// Root is the game's root NSGo component: the view, given the project file and the data above.
-func Root(cx *core.Scope) core.Node { return view.Root(cx, Project, files) }
+// Root is the game's root NSGo component: the view, given the project file, the data above and the leaderboard's server.
+func Root(cx *core.Scope) core.Node { return view.Root(cx, Project, files, ServerURL()) }

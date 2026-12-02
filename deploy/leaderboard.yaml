@@ -1,0 +1,19 @@
+version: 1
+audience: leaderboard
+boards:
+  - name: all-time
+    order: descending
+    metadataMaxBytes: 512
+    reset: allTime
+    min: 0
+    max: 36000
+  - name: weekly
+    order: descending
+    metadataMaxBytes: 512
+    reset: weekly
+    weekStart: monday
+    keep: 4
+    min: 0
+    max: 36000
+allowedOrigins:
+  - https://orbit-academy.nsgo.games

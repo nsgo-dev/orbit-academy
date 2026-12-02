@@ -1,0 +1,33 @@
+# systemd unit of the online backend; docs/deploy-server.md installs it as /etc/systemd/system/orbit-server.service.
+[Unit]
+Description=Orbit Academy online backend (accounts, usernames, leaderboards)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=orbit
+Group=orbit
+ExecStart=/usr/local/bin/orbit-server serve -accounts /etc/orbit-server/accounts.yaml -leaderboard /etc/orbit-server/leaderboard.yaml -key /var/lib/orbit-server/key.pem -keyset /var/lib/orbit-server/keys.yaml -data /var/lib/orbit-server -addr 127.0.0.1:8080 -metrics 127.0.0.1:9101
+Restart=on-failure
+RestartSec=2
+# The databases, the signing key and, with an admin: block, the operators' audit log live here, on the persistent disk.
+StateDirectory=orbit-server
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

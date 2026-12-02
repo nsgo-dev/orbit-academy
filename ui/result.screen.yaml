@@ -104,6 +104,12 @@ nodes:
         textKey: result.best
         fontSize: 14
         textColor: '#ffd76a'
+      - id: result_online
+        type: label
+        width: 500
+        textKey: result.online.offline
+        fontSize: 13
+        textColor: '#c7d0e8'
       - id: result_buttons
         type: hbox
         spacing: 12

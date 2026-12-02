@@ -93,6 +93,8 @@ type run struct {
 	hadBest bool
 	// resultSteps counts the steps since the result showed, for its count-up and a new record's stinger.
 	resultSteps int
+	// seed is the world's seed, which the run's submission carries.
+	seed uint64
 }
 
 // gameOptions start the game in a known state, as the tests need.
@@ -103,6 +105,8 @@ type gameOptions struct {
 	project *project.File
 	// files hold the project's ui/ screens, strings and touch layout, the atlases' JSON and the ground textures, at their paths from the project root.
 	files fs.FS
+	// serverURL is the online leaderboard's server; empty plays without one, as most tests do.
+	serverURL string
 }
 
 // orbitGame is the whole game: its art, screens and controls, the current run and what the view draws over it.
@@ -115,6 +119,7 @@ type orbitGame struct {
 	ui      *screens
 	store   *profileStore
 	prof    profile
+	online  *onlineView
 
 	actions *input.Actions
 	touch   *input.TouchControls
@@ -209,9 +214,9 @@ type orbitGame struct {
 	frame *core.Signal[uint64]
 }
 
-// Root is the game's root NSGo component: a full-screen Canvas driven by a fixed-step game.Loop, drawing the world, the HUD and the menus. proj is the parsed game.yaml; files hold the data the view reads as it starts, at their paths from the project root: ui/*.screen.yaml, ui/strings.zh-Hans.yaml, ui/controls.touch.yaml, the JSON of the atlases under resources/sprites/chars and resources/sprites/monsters, and resources/ground/*.jpg.
-func Root(cx *core.Scope, proj *project.File, files fs.FS) core.Node {
-	return root(cx, gameOptions{seed: uint64(time.Now().UnixNano()), project: proj, files: files}, nil)
+// Root is the game's root NSGo component: a full-screen Canvas driven by a fixed-step game.Loop, drawing the world, the HUD and the menus. proj is the parsed game.yaml; files hold the data the view reads as it starts, at their paths from the project root: ui/*.screen.yaml, ui/strings.zh-Hans.yaml, ui/controls.touch.yaml, the JSON of the atlases under resources/sprites/chars and resources/sprites/monsters, and resources/ground/*.jpg. serverURL is the online leaderboard's server (cmd/orbit-server), empty for none.
+func Root(cx *core.Scope, proj *project.File, files fs.FS, serverURL string) core.Node {
+	return root(cx, gameOptions{seed: uint64(time.Now().UnixNano()), project: proj, files: files, serverURL: serverURL}, nil)
 }
 
 // root builds the game under cx and hands it to ready, when not nil, as the tests take it.
@@ -268,6 +273,9 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	}
 	g.cam.Height = heightFor(g.class)
 	g.setupOffer()
+	g.online = newOnlineView(cx, opts.serverURL, opts.project.AppVersion)
+	g.styleOnline()
+	g.syncOnlineText()
 
 	opts.project.BindInput(g.actions)
 	touchYAML, err := fs.ReadFile(opts.files, touchFile)
@@ -295,6 +303,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.applySettings()
 	g.showTitle()
 	g.loadCore()
+	g.startOnline()
 
 	g.loop = &game.Loop{
 		Rate:      stepRate,
@@ -362,7 +371,16 @@ func (g *orbitGame) clicks() map[string]func() {
 	pause := func() { g.setPaused(true) }
 	return map[string]func(){
 		"start":            g.startFromTitle,
+		"title_board":      g.openBoard,
 		"title_settings":   g.openSettings,
+		"name":             func() { g.openPrompt(g.online.name != "") },
+		"name_ok":          g.submitName,
+		"name_skip":        g.closePrompt,
+		"board_weekly":     func() { g.selectTab(0) },
+		"board_alltime":    func() { g.selectTab(1) },
+		"board_join":       func() { g.openPrompt(false) },
+		"board_retry":      func() { g.loadBoard(g.online.board.tab) },
+		"board_back":       g.closeBoard,
 		"pause_phone":      pause,
 		"pause_tablet":     pause,
 		"pause_desktop":    pause,
@@ -504,6 +522,7 @@ func (g *orbitGame) showTitle() {
 	g.screen = screenTitle
 	g.paused = false
 	g.settingsOpen = false
+	g.online.board.open = false
 	g.confirmOpen = false
 	g.offerOpen, g.offerChoice = false, 0
 	g.run = nil
@@ -564,7 +583,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.runs++
 	w := sim.MustNew(sim.Config{Seed: seed, Data: g.data, AutoBots: autoBots})
 	human := w.AddPlayer(spec)
-	g.run = &run{world: w, view: w.View(), human: human, pool: bot.NewPool(), firstRun: g.prof.Runs == 0}
+	g.run = &run{world: w, view: w.View(), human: human, pool: bot.NewPool(), firstRun: g.prof.Runs == 0, seed: seed}
 	g.prof.Runs++
 	g.saveProfile()
 	g.looks = newLooks()
@@ -660,11 +679,17 @@ func (g *orbitGame) systemBack() bool {
 }
 
 // takesBack reports whether back stays in the game: everywhere but on the title itself.
-func (g *orbitGame) takesBack() bool { return g.screen != screenTitle || g.settingsOpen }
+func (g *orbitGame) takesBack() bool {
+	return g.screen != screenTitle || g.settingsOpen || g.online.prompt.open || g.online.board.open
+}
 
 // activeMenu returns the menu that takes input now, or nil during play.
 func (g *orbitGame) activeMenu() *gameui.BuiltScreen {
 	switch {
+	case g.online.prompt.open:
+		return g.ui.name
+	case g.online.board.open:
+		return g.ui.board
 	case g.settingsOpen:
 		return g.ui.settings
 	case g.confirmOpen && g.screen == screenPlay:
@@ -688,7 +713,8 @@ func (g *orbitGame) update(dt time.Duration) {
 	g.clock += dt
 	g.sounds.advance(dt)
 	g.followOffer()
-	if m := g.activeMenu(); m != nil {
+	// While the name field has the keyboard, the keys type the name rather than steer the prompt: Return submits it through the field.
+	if m := g.activeMenu(); m != nil && !(m == g.ui.name && g.online.prompt.focused) {
 		g.navigate(m)
 	}
 	switch g.screen {
@@ -778,6 +804,10 @@ func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 		g.closeSettings()
 	case g.ui.confirm:
 		g.closeConfirm()
+	case g.ui.name:
+		g.submitName()
+	case g.ui.board:
+		g.closeBoard()
 	case g.ui.offer:
 		// Confirm with no card in focus focuses the first, so a press meant for the run takes nothing unseen.
 		g.ui.offer.Navigator.SetFocus(button(g.ui.offer, g.offerCardID(0)))
@@ -787,6 +817,10 @@ func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 // back leaves a menu the way it came.
 func (g *orbitGame) back(m *gameui.BuiltScreen) {
 	switch m {
+	case g.ui.name:
+		g.closePrompt()
+	case g.ui.board:
+		g.closeBoard()
 	case g.ui.settings:
 		g.closeSettings()
 	case g.ui.pause:
@@ -967,6 +1001,7 @@ func (g *orbitGame) finishRun() {
 	}
 	// A best that could not be saved is not called a new record: it would be gone on the next launch.
 	r.newBest = g.prof.record(s) && g.saveProfile()
+	g.recordOnline(s, r.seed, time.Now().UTC())
 	g.fillResult()
 	g.screen = screenResult
 	g.ui.result.Root.ClearFocus()
