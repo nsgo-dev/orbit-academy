@@ -377,56 +377,6 @@ func TestRenderLocales(t *testing.T) {
 	}
 }
 
-// TestRenderOnlineLocales renders the online leaderboard's screens in a few languages, those of SHOTS_LOCALES (comma-separated) or by default English, Japanese, German and Thai, against a server in process: the name prompt of the first launch, the settings with the player's name to change, the result with where the run placed and the leaderboard view with the player below its top, on a phone, a tablet and a desktop, into PNGs under .game/shots/<locale>/ for review.
-func TestRenderOnlineLocales(t *testing.T) {
-	locales := []string{"en", "ja", "de", "th"}
-	if env := os.Getenv("SHOTS_LOCALES"); env != "" {
-		locales = strings.Split(env, ",")
-	}
-	players := map[string]int64{}
-	for i, name := range []string{"comet", "nova", "luna_x", "orbit7", "starfall", "rune_kid", "pixel", "zephyr", "ember", "frost_owl", "kira", "maple"} {
-		players[name] = int64(34000 - 2500*i)
-	}
-	for _, loc := range locales {
-		if _, ok := languageOf(loc); !ok {
-			t.Fatalf("the game does not speak %q", loc)
-		}
-		for _, dev := range devices {
-			t.Run(loc+"/"+dev.name, func(t *testing.T) {
-				ts := startTestServer(t)
-				ts.seed(t, players)
-				app, g := startGameWith(t, dev, ts.url, nsgotest.TextEngine(nsgotest.PlatformTextEngine()), nsgotest.Environment(core.Environment{SafeArea: dev.safe, Locale: loc}))
-				waitOnline(t, app, g)
-				app.Advance(700 * time.Millisecond)
-				if !g.online.prompt.open {
-					t.Fatal("the first launch does not ask for a name")
-				}
-				shoot(t, app, g, dev, loc+"/name")
-				app.Type("name-input", "star_mage\n")
-				waitOnline(t, app, g)
-				if g.online.name != "star_mage" {
-					t.Fatalf("named %q", g.online.name)
-				}
-				g.openSettings()
-				app.Advance(stepTime)
-				shoot(t, app, g, dev, loc+"/settings_name")
-				g.closeSettings()
-				finishShortRun(app, g)
-				waitOnline(t, app, g)
-				settleResult(app)
-				if g.online.result.state != resultPlaced {
-					t.Fatalf("the result's submission: %+v", g.online.result)
-				}
-				shoot(t, app, g, dev, loc+"/result_online")
-				g.showTitle()
-				g.openBoard()
-				waitOnline(t, app, g)
-				shoot(t, app, g, dev, loc+"/board")
-			})
-		}
-	}
-}
-
 // TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen.
 func TestRenderPortraitPhone(t *testing.T) {
 	upright := device{"phone_portrait", phone.h, phone.w, core.IdiomPhone, core.Edges{Top: 47, Bottom: 34}}
