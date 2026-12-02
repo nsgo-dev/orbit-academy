@@ -295,8 +295,8 @@ hazards:
     ringPull: 0.45
     sigilDamageScale: 1
     hunterStartSeconds: 240
-    hunterAfter: 10
-    hunterEvery: 20
+    hunterAfter: 5
+    hunterEvery: 10
     hunterKind: shroom
     hunterMassScale: 3
 pickups:
