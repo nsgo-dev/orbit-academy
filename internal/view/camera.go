@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// Camera heights in world units: DESIGN.md's World section shows about 420 units of height on phones and 520 on tablets and desktops.
+// Camera spans in world units along the view's shorter side: DESIGN.md's World section shows about 420 units on phones and 520 on tablets and desktops. Measuring the shorter side keeps a phone held upright (a mobile browser does not lock the orientation outside full screen) from zooming in until the hero fills the screen.
 const (
 	phoneCameraHeight = 420
 	wideCameraHeight  = 520
@@ -22,7 +22,7 @@ const (
 type camera struct {
 	X, Y         float64
 	PrevX, PrevY float64
-	// Height is how many world units of height it shows.
+	// Height is how many world units it shows along the view's shorter side: its height in landscape, its width in portrait.
 	Height float64
 }
 
@@ -53,17 +53,18 @@ func (c *camera) follow(p, vel sim.Vec, dt float64, lookAhead bool) {
 	c.Y += (ty - c.Y) * k
 }
 
-// zoom returns the points per world unit for a view of the given height in points.
-func (c *camera) zoom(viewH float64) float64 {
-	if c.Height <= 0 || viewH <= 0 {
+// zoom returns the points per world unit for a view of the given size in points: the camera's span fits the shorter side.
+func (c *camera) zoom(size core.Size) float64 {
+	short := min(float64(size.Width), float64(size.Height))
+	if c.Height <= 0 || short <= 0 {
 		return 1
 	}
-	return viewH / c.Height
+	return short / c.Height
 }
 
 // rect returns the world rectangle a view of size shows with the camera at its latest position.
 func (c *camera) rect(size core.Size) sim.Rect {
-	z := c.zoom(float64(size.Height))
+	z := c.zoom(size)
 	hw, hh := float64(size.Width)/z/2, float64(size.Height)/z/2
 	return sim.Rect{Min: sim.Vec{X: c.X - hw, Y: c.Y - hh}, Max: sim.Vec{X: c.X + hw, Y: c.Y + hh}}
 }
