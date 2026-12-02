@@ -144,3 +144,61 @@ func TestChecksumCoversHiddenState(t *testing.T) {
 		}
 	}
 }
+
+// TestFarBotsLeaveTheHumansCap stands an unarmed human at the origin with six unarmed bots far away, each soon surrounded by its full local spawn, and checks that the human's swarm fills its live cap as it does with no bots at all: the cap counts only the monsters spawned for the human.
+func TestFarBotsLeaveTheHumansCap(t *testing.T) {
+	d := noBossData(t)
+	d.Landmarks.ClearRadius = 1e9
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	const bots = 6
+	rate := d.World.TickRate
+	// run returns, for each second of three minutes, how many monsters the human has of its own, and how many the bots have at the end.
+	run := func(withBots bool) (human []int, local int) {
+		w := newWorld(t, d, 7, false)
+		h := addAt(t, w, Vec{}, false)
+		h.NumWeapons = 0
+		if withBots {
+			r := d.Spawning.Local.Distance + 800
+			for i := range bots {
+				s, c := sincos(float64(i) * twoPi / bots)
+				b := addAt(t, w, Vec{r * c, r * s}, true)
+				b.NumWeapons = 0
+				b.MaxHP, b.HP = 1e9, 1e9
+			}
+		}
+		w.collectItems()
+		for n := 1; n <= 180*rate; n++ {
+			w.Step(nil)
+			if n%rate != 0 {
+				continue
+			}
+			own := 0
+			for _, m := range w.monsters {
+				if m.alive && m.Owner == h.ID {
+					own++
+				}
+			}
+			human = append(human, own)
+		}
+		for _, m := range w.monsters {
+			if m.alive && m.Owner != h.ID {
+				local++
+			}
+		}
+		return human, local
+	}
+	alone, _ := run(false)
+	crowded, local := run(true)
+	if local < bots*d.Spawning.Local.Cap*3/4 {
+		t.Fatalf("setup: the far bots have only %d monsters of their own, want about %d", local, bots*d.Spawning.Local.Cap)
+	}
+	for s := range alone {
+		// The far bots' monsters take different IDs, so the human's swarm is not identical to the one alone, only as large.
+		if crowded[s] < alone[s]-2 {
+			t.Fatalf("at %d s the human has %d monsters of its own with %d far bots holding %d, %d with no bots", s+1, crowded[s], bots, local, alone[s])
+		}
+	}
+	t.Logf("after 3 min the human has %d monsters of its own with the far bots (%d alone); the bots hold %d", crowded[len(crowded)-1], alone[len(alone)-1], local)
+}

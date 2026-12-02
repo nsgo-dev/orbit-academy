@@ -495,7 +495,7 @@ func TestBalanceObjectives(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	// 32 runs rather than the 24 of TestBalanceRunGoal: the band between "most" and four in five is narrow, and one chaotic run more or less on another architecture must not cross it. When this was written the follower stood in the ruins at minute 12 in 31 of 32 runs, met the final boss in 31 and beat it in 20 on amd64 and 22 on arm64; kept in the courtyard it beat it in 2 and 7 of 32. The boss's 26000 health is what centres the follower's clears in the band: at 24000 they were 23 and 22 of 31, at 27500 15 of 31 on amd64.
+	// 32 runs rather than the 24 of TestBalanceRunGoal: the band between "most" and four in five is narrow, and one chaotic run more or less on another architecture must not cross it. When this was written the follower stood in the ruins at minute 12 in 32 and 31 of 32 runs, met the final boss in 32 and 30 and beat it in 23 on amd64 and 19 on arm64; kept in the courtyard it beat it in 4 and 5 of 32. The boss's 25000 health with spawning.capMax 140 is what centres the follower's clears in the band. Once the live cap counted only the human's own monsters (#40), the follower's swarm in the outer areas was no longer thinned by the far bots' local spawns: with capMax 160 the follower beat a boss of 26000 health in 19 of 31 on amd64 but 15 of 31 on arm64, and lowering its health alone could not centre both (at 24500, 24 and 17 of 31). Before that, at 24000 they were 23 and 22 of 31, at 27500 15 of 31 on amd64.
 	const seeds = 32
 	d := DefaultData()
 	length := d.Run.LengthSeconds

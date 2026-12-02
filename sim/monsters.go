@@ -331,7 +331,7 @@ func (w *World) winRun(id MonsterID, pos Vec, src *player) {
 	}
 }
 
-// liveCap returns the main spawner's live monster cap at the current time.
+// liveCap returns the cap at the current time on the human's own monsters, those spawned around its camera and by the timeline (see humanMonsters).
 func (w *World) liveCap() int {
 	sp := &w.data.Spawning
 	c := sp.CapStart + int(math.Floor(float64(sp.CapPerMinute*w.minutes())))
@@ -341,10 +341,11 @@ func (w *World) liveCap() int {
 // LiveCap returns the current cap on monsters spawned around the human.
 func (w *World) LiveCap() int { return w.liveCap() }
 
-func (w *World) aliveMonsters() int {
+// humanMonsters counts the alive monsters the live cap holds: those owned by the human h, landmark monsters aside. The local spawns around far bots have their own cap, spawning.local.cap, so bots far away take nothing from the swarm around the human.
+func (w *World) humanMonsters(h *player) int {
 	n := 0
 	for i := range w.monsters {
-		if w.monsters[i].alive && !w.monsters[i].extra {
+		if m := &w.monsters[i]; m.alive && !m.extra && m.Owner == h.ID {
 			n++
 		}
 	}
@@ -396,7 +397,7 @@ func (w *World) spawnMonsters() {
 		target := spawn.Vec2{X: centre.X, Y: centre.Y}
 		dir := w.directors[tier]
 		// The cap rises with match time; the director's per-step limit (set in New) spreads a refill over several ticks while the rest stays due.
-		limit, alive := w.liveCap(), w.aliveMonsters()
+		limit, alive := w.liveCap(), w.humanMonsters(h)
 		if limit < 1 {
 			// SetMaxLive(0) restores the document's maxLive, so a closed cap is a cap of one that is already full.
 			limit, alive = 1, max(alive, 1)
@@ -464,11 +465,15 @@ func (w *World) runTimeline(h *player, centre Vec, view spawn.Rect) {
 	w.warnings = w.warnings[:n]
 }
 
-// localSpawns gives bots far from the human a light trickle of monsters of their own tier.
+// localSpawns gives bots far from the human a light trickle of monsters of their own tier, up to spawning.local.cap around each. They never take the room in the world the human's swarm may still need: while the world could not also hold the human's monsters up to spawning.capMax, no bot gets a local spawn.
 func (w *World) localSpawns(h *player) {
 	l := &w.data.Spawning.Local
 	if l.Cap == 0 {
 		return
+	}
+	room := cap(w.monsters)
+	if h != nil {
+		room -= max(0, w.data.Spawning.CapMax-w.humanMonsters(h))
 	}
 	for pi := range w.players {
 		p := &w.players[pi]
@@ -490,7 +495,7 @@ func (w *World) localSpawns(h *player) {
 				near++
 			}
 		}
-		if near >= l.Cap {
+		if near >= l.Cap || len(w.monsters) >= room {
 			continue
 		}
 		local := w.data.c.tierLocal[w.TierAt(p.Pos)]
