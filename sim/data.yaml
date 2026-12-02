@@ -322,7 +322,7 @@ spawning:
   damagePerMinute: 0.08
   paceAfterSeconds: 120
   pace: 1.625
-  climax: {capMax: 180, hpScale: 1.2, damageScale: 1.4, minTier: 5, eliteMinTier: 4}
+  climax: {capMax: 180, hpScale: 1.1, damageScale: 1.2, minTier: 5, eliteMinTier: 4}
   local:
     distance: 1200
     intervalSeconds: 2.5
@@ -414,7 +414,7 @@ pickups:
     heal: 30
     catalyst: 6
     catalystLevel: 6
-    catalystSeconds: 240
+    evolveSeconds: 240
 chunks:
   decorations:
     min: 6

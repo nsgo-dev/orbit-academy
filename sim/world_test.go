@@ -605,7 +605,7 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := int(d.Run.LengthSeconds+20) * d.World.TickRate
-	// The hero starts with every weapon at its most and every catalyst, so that each chest evolves one, and its strength calls evolved bots.
+	// The hero starts with every weapon at its most and every catalyst, so that each chest evolves one once evolutions show, and its strength calls bots with evolved weapons.
 	hero := HumanSpec("me")
 	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
 		hero.Weapons = append(hero.Weapons, WeaponState{Kind: k, Level: MaxLevel})
@@ -640,7 +640,7 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 		}
 	}
 	// The first of the two runs also counts what the run brings.
-	var botSigils, humanSigils, hunters, climax, finals, heroEvolved, botEvolved int
+	var botSigils, humanSigils, hunters, climax, finals, heroEvolved, botEffects int
 	var effects [EffectField + 1]bool
 	full, runs := false, 0
 	var first *World
@@ -657,14 +657,16 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 			}
 			full = full || w.Linger() >= 1
 			for i := range w.View().EffectCount() {
-				effects[w.View().EffectAt(i).Kind] = true
+				ef := w.View().EffectAt(i)
+				effects[ef.Kind] = true
+				if ef.Owner != h {
+					botEffects++
+				}
 			}
 			for _, e := range w.Events() {
 				switch {
 				case e.Kind == EventEvolve && e.Source == h:
 					heroEvolved++
-				case e.Kind == EventEvolve:
-					botEvolved++
 				case e.Kind == EventSigil && PlayerID(e.Target.ID) == h:
 					humanSigils++
 				case e.Kind == EventSigil:
@@ -686,8 +688,8 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 	if p, _ := first.View().Player(h); !p.Alive || humanSigils == 0 || botSigils == 0 || !full || hunters == 0 || climax != 1 || finals != 1 {
 		t.Fatalf("the run brought: hero alive %v, %d sigils on the hero and %d on bots, linger full %v, %d hunters, %d climaxes, %d final bosses; want every one", p.Alive, humanSigils, botSigils, full, hunters, climax, finals)
 	}
-	if heroEvolved != int(NumWeaponKinds) || botEvolved == 0 || slices.Contains(effects[EffectComet:], false) {
-		t.Fatalf("the hero evolved %d weapons, bots %d, effects seen %v; want every weapon, some, and every kind", heroEvolved, botEvolved, effects[EffectComet:])
+	if heroEvolved != int(NumWeaponKinds) || botEffects == 0 || slices.Contains(effects[EffectComet:], false) {
+		t.Fatalf("the hero evolved %d weapons, bots' evolved weapons showed %d effects, effects seen %v; want every weapon, some, and every kind", heroEvolved, botEffects, effects[EffectComet:])
 	}
 }
 

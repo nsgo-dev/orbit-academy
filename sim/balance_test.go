@@ -739,7 +739,7 @@ func evolvedBy(runs []balanceStats, n int, at float64) int {
 	return k
 }
 
-// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health: not in the build-up (almost no run before 4:00), but in most runs by 6:30, and a second in half the runs by 8:30, so the second half of a run keeps changing the build. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
+// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health: not in the build-up (almost no run before 4:00), but in most runs that live to 6:30 by then, and a second in half the runs that live to 8:30 by then, so the second half of a run keeps changing the build. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
 func TestBalanceEvolutionsArrive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
@@ -763,11 +763,12 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 	if early > seeds/24 {
 		t.Errorf("%d of %d runs evolve before 4:00, want at most %d", early, seeds, seeds/24)
 	}
-	if first < seeds*16/24 {
-		t.Errorf("only %d of %d runs evolve by 6:30, want at least %d", first, seeds, seeds*16/24)
+	// A run that ended before 6:30 or 8:30 has no chance to evolve by then, so those bands count the runs that live to them.
+	if first < alive[0]*16/24 {
+		t.Errorf("only %d of the %d runs that live to 6:30 evolve by then, want at least %d", first, alive[0], alive[0]*16/24)
 	}
-	if second < seeds*12/24 {
-		t.Errorf("only %d of %d runs evolve twice by 8:30, want at least %d", second, seeds, seeds*12/24)
+	if second < alive[1]*12/24 {
+		t.Errorf("only %d of the %d runs that live to 8:30 evolve twice by then, want at least %d", second, alive[1], alive[1]*12/24)
 	}
 }
 

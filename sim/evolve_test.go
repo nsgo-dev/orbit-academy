@@ -88,7 +88,21 @@ func TestOffersSurfaceEvolutions(t *testing.T) {
 	}
 	w.choose(p, 1)
 	// The star (swift) and the yoyo (vigor) may both evolve: the yoyo is in the lower slot.
-	p.Passives[PassiveSwift], p.Passives[PassiveVigor] = 1, 1
+	_, swift, _ := d.Catalyst(WeaponStar)
+	_, vigor, _ := d.Catalyst(WeaponYoyo)
+	p.Passives[PassiveSwift], p.Passives[PassiveVigor] = swift, vigor
+	// Before evolutions show, no offer holds one, nor a catalyst a weapon at the catalyst level still lacks.
+	for range 20 {
+		w.OfferChest(p.ID)
+		for _, c := range p.Offers[0].CardList() {
+			if _, catalyst := d.CatalystFor(&p.PlayerState, c, d.Pickups.Offers.CatalystLevel); c.Kind == OfferEvolve || catalyst {
+				t.Fatalf("card %+v before evolutions show", c)
+			}
+		}
+		w.choose(p, 1+int(w.tick)%2)
+		w.tick++
+	}
+	w.tick = int64(math.Ceil(d.Pickups.Offers.EvolveSeconds * float64(d.World.TickRate)))
 	for range 3 {
 		w.OfferChest(p.ID)
 	}
