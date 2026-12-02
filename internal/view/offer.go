@@ -311,7 +311,7 @@ func (g *orbitGame) drawOfferRow(d *core.Drawing, bounds core.Bounds, i int, rec
 	textOutlined(d, c.change, tx, y+ht*0.52, change, colorGold, colorNavy, 3)
 	d.SetFillColor(core.RGB(0xc7d0e8))
 	effect := core.Font{Size: core.Points(12 * scale), Weight: core.FontWeightSemibold}
-	lines := splitLine(d, c.effect, effect, tw)
+	lines := splitLine(c.effect, tw, func(text string) float32 { return d.MeasureText(text, effect) })
 	for _, l := range lines {
 		effect = fitFont(d, l, effect, tw)
 	}
@@ -328,22 +328,32 @@ func (g *orbitGame) drawOfferRow(d *core.Drawing, bounds core.Bounds, i int, rec
 	g.drawOfferKey(d, x, y, i, 0.9*scale)
 }
 
-// splitLine splits text into two lines where it is wider than width in font: at the last space that leaves the first line within width, or for a language written without spaces at the last character that does, never before a combining mark. Text that fits, or that cannot be split, stays one line.
-func splitLine(d *core.Drawing, text string, font core.Font, width float32) []string {
-	if d.MeasureText(text, font) <= width {
+// splitLine splits text into two lines where it is wider than width as measure measures it: at the last space that leaves the first line within width, or, for a language written without spaces or a first word too long for the line, at the last character that does, never before a combining mark, so a Thai vowel or tone mark stays on its letter. Text that fits, or that cannot be split, stays one line.
+func splitLine(text string, width float32, measure func(string) float32) []string {
+	if measure(text) <= width {
 		return []string{text}
 	}
 	runes := []rune(text)
-	spaced := strings.ContainsRune(text, ' ')
+	// last returns the last cut after which the first line fits, among the runes ok allows a cut before, or 0 for none.
+	last := func(ok func(r rune) bool) int {
+		cut := 0
+		for j := 1; j < len(runes); j++ {
+			if !ok(runes[j]) {
+				continue
+			}
+			if measure(string(runes[:j])) > width {
+				break
+			}
+			cut = j
+		}
+		return cut
+	}
 	cut := 0
-	for j := 1; j < len(runes); j++ {
-		if spaced && runes[j] != ' ' || !spaced && unicode.Is(unicode.Mn, runes[j]) {
-			continue
-		}
-		if d.MeasureText(string(runes[:j]), font) > width {
-			break
-		}
-		cut = j
+	if strings.ContainsRune(text, ' ') {
+		cut = last(func(r rune) bool { return r == ' ' })
+	}
+	if cut == 0 {
+		cut = last(func(r rune) bool { return !unicode.In(r, unicode.Mn, unicode.Mc, unicode.Me) })
 	}
 	if cut == 0 {
 		return []string{text}

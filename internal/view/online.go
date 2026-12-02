@@ -678,7 +678,7 @@ func (g *orbitGame) styleOnline() {
 func drawLines(d *core.Drawing, p gameui.TextDrawParams) {
 	b := p.Bounds
 	w := float32(b.Size.Width)
-	lines := splitLine(d, p.Text, p.Font, w)
+	lines := splitLine(p.Text, w, func(text string) float32 { return d.MeasureText(text, p.Font) })
 	font := p.Font
 	for _, l := range lines {
 		font = fitFont(d, l, font, w)

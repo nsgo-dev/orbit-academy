@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/l10n"
@@ -166,21 +167,20 @@ func TestPowerLineFitsAnUprightPhone(t *testing.T) {
 	}
 }
 
-// TestBoardStatusFitsTheStackedBoard checks that every status the leaderboard view gives, in every language and with large numbers, fits the stacked layout's status line in at most two lines at its size, measured with the platform's text engine where there is one.
+// TestBoardStatusFitsTheStackedBoard checks that every status the leaderboard view gives, in every language and with large numbers, fits the stacked layout's status line in at most two lines at its size. It measures with gameui.MeasureScreenText, the layout check's measure, which is the same on every host and errs wide (a CJK character a whole em): a host's own text engine is not, as one without a Thai font measures Thai as boxes several times its width.
 func TestBoardStatusFitsTheStackedBoard(t *testing.T) {
-	app, g := startGame(t, upright, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+	app, g := startGame(t, upright)
 	g.openBoard()
 	app.Advance(stepTime)
 	if g.ui.board != g.ui.layouts("board")[1] {
 		t.Fatal("the upright phone does not show the stacked leaderboard")
 	}
-	d := app.Find("game-canvas").Drawing
 	l := label(g.ui.board, "board_status")
-	w := float32(l.Bounds().Size.Width)
-	font := l.Font
-	if w <= 0 || font.Size <= 0 {
-		t.Fatalf("the status line is %v pt wide in %v", w, font)
+	w, size := float32(l.Bounds().Size.Width), float32(l.Font.Size)
+	if w <= 0 || size <= 0 {
+		t.Fatalf("the status line is %v pt wide at %v pt", w, size)
 	}
+	measure := func(text string) float32 { tw, _ := gameui.MeasureScreenText(text, size); return tw }
 	for _, lang := range languages {
 		big := func(n int) string { return l10n.FormatNumber(lang.tag, float64(n), 0) }
 		for _, s := range []struct {
@@ -195,11 +195,39 @@ func TestBoardStatusFitsTheStackedBoard(t *testing.T) {
 			{"board.unranked", []l10n.Arg{l10n.Param("total", big(123456))}},
 		} {
 			text := g.ui.cat.T(lang.tag, s.key, s.args...)
-			lines := splitLine(d, text, font, w)
-			for _, line := range lines {
-				if lw := d.MeasureText(line, font); lw > w {
+			for _, line := range splitLine(text, w, measure) {
+				if lw := measure(line); lw > w {
 					t.Errorf("%s %s: %q is %v pt wide in a %v pt status line", lang.tag, s.key, line, lw, w)
 				}
+			}
+		}
+	}
+}
+
+// TestSplitLineBreaksWithinALongWord checks that splitLine cuts at a space where it can, and within a word where the first word alone is too long or the language writes no spaces, never before a combining mark.
+func TestSplitLineBreaksWithinALongWord(t *testing.T) {
+	// Every character 10 pt wide, combining marks too, so the cuts are easy to follow.
+	measure := func(text string) float32 { return 10 * float32(len([]rune(text))) }
+	for _, c := range []struct {
+		text  string
+		width float32
+		want  []string
+	}{
+		{"short", 100, []string{"short"}},
+		{"one two three", 100, []string{"one two", "three"}},
+		// A first word longer than the line: cut within it.
+		{"abcdefghijkl mn", 100, []string{"abcdefghij", "kl mn"}},
+		// Thai: a cut that would start the second line with a tone mark (U+0E49) moves back to its letter, and a first word too long for the line is cut between its letters.
+		{"กกกกกกกกก้ก", 90, []string{"กกกกกกกก", "ก้ก"}},
+		{"เชื่อมต่อตาราง ตรวจ", 90, []string{"เชื่อมต่อ", "ตาราง ตรวจ"}},
+	} {
+		got := splitLine(c.text, c.width, measure)
+		if !slices.Equal(got, c.want) {
+			t.Errorf("splitLine(%q, %v) = %q, want %q", c.text, c.width, got, c.want)
+		}
+		for _, line := range got {
+			if r := []rune(line); len(got) > 1 && unicode.In(r[0], unicode.Mn, unicode.Mc, unicode.Me) {
+				t.Errorf("splitLine(%q) starts a line with the combining mark in %q", c.text, line)
 			}
 		}
 	}
