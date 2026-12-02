@@ -3,6 +3,7 @@ package view
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"io/fs"
@@ -377,11 +378,33 @@ func TestRenderLocales(t *testing.T) {
 	}
 }
 
-// TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen.
+// TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen; and the stacked result card after a fall.
 func TestRenderPortraitPhone(t *testing.T) {
-	upright := device{"phone_portrait", phone.h, phone.w, core.IdiomPhone, core.Edges{Top: 47, Bottom: 34}}
 	app, g := startGame(t, upright, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
 	g.startRun()
 	app.Advance(1500 * time.Millisecond)
 	shoot(t, app, g, upright, "play")
+
+	// The stacked result card after a fall.
+	playToTheEnd(t, app, g, overwhelm(g))
+	settleResult(app)
+	shoot(t, app, g, upright, "result")
+}
+
+// TestRenderResultEntrance renders the result card coming in on a desktop, a few frames of its entrance: the panel popping in with its title, the tiles and the build arriving as the score counts up, the score landing, and the record badge popping in with its shine.
+func TestRenderResultEntrance(t *testing.T) {
+	app, g := startGame(t, desktopDev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+	g.startRun()
+	app.Advance(2 * time.Second)
+	playToTheEnd(t, app, g, overwhelm(g))
+	g.run.resultSteps = 0
+	at := 0
+	// shoot draws a step on from where it is.
+	for _, n := range []int{6, 24, 44, countEnd + 4, badgeAt + 12} {
+		for ; at < n-1; at++ {
+			app.Advance(stepTime)
+		}
+		shoot(t, app, g, desktopDev, fmt.Sprintf("result_entrance_%02d", n))
+		at++
+	}
 }
