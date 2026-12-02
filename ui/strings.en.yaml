@@ -74,7 +74,7 @@ strings:
   hint.altar: 'Star Altar: stand in its ring to light it, then pick 1 of 3 and gain Starlight'
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
   hint.clash: Weapons of the same level bounce off each other
-  hint.evolve: A max-level weapon evolves with its catalyst — look for the star on chest cards
+  hint.evolve: Max-level weapons evolve with their catalyst
   hint.final: The more Starlight you have, the harder you hit the Eclipse Colossus
   hint.linger: Staying in one place angers the swarm; keep moving
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'

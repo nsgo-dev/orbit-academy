@@ -74,7 +74,7 @@ strings:
   hint.altar: 星輝祭壇：站進光圈守住它，點亮後三選一，還能獲得星輝
   hint.boss: 首領出現：保持移動，擊敗它可得寶箱
   hint.clash: 同等級的法器相撞會互相彈開
-  hint.evolve: 滿級法器集齊催化物即可進化——留意寶箱卡片上的星標
+  hint.evolve: 滿級法器集齊催化物即可進化
   hint.final: 星輝越多，你對星蝕巨像的傷害越高
   hint.linger: 待在一處不動會激怒魔物群，保持移動
   hint.lowhp: 生命危險：先避開魔物，找治癒藥水

@@ -74,7 +74,7 @@ strings:
   hint.altar: 'Sternaltar: Stell dich in seinen Ring, um ihn zu entzünden, dann wähle 1 von 3 und erhalte Sternlicht'
   hint.boss: 'Ein Boss ist da: Bleib in Bewegung und besiege ihn für eine Truhe'
   hint.clash: Waffen gleicher Stufe prallen voneinander ab
-  hint.evolve: Eine Waffe auf Höchststufe entwickelt sich mit ihrem Katalysator – achte auf den Stern auf Truhenkarten
+  hint.evolve: Waffen auf Höchststufe entwickeln sich mit Katalysator
   hint.final: Je mehr Sternlicht du hast, desto härter triffst du den Finsterkoloss
   hint.linger: Wer an einem Ort bleibt, reizt den Schwarm; bleib in Bewegung
   hint.lowhp: 'Wenig Leben: Weich den Monstern aus und finde einen Heiltrank'

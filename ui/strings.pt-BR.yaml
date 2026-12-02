@@ -74,7 +74,7 @@ strings:
   hint.altar: 'Altar Estelar: fique no anel para acendê-lo, escolha 1 de 3 e ganhe Luz Astral'
   hint.boss: Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú
   hint.clash: Armas do mesmo nível ricocheteiam quando se chocam
-  hint.evolve: Uma arma no nível máximo evolui com seu catalisador — procure a estrela nas cartas dos baús
+  hint.evolve: Armas no nível máximo evoluem com o catalisador
   hint.final: Quanto mais Luz Astral você tiver, mais dano causa ao Colosso do Eclipse
   hint.linger: Ficar parado no mesmo lugar enfurece o enxame; continue se movendo
   hint.lowhp: 'Vida baixa: desvie dos monstros e encontre uma Poção de Cura'

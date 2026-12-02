@@ -74,7 +74,7 @@ strings:
   hint.altar: 星辉祭坛：站进光圈守住它，点亮后三选一，还能获得星辉
   hint.boss: 首领出现：保持移动，击败它可得宝箱
   hint.clash: 同等级的法器相撞会互相弹开
-  hint.evolve: 满级法器集齐催化物即可进化——留意宝箱卡片上的星标
+  hint.evolve: 满级法器集齐催化物即可进化
   hint.final: 星辉越多，你对星蚀巨像的伤害越高
   hint.linger: 待在一处不动会激怒魔物群，保持移动
   hint.lowhp: 生命危险：先避开魔物，找治愈药水

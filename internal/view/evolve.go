@@ -73,7 +73,7 @@ func effectProgress(v sim.View, ef sim.EffectState, alpha float64) float32 {
 	return float32(min(1, max(0, (float64(v.Tick()-ef.Start)+alpha)/span)))
 }
 
-// drawEffectGround draws the effects that lie on the ground under everything standing: a tide's waves and the marks where meteors will land.
+// drawEffectGround draws the effects that lie on the ground under everything standing: a tide's waves, the gravity wheels' arms and the marks where meteors will land.
 func (g *orbitGame) drawEffectGround(d *core.Drawing, p projection, alpha float64) {
 	v := g.run.view
 	view := p.worldRect()
@@ -112,16 +112,20 @@ func (g *orbitGame) drawEffectGround(d *core.Drawing, p projection, alpha float6
 				d.Stroke()
 			}
 		case sim.EffectVortex:
-			// The arms' navy shadow, which the light of the arms is added onto, so they show on bright ground as well as dark.
+			// Three arms winding in on the wheel, turning as they pull: the wheel's colour edged in navy, so they show on bright ground as well as dark.
 			x, y := lerp(ef.Prev, ef.Pos, alpha)
 			vx, vy := p.toView(x, y)
-			d.SetStrokeColor(colorNavy.Faded(0.5 * vortexFade(k))).SetLineWidth(6 * z).SetLineCap(core.CapRound)
+			fade := vortexFade(k)
+			d.SetLineCap(core.CapRound)
+			d.SetStrokeColor(colorNavy.Faded(0.75 * fade)).SetLineWidth(6 * z)
+			vortexArms(d, vx, vy, r, g.effectClock())
+			d.SetStrokeColor(weaponColors[sim.WeaponYoyo].Faded(fade)).SetLineWidth(3 * z)
 			vortexArms(d, vx, vy, r, g.effectClock())
 		}
 	}
 }
 
-// drawEffectLight draws the effects made of light, added onto what is under them: comets' streaks, the gravity wheels' spirals, the tempest's fields and the meteors falling. Motion stands still with reduced motion, but every effect still shows where it is.
+// drawEffectLight draws the effects' light, added onto what is under them: the glow of comets, gravity wheels and falling meteors, and the tempest's fields. Motion stands still with reduced motion, but every effect still shows where it is.
 func (g *orbitGame) drawEffectLight(d *core.Drawing, p projection, alpha float64) {
 	v := g.run.view
 	view := p.worldRect()
@@ -141,12 +145,8 @@ func (g *orbitGame) drawEffectLight(d *core.Drawing, p projection, alpha float64
 			// The glow around the blade; its streak is drawn solid with the blade (drawEffectSolid).
 			drawTinted(d, g.art.mote, cometColor(ef), vx, vy, r*3, 0)
 		case sim.EffectVortex:
-			// Three arms of light winding in on the wheel over their navy shadow, turning as they pull.
-			c := weaponColors[sim.WeaponYoyo]
-			fade := vortexFade(k)
-			d.SetStrokeColor(c.Faded(fade)).SetLineWidth(3 * z).SetLineCap(core.CapRound)
-			vortexArms(d, vx, vy, r, t)
-			drawTinted(d, g.art.mote, c, vx, vy, r*0.9*fade, 0)
+			// The glow at the wheel's heart; its arms are drawn on the ground (drawEffectGround).
+			drawTinted(d, g.art.mote, weaponColors[sim.WeaponYoyo], vx, vy, r*0.9*vortexFade(k), 0)
 		case sim.EffectField:
 			// A crackling disc of the crystal's light, flickering out over its life.
 			c := weaponColors[sim.WeaponZap]
@@ -231,19 +231,19 @@ func (g *orbitGame) drawEffectSolid(d *core.Drawing, p projection, alpha float64
 		r := float32(ef.Radius) * z
 		if ef.Kind == sim.EffectMeteor {
 			my := vy - meteorDrop*z*(1-effectProgress(v, ef, alpha))
-			tx, ty := vx+r*0.45, my-r*1.4
-			d.SetStrokeColor(colorNavy.Faded(0.6)).SetLineWidth(r*0.5).BeginPath().MoveTo(tx, ty).LineTo(vx, my).Stroke()
-			d.SetStrokeColor(colorMeteor).SetLineWidth(r*0.32).BeginPath().MoveTo(tx, ty).LineTo(vx, my).Stroke()
-			d.SetFillColor(colorNavy).BeginPath().Ellipse(vx, my, r*0.36, r*0.36).Fill()
-			d.SetFillColor(colorMeteor).BeginPath().Ellipse(vx, my, r*0.29, r*0.29).Fill()
-			d.SetFillColor(colorWhite).BeginPath().Ellipse(vx-r*0.05, my+r*0.04, r*0.14, r*0.14).Fill()
+			tx, ty := vx+r*0.4, my-r*1.2
+			d.SetStrokeColor(colorNavy.Faded(0.6)).SetLineWidth(r*0.3).BeginPath().MoveTo(tx, ty).LineTo(vx, my).Stroke()
+			d.SetStrokeColor(colorMeteor).SetLineWidth(r*0.18).BeginPath().MoveTo(tx, ty).LineTo(vx, my).Stroke()
+			d.SetFillColor(colorNavy).BeginPath().Ellipse(vx, my, r*0.22, r*0.22).Fill()
+			d.SetFillColor(colorMeteor).BeginPath().Ellipse(vx, my, r*0.17, r*0.17).Fill()
+			d.SetFillColor(colorWhite).BeginPath().Ellipse(vx-r*0.03, my+r*0.03, r*0.08, r*0.08).Fill()
 			continue
 		}
 		// A streak behind the blade along its flight, gold on its way back.
 		tx, ty := p.toView(x-ef.Dir.X*float64(ef.Radius)*4, y-ef.Dir.Y*float64(ef.Radius)*4)
-		d.SetStrokeColor(colorNavy.Faded(0.5)).SetLineWidth(r*1.2).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
-		d.SetStrokeColor(cometColor(ef).Faded(0.9)).SetLineWidth(r*0.85).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
-		d.SetStrokeColor(colorWhite).SetLineWidth(r*0.3).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
+		d.SetStrokeColor(colorNavy.Faded(0.5)).SetLineWidth(r*0.9).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
+		d.SetStrokeColor(cometColor(ef).Faded(0.9)).SetLineWidth(r*0.6).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
+		d.SetStrokeColor(colorWhite).SetLineWidth(r*0.22).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
 		img := g.art.weapons[ef.Weapon]
 		size := float32(ef.Radius*weaponArt[ef.Weapon].size) * z
 		w := size

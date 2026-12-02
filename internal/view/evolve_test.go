@@ -95,7 +95,12 @@ func evolvedShots(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 			kind = sim.EffectField
 		}
 		found := false
-		for range 30 * stepRate {
+		// A comet or a meteor must be well inside the view, so its streak or its fall shows whole; the others need only be in it.
+		inset := 40.0
+		if kind == sim.EffectComet || kind == sim.EffectMeteor {
+			inset = 80
+		}
+		for range 60 * stepRate {
 			app.Advance(stepTime)
 			if g.screen != screenPlay {
 				break
@@ -104,7 +109,7 @@ func evolvedShots(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 			win := effectWindow[kind]
 			for i := range g.run.view.EffectCount() {
 				ef := g.run.view.EffectAt(i)
-				if ef.Kind != kind || !contains(view, ef.Pos.X, ef.Pos.Y, -40) {
+				if ef.Kind != kind || !contains(view, ef.Pos.X, ef.Pos.Y, -inset) {
 					continue
 				}
 				if p := effectProgress(g.run.view, ef, 0); p >= win[0] && p <= win[1] {

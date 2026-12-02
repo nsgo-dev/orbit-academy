@@ -74,7 +74,7 @@ strings:
   hint.altar: 'Yıldız Sunağı: yakmak için halkasına gir, sonra 3 ödülden birini seç ve Yıldız Işığı kazan'
   hint.boss: 'Bir boss çıktı: hareket etmeye devam et, onu yenersen sandık kazanırsın'
   hint.clash: Aynı seviyedeki silahlar çarpışınca birbirinden seker
-  hint.evolve: Maksimum seviyedeki silah katalizörüyle evrimleşir — sandık kartlarındaki yıldızı ara
+  hint.evolve: Maksimum seviye silah katalizörle evrimleşir
   hint.final: Yıldız Işığın ne kadar çoksa Tutulma Devi'ne o kadar sert vurursun
   hint.linger: Tek yerde kalmak sürüyü kızdırır; hareket etmeye devam et
   hint.lowhp: 'Canın az: canavarlardan kaç ve bir Şifa İksiri bul'
