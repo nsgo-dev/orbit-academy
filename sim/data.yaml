@@ -322,7 +322,7 @@ spawning:
   damagePerMinute: 0.08
   paceAfterSeconds: 120
   pace: 1.625
-  climax: {capMax: 180, hpScale: 1, damageScale: 1, minTier: 5, eliteMinTier: 4}
+  climax: {capMax: 180, hpScale: 1.2, damageScale: 1.4, minTier: 5, eliteMinTier: 4}
   local:
     distance: 1200
     intervalSeconds: 2.5
@@ -358,7 +358,7 @@ hazards:
     hpScale: 0.6
     damageScale: 0.5
     ringPull: 0.45
-    sigilDamageScale: 1
+    sigilDamageScale: 4
     hunterStartSeconds: 240
     hunterAfter: 5
     hunterEvery: 10
@@ -412,6 +412,8 @@ pickups:
       boost: 2
       passive: 1.5
     heal: 30
+    catalyst: 4
+    catalystLevel: 6
 chunks:
   decorations:
     min: 6

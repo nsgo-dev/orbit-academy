@@ -246,7 +246,7 @@ func (w *World) levelUpRandom(p *player) bool {
 	return false
 }
 
-// offer rolls a choice of cards for p from the offer stream and queues it behind the offers already waiting (DESIGN.md, Pickups). While one of p's weapons may evolve (Data.Evolvable), the first card evolves it. Each other card draws its kind by Data.Pickups.Offers.Weights among the kinds with something left that the offer does not hold yet (a weapon kind p lacks while a slot is free, a weapon below MaxLevel, a boost or a passive item below its most), then one of those uniformly; a heal card fills the offer when nothing else is left.
+// offer rolls a choice of cards for p from the offer stream and queues it behind the offers already waiting (DESIGN.md, Pickups). While one of p's weapons may evolve (Data.Evolvable), the first card evolves it. Each other card draws its kind by Data.Pickups.Offers.Weights among the kinds with something left that the offer does not hold yet (a weapon kind p lacks while a slot is free, a weapon below MaxLevel, a boost or a passive item below its most, and with weight Offers.Catalyst the catalysts p's weapons lack), then one of those uniformly; a heal card fills the offer when nothing else is left.
 func (w *World) offer(p *player) {
 	if p.NumOffers >= MaxOffers {
 		return
@@ -258,22 +258,32 @@ func (w *World) offer(p *player) {
 		o.Cards[0] = OfferCard{Kind: OfferEvolve, Weapon: p.Weapons[s].Kind}
 		o.NumCards = 1
 	}
-	weights := &w.data.Pickups.Offers.Weights
+	od := &w.data.Pickups.Offers
 	var opts [8]OfferCard
 	for o.NumCards < OfferCards {
-		var ws [OfferHeal]float64
+		// The kinds of card by OfferKind, and the catalysts p lacks in the slot of the heal card, which never rolls.
+		var ws [OfferHeal + 1]float64
 		some := false
 		for k := OfferWeapon; k < OfferHeal; k++ {
 			if len(w.offerOptions(p, o, k, opts[:0])) > 0 {
-				ws[k] = weights.Of(k)
+				ws[k] = od.Weights.Of(k)
 				some = some || ws[k] > 0
 			}
+		}
+		if len(w.catalystOptions(p, o, opts[:0])) > 0 {
+			ws[OfferHeal] = od.Catalyst
+			some = some || ws[OfferHeal] > 0
 		}
 		if !some {
 			break
 		}
 		k := OfferKind(w.offerRand.WeightedIndex(ws[:]))
-		list := w.offerOptions(p, o, k, opts[:0])
+		var list []OfferCard
+		if k == OfferHeal {
+			list = w.catalystOptions(p, o, opts[:0])
+		} else {
+			list = w.offerOptions(p, o, k, opts[:0])
+		}
 		o.Cards[o.NumCards] = list[w.offerRand.Intn(len(list))]
 		o.NumCards++
 	}
@@ -315,6 +325,20 @@ func (w *World) OfferChest(id PlayerID) bool {
 	}
 	w.offer(p)
 	return true
+}
+
+// catalystOptions appends to dst the boost and passive cards offer o does not hold yet that are the catalyst a weapon of p at Data.Pickups.Offers.CatalystLevel or above still lacks.
+func (w *World) catalystOptions(p *player, o *Offer, dst []OfferCard) []OfferCard {
+	n := len(dst)
+	dst = w.offerOptions(p, o, OfferBoost, dst)
+	dst = w.offerOptions(p, o, OfferPassive, dst)
+	keep := dst[:n]
+	for _, c := range dst[n:] {
+		if _, ok := w.data.CatalystFor(&p.PlayerState, c, w.data.Pickups.Offers.CatalystLevel); ok {
+			keep = append(keep, c)
+		}
+	}
+	return keep
 }
 
 // offerOptions appends to dst the cards of kind k that p could take and that offer o does not hold yet.
@@ -398,7 +422,7 @@ func (w *World) choose(p *player, n int) {
 	}
 }
 
-// recommendPicks is how RecommendedCard rates the cards of an offer: an evolution first, then a new weapon kind, then a boost for every weapon, then a level, then a passive item; a boost or passive that is the catalyst a weapon at recommendCatalyst or above still lacks rates recommendCatalystPick, ahead of the other boosts and passives; the heal card only below recommendHeal of the player's health, where it comes first.
+// recommendPicks is how RecommendedCard rates the cards of an offer: an evolution first, then a new weapon kind, then a boost for every weapon, then a level, then a passive item; a boost or passive that is the catalyst a weapon at recommendCatalyst or above still lacks, and a level that brings a weapon holding its catalyst to MaxLevel, rate recommendCatalystPick, ahead of the other boosts, levels and passives; the heal card only below recommendHeal of the player's health, where it comes first.
 var recommendPicks = [...]float64{OfferEvolve: 4.5, OfferWeapon: 4, OfferBoost: 3, OfferLevel: 2, OfferPassive: 1, OfferHeal: 0}
 
 const (
@@ -420,7 +444,7 @@ func RecommendedCard(d *Data, p PlayerState) int {
 		if c.Kind == OfferHeal && p.HP < recommendHeal*p.MaxHP {
 			v = 5
 		}
-		if c.Kind == OfferBoost || c.Kind == OfferPassive {
+		if c.Kind == OfferBoost || c.Kind == OfferPassive || c.Kind == OfferLevel {
 			if _, ok := d.CatalystFor(&p, c, recommendCatalyst); ok {
 				v = recommendCatalystPick
 			}
