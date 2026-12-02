@@ -562,25 +562,26 @@ func (g *orbitGame) syncOnlineText() {
 
 	g.syncBoardText()
 
-	if l := label(ui.result, "result_online"); l != nil {
-		l.Hidden = o.result.state == resultNone
-		switch o.result.state {
-		case resultNoName:
-			l.Text = ui.t("result.online.noName")
-		case resultSending:
-			l.Text = ui.t("result.online.sending")
-		case resultOffline:
-			l.Text = ui.t("result.online.offline")
-		case resultRejected:
-			l.Text = ui.t("result.online.rejected")
-		case resultPlaced:
-			if o.result.weekly > 0 {
-				l.Text = ui.t("result.online.placed", l10n.Param("weekly", ui.num(o.result.weekly)), l10n.Param("allTime", ui.num(o.result.allTime)))
-			} else {
-				l.Text = ui.t("result.online.placedAllTime", l10n.Param("allTime", ui.num(o.result.allTime)))
-			}
+	// Both result cards say it, the wide and the tall.
+	text := ""
+	switch o.result.state {
+	case resultNoName:
+		text = ui.t("result.online.noName")
+	case resultSending:
+		text = ui.t("result.online.sending")
+	case resultOffline:
+		text = ui.t("result.online.offline")
+	case resultRejected:
+		text = ui.t("result.online.rejected")
+	case resultPlaced:
+		if o.result.weekly > 0 {
+			text = ui.t("result.online.placed", l10n.Param("weekly", ui.num(o.result.weekly)), l10n.Param("allTime", ui.num(o.result.allTime)))
+		} else {
+			text = ui.t("result.online.placedAllTime", l10n.Param("allTime", ui.num(o.result.allTime)))
 		}
 	}
+	g.setResultText("result_online", text)
+	g.hideResult("result_online", o.result.state == resultNone)
 }
 
 // syncBoardText fills the leaderboard view's rows and status line for the board on show.

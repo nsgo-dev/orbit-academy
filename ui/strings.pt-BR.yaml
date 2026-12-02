@@ -198,6 +198,7 @@ strings:
   result.build: Build desta partida
   result.clearTime: Tempo final {time}
   result.cleared: Desafio concluído
+  result.github: Código aberto · Estrela no GitHub
   result.home: Voltar ao início
   result.killer: Derrotado por {name}
   result.kills: Monstros derrotados {kills}
@@ -205,7 +206,7 @@ strings:
   result.newBest: Novo recorde!
   result.newBestBy: Novo recorde! {diff} acima do anterior
   result.online.noName: Escolha um nome para esta pontuação entrar no placar
-  result.online.offline: Não deu para enviar; tentaremos de novo na próxima partida
+  result.online.offline: Não deu para enviar; tentaremos na próxima partida
   result.online.placed: 'Semana: {weekly}º · Geral: {allTime}º'
   result.online.placedAllTime: 'Geral: {allTime}º'
   result.online.rejected: O placar não aceitou esta partida
@@ -214,8 +215,22 @@ strings:
   result.retry: Jogar de novo
   result.score: Pontos {score}
   result.slain: Você derrotou {name}
+  result.stat.clearTime: Tempo final
+  result.stat.kills: Monstros
+  result.stat.knockouts: Colegas
+  result.stat.rank: Posição
+  result.stat.rankValue: '{rank}/{of}'
+  result.stat.score: Pontos
+  result.stat.tier: Máximo
+  result.stat.time: Sobreviveu
   result.tier: 'Máximo: {area}, Perigo {tier}'
   result.time: Sobreviveu {time}
+  result.tip.boss: 'Chefes batem forte: mova-se e desvie com a investida'
+  result.tip.cleared: Concluído! Tente outra combinação na próxima
+  result.tip.early: Saia das multidões com a investida e melhore com baús
+  result.tip.final: Acenda Altares Estelares por Luz Astral antes do Colosso
+  result.tip.objective: 'Siga a seta ciano: os objetivos dão os melhores itens'
+  result.tip.rival: 'Pontos vermelhos no minimapa são mais fortes: fique longe'
   result.title: Fim da partida
   settings.back: Voltar
   settings.haptics: 'Vibração: {state}'
