@@ -748,12 +748,18 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 	runs := fightRuns(t)
 	early, first, second := evolvedBy(runs, 1, 4*60), evolvedBy(runs, 1, 6.5*60), evolvedBy(runs, 2, 8.5*60)
 	var firsts []float64
+	alive := [2]int{}
 	for _, st := range runs {
 		if len(st.evolveAt) > 0 {
 			firsts = append(firsts, st.evolveAt[0])
 		}
+		for i, at := range [...]float64{6.5 * 60, 8.5 * 60} {
+			if st.seconds >= at {
+				alive[i]++
+			}
+		}
 	}
-	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 and %d twice by 8:30; %d evolve at all, the first at %.0f s at the median", seeds, early, first, second, len(firsts), median(firsts))
+	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", seeds, early, first, alive[0], second, alive[1], len(firsts), median(firsts))
 	if early > seeds/24 {
 		t.Errorf("%d of %d runs evolve before 4:00, want at most %d", early, seeds, seeds/24)
 	}

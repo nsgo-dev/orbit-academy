@@ -566,12 +566,13 @@ type PickupData struct {
 	Offers OfferData `yaml:"offers"`
 }
 
-// OfferData tunes the offers chests make (World.Step rolls them, Input.Choice takes a card): how likely each kind of card is, and what the heal card gives, which fills an offer only when nothing else is left to offer. Catalyst weighs one more kind beside the four of Weights: the boosts and passive items that are the catalyst a weapon of the player at CatalystLevel or above still lacks (Data.CatalystFor), so that a weapon near its most finds its catalyst on the way to evolving; those cards stay in their own kinds as well.
+// OfferData tunes the offers chests make (World.Step rolls them, Input.Choice takes a card): how likely each kind of card is, and what the heal card gives, which fills an offer only when nothing else is left to offer. The catalysts a weapon of the player at CatalystLevel or above still lacks (Data.CatalystFor), boosts and passive items, show from CatalystSeconds into the run: before, offers hold none of them, so that evolutions come in the run's second half (DESIGN.md, Evolutions); from then on Catalyst weighs them as one more kind beside the four of Weights, so that a weapon near its most finds its catalyst on the way to evolving, while they stay in their own kinds as well.
 type OfferData struct {
-	Weights       OfferWeights `yaml:"weights"`
-	Heal          float64      `yaml:"heal"`
-	Catalyst      float64      `yaml:"catalyst"`
-	CatalystLevel int          `yaml:"catalystLevel"`
+	Weights         OfferWeights `yaml:"weights"`
+	Heal            float64      `yaml:"heal"`
+	Catalyst        float64      `yaml:"catalyst"`
+	CatalystLevel   int          `yaml:"catalystLevel"`
+	CatalystSeconds float64      `yaml:"catalystSeconds"`
 }
 
 // OfferWeights weigh the four kinds of card: a new weapon kind, a level for an owned weapon, a boost and a passive item. An offer draws each card's kind by these weights among the kinds that still have something to offer, then a uniform choice within the kind; bots weigh the cards they choose from the same way (Personality.Picks).
@@ -1055,8 +1056,8 @@ func (d *Data) compile() (*compiled, error) {
 	if !pk.Offers.Weights.valid() || !positive(pk.Offers.Heal) {
 		return nil, errors.New("pickups.offers: the weights must not be negative and one must be positive, and heal must be positive")
 	}
-	if !nonNegative(pk.Offers.Catalyst) || pk.Offers.CatalystLevel < 1 || pk.Offers.CatalystLevel > MaxLevel {
-		return nil, fmt.Errorf("pickups.offers: catalyst must not be negative, and catalystLevel must be 1 to %d", MaxLevel)
+	if !nonNegative(pk.Offers.Catalyst, pk.Offers.CatalystSeconds) || pk.Offers.CatalystLevel < 1 || pk.Offers.CatalystLevel > MaxLevel {
+		return nil, fmt.Errorf("pickups.offers: catalyst and catalystSeconds must not be negative, and catalystLevel must be 1 to %d", MaxLevel)
 	}
 	if !lib.Has(pk.PlayerWeapon) || !lib.Has(pk.PlayerCandy) {
 		return nil, errors.New("pickups.playerWeapon and pickups.playerCandy must name loot tables")
