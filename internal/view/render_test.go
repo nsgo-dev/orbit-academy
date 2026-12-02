@@ -155,6 +155,10 @@ func midRunHero(g *orbitGame) sim.PlayerSpec {
 // hazardScene plays a mid-run hero standing still with the hazards brought forward, the sigils falling from 2 s, the linger full by 4 s and the climax beginning at 4 s, until a whole volley shows on the ground, the linger's ring under the hero and the climax's banner over the play. It changes the game's data, so it comes last.
 func hazardScene(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	t.Helper()
+	// A run shortened for the final boss's scenes would end before the climax.
+	def := sim.DefaultData()
+	g.data.Run.LengthSeconds = def.Run.LengthSeconds
+	g.data.Monsters[g.data.FinalBoss()].HP = def.Monsters[def.FinalBoss()].HP
 	hz := &g.data.Hazards
 	hz.Sigils.StartSeconds = 2
 	hz.Sigils.Curve = []sim.SigilStep{{At: 2, Interval: 2, Count: sim.MaxVolley}}
