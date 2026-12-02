@@ -24,12 +24,12 @@ const (
 	tileAt    = 16
 	tileGap   = 6
 	tileSteps = 14
-	// What ended the run comes in at sideAt over sideSteps, and the build's tiles pop in from buildAt, buildGap apart, each over buildSteps.
-	sideAt     = 22
-	sideSteps  = 16
-	buildAt    = 28
-	buildGap   = 3
-	buildSteps = 12
+	// What ended the run comes in at sideAt over sideSteps, and the build's tiles pop in from buildAt, buildStagger apart, each over buildSteps.
+	sideAt       = 22
+	sideSteps    = 16
+	buildAt      = 28
+	buildStagger = 3
+	buildSteps   = 12
 	// The record or the best comes in at badgeAt over badgeSteps, the tip at tipAt over tipSteps.
 	badgeAt    = countEnd + 2
 	badgeSteps = 18
@@ -354,7 +354,7 @@ func (g *orbitGame) drawBuild(d *core.Drawing, b *gameui.BuiltScreen, id string,
 			g.drawBuildTile(d, e, x, y, tile)
 		} else if k := appear(i); k > 0 {
 			d.Save()
-			g.fade(d, easeOutCubic(k))
+			g.cardFade(d, easeOutCubic(k))
 			c, sc := tile/2, 0.6+0.4*easeOutBack(k)
 			d.Translate(x+c, y+c)
 			d.Scale(sc, sc)
@@ -420,7 +420,7 @@ func (g *orbitGame) drawKiller(d *core.Drawing) {
 		return
 	}
 	d.Save()
-	g.fade(d, easeOutCubic(pop))
+	g.cardFade(d, easeOutCubic(pop))
 	sc := 0.7 + 0.3*easeOutBack(pop)
 	d.Translate(cx, cy)
 	d.Scale(sc, sc)

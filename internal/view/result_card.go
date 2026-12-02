@@ -127,8 +127,8 @@ func (g *orbitGame) drawResult(d *core.Drawing, size core.Size, safe core.Edges)
 	}
 }
 
-// fade sets the alpha of what a part of the card draws next to share, under the whole card's own while it fades in (cardDim): a drawing's alpha replaces the one before rather than multiplying it.
-func (g *orbitGame) fade(d *core.Drawing, share float32) { d.SetAlpha((1 - g.cardDim) * share) }
+// cardFade sets the alpha of what a part of the card draws next to share, under the whole card's own while it fades in (cardDim): a drawing's alpha replaces the one before rather than multiplying it.
+func (g *orbitGame) cardFade(d *core.Drawing, share float32) { d.SetAlpha((1 - g.cardDim) * share) }
 
 // cardShare returns how far a part of the card that comes in at step at, over steps steps, has come: from 0 to 1, moving smoothly between steps; 1 at once with reduced motion.
 func (g *orbitGame) cardShare(at, steps int) float32 {
@@ -140,7 +140,7 @@ func (g *orbitGame) cardShare(at, steps int) float32 {
 }
 
 // buildShare returns how far build tile i has popped in.
-func (g *orbitGame) buildShare(i int) float32 { return g.cardShare(buildAt+buildGap*i, buildSteps) }
+func (g *orbitGame) buildShare(i int) float32 { return g.cardShare(buildAt+buildStagger*i, buildSteps) }
 
 // shine returns where a shine sweeping across a badge that came in at step at is, from 0 to 1, or -1 between shines: once just after it pops in, then every shinePeriod steps. It never shines with reduced motion.
 func (g *orbitGame) shine(at int) float32 {
@@ -249,7 +249,7 @@ func (g *orbitGame) drawCardTitle(d *core.Drawing, p gameui.TextDrawParams) {
 	font := core.Font{Size: p.Font.Size, Weight: core.FontWeightBold}
 	font = fitFont(d, p.Text, font, w-96)
 	bw := min(w, d.MeasureText(p.Text, font)+84)
-	g.fade(d, easeOutCubic(k))
+	g.cardFade(d, easeOutCubic(k))
 	d.Translate(cx, cy)
 	d.Scale(0.4+0.6*easeOutBack(k), 1)
 	hw, hh, tail := bw/2, h/2, float32(14)
@@ -312,7 +312,7 @@ func (g *orbitGame) drawCardScore(d *core.Drawing, p gameui.TextDrawParams, cent
 		for i := range 8 {
 			a := float64(i)*math.Pi/4 + 0.3
 			dist := 14 + nw*0.35 + 26*land
-			g.fade(d, 1-land)
+			g.cardFade(d, 1-land)
 			drawTinted(d, g.art.spark, colorGold, nx+float32(math.Cos(a))*dist, ny+float32(math.Sin(a))*dist*0.55, 14*(1-land*0.5), float32(a))
 		}
 		d.Restore()
@@ -332,7 +332,7 @@ func (g *orbitGame) drawCardBest(d *core.Drawing, p gameui.TextDrawParams) {
 		return
 	}
 	k := g.cardShare(tipAt, tipSteps)
-	g.fade(d, easeOutCubic(k))
+	g.cardFade(d, easeOutCubic(k))
 	g.drawPill(d, p, colorTile, colorGoldDeep.Faded(0.55), colorGold, drawCrown, -1)
 }
 
@@ -342,7 +342,7 @@ func (g *orbitGame) drawCardOnline(d *core.Drawing, p gameui.TextDrawParams) {
 		return
 	}
 	if g.online.result.state != resultPlaced {
-		g.fade(d, easeOutCubic(g.cardShare(tipAt, tipSteps)))
+		g.cardFade(d, easeOutCubic(g.cardShare(tipAt, tipSteps)))
 		g.drawPill(d, p, core.Transparent, core.Transparent, colorMuted, drawDot, -1)
 		return
 	}
@@ -358,7 +358,7 @@ func (g *orbitGame) drawBadge(d *core.Drawing, p gameui.TextDrawParams, at int, 
 	b := p.Bounds
 	cx, cy := float32(b.Origin.X)+26, float32(b.Origin.Y+b.Size.Height/2)
 	s := 0.5 + 0.5*easeOutBack(k)
-	g.fade(d, easeOutCubic(min(1, k*1.6)))
+	g.cardFade(d, easeOutCubic(min(1, k*1.6)))
 	d.Translate(cx, cy)
 	d.Scale(s, s)
 	d.Translate(-cx, -cy)
@@ -410,7 +410,7 @@ func (g *orbitGame) drawCardTile(d *core.Drawing, p gameui.TextDrawParams, i int
 	}
 	b := p.Bounds
 	x, y, w, h := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Width), float32(b.Size.Height)
-	g.fade(d, easeOutCubic(k))
+	g.cardFade(d, easeOutCubic(k))
 	d.Translate(0, 8*(1-easeOutCubic(k)))
 	d.SetFillColor(colorTile).BeginPath().RoundRect(x, y, w, h, 8).Fill()
 	d.SetStrokeColor(colorTileEdge).SetLineWidth(1).BeginPath().RoundRect(x+0.5, y+0.5, w-1, h-1, 7.5).Stroke()
@@ -432,7 +432,7 @@ func (g *orbitGame) drawCardTile(d *core.Drawing, p gameui.TextDrawParams, i int
 func (g *orbitGame) fadeIn(at int) gameui.TextDrawer {
 	return func(d *core.Drawing, p gameui.TextDrawParams) {
 		k := g.cardShare(at, sideSteps)
-		g.fade(d, easeOutCubic(k))
+		g.cardFade(d, easeOutCubic(k))
 		d.Translate(0, 6*(1-easeOutCubic(k)))
 		drawFittedText(d, p)
 	}
@@ -449,7 +449,7 @@ func (g *orbitGame) drawCardTip(d *core.Drawing, p gameui.TextDrawParams) {
 	font := fitFont(d, p.Text, p.Font, w-22)
 	tw := d.MeasureText(p.Text, font)
 	left := x + (w-tw-18)/2
-	g.fade(d, easeOutCubic(k))
+	g.cardFade(d, easeOutCubic(k))
 	drawBulb(d, left+6, cy, float32(font.Size)*0.5, colorGold)
 	d.SetFillColor(p.Color).SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
 	d.FillText(p.Text, left+18, cy+0.5, font)
