@@ -145,13 +145,6 @@ func TestDashTouchButton(t *testing.T) {
 	}
 }
 
-// overlaps reports whether two rectangles share any area.
-func overlaps(a, b core.Bounds) bool {
-	return a.Size.Width > 0 && b.Size.Width > 0 &&
-		a.Origin.X < b.Origin.X+b.Size.Width && b.Origin.X < a.Origin.X+a.Size.Width &&
-		a.Origin.Y < b.Origin.Y+b.Size.Height && b.Origin.Y < a.Origin.Y+a.Size.Height
-}
-
 // TestDashDialSitsBesideTheSlots checks the desktop's dial: right of the weapon slots, inside the view, clear of the magnet's countdown on their left.
 func TestDashDialSitsBesideTheSlots(t *testing.T) {
 	app, g := startGame(t, desktopDev)
