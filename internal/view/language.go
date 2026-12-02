@@ -17,30 +17,34 @@ const languageSystem = "lang_system"
 // languageButton is the id of the language menu's button for the language tagged tag.
 func languageButton(tag string) string { return "lang_" + strings.ReplaceAll(tag, "-", "_") }
 
-// setupLanguages names the language menu's buttons and gives them and the settings' language button their flags. Each language's button reads the language's name in itself, as it is in every language, beside its flag; the button of the language the player chose, or of following the system when they chose none, is gold. The settings' button shows the flag of the language the game speaks before "Language: English".
+// setupLanguages names the language menu's buttons and gives them and the settings' language button their flags, on both layouts of each. Each language's button reads the language's name in itself, as it is in every language, beside its flag; the button of the language the player chose, or of following the system when they chose none, is gold. The settings' button shows the flag of the language the game speaks before "Language: English".
 func (s *screens) setupLanguages() error {
-	for _, l := range languages {
-		b := button(s.language, languageButton(l.tag))
-		if b == nil {
-			return fmt.Errorf("screen language: no button for %s", l.tag)
+	for _, m := range s.layouts("language") {
+		for _, l := range languages {
+			b := button(m, languageButton(l.tag))
+			if b == nil {
+				return fmt.Errorf("screen %s: no button for %s", m.Doc.Name, l.tag)
+			}
+			b.Text = l.name
+			b.TextDrawer = flagDrawer(l.flag, func() string { return l.name })
+			s.markChoice(b, l.tag)
 		}
-		b.Text = l.name
-		b.TextDrawer = flagDrawer(l.flag, func() string { return l.name })
-		s.markChoice(b, l.tag)
+		sys := button(m, languageSystem)
+		if sys == nil {
+			return fmt.Errorf("screen %s: no button %s", m.Doc.Name, languageSystem)
+		}
+		s.markChoice(sys, "")
 	}
-	sys := button(s.language, languageSystem)
-	if sys == nil {
-		return fmt.Errorf("screen language: no button %s", languageSystem)
+	for _, m := range s.layouts("settings") {
+		set := button(m, "language")
+		if set == nil {
+			return fmt.Errorf("screen %s: no button language", m.Doc.Name)
+		}
+		set.TextDrawer = flagDrawer(func() *core.SVG {
+			l, _ := languageOf(s.locale)
+			return l.flag()
+		}, func() string { return set.Text })
 	}
-	s.markChoice(sys, "")
-	set := button(s.settings, "language")
-	if set == nil {
-		return fmt.Errorf("screen settings: no button language")
-	}
-	set.TextDrawer = flagDrawer(func() *core.SVG {
-		l, _ := languageOf(s.locale)
-		return l.flag()
-	}, func() string { return set.Text })
 	s.nameLanguages()
 	return nil
 }
@@ -61,11 +65,13 @@ func (s *screens) markChoice(b *gameui.Button, tag string) {
 	}
 }
 
-// nameLanguages fills in the settings' language button, "Language: English", in the screens' language.
+// nameLanguages fills in the settings' language button, "Language: English", in the screens' language, on both layouts.
 func (s *screens) nameLanguages() {
 	l, _ := languageOf(s.locale)
-	if b := button(s.settings, "language"); b != nil {
-		b.Text = s.t("settings.language", l10n.Param("name", l.name))
+	for _, m := range s.layouts("settings") {
+		if b := button(m, "language"); b != nil {
+			b.Text = s.t("settings.language", l10n.Param("name", l.name))
+		}
 	}
 }
 

@@ -287,6 +287,8 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.setupResult()
 	g.pickResult(g.size, cx.Env().SafeArea())
 	g.pickOffer(g.size, cx.Env().SafeArea())
+	g.pickMenus(g.size, cx.Env().SafeArea())
+	g.fitHUD(g.size, cx.Env().SafeArea())
 	g.online = newOnlineView(cx, opts.serverURL, opts.project.AppVersion)
 	g.styleOnline()
 	g.syncOnlineText()
@@ -313,8 +315,13 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.haptics = input.NewHaptics(cx)
 	g.sounds = newSounds(cx, opts.project)
 	g.actions.Mixer = g.sounds.mixer
-	g.ui.music.OnChange = func(v float32) { g.setVolume(&g.prof.Music, v) }
-	g.ui.sound.OnChange = func(v float32) { g.setVolume(&g.prof.Sound, v) }
+	// The settings' two layouts each have their sliders, which set the same volumes.
+	for _, sl := range [...]*gameui.Slider{g.ui.music, g.ui.tallMusic} {
+		sl.OnChange = func(v float32) { g.setVolume(&g.prof.Music, v) }
+	}
+	for _, sl := range [...]*gameui.Slider{g.ui.sound, g.ui.tallSound} {
+		sl.OnChange = func(v float32) { g.setVolume(&g.prof.Sound, v) }
+	}
 	g.applySettings()
 	g.showTitle()
 	g.loadCore()
@@ -459,6 +466,8 @@ func (g *orbitGame) setSize(size core.Size) {
 	}
 	g.pickResult(size, g.cx.Env().SafeArea())
 	g.pickOffer(size, g.cx.Env().SafeArea())
+	g.pickMenus(size, g.cx.Env().SafeArea())
+	g.fitHUD(size, g.cx.Env().SafeArea())
 }
 
 // reduceMotion reports whether hit-stop, screen shake and camera look-ahead are off: the player's choice, or the system's until they make one.
@@ -472,7 +481,7 @@ func (g *orbitGame) reduceMotion() bool {
 // touchDevice reports whether the game runs on a touch screen, where haptics apply.
 func (g *orbitGame) touchDevice() bool { return g.cx.Env().Pointer() == core.PointerCoarse }
 
-// applySettings makes the sound and haptics follow the profile, and the settings menu show them.
+// applySettings makes the sound and haptics follow the profile, and both layouts of the settings menu show them.
 func (g *orbitGame) applySettings() {
 	g.sounds.setVolumes(g.prof.Music, g.prof.Sound)
 	g.haptics.SetEnabled(!g.prof.HapticsOff && g.touchDevice())
@@ -482,13 +491,15 @@ func (g *orbitGame) applySettings() {
 		}
 		return l10n.Param("state", g.ui.t("settings.off"))
 	}
-	s := g.ui.settings
 	g.ui.music.Value, g.ui.sound.Value = float32(g.prof.Music), float32(g.prof.Sound)
-	// Haptics follow the pointer, not the layout: a desktop window narrow enough for the tablet layout still has no touch screen to buzz.
-	hap := button(s, "haptics")
-	hap.Text = g.ui.t("settings.haptics", state(!g.prof.HapticsOff))
-	hap.Hidden = !g.touchDevice()
-	button(s, "motion").Text = g.ui.t("settings.motion", state(g.reduceMotion()))
+	g.ui.tallMusic.Value, g.ui.tallSound.Value = g.ui.music.Value, g.ui.sound.Value
+	for _, s := range g.ui.layouts("settings") {
+		// Haptics follow the pointer, not the layout: a desktop window narrow enough for the tablet layout still has no touch screen to buzz.
+		hap := button(s, "haptics")
+		hap.Text = g.ui.t("settings.haptics", state(!g.prof.HapticsOff))
+		hap.Hidden = !g.touchDevice()
+		button(s, "motion").Text = g.ui.t("settings.motion", state(g.reduceMotion()))
+	}
 }
 
 // saveProfile saves the profile and reports whether it was written. A failed write is logged; a read-only session (see profileStore.load) writes nothing and was logged as it loaded.
