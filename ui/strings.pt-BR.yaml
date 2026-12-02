@@ -206,7 +206,7 @@ strings:
   result.newBest: Novo recorde!
   result.newBestBy: Novo recorde! {diff} acima do anterior
   result.online.noName: Escolha um nome para esta pontuação entrar no placar
-  result.online.offline: "Não deu para enviar; tentaremos na próxima partida"
+  result.online.offline: Não deu para enviar; tentaremos na próxima partida
   result.online.placed: 'Semana: {weekly}º · Geral: {allTime}º'
   result.online.placedAllTime: 'Geral: {allTime}º'
   result.online.rejected: O placar não aceitou esta partida

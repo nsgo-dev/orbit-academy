@@ -206,7 +206,7 @@ strings:
   result.newBest: Rekor baru!
   result.newBestBy: Rekor baru! {diff} di atas terbaikmu
   result.online.noName: Pilih nama agar poin ini masuk peringkat
-  result.online.offline: "Belum terkirim; dicoba lagi saat main berikutnya"
+  result.online.offline: Belum terkirim; dicoba lagi saat main berikutnya
   result.online.placed: 'Minggu ini #{weekly} · Sepanjang masa #{allTime}'
   result.online.placedAllTime: 'Sepanjang masa #{allTime}'
   result.online.rejected: Peringkat tidak menerima permainan ini

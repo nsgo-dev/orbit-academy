@@ -206,7 +206,7 @@ strings:
   result.newBest: Nouveau record !
   result.newBestBy: Nouveau record ! {diff} de mieux
   result.online.noName: Choisis un nom pour inscrire ce score au classement
-  result.online.offline: "Envoi impossible ; nouvel essai à la prochaine partie"
+  result.online.offline: Envoi impossible ; nouvel essai à la prochaine partie
   result.online.placed: 'Semaine : rang {weekly} · Général : rang {allTime}'
   result.online.placedAllTime: 'Général : rang {allTime}'
   result.online.rejected: Le classement n'a pas accepté cette partie

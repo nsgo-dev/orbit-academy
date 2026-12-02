@@ -205,8 +205,8 @@ strings:
   result.knockouts: Compañeros vencidos {knockouts}
   result.newBest: ¡Nuevo récord!
   result.newBestBy: ¡Nuevo récord! {diff} más que tu marca
-  result.online.noName: "Elige un nombre para entrar en la clasificación"
-  result.online.offline: "No se pudo enviar; se reintentará en la próxima partida"
+  result.online.noName: Elige un nombre para entrar en la clasificación
+  result.online.offline: No se pudo enviar; se reintentará en la próxima partida
   result.online.placed: 'Semana: puesto {weekly} · Histórico: puesto {allTime}'
   result.online.placedAllTime: 'Histórico: puesto {allTime}'
   result.online.rejected: La clasificación no aceptó esta partida
