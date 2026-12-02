@@ -515,7 +515,7 @@ func TestRenderOnlineLocales(t *testing.T) {
 	}
 	players := map[string]int64{}
 	for i, name := range []string{"comet", "nova", "luna_x", "orbit7", "starfall", "rune_kid", "pixel", "zephyr", "ember", "frost_owl", "kira", "maple"} {
-		players[name] = int64(34000 - 2500*i)
+		players[name] = int64(23000 - 1700*i)
 	}
 	for _, loc := range locales {
 		if _, ok := languageOf(loc); !ok {

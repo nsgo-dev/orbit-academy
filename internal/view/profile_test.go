@@ -226,8 +226,8 @@ func TestVersionTwoProfileMigrates(t *testing.T) {
 // TestVersionThreeProfileMigrates loads a profile version 3 of the game wrote, from the fifteen-minute runs: the settings and the hints carry over, the best runs move to LegacyBest, kept but not shown, so the title shows no best run and a new run of any score becomes the best; the next save writes version 4 and keeps the old runs.
 func TestVersionThreeProfileMigrates(t *testing.T) {
 	v3 := `{"version":3,"data":{"music":40,"sound":70,"hapticsOff":true,"locale":"fr","runs":9,"hints":5,"best":[` +
-		`{"ticks":54000,"kills":900,"tier":5,"weapon":"star","level":8,"cleared":true,"points":36000},` +
-		`{"ticks":30000,"kills":95,"tier":4,"weapon":"zap","level":6,"points":12000}]}}`
+		`{"ticks":54000,"kills":900,"tier":5,"weapon":"star","level":8,"cleared":true,"score":36000},` +
+		`{"ticks":30000,"kills":95,"tier":4,"weapon":"zap","level":6,"score":12000}]}}`
 	app, g := startGame(t, desktopDev, nsgotest.Storage(map[string]string{profileKey: v3}))
 	if g.store.readOnly {
 		t.Fatal("a version 3 profile made the store read-only")

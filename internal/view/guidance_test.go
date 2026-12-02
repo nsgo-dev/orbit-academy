@@ -105,8 +105,9 @@ func TestObjectiveLineAndArrow(t *testing.T) {
 func TestCountdownSetsPowerBesideTheBoss(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	length := g.data.Run.CountdownSeconds + 30
-	// The hero stands still all along: the linger's pressure, which would bring it down, is not what this checks.
+	// The hero stands still all along: the linger's pressure and the timeline's bosses and elites, which would bring it down, are not what this checks.
 	g.data.Hazards.Linger.StartSeconds = length
+	g.data.Events.Timeline = nil
 	shortenRun(t, g, length, g.data.Monsters[g.data.FinalBoss()].HP)
 	g.beginRun(midRunHero(g), false)
 	app.Advance(25 * time.Second)

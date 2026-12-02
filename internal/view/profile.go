@@ -212,9 +212,14 @@ func (s *profileStore) load() (profile, error) {
 	}
 	// A save edited by hand may hold anything: keep the volumes in range and only plausible runs.
 	p.Music, p.Sound = min(max(p.Music, 0), fullVolume), min(max(p.Sound, 0), fullVolume)
-	p.Best = slices.DeleteFunc(p.Best, func(s score) bool { return s.Ticks < 0 || s.Kills < 0 || s.Knockouts < 0 || s.Tier < 0 || s.Points < 0 })
+	implausible := func(s score) bool { return s.Ticks < 0 || s.Kills < 0 || s.Knockouts < 0 || s.Tier < 0 || s.Points < 0 }
+	p.Best = slices.DeleteFunc(p.Best, implausible)
+	p.LegacyBest = slices.DeleteFunc(p.LegacyBest, implausible)
 	if len(p.Best) > maxBest {
 		p.Best = p.Best[:maxBest]
+	}
+	if len(p.LegacyBest) > maxBest {
+		p.LegacyBest = p.LegacyBest[:maxBest]
 	}
 	return p, err
 }

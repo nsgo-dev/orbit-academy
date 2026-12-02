@@ -94,7 +94,7 @@ strings:
   hint.pickup.weapon: 'Arme trouvée : prends-la ou améliore celle que tu as'
   hint.rival: Les armes des autres élèves te blessent aussi ; bats-les pour du butin
   hint.shatter: Une arme de niveau supérieur brise une plus faible ; monte de niveau pour briser les leurs
-  hint.sigil: 'Étoile filante ! Sors du cercle rouge avant qu''il éclate'
+  hint.sigil: Étoile filante ! Sors du cercle rouge avant qu'il éclate
   hint.tier: Plus tu t'éloignes du départ, plus les monstres sont coriaces et les récompenses belles
   hint.vault: 'Chambre scellée : bats son gardien d''élite pour l''ouvrir'
   hud.area: '{area} · Danger {tier}'
