@@ -68,7 +68,7 @@ const climaxStart = 480
 // maxPower is the most power a player can reach: every weapon kind at MaxLevel.
 const maxPower = int(NumWeaponKinds) * MaxLevel
 
-// fighter plays like a casual human: step out of the sigils it sees, keep away from crowds, back away from the monsters at its side when hurt, grab a nearby pickup, move on while the linger's ring shows (the human, with no goal), otherwise walk into the nearest monster so the orbit sweeps it, otherwise roam in a slow circle.
+// fighter plays like a casual human: step out of the sigils it sees, keep away from crowds, back away from the monsters at its side when hurt, grab a nearby pickup, otherwise walk into the nearest monster so the orbit sweeps it (the human, while the linger's ring shows and it has no goal, only those ahead as it moves on), otherwise roam in a slow circle.
 type fighter struct {
 	mons []MonsterState
 	pks  []PickupState
@@ -237,23 +237,23 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 		dir := goal.Sub(p.Pos).Normalize()
 		return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
 	}
-	// A human with no goal who wears the linger's ring and has no pickup near moves on, as its hint says, across the tier it stands in, round the origin, until the ring fades. One following the arrow keeps to it.
+	// A human with no goal who wears the linger's ring moves on, as its hint says, until the ring fades: it keeps fighting, but only the monsters ahead on a heading across the tier it stands in, round the origin, and walks that heading when none is. One following the arrow keeps to it.
+	roaming := false
 	if !p.Bot {
-		if best == 1e18 && !hasGoal && f.keep == 0 && w.Linger() > 0 {
+		roaming = !hasGoal && f.keep == 0 && w.Linger() > 0
+		if !roaming {
+			f.roam = Vec{}
+		} else if f.roam == (Vec{}) {
+			f.roam = Vec{-p.Pos.Y, p.Pos.X}.Normalize()
 			if f.roam == (Vec{}) {
-				f.roam = Vec{-p.Pos.Y, p.Pos.X}.Normalize()
-				if f.roam == (Vec{}) {
-					f.roam = Vec{1, 0}
-				}
+				f.roam = Vec{1, 0}
 			}
-			return PlayerInput{Player: id, Input: Input{MoveX: f.roam.X, MoveY: f.roam.Y}}
 		}
-		f.roam = Vec{}
 	}
 	if best == 1e18 {
 		for _, m := range f.mons {
 			// A bot leaves a monster going for another player to that player, as the real bot brain does (package bot), so the human faces the swarm that comes for them instead of one the bots thin out.
-			if p.Bot && m.Target != 0 && m.Target != id {
+			if p.Bot && m.Target != 0 && m.Target != id || roaming && m.Pos.Sub(p.Pos).Dot(f.roam) <= 0 {
 				continue
 			}
 			if d := p.Pos.DistSq(m.Pos); d < best {
@@ -263,6 +263,9 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 		if best < 1e18 && best < 30*30 {
 			return PlayerInput{Player: id}
 		}
+	}
+	if best == 1e18 && roaming {
+		return PlayerInput{Player: id, Input: Input{MoveX: f.roam.X, MoveY: f.roam.Y}}
 	}
 	if best == 1e18 {
 		return circleInput(id, w.Tick(), 1500)
