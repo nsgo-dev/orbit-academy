@@ -207,7 +207,7 @@ strings:
   result.newBestBy: Nowy rekord! O {diff} więcej niż dotąd
   result.online.noName: Wybierz nazwę, by ten wynik trafił do rankingu
   result.online.offline: Nie udało się wysłać; spróbujemy przy następnej grze
-  result.online.placed: 'Tydzień: {weekly}. miejsce · Ogółem: {allTime}. miejsce'
+  result.online.placed: "Tydzień: {weekly}. · Ogółem: {allTime}."
   result.online.placedAllTime: 'Ogółem: {allTime}. miejsce'
   result.online.rejected: Ranking nie przyjął tej rozgrywki
   result.online.sending: Wysyłanie wyniku…

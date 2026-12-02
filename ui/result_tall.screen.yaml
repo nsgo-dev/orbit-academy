@@ -48,7 +48,7 @@ nodes:
           right: 10
           left: 26
         textKey: result.online.offline
-        fontSize: 12
+        fontSize: 11
         textColor: '#c7d0e8'
       - id: result_tiles_top
         type: hbox

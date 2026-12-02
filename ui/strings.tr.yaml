@@ -206,7 +206,7 @@ strings:
   result.newBest: Yeni rekor!
   result.newBestBy: Yeni rekor! Öncekinden {diff} fazla
   result.online.noName: Bu puanın sıralamaya girmesi için bir ad seç
-  result.online.offline: Şu an gönderilemedi; bir sonraki oyununda tekrar denenecek
+  result.online.offline: "Gönderilemedi; sonraki oyunda tekrar denenecek"
   result.online.placed: Bu hafta {weekly}. · Tüm zamanlar {allTime}.
   result.online.placedAllTime: Tüm zamanlar {allTime}.
   result.online.rejected: Sıralama bu oyunu kabul etmedi

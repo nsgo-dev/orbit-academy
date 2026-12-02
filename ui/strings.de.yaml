@@ -205,8 +205,8 @@ strings:
   result.knockouts: Mitschüler besiegt {knockouts}
   result.newBest: Neuer Rekord!
   result.newBestBy: Neuer Rekord! {diff} über deinem alten
-  result.online.noName: Wähle einen Namen, damit diese Punktzahl in die Rangliste kommt
-  result.online.offline: Senden gerade nicht möglich; neuer Versuch beim nächsten Spiel
+  result.online.noName: "Wähle einen Namen für die Rangliste"
+  result.online.offline: "Nicht gesendet; neuer Versuch beim nächsten Spiel"
   result.online.placed: 'Woche: Platz {weekly} · Gesamt: Platz {allTime}'
   result.online.placedAllTime: 'Gesamt: Platz {allTime}'
   result.online.rejected: Die Rangliste hat diese Runde nicht angenommen

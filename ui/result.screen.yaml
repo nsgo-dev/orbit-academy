@@ -48,16 +48,6 @@ nodes:
                 textKey: result.best
                 fontSize: 12
                 textColor: '#ffd76a'
-              - id: result_online
-                type: label
-                width: 272
-                height: 22
-                padding:
-                  right: 10
-                  left: 26
-                textKey: result.online.offline
-                fontSize: 12
-                textColor: '#c7d0e8'
               - id: result_tiles_top
                 type: hbox
                 spacing: 6
@@ -145,9 +135,19 @@ nodes:
               - id: result_build
                 type: color_rect
                 width: 272
-                height: 132
+                height: 104
                 background: '#0b122699'
                 cornerRadius: 10
+      - id: result_online
+        type: label
+        width: 560
+        height: 22
+        padding:
+          right: 10
+          left: 26
+        textKey: result.online.offline
+        fontSize: 12
+        textColor: '#c7d0e8'
       - id: result_tip
         type: label
         width: 560

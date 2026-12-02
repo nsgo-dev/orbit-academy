@@ -181,8 +181,14 @@ func (g *orbitGame) setupResult() {
 		}
 		set("result_title", g.drawCardTitle)
 		set("result_score", func(d *core.Drawing, p gameui.TextDrawParams) { g.drawCardScore(d, p, tall) })
-		set("result_best", g.drawCardBest)
-		set("result_online", g.drawCardOnline)
+		// The badges sit at the left of the wide card's stats column, and centred in a row of their own.
+		set("result_best", func(d *core.Drawing, p gameui.TextDrawParams) {
+			if tall {
+				p = centrePill(d, p)
+			}
+			g.drawCardBest(d, p)
+		})
+		set("result_online", func(d *core.Drawing, p gameui.TextDrawParams) { g.drawCardOnline(d, centrePill(d, p)) })
 		for i, id := range resultTiles {
 			set(id, func(d *core.Drawing, p gameui.TextDrawParams) { g.drawCardTile(d, p, i) })
 		}
@@ -367,6 +373,15 @@ func (g *orbitGame) drawBadge(d *core.Drawing, p gameui.TextDrawParams, at int, 
 		return
 	}
 	g.drawPill(d, p, core.RGB(0x13234a), colorCyan.Faded(0.75), colorWhite, icon, -1)
+}
+
+// centrePill narrows a badge label's bounds to its pill, centred in them.
+func centrePill(d *core.Drawing, p gameui.TextDrawParams) gameui.TextDrawParams {
+	w := float32(p.Bounds.Size.Width)
+	pw := min(w, d.MeasureText(p.Text, fitFont(d, p.Text, core.Font{Size: p.Font.Size, Weight: core.FontWeightBold}, w-36))+36)
+	p.Bounds.Origin.X += core.Points((w - pw) / 2)
+	p.Bounds.Size.Width = core.Points(pw)
+	return p
 }
 
 // drawPill draws a label's text on a pill as wide as the text, starting at the label's left, with an icon before the text; a shine from 0 to 1 sweeps a bright band across it. A transparent fill draws the icon and the text alone.

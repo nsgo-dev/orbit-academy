@@ -205,9 +205,9 @@ strings:
   result.knockouts: 'Повержено учеников: {knockouts}'
   result.newBest: Новый рекорд!
   result.newBestBy: Новый рекорд! На {diff} больше прежнего
-  result.online.noName: Выбери имя, чтобы этот результат попал в таблицу лидеров
+  result.online.noName: "Выбери имя, чтобы попасть в таблицу лидеров"
   result.online.offline: Сейчас не отправить; попробуем снова в следующей игре
-  result.online.placed: 'За неделю: место {weekly} · За всё время: место {allTime}'
+  result.online.placed: "Неделя: место {weekly} · Всё время: место {allTime}"
   result.online.placedAllTime: 'За всё время: место {allTime}'
   result.online.rejected: Таблица лидеров не приняла этот забег
   result.online.sending: Отправка результата…
