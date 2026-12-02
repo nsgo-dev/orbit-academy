@@ -2,6 +2,44 @@
 version: 1
 locale: fr
 strings:
+  board.allTime: 'Général'
+  board.back: 'Retour'
+  board.empty: 'Personne au classement pour l''instant. Sois le premier !'
+  board.gap: 'Rangs intermédiaires masqués'
+  board.join: 'Participer'
+  board.loading: 'Chargement du classement…'
+  board.mine: 'Ton rang : {rank} sur {total}'
+  board.noName: 'Choisis un nom pour que tes scores entrent au classement'
+  board.offline: 'Impossible de joindre le classement. Vérifie ta connexion et réessaie.'
+  board.player: 'Élève {id}'
+  board.retry: 'Réessayer'
+  board.row: '{rank}. {name} {score} pts'
+  board.rowMe: '{rank}. {name} (toi) {score} pts'
+  board.title: 'Classement'
+  board.unranked: 'Tu n''es pas encore classé · {total} au total'
+  board.weekly: 'Cette semaine'
+  name.body: '3 à 20 caractères : A–Z, 0–9, _ ou -'
+  name.cancel: 'Annuler'
+  name.cooldown: 'Tu viens de changer de nom. Réessaie plus tard.'
+  name.field: 'Nom'
+  name.invalid: 'Le nom doit faire 3 à 20 caractères : A–Z, 0–9, _ ou -'
+  name.offline: 'Impossible de joindre le serveur. Réessaie plus tard.'
+  name.ok: 'OK'
+  name.placeholder: 'ex. : star_mage'
+  name.renameTitle: 'Changer de nom'
+  name.saving: 'Enregistrement…'
+  name.skip: 'Plus tard'
+  name.taken: 'Ce nom est déjà pris'
+  name.title: 'Choisis un nom pour le classement'
+  result.online.noName: 'Choisis un nom pour inscrire ce score au classement'
+  result.online.offline: 'Envoi impossible pour l''instant ; nouvel essai à ta prochaine partie'
+  result.online.placed: 'Semaine : rang {weekly} · Général : rang {allTime}'
+  result.online.placedAllTime: 'Général : rang {allTime}'
+  result.online.rejected: 'Le classement n''a pas accepté cette partie'
+  result.online.sending: 'Envoi du score…'
+  settings.name: 'Nom : {name}'
+  settings.noName: 'Choisir un nom'
+  title.board: 'Classement'
   area.courtyard: Cour de l'Académie
   area.forest: Forêt enchantée
   area.ruins: Ruines de cristal
@@ -85,7 +123,7 @@ strings:
   hud.dash: Ruée
   hud.dashKey: Espace
   hud.final: Le Colosse de l'Éclipse arrive dans {time}
-  hud.hint: WASD / flèches pour bouger
+  hud.hint: ZQSD / flèches pour bouger
   hud.hp: Vie {hp}/{max}
   hud.kills: Vaincus {kills}
   hud.level: Niv.{level}
