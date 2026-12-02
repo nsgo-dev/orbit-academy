@@ -2,66 +2,66 @@
 version: 1
 locale: en
 strings:
-  area.courtyard: 'Academy Courtyard'
-  area.forest: 'Enchanted Forest'
-  area.ruins: 'Crystal Ruins'
-  banner.final: 'Final Trial · {name}'
-  banner.victory: 'Trial Cleared!'
-  banner.warning: 'Warning · {name} approaches'
-  boost.count: 'Count +{count}'
-  boost.damage: 'Damage +{percent}%'
-  boost.reach: 'Reach +{percent}%'
-  boost.speed: 'Spin +{percent}%'
-  bot.anan: 'Anan'
-  bot.aura: 'Aura'
-  bot.cici: 'Cici'
-  bot.didi: 'Didi'
-  bot.eileen: 'Eileen'
-  bot.eve: 'Eve'
-  bot.fifi: 'Fifi'
-  bot.fio: 'Fio'
-  bot.kali: 'Kali'
-  bot.kane: 'Kane'
-  bot.keke: 'Coco'
-  bot.kiki: 'Kiki'
-  bot.lala: 'Lala'
-  bot.lia: 'Lia'
-  bot.light: 'Light'
-  bot.lolo: 'Lolo'
-  bot.loran: 'Loran'
-  bot.lulu: 'Lulu'
-  bot.mira: 'Mira'
-  bot.nana: 'Nana'
-  bot.nini: 'Nini'
-  bot.nox: 'Nox'
-  bot.rain: 'Rain'
-  bot.selene: 'Selene'
-  bot.sera: 'Sera'
-  bot.thea: 'Thea'
-  bot.titi: 'Titi'
-  bot.vin: 'Vin'
-  bot.vivi: 'Vivi'
-  bot.yiyi: 'Ivy'
-  confirm.body: 'This run won''t count toward your best'
-  confirm.cancel: 'Keep Going'
-  confirm.quit: 'Give Up'
-  confirm.title: 'Give up this run?'
-  dir.e: 'east'
-  dir.n: 'north'
-  dir.ne: 'northeast'
-  dir.nw: 'northwest'
-  dir.s: 'south'
-  dir.se: 'southeast'
-  dir.sw: 'southwest'
-  dir.w: 'west'
+  area.courtyard: Academy Courtyard
+  area.forest: Enchanted Forest
+  area.ruins: Crystal Ruins
+  banner.final: Final Trial · {name}
+  banner.victory: Trial Cleared!
+  banner.warning: Warning · {name} approaches
+  boost.count: Count +{count}
+  boost.damage: Damage +{percent}%
+  boost.reach: Reach +{percent}%
+  boost.speed: Spin +{percent}%
+  bot.anan: Anan
+  bot.aura: Aura
+  bot.cici: Cici
+  bot.didi: Didi
+  bot.eileen: Eileen
+  bot.eve: Eve
+  bot.fifi: Fifi
+  bot.fio: Fio
+  bot.kali: Kali
+  bot.kane: Kane
+  bot.keke: Coco
+  bot.kiki: Kiki
+  bot.lala: Lala
+  bot.lia: Lia
+  bot.light: Light
+  bot.lolo: Lolo
+  bot.loran: Loran
+  bot.lulu: Lulu
+  bot.mira: Mira
+  bot.nana: Nana
+  bot.nini: Nini
+  bot.nox: Nox
+  bot.rain: Rain
+  bot.selene: Selene
+  bot.sera: Sera
+  bot.thea: Thea
+  bot.titi: Titi
+  bot.vin: Vin
+  bot.vivi: Vivi
+  bot.yiyi: Ivy
+  confirm.body: This run won't count toward your best
+  confirm.cancel: Keep Going
+  confirm.quit: Give Up
+  confirm.title: Give up this run?
+  dir.e: east
+  dir.n: north
+  dir.ne: northeast
+  dir.nw: northwest
+  dir.s: south
+  dir.se: southeast
+  dir.sw: southwest
+  dir.w: west
   hint.altar: 'Star Altar: stand in its ring to light it, then pick 1 of 3 and gain Starlight'
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
-  hint.clash: 'Weapons bounce off each other when they collide'
-  hint.final: 'The more Starlight you have, the harder you hit the Eclipse Colossus'
+  hint.clash: Weapons bounce off each other when they collide
+  hint.final: The more Starlight you have, the harder you hit the Eclipse Colossus
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'
-  hint.move.keys: 'Your weapons attack nearby monsters on their own'
-  hint.move.touch: 'Drag on the left side of the screen to move; your weapons attack on their own'
-  hint.objective: 'Follow the cyan arrow to complete objectives and reach farther areas'
+  hint.move.keys: Your weapons attack nearby monsters on their own
+  hint.move.touch: Drag on the left side of the screen to move; your weapons attack on their own
+  hint.objective: Follow the cyan arrow to complete objectives and reach farther areas
   hint.pickup.box: 'Chest: choose 1 of 3 rewards'
   hint.pickup.candy: 'Rune Shard: fill the rune gauge to upgrade a random weapon'
   hint.pickup.guard: 'Guard Crest: take less damage'
@@ -75,149 +75,149 @@ strings:
   hint.pickup.swift: 'Feather Boots: move faster'
   hint.pickup.vigor: 'Life Amulet: raises your max health'
   hint.pickup.weapon: 'Weapon found: get it, or upgrade the one you have'
-  hint.rival: 'Other students'' weapons can hurt you too; defeat them for drops'
-  hint.tier: 'The farther from the start, the tougher the monsters and the better the rewards'
+  hint.rival: Other students' weapons can hurt you too; defeat them for drops
+  hint.tier: The farther from the start, the tougher the monsters and the better the rewards
   hint.vault: 'Sealed Vault: defeat its elite guard to open it'
   hud.area: '{area} · Danger {tier}'
-  hud.arrow: 'Objective {dir}, {dist} away'
-  hud.board.collapse: 'Collapse leaderboard'
-  hud.board.expand: 'Expand leaderboard'
-  hud.dash: 'Dash'
-  hud.dashKey: 'Space'
-  hud.final: 'Eclipse Colossus arrives in {time}'
-  hud.hint: 'WASD / arrow keys to move'
-  hud.hp: 'Health {hp}/{max}'
-  hud.kills: 'Defeated {kills}'
-  hud.level: 'Lv{level}'
+  hud.arrow: Objective {dir}, {dist} away
+  hud.board.collapse: Collapse leaderboard
+  hud.board.expand: Expand leaderboard
+  hud.dash: Dash
+  hud.dashKey: Space
+  hud.final: Eclipse Colossus arrives in {time}
+  hud.hint: WASD / arrow keys to move
+  hud.hp: Health {hp}/{max}
+  hud.kills: Defeated {kills}
+  hud.level: Lv{level}
   hud.map: 'Minimap: {items}'
-  hud.map.boss: 'Boss {name}, {dir}, {dist} away'
-  hud.map.collapse: 'Collapse minimap'
-  hud.map.even: 'evenly matched'
-  hud.map.expand: 'Expand minimap'
+  hud.map.boss: Boss {name}, {dir}, {dist} away
+  hud.map.collapse: Collapse minimap
+  hud.map.even: evenly matched
+  hud.map.expand: Expand minimap
   hud.map.landmark: '{name}, {dir}, {dist} away'
-  hud.map.none: 'No classmates or bosses nearby'
-  hud.map.rival: 'Nearest classmate {name} ({standing}), {dir}, {dist} away'
+  hud.map.none: No classmates or bosses nearby
+  hud.map.rival: Nearest classmate {name} ({standing}), {dir}, {dist} away
   hud.map.sep: '; '
-  hud.map.stronger: 'stronger than you'
-  hud.map.weaker: 'weaker than you'
-  hud.objective: 'Objective {n}/{total} · {text}'
-  hud.objectiveDone: 'All objectives done · Explore {area}'
-  hud.objectiveWait: 'Next objective in {time}'
-  hud.pause: 'Pause'
-  hud.power: 'Power {power}/{recommended} · Starlight {starlight}/{need}'
+  hud.map.stronger: stronger than you
+  hud.map.weaker: weaker than you
+  hud.objective: Objective {n}/{total} · {text}
+  hud.objectiveDone: All objectives done · Explore {area}
+  hud.objectiveWait: Next objective in {time}
+  hud.pause: Pause
+  hud.power: Power {power}/{recommended} · Starlight {starlight}/{need}
   hud.row: '{rank}. {name} {score}'
-  hud.run: 'Trial progress {time} / {total}'
-  hud.settings: 'Settings'
+  hud.run: Trial progress {time} / {total}
+  hud.settings: Settings
   hud.timer: '{time}'
   hud.weapon: '{weapon} Lv{level}'
-  landmark.altar: 'Star Altar'
-  landmark.vault: 'Sealed Vault'
-  language.system: 'System language'
-  language.title: 'Language'
-  monster.bigblob: 'Giant Shadow Slime'
-  monster.blob: 'Shadow Slime'
-  monster.colossus: 'Eclipse Colossus'
-  monster.jelly: 'Wing Imp'
-  monster.phantom: 'Phantom Lord'
-  monster.puff: 'Ghost'
-  monster.shroom: 'Rune Golem'
-  objective.altar: 'Light the Star Altar'
-  objective.altarIn: 'Light the Star Altar in {area}'
-  objective.elite: 'Defeat an elite'
-  objective.reach: 'Reach {area}'
-  objective.vault: 'Open the Sealed Vault'
-  objective.vaultIn: 'Open the Sealed Vault in {area}'
+  landmark.altar: Star Altar
+  landmark.vault: Sealed Vault
+  language.system: System language
+  language.title: Language
+  monster.bigblob: Giant Shadow Slime
+  monster.blob: Shadow Slime
+  monster.colossus: Eclipse Colossus
+  monster.jelly: Wing Imp
+  monster.phantom: Phantom Lord
+  monster.puff: Ghost
+  monster.shroom: Rune Golem
+  objective.altar: Light the Star Altar
+  objective.altarIn: Light the Star Altar in {area}
+  objective.elite: Defeat an elite
+  objective.reach: Reach {area}
+  objective.vault: Open the Sealed Vault
+  objective.vaultIn: Open the Sealed Vault in {area}
   offer.card: '{name}, {change}, {effect}'
-  offer.count: 'Count {from} → {to}'
-  offer.damage: 'Damage {from} → {to}'
-  offer.heal: '+{hp}'
-  offer.healEffect: 'Restores health'
-  offer.healName: 'Heal'
-  offer.level: 'Lv{from} → Lv{to}'
-  offer.new: 'New weapon'
-  offer.stack: 'x{from} → x{to}'
-  offer.title: 'Choose a reward'
-  offer.weapon.bubble: 'Big, slow orbs that knock back hard'
-  offer.weapon.lolly: 'Slow, heavy hits with high damage'
-  offer.weapon.star: 'Fast blades that spin up close'
-  offer.weapon.yoyo: 'Swings in and out, sweeping around you'
-  offer.weapon.zap: 'Zaps enemies with chain lightning'
-  passive.guard: 'Damage taken −{percent}%'
-  passive.regen: 'Regen {amount}/s'
-  passive.swift: 'Speed +{percent}%'
-  passive.vigor: 'Max health +{amount}'
-  pause.build: 'This Run''s Build'
-  pause.quit: 'Back to Title'
-  pause.resume: 'Resume'
-  pause.settings: 'Settings'
-  pause.title: 'Paused'
-  pickup.guard: 'Guard Crest'
-  pickup.haste: 'Gale Badge'
-  pickup.might: 'Power Crystal'
-  pickup.multi: 'Twin Star Charm'
-  pickup.reach: 'Wide Ring'
-  pickup.regen: 'Renewal Leaf'
-  pickup.swift: 'Feather Boots'
-  pickup.vigor: 'Life Amulet'
-  popup.new: 'Got {weapon}'
-  popup.objective: 'Objective complete!'
-  popup.shard: 'Runes {have}/{need}'
-  popup.starlight: 'Starlight ×{count}'
-  result.best: 'Best {score} · {diff} to go'
+  offer.count: Count {from} → {to}
+  offer.damage: Damage {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: Restores health
+  offer.healName: Heal
+  offer.level: Lv{from} → Lv{to}
+  offer.new: New weapon
+  offer.stack: x{from} → x{to}
+  offer.title: Choose a reward
+  offer.weapon.bubble: Big, slow orbs that knock back hard
+  offer.weapon.lolly: Slow, heavy hits with high damage
+  offer.weapon.star: Fast blades that spin up close
+  offer.weapon.yoyo: Swings in and out, sweeping around you
+  offer.weapon.zap: Zaps enemies with chain lightning
+  passive.guard: Damage taken −{percent}%
+  passive.regen: Regen {amount}/s
+  passive.swift: Speed +{percent}%
+  passive.vigor: Max health +{amount}
+  pause.build: This Run's Build
+  pause.quit: Back to Title
+  pause.resume: Resume
+  pause.settings: Settings
+  pause.title: Paused
+  pickup.guard: Guard Crest
+  pickup.haste: Gale Badge
+  pickup.might: Power Crystal
+  pickup.multi: Twin Star Charm
+  pickup.reach: Wide Ring
+  pickup.regen: Renewal Leaf
+  pickup.swift: Feather Boots
+  pickup.vigor: Life Amulet
+  popup.new: Got {weapon}
+  popup.objective: Objective complete!
+  popup.shard: Runes {have}/{need}
+  popup.starlight: Starlight ×{count}
+  result.best: Best {score} · {diff} to go
   result.bestCleared: 'Best: cleared, {score} pts'
-  result.bestPlain: 'Best {score} pts'
-  result.build: 'This Run''s Build'
-  result.clearTime: 'Clear time {time}'
-  result.cleared: 'Trial Cleared'
-  result.home: 'Back to Title'
-  result.killer: 'Knocked out by {name}'
-  result.kills: 'Monsters defeated {kills}'
-  result.knockouts: 'Classmates beaten {knockouts}'
-  result.newBest: 'New record!'
-  result.newBestBy: 'New record! {diff} above your best'
+  result.bestPlain: Best {score} pts
+  result.build: This Run's Build
+  result.clearTime: Clear time {time}
+  result.cleared: Trial Cleared
+  result.home: Back to Title
+  result.killer: Knocked out by {name}
+  result.kills: Monsters defeated {kills}
+  result.knockouts: Classmates beaten {knockouts}
+  result.newBest: New record!
+  result.newBestBy: New record! {diff} above your best
   result.rank: 'Rank #{rank} / {of}'
-  result.retry: 'Play Again'
-  result.score: 'Score {score}'
-  result.slain: 'You defeated {name}'
+  result.retry: Play Again
+  result.score: Score {score}
+  result.slain: You defeated {name}
   result.tier: 'Farthest: {area}, Danger {tier}'
-  result.time: 'Survived {time}'
-  result.title: 'Run Over'
-  settings.back: 'Back'
+  result.time: Survived {time}
+  result.title: Run Over
+  settings.back: Back
   settings.haptics: 'Vibration: {state}'
   settings.language: 'Language: {name}'
   settings.motion: 'Reduce motion: {state}'
-  settings.music: 'Music'
-  settings.off: 'Off'
-  settings.on: 'On'
-  settings.sound: 'Sound'
-  settings.title: 'Settings'
+  settings.music: Music
+  settings.off: "Off"
+  settings.on: "On"
+  settings.sound: Sound
+  settings.title: Settings
   settings.volume: '{name} {percent}%'
-  tip.damage: 'Damage {damage} · Count {count}'
+  tip.damage: Damage {damage} · Count {count}
   tip.name: '{weapon}  Lv{level}'
-  tip.orbit: 'Orbit {radius} · Knockback {knockback}'
-  tip.zap: 'Lightning {damage} · Range {range}'
-  title.best: 'Best {score} pts · {time}'
+  tip.orbit: Orbit {radius} · Knockback {knockback}
+  tip.zap: Lightning {damage} · Range {range}
+  title.best: Best {score} pts · {time}
   title.bestCleared: 'Best: cleared, {score} pts · {time}'
-  title.loading: 'Loading {percent}%'
-  title.loadingName: 'Loading'
-  title.more: 'Then {scores}'
-  title.name: 'Orbit Academy'
-  title.none: 'No records yet'
-  title.retry: 'Couldn''t load · Tap to retry'
-  title.settings: 'Settings'
-  title.start: 'Start Adventure'
-  title.subtitle: 'Magic Academy Survival'
-  touch.move: 'Movement stick'
-  weapon.bubble: 'Arcane Orb'
-  weapon.lolly: 'Grimoire'
-  weapon.star: 'Star Blade'
-  weapon.yoyo: 'Whirl Wheel'
-  weapon.zap: 'Storm Crystal'
-  you: 'You'
+  title.loading: Loading {percent}%
+  title.loadingName: Loading
+  title.more: Then {scores}
+  title.name: Orbit Academy
+  title.none: No records yet
+  title.retry: Couldn't load · Tap to retry
+  title.settings: Settings
+  title.start: Start Adventure
+  title.subtitle: Magic Academy Survival
+  touch.move: Movement stick
+  weapon.bubble: Arcane Orb
+  weapon.lolly: Grimoire
+  weapon.star: Star Blade
+  weapon.yoyo: Whirl Wheel
+  weapon.zap: Storm Crystal
+  you: You
 plurals:
   hud.dashCooling:
-    one: 'Dash · ready in {count} second'
-    other: 'Dash · ready in {count} seconds'
+    one: Dash · ready in {count} second
+    other: Dash · ready in {count} seconds
   hud.magnet:
-    one: 'Magnet Charm · {count} second left'
-    other: 'Magnet Charm · {count} seconds left'
+    one: Magnet Charm · {count} second left
+    other: Magnet Charm · {count} seconds left

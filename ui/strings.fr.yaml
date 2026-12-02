@@ -2,66 +2,66 @@
 version: 1
 locale: fr
 strings:
-  area.courtyard: 'Cour de l''Académie'
-  area.forest: 'Forêt enchantée'
-  area.ruins: 'Ruines de cristal'
-  banner.final: 'Épreuve finale · {name}'
-  banner.victory: 'Épreuve réussie !'
-  banner.warning: 'Alerte · {name} approche'
-  boost.count: 'Nombre +{count}'
-  boost.damage: 'Dégâts +{percent} %'
-  boost.reach: 'Portée +{percent} %'
-  boost.speed: 'Rotation +{percent} %'
-  bot.anan: 'Anan'
-  bot.aura: 'Aura'
-  bot.cici: 'Cici'
-  bot.didi: 'Didi'
-  bot.eileen: 'Eileen'
-  bot.eve: 'Eve'
-  bot.fifi: 'Fifi'
-  bot.fio: 'Fio'
-  bot.kali: 'Kali'
-  bot.kane: 'Kane'
-  bot.keke: 'Coco'
-  bot.kiki: 'Kiki'
-  bot.lala: 'Lala'
-  bot.lia: 'Lia'
-  bot.light: 'Light'
-  bot.lolo: 'Lolo'
-  bot.loran: 'Loran'
-  bot.lulu: 'Lulu'
-  bot.mira: 'Mira'
-  bot.nana: 'Nana'
-  bot.nini: 'Nini'
-  bot.nox: 'Nox'
-  bot.rain: 'Rain'
-  bot.selene: 'Selene'
-  bot.sera: 'Sera'
-  bot.thea: 'Thea'
-  bot.titi: 'Titi'
-  bot.vin: 'Vin'
-  bot.vivi: 'Vivi'
-  bot.yiyi: 'Ivy'
-  confirm.body: 'Cette partie ne compte pas pour ton record'
-  confirm.cancel: 'Continuer'
-  confirm.quit: 'Abandonner'
-  confirm.title: 'Abandonner la partie ?'
-  dir.e: 'à l''est'
-  dir.n: 'au nord'
-  dir.ne: 'au nord-est'
-  dir.nw: 'au nord-ouest'
-  dir.s: 'au sud'
-  dir.se: 'au sud-est'
-  dir.sw: 'au sud-ouest'
-  dir.w: 'à l''ouest'
+  area.courtyard: Cour de l'Académie
+  area.forest: Forêt enchantée
+  area.ruins: Ruines de cristal
+  banner.final: Épreuve finale · {name}
+  banner.victory: Épreuve réussie !
+  banner.warning: Alerte · {name} approche
+  boost.count: Nombre +{count}
+  boost.damage: Dégâts +{percent} %
+  boost.reach: Portée +{percent} %
+  boost.speed: Rotation +{percent} %
+  bot.anan: Anan
+  bot.aura: Aura
+  bot.cici: Cici
+  bot.didi: Didi
+  bot.eileen: Eileen
+  bot.eve: Eve
+  bot.fifi: Fifi
+  bot.fio: Fio
+  bot.kali: Kali
+  bot.kane: Kane
+  bot.keke: Coco
+  bot.kiki: Kiki
+  bot.lala: Lala
+  bot.lia: Lia
+  bot.light: Light
+  bot.lolo: Lolo
+  bot.loran: Loran
+  bot.lulu: Lulu
+  bot.mira: Mira
+  bot.nana: Nana
+  bot.nini: Nini
+  bot.nox: Nox
+  bot.rain: Rain
+  bot.selene: Selene
+  bot.sera: Sera
+  bot.thea: Thea
+  bot.titi: Titi
+  bot.vin: Vin
+  bot.vivi: Vivi
+  bot.yiyi: Ivy
+  confirm.body: Cette partie ne compte pas pour ton record
+  confirm.cancel: Continuer
+  confirm.quit: Abandonner
+  confirm.title: Abandonner la partie ?
+  dir.e: à l'est
+  dir.n: au nord
+  dir.ne: au nord-est
+  dir.nw: au nord-ouest
+  dir.s: au sud
+  dir.se: au sud-est
+  dir.sw: au sud-ouest
+  dir.w: à l'ouest
   hint.altar: 'Autel stellaire : reste dans son cercle pour l''allumer, choisis 1 sur 3 et gagne des étoiles'
-  hint.boss: 'Un boss est apparu ! Bouge sans arrêt et bats-le pour obtenir un coffre'
-  hint.clash: 'Les armes rebondissent quand elles se heurtent'
-  hint.final: 'Plus tu as d''étoiles, plus tu frappes fort le Colosse de l''Éclipse'
+  hint.boss: Un boss est apparu ! Bouge sans arrêt et bats-le pour obtenir un coffre
+  hint.clash: Les armes rebondissent quand elles se heurtent
+  hint.final: Plus tu as d'étoiles, plus tu frappes fort le Colosse de l'Éclipse
   hint.lowhp: 'Vie faible : esquive les monstres et trouve une Potion de soin'
-  hint.move.keys: 'Tes armes attaquent seules les monstres proches'
-  hint.move.touch: 'Glisse sur la gauche de l''écran pour te déplacer ; tes armes attaquent seules'
-  hint.objective: 'Suis la flèche cyan pour remplir les objectifs et atteindre des zones plus lointaines'
+  hint.move.keys: Tes armes attaquent seules les monstres proches
+  hint.move.touch: Glisse sur la gauche de l'écran pour te déplacer ; tes armes attaquent seules
+  hint.objective: Suis la flèche cyan pour remplir les objectifs et atteindre des zones plus lointaines
   hint.pickup.box: 'Coffre : choisis 1 récompense sur 3'
   hint.pickup.candy: 'Éclat runique : remplis la jauge de runes pour améliorer une arme au hasard'
   hint.pickup.guard: 'Blason gardien : tu subis moins de dégâts'
@@ -75,151 +75,151 @@ strings:
   hint.pickup.swift: 'Bottes plume : tu te déplaces plus vite'
   hint.pickup.vigor: 'Amulette de vie : augmente ta vie max'
   hint.pickup.weapon: 'Arme trouvée : prends-la ou améliore celle que tu as'
-  hint.rival: 'Les armes des autres élèves te blessent aussi ; bats-les pour du butin'
-  hint.tier: 'Plus tu t''éloignes du départ, plus les monstres sont coriaces et les récompenses belles'
+  hint.rival: Les armes des autres élèves te blessent aussi ; bats-les pour du butin
+  hint.tier: Plus tu t'éloignes du départ, plus les monstres sont coriaces et les récompenses belles
   hint.vault: 'Chambre scellée : bats son gardien d''élite pour l''ouvrir'
   hud.area: '{area} · Danger {tier}'
-  hud.arrow: 'Objectif {dir}, à {dist}'
-  hud.board.collapse: 'Réduire le classement'
-  hud.board.expand: 'Afficher le classement'
-  hud.dash: 'Ruée'
-  hud.dashKey: 'Espace'
-  hud.final: 'Le Colosse de l''Éclipse arrive dans {time}'
-  hud.hint: 'WASD / flèches pour bouger'
-  hud.hp: 'Vie {hp}/{max}'
-  hud.kills: 'Vaincus {kills}'
-  hud.level: 'Niv.{level}'
+  hud.arrow: Objectif {dir}, à {dist}
+  hud.board.collapse: Réduire le classement
+  hud.board.expand: Afficher le classement
+  hud.dash: Ruée
+  hud.dashKey: Espace
+  hud.final: Le Colosse de l'Éclipse arrive dans {time}
+  hud.hint: WASD / flèches pour bouger
+  hud.hp: Vie {hp}/{max}
+  hud.kills: Vaincus {kills}
+  hud.level: Niv.{level}
   hud.map: 'Mini-carte : {items}'
-  hud.map.boss: 'Boss {name}, {dir}, à {dist}'
-  hud.map.collapse: 'Réduire la mini-carte'
-  hud.map.even: 'à ton niveau'
-  hud.map.expand: 'Afficher la mini-carte'
+  hud.map.boss: Boss {name}, {dir}, à {dist}
+  hud.map.collapse: Réduire la mini-carte
+  hud.map.even: à ton niveau
+  hud.map.expand: Afficher la mini-carte
   hud.map.landmark: '{name}, {dir}, à {dist}'
-  hud.map.none: 'Aucun élève ni boss à proximité'
+  hud.map.none: Aucun élève ni boss à proximité
   hud.map.rival: 'Élève le plus proche : {name} ({standing}), {dir}, à {dist}'
   hud.map.sep: ' ; '
-  hud.map.stronger: 'plus fort que toi'
-  hud.map.weaker: 'plus faible que toi'
-  hud.objective: 'Objectif {n}/{total} · {text}'
-  hud.objectiveDone: 'Objectifs remplis · Explore {area}'
-  hud.objectiveWait: 'Objectif suivant dans {time}'
-  hud.pause: 'Pause'
-  hud.power: 'Force {power}/{recommended} · Étoiles {starlight}/{need}'
+  hud.map.stronger: plus fort que toi
+  hud.map.weaker: plus faible que toi
+  hud.objective: Objectif {n}/{total} · {text}
+  hud.objectiveDone: Objectifs remplis · Explore {area}
+  hud.objectiveWait: Objectif suivant dans {time}
+  hud.pause: Pause
+  hud.power: Force {power}/{recommended} · Étoiles {starlight}/{need}
   hud.row: '{rank}. {name} {score}'
-  hud.run: 'Épreuve {time} / {total}'
-  hud.settings: 'Paramètres'
+  hud.run: Épreuve {time} / {total}
+  hud.settings: Paramètres
   hud.timer: '{time}'
   hud.weapon: '{weapon} Niv.{level}'
-  landmark.altar: 'Autel stellaire'
-  landmark.vault: 'Chambre scellée'
-  language.system: 'Langue du système'
-  language.title: 'Langue'
-  monster.bigblob: 'Slime d''ombre géant'
-  monster.blob: 'Slime d''ombre'
-  monster.colossus: 'Colosse de l''Éclipse'
-  monster.jelly: 'Diablotin ailé'
-  monster.phantom: 'Seigneur spectral'
-  monster.puff: 'Fantôme'
-  monster.shroom: 'Golem runique'
-  objective.altar: 'Allume l''Autel stellaire'
-  objective.altarIn: 'Allume l''Autel stellaire ({area})'
-  objective.elite: 'Bats une élite'
-  objective.reach: 'Atteins {area}'
-  objective.vault: 'Ouvre la Chambre scellée'
-  objective.vaultIn: 'Ouvre la Chambre scellée ({area})'
+  landmark.altar: Autel stellaire
+  landmark.vault: Chambre scellée
+  language.system: Langue du système
+  language.title: Langue
+  monster.bigblob: Slime d'ombre géant
+  monster.blob: Slime d'ombre
+  monster.colossus: Colosse de l'Éclipse
+  monster.jelly: Diablotin ailé
+  monster.phantom: Seigneur spectral
+  monster.puff: Fantôme
+  monster.shroom: Golem runique
+  objective.altar: Allume l'Autel stellaire
+  objective.altarIn: Allume l'Autel stellaire ({area})
+  objective.elite: Bats une élite
+  objective.reach: Atteins {area}
+  objective.vault: Ouvre la Chambre scellée
+  objective.vaultIn: Ouvre la Chambre scellée ({area})
   offer.card: '{name}, {change}, {effect}'
-  offer.count: 'Nombre {from} → {to}'
-  offer.damage: 'Dégâts {from} → {to}'
-  offer.heal: '+{hp}'
-  offer.healEffect: 'Rend de la vie'
-  offer.healName: 'Soin'
-  offer.level: 'Niv.{from} → Niv.{to}'
-  offer.new: 'Nouvelle arme'
-  offer.stack: 'x{from} → x{to}'
-  offer.title: 'Choisis une récompense'
-  offer.weapon.bubble: 'Grosses orbes lentes qui repoussent fort'
-  offer.weapon.lolly: 'Coups lents et lourds, gros dégâts'
-  offer.weapon.star: 'Lames rapides qui tournent tout près'
-  offer.weapon.yoyo: 'Va et vient en balayant autour de toi'
-  offer.weapon.zap: 'Foudroie les ennemis en chaîne'
-  passive.guard: 'Dégâts subis −{percent} %'
-  passive.regen: 'Régén. {amount}/s'
-  passive.swift: 'Vitesse +{percent} %'
-  passive.vigor: 'Vie max +{amount}'
-  pause.build: 'Build de la partie'
-  pause.quit: 'Retour au titre'
-  pause.resume: 'Reprendre'
-  pause.settings: 'Paramètres'
-  pause.title: 'Pause'
-  pickup.guard: 'Blason gardien'
-  pickup.haste: 'Insigne de bourrasque'
-  pickup.might: 'Cristal de puissance'
-  pickup.multi: 'Charme étoile double'
-  pickup.reach: 'Anneau large'
-  pickup.regen: 'Feuille de renouveau'
-  pickup.swift: 'Bottes plume'
-  pickup.vigor: 'Amulette de vie'
+  offer.count: Nombre {from} → {to}
+  offer.damage: Dégâts {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: Rend de la vie
+  offer.healName: Soin
+  offer.level: Niv.{from} → Niv.{to}
+  offer.new: Nouvelle arme
+  offer.stack: x{from} → x{to}
+  offer.title: Choisis une récompense
+  offer.weapon.bubble: Grosses orbes lentes qui repoussent fort
+  offer.weapon.lolly: Coups lents et lourds, gros dégâts
+  offer.weapon.star: Lames rapides qui tournent tout près
+  offer.weapon.yoyo: Va et vient en balayant autour de toi
+  offer.weapon.zap: Foudroie les ennemis en chaîne
+  passive.guard: Dégâts subis −{percent} %
+  passive.regen: Régén. {amount}/s
+  passive.swift: Vitesse +{percent} %
+  passive.vigor: Vie max +{amount}
+  pause.build: Build de la partie
+  pause.quit: Retour au titre
+  pause.resume: Reprendre
+  pause.settings: Paramètres
+  pause.title: Pause
+  pickup.guard: Blason gardien
+  pickup.haste: Insigne de bourrasque
+  pickup.might: Cristal de puissance
+  pickup.multi: Charme étoile double
+  pickup.reach: Anneau large
+  pickup.regen: Feuille de renouveau
+  pickup.swift: Bottes plume
+  pickup.vigor: Amulette de vie
   popup.new: 'Nouvelle arme : {weapon}'
-  popup.objective: 'Objectif rempli !'
-  popup.shard: 'Runes {have}/{need}'
-  popup.starlight: 'Étoiles ×{count}'
-  result.best: 'Record {score} · encore {diff}'
+  popup.objective: Objectif rempli !
+  popup.shard: Runes {have}/{need}
+  popup.starlight: Étoiles ×{count}
+  result.best: Record {score} · encore {diff}
   result.bestCleared: 'Record : réussie, {score} pts'
-  result.bestPlain: 'Record {score} pts'
-  result.build: 'Build de la partie'
-  result.clearTime: 'Temps final {time}'
-  result.cleared: 'Épreuve réussie'
-  result.home: 'Retour au titre'
-  result.killer: 'Mis K.-O. par {name}'
-  result.kills: 'Monstres vaincus {kills}'
-  result.knockouts: 'Élèves battus {knockouts}'
-  result.newBest: 'Nouveau record !'
-  result.newBestBy: 'Nouveau record ! {diff} de mieux'
-  result.rank: 'Rang {rank} / {of}'
-  result.retry: 'Rejouer'
-  result.score: 'Score {score}'
-  result.slain: 'Tu as vaincu {name}'
+  result.bestPlain: Record {score} pts
+  result.build: Build de la partie
+  result.clearTime: Temps final {time}
+  result.cleared: Épreuve réussie
+  result.home: Retour au titre
+  result.killer: Mis K.-O. par {name}
+  result.kills: Monstres vaincus {kills}
+  result.knockouts: Élèves battus {knockouts}
+  result.newBest: Nouveau record !
+  result.newBestBy: Nouveau record ! {diff} de mieux
+  result.rank: Rang {rank} / {of}
+  result.retry: Rejouer
+  result.score: Score {score}
+  result.slain: Tu as vaincu {name}
   result.tier: 'Atteint : {area}, Danger {tier}'
-  result.time: 'Survie {time}'
-  result.title: 'Partie terminée'
-  settings.back: 'Retour'
+  result.time: Survie {time}
+  result.title: Partie terminée
+  settings.back: Retour
   settings.haptics: 'Vibrations : {state}'
   settings.language: 'Langue : {name}'
   settings.motion: 'Animations réduites : {state}'
-  settings.music: 'Musique'
-  settings.off: 'Non'
-  settings.on: 'Oui'
-  settings.sound: 'Sons'
-  settings.title: 'Paramètres'
+  settings.music: Musique
+  settings.off: Non
+  settings.on: Oui
+  settings.sound: Sons
+  settings.title: Paramètres
   settings.volume: '{name} {percent} %'
-  tip.damage: 'Dégâts {damage} · Nombre {count}'
+  tip.damage: Dégâts {damage} · Nombre {count}
   tip.name: '{weapon}  Niv.{level}'
-  tip.orbit: 'Orbite {radius} · Recul {knockback}'
-  tip.zap: 'Foudre {damage} · Portée {range}'
-  title.best: 'Record {score} pts · {time}'
+  tip.orbit: Orbite {radius} · Recul {knockback}
+  tip.zap: Foudre {damage} · Portée {range}
+  title.best: Record {score} pts · {time}
   title.bestCleared: 'Record : réussie, {score} pts · {time}'
-  title.loading: 'Chargement {percent} %'
-  title.loadingName: 'Chargement'
-  title.more: 'Puis {scores}'
-  title.name: 'Orbit Academy'
-  title.none: 'Aucun record pour l''instant'
-  title.retry: 'Échec du chargement · Touche pour réessayer'
-  title.settings: 'Paramètres'
-  title.start: 'Commencer l''aventure'
-  title.subtitle: 'Survie à l''académie de magie'
-  touch.move: 'Joystick de déplacement'
-  weapon.bubble: 'Orbe arcanique'
-  weapon.lolly: 'Grimoire'
-  weapon.star: 'Lame stellaire'
-  weapon.yoyo: 'Roue tournoyante'
-  weapon.zap: 'Cristal d''orage'
-  you: 'Toi'
+  title.loading: Chargement {percent} %
+  title.loadingName: Chargement
+  title.more: Puis {scores}
+  title.name: Orbit Academy
+  title.none: Aucun record pour l'instant
+  title.retry: Échec du chargement · Touche pour réessayer
+  title.settings: Paramètres
+  title.start: Commencer l'aventure
+  title.subtitle: Survie à l'académie de magie
+  touch.move: Joystick de déplacement
+  weapon.bubble: Orbe arcanique
+  weapon.lolly: Grimoire
+  weapon.star: Lame stellaire
+  weapon.yoyo: Roue tournoyante
+  weapon.zap: Cristal d'orage
+  you: Toi
 plurals:
   hud.dashCooling:
-    one: 'Ruée · prête dans {count} seconde'
-    many: 'Ruée · prête dans {count} secondes'
-    other: 'Ruée · prête dans {count} secondes'
+    one: Ruée · prête dans {count} seconde
+    many: Ruée · prête dans {count} secondes
+    other: Ruée · prête dans {count} secondes
   hud.magnet:
-    one: 'Charme aimant · {count} seconde restante'
-    many: 'Charme aimant · {count} secondes restantes'
-    other: 'Charme aimant · {count} secondes restantes'
+    one: Charme aimant · {count} seconde restante
+    many: Charme aimant · {count} secondes restantes
+    other: Charme aimant · {count} secondes restantes

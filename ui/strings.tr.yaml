@@ -2,66 +2,66 @@
 version: 1
 locale: tr
 strings:
-  area.courtyard: 'Akademi Avlusu'
-  area.forest: 'Büyülü Orman'
-  area.ruins: 'Kristal Harabeler'
-  banner.final: 'Son Sınav · {name}'
-  banner.victory: 'Sınav Tamamlandı!'
-  banner.warning: 'Dikkat · {name} geliyor'
-  boost.count: 'Sayı +{count}'
-  boost.damage: 'Hasar +%{percent}'
-  boost.reach: 'Menzil +%{percent}'
-  boost.speed: 'Dönüş +%{percent}'
-  bot.anan: 'Anan'
-  bot.aura: 'Aura'
-  bot.cici: 'Cici'
-  bot.didi: 'Didi'
-  bot.eileen: 'Eileen'
-  bot.eve: 'Eve'
-  bot.fifi: 'Fifi'
-  bot.fio: 'Fio'
-  bot.kali: 'Kali'
-  bot.kane: 'Kane'
-  bot.keke: 'Coco'
-  bot.kiki: 'Kiki'
-  bot.lala: 'Lala'
-  bot.lia: 'Lia'
-  bot.light: 'Light'
-  bot.lolo: 'Lolo'
-  bot.loran: 'Loran'
-  bot.lulu: 'Lulu'
-  bot.mira: 'Mira'
-  bot.nana: 'Nana'
-  bot.nini: 'Nini'
-  bot.nox: 'Nox'
-  bot.rain: 'Rain'
-  bot.selene: 'Selene'
-  bot.sera: 'Sera'
-  bot.thea: 'Thea'
-  bot.titi: 'Titi'
-  bot.vin: 'Vin'
-  bot.vivi: 'Vivi'
-  bot.yiyi: 'Ivy'
-  confirm.body: 'Bu tur en iyi skoruna sayılmaz'
-  confirm.cancel: 'Devam Et'
-  confirm.quit: 'Vazgeç'
-  confirm.title: 'Turdan vazgeçilsin mi?'
-  dir.e: 'doğuda'
-  dir.n: 'kuzeyde'
-  dir.ne: 'kuzeydoğuda'
-  dir.nw: 'kuzeybatıda'
-  dir.s: 'güneyde'
-  dir.se: 'güneydoğuda'
-  dir.sw: 'güneybatıda'
-  dir.w: 'batıda'
+  area.courtyard: Akademi Avlusu
+  area.forest: Büyülü Orman
+  area.ruins: Kristal Harabeler
+  banner.final: Son Sınav · {name}
+  banner.victory: Sınav Tamamlandı!
+  banner.warning: Dikkat · {name} geliyor
+  boost.count: Sayı +{count}
+  boost.damage: Hasar +%{percent}
+  boost.reach: Menzil +%{percent}
+  boost.speed: Dönüş +%{percent}
+  bot.anan: Anan
+  bot.aura: Aura
+  bot.cici: Cici
+  bot.didi: Didi
+  bot.eileen: Eileen
+  bot.eve: Eve
+  bot.fifi: Fifi
+  bot.fio: Fio
+  bot.kali: Kali
+  bot.kane: Kane
+  bot.keke: Coco
+  bot.kiki: Kiki
+  bot.lala: Lala
+  bot.lia: Lia
+  bot.light: Light
+  bot.lolo: Lolo
+  bot.loran: Loran
+  bot.lulu: Lulu
+  bot.mira: Mira
+  bot.nana: Nana
+  bot.nini: Nini
+  bot.nox: Nox
+  bot.rain: Rain
+  bot.selene: Selene
+  bot.sera: Sera
+  bot.thea: Thea
+  bot.titi: Titi
+  bot.vin: Vin
+  bot.vivi: Vivi
+  bot.yiyi: Ivy
+  confirm.body: Bu tur en iyi skoruna sayılmaz
+  confirm.cancel: Devam Et
+  confirm.quit: Vazgeç
+  confirm.title: Turdan vazgeçilsin mi?
+  dir.e: doğuda
+  dir.n: kuzeyde
+  dir.ne: kuzeydoğuda
+  dir.nw: kuzeybatıda
+  dir.s: güneyde
+  dir.se: güneydoğuda
+  dir.sw: güneybatıda
+  dir.w: batıda
   hint.altar: 'Yıldız Sunağı: yakmak için halkasına gir, sonra 3 ödülden birini seç ve Yıldız Işığı kazan'
   hint.boss: 'Bir boss çıktı: hareket etmeye devam et, onu yenersen sandık kazanırsın'
-  hint.clash: 'Silahlar çarpışınca birbirinden seker'
-  hint.final: 'Yıldız Işığın ne kadar çoksa Tutulma Devi''ne o kadar sert vurursun'
+  hint.clash: Silahlar çarpışınca birbirinden seker
+  hint.final: Yıldız Işığın ne kadar çoksa Tutulma Devi'ne o kadar sert vurursun
   hint.lowhp: 'Canın az: canavarlardan kaç ve bir Şifa İksiri bul'
-  hint.move.keys: 'Silahların yakındaki canavarlara kendiliğinden saldırır'
-  hint.move.touch: 'Hareket için ekranın solunda sürükle; silahların kendiliğinden saldırır'
-  hint.objective: 'Turkuaz oku takip et, görevleri tamamla ve uzak bölgelere ulaş'
+  hint.move.keys: Silahların yakındaki canavarlara kendiliğinden saldırır
+  hint.move.touch: Hareket için ekranın solunda sürükle; silahların kendiliğinden saldırır
+  hint.objective: Turkuaz oku takip et, görevleri tamamla ve uzak bölgelere ulaş
   hint.pickup.box: 'Sandık: 3 ödülden birini seç'
   hint.pickup.candy: 'Rün Parçası: rün göstergesini doldur, rastgele bir silahın güçlensin'
   hint.pickup.guard: 'Koruma Arması: daha az hasar alırsın'
@@ -75,149 +75,149 @@ strings:
   hint.pickup.swift: 'Tüy Çizmeler: daha hızlı hareket edersin'
   hint.pickup.vigor: 'Can Muskası: azami canını artırır'
   hint.pickup.weapon: 'Silah bulundu: al ya da elindekini güçlendir'
-  hint.rival: 'Diğer öğrencilerin silahları da sana zarar verir; onları yen, ganimet kap'
-  hint.tier: 'Başlangıçtan uzaklaştıkça canavarlar güçlenir, ödüller iyileşir'
+  hint.rival: Diğer öğrencilerin silahları da sana zarar verir; onları yen, ganimet kap
+  hint.tier: Başlangıçtan uzaklaştıkça canavarlar güçlenir, ödüller iyileşir
   hint.vault: 'Mühürlü Mahzen: açmak için elit muhafızını yen'
   hud.area: '{area} · Tehlike {tier}'
-  hud.arrow: 'Görev {dir}, {dist} uzakta'
-  hud.board.collapse: 'Sıralamayı daralt'
-  hud.board.expand: 'Sıralamayı genişlet'
-  hud.dash: 'Atılma'
-  hud.dashKey: 'Boşluk'
-  hud.final: 'Tutulma Devi {time} sonra geliyor'
+  hud.arrow: Görev {dir}, {dist} uzakta
+  hud.board.collapse: Sıralamayı daralt
+  hud.board.expand: Sıralamayı genişlet
+  hud.dash: Atılma
+  hud.dashKey: Boşluk
+  hud.final: Tutulma Devi {time} sonra geliyor
   hud.hint: 'WASD / ok tuşları: hareket'
-  hud.hp: 'Can {hp}/{max}'
-  hud.kills: 'Yenilen {kills}'
-  hud.level: 'Sv. {level}'
+  hud.hp: Can {hp}/{max}
+  hud.kills: Yenilen {kills}
+  hud.level: Sv. {level}
   hud.map: 'Mini harita: {items}'
-  hud.map.boss: 'Boss {name}, {dir}, {dist} uzakta'
-  hud.map.collapse: 'Mini haritayı daralt'
-  hud.map.even: 'denk'
-  hud.map.expand: 'Mini haritayı genişlet'
+  hud.map.boss: Boss {name}, {dir}, {dist} uzakta
+  hud.map.collapse: Mini haritayı daralt
+  hud.map.even: denk
+  hud.map.expand: Mini haritayı genişlet
   hud.map.landmark: '{name}, {dir}, {dist} uzakta'
-  hud.map.none: 'Yakında öğrenci ya da boss yok'
-  hud.map.rival: 'En yakın öğrenci {name} ({standing}), {dir}, {dist} uzakta'
+  hud.map.none: Yakında öğrenci ya da boss yok
+  hud.map.rival: En yakın öğrenci {name} ({standing}), {dir}, {dist} uzakta
   hud.map.sep: '; '
-  hud.map.stronger: 'senden güçlü'
-  hud.map.weaker: 'senden zayıf'
-  hud.objective: 'Görev {n}/{total} · {text}'
-  hud.objectiveDone: 'Tüm görevler bitti · {area} bölgesini keşfet'
-  hud.objectiveWait: 'Sonraki görev {time} sonra'
-  hud.pause: 'Duraklat'
-  hud.power: 'Güç {power}/{recommended} · Yıldız Işığı {starlight}/{need}'
+  hud.map.stronger: senden güçlü
+  hud.map.weaker: senden zayıf
+  hud.objective: Görev {n}/{total} · {text}
+  hud.objectiveDone: Tüm görevler bitti · {area} bölgesini keşfet
+  hud.objectiveWait: Sonraki görev {time} sonra
+  hud.pause: Duraklat
+  hud.power: Güç {power}/{recommended} · Yıldız Işığı {starlight}/{need}
   hud.row: '{rank}. {name} {score}'
-  hud.run: 'Sınav {time} / {total}'
-  hud.settings: 'Ayarlar'
+  hud.run: Sınav {time} / {total}
+  hud.settings: Ayarlar
   hud.timer: '{time}'
   hud.weapon: '{weapon} Sv. {level}'
-  landmark.altar: 'Yıldız Sunağı'
-  landmark.vault: 'Mühürlü Mahzen'
-  language.system: 'Sistem dili'
-  language.title: 'Dil'
-  monster.bigblob: 'Dev Gölge Balçığı'
-  monster.blob: 'Gölge Balçığı'
-  monster.colossus: 'Tutulma Devi'
-  monster.jelly: 'Kanatlı Cin'
-  monster.phantom: 'Hortlak Lordu'
-  monster.puff: 'Hayalet'
-  monster.shroom: 'Rün Golemi'
-  objective.altar: 'Yıldız Sunağı''nı yak'
+  landmark.altar: Yıldız Sunağı
+  landmark.vault: Mühürlü Mahzen
+  language.system: Sistem dili
+  language.title: Dil
+  monster.bigblob: Dev Gölge Balçığı
+  monster.blob: Gölge Balçığı
+  monster.colossus: Tutulma Devi
+  monster.jelly: Kanatlı Cin
+  monster.phantom: Hortlak Lordu
+  monster.puff: Hayalet
+  monster.shroom: Rün Golemi
+  objective.altar: Yıldız Sunağı'nı yak
   objective.altarIn: '{area}: Yıldız Sunağı''nı yak'
-  objective.elite: 'Bir elit düşmanı yen'
+  objective.elite: Bir elit düşmanı yen
   objective.reach: '{area} bölgesine ulaş'
-  objective.vault: 'Mühürlü Mahzen''i aç'
+  objective.vault: Mühürlü Mahzen'i aç
   objective.vaultIn: '{area}: Mühürlü Mahzen''i aç'
   offer.card: '{name}, {change}, {effect}'
-  offer.count: 'Sayı {from} → {to}'
-  offer.damage: 'Hasar {from} → {to}'
-  offer.heal: '+{hp}'
-  offer.healEffect: 'Can yeniler'
-  offer.healName: 'İyileşme'
-  offer.level: 'Sv. {from} → {to}'
-  offer.new: 'Yeni silah'
-  offer.stack: 'x{from} → x{to}'
-  offer.title: 'Bir ödül seç'
-  offer.weapon.bubble: 'Büyük, yavaş, güçlü geri iten küreler'
-  offer.weapon.lolly: 'Yavaş ama yüksek hasarlı ağır vuruşlar'
-  offer.weapon.star: 'Yakında hızla dönen bıçaklar'
-  offer.weapon.yoyo: 'Açılıp kapanarak etrafını süpürür'
-  offer.weapon.zap: 'Düşmanları zincirleme şimşekle çarpar'
-  passive.guard: 'Alınan hasar −%{percent}'
-  passive.regen: 'Yenilenme {amount}/sn'
-  passive.swift: 'Hız +%{percent}'
-  passive.vigor: 'Azami can +{amount}'
-  pause.build: 'Bu Turun Donanımı'
-  pause.quit: 'Ana Menüye Dön'
-  pause.resume: 'Devam Et'
-  pause.settings: 'Ayarlar'
-  pause.title: 'Duraklatıldı'
-  pickup.guard: 'Koruma Arması'
-  pickup.haste: 'Rüzgâr Rozeti'
-  pickup.might: 'Güç Kristali'
-  pickup.multi: 'İkiz Yıldız Tılsımı'
-  pickup.reach: 'Geniş Halka'
-  pickup.regen: 'Yenilenme Yaprağı'
-  pickup.swift: 'Tüy Çizmeler'
-  pickup.vigor: 'Can Muskası'
+  offer.count: Sayı {from} → {to}
+  offer.damage: Hasar {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: Can yeniler
+  offer.healName: İyileşme
+  offer.level: Sv. {from} → {to}
+  offer.new: Yeni silah
+  offer.stack: x{from} → x{to}
+  offer.title: Bir ödül seç
+  offer.weapon.bubble: Büyük, yavaş, güçlü geri iten küreler
+  offer.weapon.lolly: Yavaş ama yüksek hasarlı ağır vuruşlar
+  offer.weapon.star: Yakında hızla dönen bıçaklar
+  offer.weapon.yoyo: Açılıp kapanarak etrafını süpürür
+  offer.weapon.zap: Düşmanları zincirleme şimşekle çarpar
+  passive.guard: Alınan hasar −%{percent}
+  passive.regen: Yenilenme {amount}/sn
+  passive.swift: Hız +%{percent}
+  passive.vigor: Azami can +{amount}
+  pause.build: Bu Turun Donanımı
+  pause.quit: Ana Menüye Dön
+  pause.resume: Devam Et
+  pause.settings: Ayarlar
+  pause.title: Duraklatıldı
+  pickup.guard: Koruma Arması
+  pickup.haste: Rüzgâr Rozeti
+  pickup.might: Güç Kristali
+  pickup.multi: İkiz Yıldız Tılsımı
+  pickup.reach: Geniş Halka
+  pickup.regen: Yenilenme Yaprağı
+  pickup.swift: Tüy Çizmeler
+  pickup.vigor: Can Muskası
   popup.new: 'Alındı: {weapon}'
-  popup.objective: 'Görev tamam!'
-  popup.shard: 'Rün {have}/{need}'
-  popup.starlight: 'Yıldız Işığı ×{count}'
-  result.best: 'En iyi {score} · {diff} kaldı'
+  popup.objective: Görev tamam!
+  popup.shard: Rün {have}/{need}
+  popup.starlight: Yıldız Işığı ×{count}
+  result.best: En iyi {score} · {diff} kaldı
   result.bestCleared: 'En iyi: tamamlandı, {score} puan'
-  result.bestPlain: 'En iyi {score} puan'
-  result.build: 'Bu Turun Donanımı'
-  result.clearTime: 'Bitirme süresi {time}'
-  result.cleared: 'Sınav Tamamlandı'
-  result.home: 'Ana Menüye Dön'
+  result.bestPlain: En iyi {score} puan
+  result.build: Bu Turun Donanımı
+  result.clearTime: Bitirme süresi {time}
+  result.cleared: Sınav Tamamlandı
+  result.home: Ana Menüye Dön
   result.killer: 'Seni yenen: {name}'
-  result.kills: 'Yenilen canavar {kills}'
-  result.knockouts: 'Yenilen öğrenci {knockouts}'
-  result.newBest: 'Yeni rekor!'
-  result.newBestBy: 'Yeni rekor! Öncekinden {diff} fazla'
+  result.kills: Yenilen canavar {kills}
+  result.knockouts: Yenilen öğrenci {knockouts}
+  result.newBest: Yeni rekor!
+  result.newBestBy: Yeni rekor! Öncekinden {diff} fazla
   result.rank: 'Sıra #{rank} / {of}'
-  result.retry: 'Tekrar Oyna'
-  result.score: 'Puan {score}'
+  result.retry: Tekrar Oyna
+  result.score: Puan {score}
   result.slain: 'Yendiğin: {name}'
   result.tier: 'En uzak: {area}, Tehlike {tier}'
-  result.time: 'Hayatta kalma {time}'
-  result.title: 'Tur Bitti'
-  settings.back: 'Geri'
+  result.time: Hayatta kalma {time}
+  result.title: Tur Bitti
+  settings.back: Geri
   settings.haptics: 'Titreşim: {state}'
   settings.language: 'Dil: {name}'
   settings.motion: 'Hareketi azalt: {state}'
-  settings.music: 'Müzik'
-  settings.off: 'Kapalı'
-  settings.on: 'Açık'
-  settings.sound: 'Ses efektleri'
-  settings.title: 'Ayarlar'
+  settings.music: Müzik
+  settings.off: Kapalı
+  settings.on: Açık
+  settings.sound: Ses efektleri
+  settings.title: Ayarlar
   settings.volume: '{name} %{percent}'
-  tip.damage: 'Hasar {damage} · Sayı {count}'
+  tip.damage: Hasar {damage} · Sayı {count}
   tip.name: '{weapon}  Sv. {level}'
-  tip.orbit: 'Yörünge {radius} · Geri itme {knockback}'
-  tip.zap: 'Şimşek {damage} · Menzil {range}'
-  title.best: 'En iyi {score} puan · {time}'
+  tip.orbit: Yörünge {radius} · Geri itme {knockback}
+  tip.zap: Şimşek {damage} · Menzil {range}
+  title.best: En iyi {score} puan · {time}
   title.bestCleared: 'En iyi: tamamlandı, {score} puan · {time}'
-  title.loading: 'Yükleniyor %{percent}'
-  title.loadingName: 'Yükleniyor'
-  title.more: 'Sonra {scores}'
-  title.name: 'Orbit Academy'
-  title.none: 'Henüz kayıt yok'
-  title.retry: 'Yüklenemedi · Tekrar denemek için dokun'
-  title.settings: 'Ayarlar'
-  title.start: 'Maceraya Başla'
-  title.subtitle: 'Büyü Akademisinde Hayatta Kal'
-  touch.move: 'Hareket çubuğu'
-  weapon.bubble: 'Gizem Küresi'
-  weapon.lolly: 'Büyü Kitabı'
-  weapon.star: 'Yıldız Bıçağı'
-  weapon.yoyo: 'Kasırga Çarkı'
-  weapon.zap: 'Fırtına Kristali'
-  you: 'Sen'
+  title.loading: Yükleniyor %{percent}
+  title.loadingName: Yükleniyor
+  title.more: Sonra {scores}
+  title.name: Orbit Academy
+  title.none: Henüz kayıt yok
+  title.retry: Yüklenemedi · Tekrar denemek için dokun
+  title.settings: Ayarlar
+  title.start: Maceraya Başla
+  title.subtitle: Büyü Akademisinde Hayatta Kal
+  touch.move: Hareket çubuğu
+  weapon.bubble: Gizem Küresi
+  weapon.lolly: Büyü Kitabı
+  weapon.star: Yıldız Bıçağı
+  weapon.yoyo: Kasırga Çarkı
+  weapon.zap: Fırtına Kristali
+  you: Sen
 plurals:
   hud.dashCooling:
-    one: 'Atılma · {count} sn sonra hazır'
-    other: 'Atılma · {count} sn sonra hazır'
+    one: Atılma · {count} sn sonra hazır
+    other: Atılma · {count} sn sonra hazır
   hud.magnet:
-    one: 'Mıknatıs Tılsımı · {count} sn kaldı'
-    other: 'Mıknatıs Tılsımı · {count} sn kaldı'
+    one: Mıknatıs Tılsımı · {count} sn kaldı
+    other: Mıknatıs Tılsımı · {count} sn kaldı

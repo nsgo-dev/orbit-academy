@@ -2,66 +2,66 @@
 version: 1
 locale: vi
 strings:
-  area.courtyard: 'Sân Học Viện'
-  area.forest: 'Rừng Phép Thuật'
-  area.ruins: 'Tàn Tích Pha Lê'
-  banner.final: 'Thử thách cuối · {name}'
-  banner.victory: 'Vượt thử thách!'
-  banner.warning: 'Cảnh báo · {name} sắp đến'
-  boost.count: 'Số lượng +{count}'
-  boost.damage: 'Sát thương +{percent}%'
-  boost.reach: 'Tầm +{percent}%'
-  boost.speed: 'Tốc quay +{percent}%'
-  bot.anan: 'Anan'
-  bot.aura: 'Aura'
-  bot.cici: 'Cici'
-  bot.didi: 'Didi'
-  bot.eileen: 'Eileen'
-  bot.eve: 'Eve'
-  bot.fifi: 'Fifi'
-  bot.fio: 'Fio'
-  bot.kali: 'Kali'
-  bot.kane: 'Kane'
-  bot.keke: 'Coco'
-  bot.kiki: 'Kiki'
-  bot.lala: 'Lala'
-  bot.lia: 'Lia'
-  bot.light: 'Light'
-  bot.lolo: 'Lolo'
-  bot.loran: 'Loran'
-  bot.lulu: 'Lulu'
-  bot.mira: 'Mira'
-  bot.nana: 'Nana'
-  bot.nini: 'Nini'
-  bot.nox: 'Nox'
-  bot.rain: 'Rain'
-  bot.selene: 'Selene'
-  bot.sera: 'Sera'
-  bot.thea: 'Thea'
-  bot.titi: 'Titi'
-  bot.vin: 'Vin'
-  bot.vivi: 'Vivi'
-  bot.yiyi: 'Ivy'
-  confirm.body: 'Lượt này sẽ không tính vào kỷ lục'
-  confirm.cancel: 'Chơi tiếp'
-  confirm.quit: 'Bỏ cuộc'
-  confirm.title: 'Bỏ lượt này?'
-  dir.e: 'đông'
-  dir.n: 'bắc'
-  dir.ne: 'đông bắc'
-  dir.nw: 'tây bắc'
-  dir.s: 'nam'
-  dir.se: 'đông nam'
-  dir.sw: 'tây nam'
-  dir.w: 'tây'
+  area.courtyard: Sân Học Viện
+  area.forest: Rừng Phép Thuật
+  area.ruins: Tàn Tích Pha Lê
+  banner.final: Thử thách cuối · {name}
+  banner.victory: Vượt thử thách!
+  banner.warning: Cảnh báo · {name} sắp đến
+  boost.count: Số lượng +{count}
+  boost.damage: Sát thương +{percent}%
+  boost.reach: Tầm +{percent}%
+  boost.speed: Tốc quay +{percent}%
+  bot.anan: Anan
+  bot.aura: Aura
+  bot.cici: Cici
+  bot.didi: Didi
+  bot.eileen: Eileen
+  bot.eve: Eve
+  bot.fifi: Fifi
+  bot.fio: Fio
+  bot.kali: Kali
+  bot.kane: Kane
+  bot.keke: Coco
+  bot.kiki: Kiki
+  bot.lala: Lala
+  bot.lia: Lia
+  bot.light: Light
+  bot.lolo: Lolo
+  bot.loran: Loran
+  bot.lulu: Lulu
+  bot.mira: Mira
+  bot.nana: Nana
+  bot.nini: Nini
+  bot.nox: Nox
+  bot.rain: Rain
+  bot.selene: Selene
+  bot.sera: Sera
+  bot.thea: Thea
+  bot.titi: Titi
+  bot.vin: Vin
+  bot.vivi: Vivi
+  bot.yiyi: Ivy
+  confirm.body: Lượt này sẽ không tính vào kỷ lục
+  confirm.cancel: Chơi tiếp
+  confirm.quit: Bỏ cuộc
+  confirm.title: Bỏ lượt này?
+  dir.e: đông
+  dir.n: bắc
+  dir.ne: đông bắc
+  dir.nw: tây bắc
+  dir.s: nam
+  dir.se: đông nam
+  dir.sw: tây nam
+  dir.w: tây
   hint.altar: 'Tế Đàn Sao: đứng trong vòng sáng để thắp, rồi chọn 1 trong 3 và nhận Tinh Quang'
   hint.boss: 'Trùm xuất hiện: liên tục di chuyển, hạ nó để nhận rương'
-  hint.clash: 'Vũ khí va nhau sẽ bật ra'
-  hint.final: 'Càng nhiều Tinh Quang, càng đánh mạnh Cự Thần Nhật Thực'
+  hint.clash: Vũ khí va nhau sẽ bật ra
+  hint.final: Càng nhiều Tinh Quang, càng đánh mạnh Cự Thần Nhật Thực
   hint.lowhp: 'Sắp hết máu: né quái và tìm Bình Hồi Máu'
-  hint.move.keys: 'Vũ khí tự tấn công quái ở gần'
-  hint.move.touch: 'Kéo ở nửa trái màn hình để di chuyển; vũ khí tự tấn công'
-  hint.objective: 'Theo mũi tên xanh để hoàn thành mục tiêu và tiến xa hơn'
+  hint.move.keys: Vũ khí tự tấn công quái ở gần
+  hint.move.touch: Kéo ở nửa trái màn hình để di chuyển; vũ khí tự tấn công
+  hint.objective: Theo mũi tên xanh để hoàn thành mục tiêu và tiến xa hơn
   hint.pickup.box: 'Rương: chọn 1 trong 3 phần thưởng'
   hint.pickup.candy: 'Mảnh Phù Văn: đầy thanh phù văn để nâng cấp ngẫu nhiên 1 vũ khí'
   hint.pickup.guard: 'Huy Hiệu Hộ Vệ: giảm sát thương nhận vào'
@@ -75,147 +75,147 @@ strings:
   hint.pickup.swift: 'Giày Lông Vũ: chạy nhanh hơn'
   hint.pickup.vigor: 'Bùa Sinh Mệnh: tăng máu tối đa'
   hint.pickup.weapon: 'Có vũ khí: nhặt mới, hoặc nâng cấp cái đang có'
-  hint.rival: 'Vũ khí của học viên khác cũng gây sát thương; hạ họ để nhận vật phẩm'
-  hint.tier: 'Càng xa điểm xuất phát, quái càng mạnh và thưởng càng tốt'
+  hint.rival: Vũ khí của học viên khác cũng gây sát thương; hạ họ để nhận vật phẩm
+  hint.tier: Càng xa điểm xuất phát, quái càng mạnh và thưởng càng tốt
   hint.vault: 'Kho Phong Ấn: hạ tinh anh canh giữ để mở'
   hud.area: '{area} · Nguy hiểm {tier}'
-  hud.arrow: 'Mục tiêu hướng {dir}, cách {dist}'
-  hud.board.collapse: 'Thu gọn bảng xếp hạng'
-  hud.board.expand: 'Mở bảng xếp hạng'
-  hud.dash: 'Lướt'
-  hud.dashKey: 'Space'
-  hud.final: 'Cự Thần Nhật Thực đến sau {time}'
-  hud.hint: 'WASD / mũi tên để di chuyển'
-  hud.hp: 'Máu {hp}/{max}'
-  hud.kills: 'Hạ {kills}'
-  hud.level: 'Lv{level}'
+  hud.arrow: Mục tiêu hướng {dir}, cách {dist}
+  hud.board.collapse: Thu gọn bảng xếp hạng
+  hud.board.expand: Mở bảng xếp hạng
+  hud.dash: Lướt
+  hud.dashKey: Space
+  hud.final: Cự Thần Nhật Thực đến sau {time}
+  hud.hint: WASD / mũi tên để di chuyển
+  hud.hp: Máu {hp}/{max}
+  hud.kills: Hạ {kills}
+  hud.level: Lv{level}
   hud.map: 'Bản đồ nhỏ: {items}'
-  hud.map.boss: 'Trùm {name}, hướng {dir}, cách {dist}'
-  hud.map.collapse: 'Thu gọn bản đồ nhỏ'
-  hud.map.even: 'ngang sức'
-  hud.map.expand: 'Mở bản đồ nhỏ'
+  hud.map.boss: Trùm {name}, hướng {dir}, cách {dist}
+  hud.map.collapse: Thu gọn bản đồ nhỏ
+  hud.map.even: ngang sức
+  hud.map.expand: Mở bản đồ nhỏ
   hud.map.landmark: '{name}, hướng {dir}, cách {dist}'
-  hud.map.none: 'Không có bạn học hay trùm ở gần'
-  hud.map.rival: 'Bạn học gần nhất {name} ({standing}), hướng {dir}, cách {dist}'
+  hud.map.none: Không có bạn học hay trùm ở gần
+  hud.map.rival: Bạn học gần nhất {name} ({standing}), hướng {dir}, cách {dist}
   hud.map.sep: '; '
-  hud.map.stronger: 'mạnh hơn bạn'
-  hud.map.weaker: 'yếu hơn bạn'
-  hud.objective: 'Mục tiêu {n}/{total} · {text}'
-  hud.objectiveDone: 'Xong mọi mục tiêu · Khám phá {area}'
-  hud.objectiveWait: 'Mục tiêu kế tiếp sau {time}'
-  hud.pause: 'Tạm dừng'
-  hud.power: 'Lực {power}/{recommended} · Tinh Quang {starlight}/{need}'
+  hud.map.stronger: mạnh hơn bạn
+  hud.map.weaker: yếu hơn bạn
+  hud.objective: Mục tiêu {n}/{total} · {text}
+  hud.objectiveDone: Xong mọi mục tiêu · Khám phá {area}
+  hud.objectiveWait: Mục tiêu kế tiếp sau {time}
+  hud.pause: Tạm dừng
+  hud.power: Lực {power}/{recommended} · Tinh Quang {starlight}/{need}
   hud.row: '{rank}. {name} {score}'
-  hud.run: 'Thử thách {time} / {total}'
-  hud.settings: 'Cài đặt'
+  hud.run: Thử thách {time} / {total}
+  hud.settings: Cài đặt
   hud.timer: '{time}'
   hud.weapon: '{weapon} Lv{level}'
-  landmark.altar: 'Tế Đàn Sao'
-  landmark.vault: 'Kho Phong Ấn'
-  language.system: 'Theo hệ thống'
-  language.title: 'Ngôn ngữ'
-  monster.bigblob: 'Slime Bóng Tối Khổng Lồ'
-  monster.blob: 'Slime Bóng Tối'
-  monster.colossus: 'Cự Thần Nhật Thực'
-  monster.jelly: 'Tiểu Quỷ Cánh'
-  monster.phantom: 'Chúa Tể U Minh'
-  monster.puff: 'Bóng Ma'
-  monster.shroom: 'Golem Phù Văn'
-  objective.altar: 'Thắp Tế Đàn Sao'
-  objective.altarIn: 'Thắp Tế Đàn Sao ở {area}'
-  objective.elite: 'Hạ một tinh anh'
-  objective.reach: 'Đến {area}'
-  objective.vault: 'Mở Kho Phong Ấn'
-  objective.vaultIn: 'Mở Kho Phong Ấn ở {area}'
+  landmark.altar: Tế Đàn Sao
+  landmark.vault: Kho Phong Ấn
+  language.system: Theo hệ thống
+  language.title: Ngôn ngữ
+  monster.bigblob: Slime Bóng Tối Khổng Lồ
+  monster.blob: Slime Bóng Tối
+  monster.colossus: Cự Thần Nhật Thực
+  monster.jelly: Tiểu Quỷ Cánh
+  monster.phantom: Chúa Tể U Minh
+  monster.puff: Bóng Ma
+  monster.shroom: Golem Phù Văn
+  objective.altar: Thắp Tế Đàn Sao
+  objective.altarIn: Thắp Tế Đàn Sao ở {area}
+  objective.elite: Hạ một tinh anh
+  objective.reach: Đến {area}
+  objective.vault: Mở Kho Phong Ấn
+  objective.vaultIn: Mở Kho Phong Ấn ở {area}
   offer.card: '{name}, {change}, {effect}'
-  offer.count: 'Số lượng {from} → {to}'
-  offer.damage: 'Sát thương {from} → {to}'
-  offer.heal: '+{hp}'
-  offer.healEffect: 'Hồi máu'
-  offer.healName: 'Hồi phục'
-  offer.level: 'Lv{from} → Lv{to}'
-  offer.new: 'Vũ khí mới'
-  offer.stack: 'x{from} → x{to}'
-  offer.title: 'Chọn phần thưởng'
-  offer.weapon.bubble: 'Cầu lớn quay chậm, đẩy lùi mạnh'
-  offer.weapon.lolly: 'Đòn chậm và nặng, sát thương cao'
-  offer.weapon.star: 'Lưỡi kiếm quay nhanh sát người'
-  offer.weapon.yoyo: 'Vung ra thu vào, quét quanh bạn'
-  offer.weapon.zap: 'Giật sét lan sang nhiều kẻ địch'
-  passive.guard: 'Sát thương nhận −{percent}%'
-  passive.regen: 'Hồi {amount}/giây'
-  passive.swift: 'Tốc độ +{percent}%'
-  passive.vigor: 'Máu tối đa +{amount}'
-  pause.build: 'Trang bị lượt này'
-  pause.quit: 'Về màn hình chính'
-  pause.resume: 'Tiếp tục'
-  pause.settings: 'Cài đặt'
-  pause.title: 'Tạm dừng'
-  pickup.guard: 'Huy Hiệu Hộ Vệ'
-  pickup.haste: 'Huy Hiệu Gió'
-  pickup.might: 'Pha Lê Sức Mạnh'
-  pickup.multi: 'Bùa Song Tinh'
-  pickup.reach: 'Vòng Mở Rộng'
-  pickup.regen: 'Lá Hồi Sinh'
-  pickup.swift: 'Giày Lông Vũ'
-  pickup.vigor: 'Bùa Sinh Mệnh'
-  popup.new: 'Nhận {weapon}'
-  popup.objective: 'Hoàn thành mục tiêu!'
-  popup.shard: 'Phù văn {have}/{need}'
-  popup.starlight: 'Tinh Quang ×{count}'
-  result.best: 'Kỷ lục {score} · còn thiếu {diff}'
+  offer.count: Số lượng {from} → {to}
+  offer.damage: Sát thương {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: Hồi máu
+  offer.healName: Hồi phục
+  offer.level: Lv{from} → Lv{to}
+  offer.new: Vũ khí mới
+  offer.stack: x{from} → x{to}
+  offer.title: Chọn phần thưởng
+  offer.weapon.bubble: Cầu lớn quay chậm, đẩy lùi mạnh
+  offer.weapon.lolly: Đòn chậm và nặng, sát thương cao
+  offer.weapon.star: Lưỡi kiếm quay nhanh sát người
+  offer.weapon.yoyo: Vung ra thu vào, quét quanh bạn
+  offer.weapon.zap: Giật sét lan sang nhiều kẻ địch
+  passive.guard: Sát thương nhận −{percent}%
+  passive.regen: Hồi {amount}/giây
+  passive.swift: Tốc độ +{percent}%
+  passive.vigor: Máu tối đa +{amount}
+  pause.build: Trang bị lượt này
+  pause.quit: Về màn hình chính
+  pause.resume: Tiếp tục
+  pause.settings: Cài đặt
+  pause.title: Tạm dừng
+  pickup.guard: Huy Hiệu Hộ Vệ
+  pickup.haste: Huy Hiệu Gió
+  pickup.might: Pha Lê Sức Mạnh
+  pickup.multi: Bùa Song Tinh
+  pickup.reach: Vòng Mở Rộng
+  pickup.regen: Lá Hồi Sinh
+  pickup.swift: Giày Lông Vũ
+  pickup.vigor: Bùa Sinh Mệnh
+  popup.new: Nhận {weapon}
+  popup.objective: Hoàn thành mục tiêu!
+  popup.shard: Phù văn {have}/{need}
+  popup.starlight: Tinh Quang ×{count}
+  result.best: Kỷ lục {score} · còn thiếu {diff}
   result.bestCleared: 'Kỷ lục: đã vượt, {score} điểm'
-  result.bestPlain: 'Kỷ lục {score} điểm'
-  result.build: 'Trang bị lượt này'
-  result.clearTime: 'Thời gian vượt {time}'
-  result.cleared: 'Vượt thử thách'
-  result.home: 'Về màn hình chính'
-  result.killer: 'Bị {name} hạ gục'
-  result.kills: 'Quái bị hạ {kills}'
-  result.knockouts: 'Bạn học bị hạ {knockouts}'
-  result.newBest: 'Kỷ lục mới!'
-  result.newBestBy: 'Kỷ lục mới! Hơn cũ {diff}'
+  result.bestPlain: Kỷ lục {score} điểm
+  result.build: Trang bị lượt này
+  result.clearTime: Thời gian vượt {time}
+  result.cleared: Vượt thử thách
+  result.home: Về màn hình chính
+  result.killer: Bị {name} hạ gục
+  result.kills: Quái bị hạ {kills}
+  result.knockouts: Bạn học bị hạ {knockouts}
+  result.newBest: Kỷ lục mới!
+  result.newBestBy: Kỷ lục mới! Hơn cũ {diff}
   result.rank: 'Hạng #{rank} / {of}'
-  result.retry: 'Chơi lại'
-  result.score: 'Điểm {score}'
-  result.slain: 'Bạn đã hạ {name}'
+  result.retry: Chơi lại
+  result.score: Điểm {score}
+  result.slain: Bạn đã hạ {name}
   result.tier: 'Xa nhất: {area}, Nguy hiểm {tier}'
-  result.time: 'Sống sót {time}'
-  result.title: 'Kết thúc'
-  settings.back: 'Quay lại'
+  result.time: Sống sót {time}
+  result.title: Kết thúc
+  settings.back: Quay lại
   settings.haptics: 'Rung: {state}'
   settings.language: 'Ngôn ngữ: {name}'
   settings.motion: 'Giảm chuyển động: {state}'
-  settings.music: 'Nhạc'
-  settings.off: 'Tắt'
-  settings.on: 'Bật'
-  settings.sound: 'Âm thanh'
-  settings.title: 'Cài đặt'
+  settings.music: Nhạc
+  settings.off: Tắt
+  settings.on: Bật
+  settings.sound: Âm thanh
+  settings.title: Cài đặt
   settings.volume: '{name} {percent}%'
-  tip.damage: 'Sát thương {damage} · Số lượng {count}'
+  tip.damage: Sát thương {damage} · Số lượng {count}
   tip.name: '{weapon}  Lv{level}'
-  tip.orbit: 'Quỹ đạo {radius} · Đẩy lùi {knockback}'
-  tip.zap: 'Sét {damage} · Tầm {range}'
-  title.best: 'Kỷ lục {score} điểm · {time}'
+  tip.orbit: Quỹ đạo {radius} · Đẩy lùi {knockback}
+  tip.zap: Sét {damage} · Tầm {range}
+  title.best: Kỷ lục {score} điểm · {time}
   title.bestCleared: 'Kỷ lục: đã vượt, {score} điểm · {time}'
-  title.loading: 'Đang tải {percent}%'
-  title.loadingName: 'Đang tải'
-  title.more: 'Tiếp theo {scores}'
-  title.name: 'Orbit Academy'
-  title.none: 'Chưa có kỷ lục'
-  title.retry: 'Tải thất bại · Chạm để thử lại'
-  title.settings: 'Cài đặt'
-  title.start: 'Bắt đầu phiêu lưu'
-  title.subtitle: 'Sinh tồn Học viện Phép thuật'
-  touch.move: 'Cần di chuyển'
-  weapon.bubble: 'Pháp Cầu'
-  weapon.lolly: 'Ma Thư'
-  weapon.star: 'Tinh Kiếm'
-  weapon.yoyo: 'Hồi Luân'
-  weapon.zap: 'Lôi Tinh'
-  you: 'Bạn'
+  title.loading: Đang tải {percent}%
+  title.loadingName: Đang tải
+  title.more: Tiếp theo {scores}
+  title.name: Orbit Academy
+  title.none: Chưa có kỷ lục
+  title.retry: Tải thất bại · Chạm để thử lại
+  title.settings: Cài đặt
+  title.start: Bắt đầu phiêu lưu
+  title.subtitle: Sinh tồn Học viện Phép thuật
+  touch.move: Cần di chuyển
+  weapon.bubble: Pháp Cầu
+  weapon.lolly: Ma Thư
+  weapon.star: Tinh Kiếm
+  weapon.yoyo: Hồi Luân
+  weapon.zap: Lôi Tinh
+  you: Bạn
 plurals:
   hud.dashCooling:
-    other: 'Lướt · sẵn sàng sau {count} giây'
+    other: Lướt · sẵn sàng sau {count} giây
   hud.magnet:
-    other: 'Bùa Hút · còn {count} giây'
+    other: Bùa Hút · còn {count} giây

@@ -19,7 +19,7 @@ import (
 )
 
 // sourceTable returns the English string table, which every other language's must match.
-func sourceTable(t *testing.T, cat *l10n.Catalog) l10n.StringTable {
+func sourceTable(t *testing.T, cat *l10n.Catalog) *l10n.StringTable {
 	t.Helper()
 	table, ok := cat.StringTable(sourceLocale)
 	if !ok || len(table.Strings) == 0 {
@@ -66,7 +66,7 @@ func TestStringTablesMatchTheSource(t *testing.T) {
 					t.Errorf("plural %s is missing", key)
 					continue
 				}
-				for c := range pluralCategoryCount {
+				for c := range l10n.PluralCategory(pluralCategoryCount) {
 					text := pluralForm(got, c)
 					if !slices.Contains(want, c) {
 						if text != "" {

@@ -2,66 +2,66 @@
 version: 1
 locale: pt-BR
 strings:
-  area.courtyard: 'Pátio da Academia'
-  area.forest: 'Floresta Encantada'
-  area.ruins: 'Ruínas de Cristal'
-  banner.final: 'Desafio final · {name}'
-  banner.victory: 'Desafio concluído!'
-  banner.warning: 'Alerta · {name} se aproxima'
-  boost.count: 'Quantidade +{count}'
-  boost.damage: 'Dano +{percent}%'
-  boost.reach: 'Alcance +{percent}%'
-  boost.speed: 'Giro +{percent}%'
-  bot.anan: 'Anan'
-  bot.aura: 'Aura'
-  bot.cici: 'Cici'
-  bot.didi: 'Didi'
-  bot.eileen: 'Eileen'
-  bot.eve: 'Eve'
-  bot.fifi: 'Fifi'
-  bot.fio: 'Fio'
-  bot.kali: 'Kali'
-  bot.kane: 'Kane'
-  bot.keke: 'Coco'
-  bot.kiki: 'Kiki'
-  bot.lala: 'Lala'
-  bot.lia: 'Lia'
-  bot.light: 'Light'
-  bot.lolo: 'Lolo'
-  bot.loran: 'Loran'
-  bot.lulu: 'Lulu'
-  bot.mira: 'Mira'
-  bot.nana: 'Nana'
-  bot.nini: 'Nini'
-  bot.nox: 'Nox'
-  bot.rain: 'Rain'
-  bot.selene: 'Selene'
-  bot.sera: 'Sera'
-  bot.thea: 'Thea'
-  bot.titi: 'Titi'
-  bot.vin: 'Vin'
-  bot.vivi: 'Vivi'
-  bot.yiyi: 'Ivy'
-  confirm.body: 'Esta partida não conta para o seu recorde'
-  confirm.cancel: 'Continuar'
-  confirm.quit: 'Desistir'
-  confirm.title: 'Desistir desta partida?'
-  dir.e: 'a leste'
-  dir.n: 'ao norte'
-  dir.ne: 'a nordeste'
-  dir.nw: 'a noroeste'
-  dir.s: 'ao sul'
-  dir.se: 'a sudeste'
-  dir.sw: 'a sudoeste'
-  dir.w: 'a oeste'
+  area.courtyard: Pátio da Academia
+  area.forest: Floresta Encantada
+  area.ruins: Ruínas de Cristal
+  banner.final: Desafio final · {name}
+  banner.victory: Desafio concluído!
+  banner.warning: Alerta · {name} se aproxima
+  boost.count: Quantidade +{count}
+  boost.damage: Dano +{percent}%
+  boost.reach: Alcance +{percent}%
+  boost.speed: Giro +{percent}%
+  bot.anan: Anan
+  bot.aura: Aura
+  bot.cici: Cici
+  bot.didi: Didi
+  bot.eileen: Eileen
+  bot.eve: Eve
+  bot.fifi: Fifi
+  bot.fio: Fio
+  bot.kali: Kali
+  bot.kane: Kane
+  bot.keke: Coco
+  bot.kiki: Kiki
+  bot.lala: Lala
+  bot.lia: Lia
+  bot.light: Light
+  bot.lolo: Lolo
+  bot.loran: Loran
+  bot.lulu: Lulu
+  bot.mira: Mira
+  bot.nana: Nana
+  bot.nini: Nini
+  bot.nox: Nox
+  bot.rain: Rain
+  bot.selene: Selene
+  bot.sera: Sera
+  bot.thea: Thea
+  bot.titi: Titi
+  bot.vin: Vin
+  bot.vivi: Vivi
+  bot.yiyi: Ivy
+  confirm.body: Esta partida não conta para o seu recorde
+  confirm.cancel: Continuar
+  confirm.quit: Desistir
+  confirm.title: Desistir desta partida?
+  dir.e: a leste
+  dir.n: ao norte
+  dir.ne: a nordeste
+  dir.nw: a noroeste
+  dir.s: ao sul
+  dir.se: a sudeste
+  dir.sw: a sudoeste
+  dir.w: a oeste
   hint.altar: 'Altar Estelar: fique no anel para acendê-lo, escolha 1 de 3 e ganhe Luz Astral'
-  hint.boss: 'Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú'
-  hint.clash: 'As armas ricocheteiam quando se chocam'
-  hint.final: 'Quanto mais Luz Astral você tiver, mais dano causa ao Colosso do Eclipse'
+  hint.boss: Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú
+  hint.clash: As armas ricocheteiam quando se chocam
+  hint.final: Quanto mais Luz Astral você tiver, mais dano causa ao Colosso do Eclipse
   hint.lowhp: 'Vida baixa: desvie dos monstros e encontre uma Poção de Cura'
-  hint.move.keys: 'Suas armas atacam sozinhas os monstros por perto'
-  hint.move.touch: 'Arraste no lado esquerdo da tela para se mover; suas armas atacam sozinhas'
-  hint.objective: 'Siga a seta ciano para cumprir objetivos e chegar a áreas mais distantes'
+  hint.move.keys: Suas armas atacam sozinhas os monstros por perto
+  hint.move.touch: Arraste no lado esquerdo da tela para se mover; suas armas atacam sozinhas
+  hint.objective: Siga a seta ciano para cumprir objetivos e chegar a áreas mais distantes
   hint.pickup.box: 'Baú: escolha 1 de 3 recompensas'
   hint.pickup.candy: 'Fragmento Rúnico: encha a barra de runas para melhorar uma arma aleatória'
   hint.pickup.guard: 'Brasão Guardião: você recebe menos dano'
@@ -75,151 +75,151 @@ strings:
   hint.pickup.swift: 'Botas de Pena: você se move mais rápido'
   hint.pickup.vigor: 'Amuleto da Vida: aumenta sua vida máxima'
   hint.pickup.weapon: 'Arma encontrada: pegue-a ou melhore a que você já tem'
-  hint.rival: 'As armas dos colegas também ferem você; derrote-os para ganhar itens'
-  hint.tier: 'Quanto mais longe do início, mais fortes os monstros e melhores as recompensas'
+  hint.rival: As armas dos colegas também ferem você; derrote-os para ganhar itens
+  hint.tier: Quanto mais longe do início, mais fortes os monstros e melhores as recompensas
   hint.vault: 'Câmara Selada: derrote o guardião de elite para abri-la'
   hud.area: '{area} · Perigo {tier}'
-  hud.arrow: 'Objetivo {dir}, a {dist}'
-  hud.board.collapse: 'Recolher placar'
-  hud.board.expand: 'Expandir placar'
-  hud.dash: 'Investida'
-  hud.dashKey: 'Espaço'
-  hud.final: 'O Colosso do Eclipse chega em {time}'
-  hud.hint: 'WASD / setas para mover'
-  hud.hp: 'Vida {hp}/{max}'
-  hud.kills: 'Abates {kills}'
-  hud.level: 'Nv.{level}'
+  hud.arrow: Objetivo {dir}, a {dist}
+  hud.board.collapse: Recolher placar
+  hud.board.expand: Expandir placar
+  hud.dash: Investida
+  hud.dashKey: Espaço
+  hud.final: O Colosso do Eclipse chega em {time}
+  hud.hint: WASD / setas para mover
+  hud.hp: Vida {hp}/{max}
+  hud.kills: Abates {kills}
+  hud.level: Nv.{level}
   hud.map: 'Minimapa: {items}'
-  hud.map.boss: 'Chefe {name}, {dir}, a {dist}'
-  hud.map.collapse: 'Recolher minimapa'
-  hud.map.even: 'no seu nível'
-  hud.map.expand: 'Expandir minimapa'
+  hud.map.boss: Chefe {name}, {dir}, a {dist}
+  hud.map.collapse: Recolher minimapa
+  hud.map.even: no seu nível
+  hud.map.expand: Expandir minimapa
   hud.map.landmark: '{name}, {dir}, a {dist}'
-  hud.map.none: 'Nenhum colega ou chefe por perto'
+  hud.map.none: Nenhum colega ou chefe por perto
   hud.map.rival: 'Colega mais próximo: {name} ({standing}), {dir}, a {dist}'
   hud.map.sep: '; '
-  hud.map.stronger: 'mais forte que você'
-  hud.map.weaker: 'mais fraco que você'
-  hud.objective: 'Objetivo {n}/{total} · {text}'
-  hud.objectiveDone: 'Objetivos concluídos · Explore {area}'
-  hud.objectiveWait: 'Próximo objetivo em {time}'
-  hud.pause: 'Pausar'
-  hud.power: 'Poder {power}/{recommended} · Luz Astral {starlight}/{need}'
+  hud.map.stronger: mais forte que você
+  hud.map.weaker: mais fraco que você
+  hud.objective: Objetivo {n}/{total} · {text}
+  hud.objectiveDone: Objetivos concluídos · Explore {area}
+  hud.objectiveWait: Próximo objetivo em {time}
+  hud.pause: Pausar
+  hud.power: Poder {power}/{recommended} · Luz Astral {starlight}/{need}
   hud.row: '{rank}. {name} {score}'
-  hud.run: 'Desafio {time} / {total}'
-  hud.settings: 'Configurações'
+  hud.run: Desafio {time} / {total}
+  hud.settings: Configurações
   hud.timer: '{time}'
   hud.weapon: '{weapon} Nv.{level}'
-  landmark.altar: 'Altar Estelar'
-  landmark.vault: 'Câmara Selada'
-  language.system: 'Idioma do sistema'
-  language.title: 'Idioma'
-  monster.bigblob: 'Gosma Sombria Gigante'
-  monster.blob: 'Gosma Sombria'
-  monster.colossus: 'Colosso do Eclipse'
-  monster.jelly: 'Diabrete Alado'
-  monster.phantom: 'Lorde Espectral'
-  monster.puff: 'Fantasma'
-  monster.shroom: 'Golem Rúnico'
-  objective.altar: 'Acenda o Altar Estelar'
-  objective.altarIn: 'Acenda o Altar Estelar em {area}'
-  objective.elite: 'Derrote uma elite'
-  objective.reach: 'Chegue a {area}'
-  objective.vault: 'Abra a Câmara Selada'
-  objective.vaultIn: 'Abra a Câmara Selada em {area}'
+  landmark.altar: Altar Estelar
+  landmark.vault: Câmara Selada
+  language.system: Idioma do sistema
+  language.title: Idioma
+  monster.bigblob: Gosma Sombria Gigante
+  monster.blob: Gosma Sombria
+  monster.colossus: Colosso do Eclipse
+  monster.jelly: Diabrete Alado
+  monster.phantom: Lorde Espectral
+  monster.puff: Fantasma
+  monster.shroom: Golem Rúnico
+  objective.altar: Acenda o Altar Estelar
+  objective.altarIn: Acenda o Altar Estelar em {area}
+  objective.elite: Derrote uma elite
+  objective.reach: Chegue a {area}
+  objective.vault: Abra a Câmara Selada
+  objective.vaultIn: Abra a Câmara Selada em {area}
   offer.card: '{name}, {change}, {effect}'
-  offer.count: 'Quantidade {from} → {to}'
-  offer.damage: 'Dano {from} → {to}'
-  offer.heal: '+{hp}'
-  offer.healEffect: 'Recupera vida'
-  offer.healName: 'Cura'
-  offer.level: 'Nv.{from} → Nv.{to}'
-  offer.new: 'Arma nova'
-  offer.stack: 'x{from} → x{to}'
-  offer.title: 'Escolha uma recompensa'
-  offer.weapon.bubble: 'Orbes grandes e lentos que empurram forte'
-  offer.weapon.lolly: 'Golpes lentos e pesados com muito dano'
-  offer.weapon.star: 'Lâminas rápidas que giram bem perto'
-  offer.weapon.yoyo: 'Vai e volta, varrendo ao seu redor'
-  offer.weapon.zap: 'Eletrocuta inimigos com raios em cadeia'
-  passive.guard: 'Dano recebido −{percent}%'
-  passive.regen: 'Regen. {amount}/s'
-  passive.swift: 'Velocidade +{percent}%'
-  passive.vigor: 'Vida máx. +{amount}'
-  pause.build: 'Build desta partida'
-  pause.quit: 'Voltar ao início'
-  pause.resume: 'Continuar'
-  pause.settings: 'Configurações'
-  pause.title: 'Pausado'
-  pickup.guard: 'Brasão Guardião'
-  pickup.haste: 'Insígnia do Vendaval'
-  pickup.might: 'Cristal de Poder'
-  pickup.multi: 'Talismã Estrela Dupla'
-  pickup.reach: 'Anel Amplo'
-  pickup.regen: 'Folha Renovadora'
-  pickup.swift: 'Botas de Pena'
-  pickup.vigor: 'Amuleto da Vida'
+  offer.count: Quantidade {from} → {to}
+  offer.damage: Dano {from} → {to}
+  offer.heal: +{hp}
+  offer.healEffect: Recupera vida
+  offer.healName: Cura
+  offer.level: Nv.{from} → Nv.{to}
+  offer.new: Arma nova
+  offer.stack: x{from} → x{to}
+  offer.title: Escolha uma recompensa
+  offer.weapon.bubble: Orbes grandes e lentos que empurram forte
+  offer.weapon.lolly: Golpes lentos e pesados com muito dano
+  offer.weapon.star: Lâminas rápidas que giram bem perto
+  offer.weapon.yoyo: Vai e volta, varrendo ao seu redor
+  offer.weapon.zap: Eletrocuta inimigos com raios em cadeia
+  passive.guard: Dano recebido −{percent}%
+  passive.regen: Regen. {amount}/s
+  passive.swift: Velocidade +{percent}%
+  passive.vigor: Vida máx. +{amount}
+  pause.build: Build desta partida
+  pause.quit: Voltar ao início
+  pause.resume: Continuar
+  pause.settings: Configurações
+  pause.title: Pausado
+  pickup.guard: Brasão Guardião
+  pickup.haste: Insígnia do Vendaval
+  pickup.might: Cristal de Poder
+  pickup.multi: Talismã Estrela Dupla
+  pickup.reach: Anel Amplo
+  pickup.regen: Folha Renovadora
+  pickup.swift: Botas de Pena
+  pickup.vigor: Amuleto da Vida
   popup.new: 'Arma nova: {weapon}'
-  popup.objective: 'Objetivo concluído!'
-  popup.shard: 'Runas {have}/{need}'
-  popup.starlight: 'Luz Astral ×{count}'
-  result.best: 'Recorde {score} · faltam {diff}'
+  popup.objective: Objetivo concluído!
+  popup.shard: Runas {have}/{need}
+  popup.starlight: Luz Astral ×{count}
+  result.best: Recorde {score} · faltam {diff}
   result.bestCleared: 'Recorde: concluído, {score} pts'
-  result.bestPlain: 'Recorde {score} pts'
-  result.build: 'Build desta partida'
-  result.clearTime: 'Tempo final {time}'
-  result.cleared: 'Desafio concluído'
-  result.home: 'Voltar ao início'
-  result.killer: 'Derrotado por {name}'
-  result.kills: 'Monstros derrotados {kills}'
-  result.knockouts: 'Colegas vencidos {knockouts}'
-  result.newBest: 'Novo recorde!'
-  result.newBestBy: 'Novo recorde! {diff} acima do anterior'
-  result.rank: 'Posição {rank} / {of}'
-  result.retry: 'Jogar de novo'
-  result.score: 'Pontos {score}'
-  result.slain: 'Você derrotou {name}'
+  result.bestPlain: Recorde {score} pts
+  result.build: Build desta partida
+  result.clearTime: Tempo final {time}
+  result.cleared: Desafio concluído
+  result.home: Voltar ao início
+  result.killer: Derrotado por {name}
+  result.kills: Monstros derrotados {kills}
+  result.knockouts: Colegas vencidos {knockouts}
+  result.newBest: Novo recorde!
+  result.newBestBy: Novo recorde! {diff} acima do anterior
+  result.rank: Posição {rank} / {of}
+  result.retry: Jogar de novo
+  result.score: Pontos {score}
+  result.slain: Você derrotou {name}
   result.tier: 'Máximo: {area}, Perigo {tier}'
-  result.time: 'Sobreviveu {time}'
-  result.title: 'Fim da partida'
-  settings.back: 'Voltar'
+  result.time: Sobreviveu {time}
+  result.title: Fim da partida
+  settings.back: Voltar
   settings.haptics: 'Vibração: {state}'
   settings.language: 'Idioma: {name}'
   settings.motion: 'Reduzir movimento: {state}'
-  settings.music: 'Música'
-  settings.off: 'Não'
-  settings.on: 'Sim'
-  settings.sound: 'Som'
-  settings.title: 'Configurações'
+  settings.music: Música
+  settings.off: Não
+  settings.on: Sim
+  settings.sound: Som
+  settings.title: Configurações
   settings.volume: '{name} {percent}%'
-  tip.damage: 'Dano {damage} · Quantidade {count}'
+  tip.damage: Dano {damage} · Quantidade {count}
   tip.name: '{weapon}  Nv.{level}'
-  tip.orbit: 'Órbita {radius} · Empurrão {knockback}'
-  tip.zap: 'Raio {damage} · Alcance {range}'
-  title.best: 'Recorde {score} pts · {time}'
+  tip.orbit: Órbita {radius} · Empurrão {knockback}
+  tip.zap: Raio {damage} · Alcance {range}
+  title.best: Recorde {score} pts · {time}
   title.bestCleared: 'Recorde: concluído, {score} pts · {time}'
-  title.loading: 'Carregando {percent}%'
-  title.loadingName: 'Carregando'
-  title.more: 'Depois {scores}'
-  title.name: 'Orbit Academy'
-  title.none: 'Nenhum recorde ainda'
-  title.retry: 'Falha ao carregar · Toque para tentar de novo'
-  title.settings: 'Configurações'
-  title.start: 'Começar aventura'
-  title.subtitle: 'Sobrevivência na academia de magia'
-  touch.move: 'Joystick de movimento'
-  weapon.bubble: 'Orbe Arcano'
-  weapon.lolly: 'Grimório'
-  weapon.star: 'Lâmina Estelar'
-  weapon.yoyo: 'Roda Giratória'
-  weapon.zap: 'Cristal da Tempestade'
-  you: 'Você'
+  title.loading: Carregando {percent}%
+  title.loadingName: Carregando
+  title.more: Depois {scores}
+  title.name: Orbit Academy
+  title.none: Nenhum recorde ainda
+  title.retry: Falha ao carregar · Toque para tentar de novo
+  title.settings: Configurações
+  title.start: Começar aventura
+  title.subtitle: Sobrevivência na academia de magia
+  touch.move: Joystick de movimento
+  weapon.bubble: Orbe Arcano
+  weapon.lolly: Grimório
+  weapon.star: Lâmina Estelar
+  weapon.yoyo: Roda Giratória
+  weapon.zap: Cristal da Tempestade
+  you: Você
 plurals:
   hud.dashCooling:
-    one: 'Investida · pronta em {count} segundo'
-    many: 'Investida · pronta em {count} segundos'
-    other: 'Investida · pronta em {count} segundos'
+    one: Investida · pronta em {count} segundo
+    many: Investida · pronta em {count} segundos
+    other: Investida · pronta em {count} segundos
   hud.magnet:
-    one: 'Talismã Ímã · resta {count} segundo'
-    many: 'Talismã Ímã · restam {count} segundos'
-    other: 'Talismã Ímã · restam {count} segundos'
+    one: Talismã Ímã · resta {count} segundo
+    many: Talismã Ímã · restam {count} segundos
+    other: Talismã Ímã · restam {count} segundos
