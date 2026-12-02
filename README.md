@@ -49,7 +49,7 @@ Every weapon has eight levels; the tables are in [`sim/data.yaml`](sim/data.yaml
 | --- | --- | --- |
 | <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 rune shard | One shard into the gauge; a full gauge is +1 level to a random weapon below level 8, and each level costs more shards than the last |
 | <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 chest | Choose one of three: a new weapon kind, +1 level to a weapon, a boost or a passive item. Elites and mid-run bosses drop them |
-| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治愈药水 potion | +30 HP |
+| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治愈药水 potion | +40 HP |
 | <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力护符 lodestone charm | Pickups within 200 units fly to you for 10 s |
 | <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量结晶 might | +15% damage for every weapon, up to 6 stacks |
 | <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾风徽章 haste | +10% spin speed, up to 5 stacks |

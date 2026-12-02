@@ -51,7 +51,7 @@
 | --- | --- | --- |
 | <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | 符文碎片 | 符文槽 +1；積滿時隨機一件未滿 8 級的法器 +1 級，每次升級比上一次需要更多碎片 |
 | <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 寶箱 | 三選一：一種新法器、一件法器升一級、一種強化道具或被動道具。精英和中途首領會掉落 |
-| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治癒藥水 | 生命 +30 |
+| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治癒藥水 | 生命 +40 |
 | <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力護符 | 10 秒內，200 單位內的掉落物都會飛向你 |
 | <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力量結晶 | 所有法器傷害 +15%，最多 6 層 |
 | <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾風徽章 | 轉速 +10%，最多 5 層 |

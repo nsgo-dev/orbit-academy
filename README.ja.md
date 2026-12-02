@@ -51,7 +51,7 @@
 | --- | --- | --- |
 | <img src="resources/sprites/pickups/candy.png" height="32" alt=""> | ルーンの欠片（符文碎片） | ゲージ +1。満タンでレベル 8 未満の武器をランダムに 1 つ +1 レベル。レベルが上がるほど必要な欠片が増える |
 | <img src="resources/sprites/pickups/box.png" height="32" alt=""> | 宝箱 | 3 つから 1 つを選ぶ：新しい武器、武器のレベル +1、強化アイテムかパッシブアイテム。エリートと中ボスが落とします |
-| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治癒のポーション（治愈药水） | HP +30 |
+| <img src="resources/sprites/pickups/heart.png" height="32" alt=""> | 治癒のポーション（治愈药水） | HP +40 |
 | <img src="resources/sprites/pickups/magnet.png" height="32" alt=""> | 引力の護符（引力护符） | 10 秒間、200 単位以内のアイテムが飛んでくる |
 | <img src="resources/sprites/pickups/might.png" height="32" alt=""> | 力の結晶（力量结晶） | 全武器のダメージ +15%、最大 6 スタック |
 | <img src="resources/sprites/pickups/haste.png" height="32" alt=""> | 疾風の徽章（疾风徽章） | 回転速度 +10%、最大 5 スタック |
