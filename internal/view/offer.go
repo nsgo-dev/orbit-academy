@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/l10n"
@@ -155,10 +157,12 @@ func (g *orbitGame) syncOffer() {
 				text = g.ui.t("offer.recommendedCard", l10n.Param("card", text))
 			}
 		}
-		// Every device class's copy, so a window resized across classes while the offer shows reads the same cards.
-		for _, class := range offerClasses {
-			if b := button(g.ui.offer, fmt.Sprintf("offer_%s_%d", class, i+1)); b != nil {
-				b.Hidden, b.Text = i >= o.NumCards, text
+		// Every device class's copy on both layouts, so a window resized across classes or a phone turned while the offer shows reads the same cards.
+		for _, m := range g.ui.offers() {
+			for _, class := range offerClasses {
+				if b := button(m, fmt.Sprintf("offer_%s_%d", class, i+1)); b != nil {
+					b.Hidden, b.Text = i >= o.NumCards, text
+				}
 			}
 		}
 	}
@@ -167,9 +171,11 @@ func (g *orbitGame) syncOffer() {
 	if g.offerUntimed {
 		timer = g.ui.t("offer.untimed")
 	}
-	for _, class := range offerClasses {
-		if l := label(g.ui.offer, "offer_"+class+"_timer"); l != nil {
-			l.Text = timer
+	for _, m := range g.ui.offers() {
+		for _, class := range offerClasses {
+			if l := label(m, "offer_"+class+"_timer"); l != nil {
+				l.Text = timer
+			}
 		}
 	}
 }
@@ -177,38 +183,75 @@ func (g *orbitGame) syncOffer() {
 // offerClasses are the suffixes of the offer screen's per-class nodes.
 var offerClasses = [...]string{"phone", "tablet", "desktop"}
 
-// setupOffer makes the offer screen's buttons draw their cards and steps its focus round the cards with the arrows, the D-pad and the stick.
+// offers returns both offer layouts, the cards side by side and stacked: the game fills both, so turning the device shows the same offer.
+func (s *screens) offers() [2]*gameui.BuiltScreen {
+	return [2]*gameui.BuiltScreen{s.offerWide, s.offerTall}
+}
+
+// tallOfferBelow is the widest view, in points inside the safe area, that shows the stacked offer on a phone held upright: the phone's side-by-side cards need about this much, as the result card's two columns do.
+const tallOfferBelow = tallResultBelow
+
+// pickOffer shows the stacked offer on a phone held upright, too narrow for its three cards side by side, else the offer of the device class, keeping the focus on the card it was on. Tablets and desktops keep their side-by-side cards at any shape.
+func (g *orbitGame) pickOffer(size core.Size, safe core.Edges) {
+	want := g.ui.offerWide
+	if g.class == gameui.DevicePhone && size.Height > size.Width && float32(size.Width-safe.Left-safe.Right) < tallOfferBelow {
+		want = g.ui.offerTall
+	}
+	old := g.ui.offer
+	if want == old {
+		return
+	}
+	g.ui.offer = want
+	// Both layouts give their cards the same ids, so the focus moves to the same card.
+	focused := old.Navigator.Focused()
+	old.Root.ClearFocus()
+	want.Root.ClearFocus()
+	if focused == nil {
+		return
+	}
+	for id, w := range old.Nodes {
+		if w == focused {
+			if b := button(want, id); b != nil {
+				want.Navigator.SetFocus(b)
+			}
+		}
+	}
+}
+
+// setupOffer makes the offer screens' buttons draw their cards and steps their focus round the cards with the arrows, the D-pad and the stick: across the side-by-side cards and up and down the stacked ones, each way round from the last card to the first.
 func (g *orbitGame) setupOffer() {
-	for _, class := range offerClasses {
-		var cards []gameui.Widget
-		for i := range sim.OfferCards {
-			b := button(g.ui.offer, fmt.Sprintf("offer_%s_%d", class, i+1))
-			if b == nil {
-				continue
-			}
-			b.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) { g.drawOfferCard(d, p.Bounds, i) }
-			b.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
-				fill, edge := core.RGBA(0x1a2650, 0.96), colorGoldDeep.Faded(0.85)
-				if st.Hovered || st.Focused {
-					fill, edge = core.RGBA(0x243466, 0.98), colorGold
+	for _, m := range g.ui.offers() {
+		for _, class := range offerClasses {
+			var cards []gameui.Widget
+			for i := range sim.OfferCards {
+				b := button(m, fmt.Sprintf("offer_%s_%d", class, i+1))
+				if b == nil {
+					continue
 				}
-				if st.Pressed {
-					fill = mix(fill, colorNavy, 0.3)
+				b.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) { g.drawOfferCard(d, p.Bounds, i) }
+				b.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
+					fill, edge := core.RGBA(0x1a2650, 0.96), colorGoldDeep.Faded(0.85)
+					if st.Hovered || st.Focused {
+						fill, edge = core.RGBA(0x243466, 0.98), colorGold
+					}
+					if st.Pressed {
+						fill = mix(fill, colorNavy, 0.3)
+					}
+					x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+					d.SetFillColor(fill).BeginPath().RoundRect(x, y, w, h, 14).Fill()
+					d.SetStrokeColor(edge).SetLineWidth(1.5).BeginPath().RoundRect(x+0.75, y+0.75, w-1.5, h-1.5, 13.25).Stroke()
 				}
-				x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
-				d.SetFillColor(fill).BeginPath().RoundRect(x, y, w, h, 14).Fill()
-				d.SetStrokeColor(edge).SetLineWidth(1.5).BeginPath().RoundRect(x+0.75, y+0.75, w-1.5, h-1.5, 13.25).Stroke()
+				cards = append(cards, b)
 			}
-			cards = append(cards, b)
-		}
-		if l := label(g.ui.offer, "offer_"+class+"_timer"); l != nil {
-			l.TextAlign = core.TextAlignCenter
-			l.DrawBackground = g.drawOfferTimer
-		}
-		n := len(cards)
-		for i, w := range cards {
-			prev, next := cards[(i-1+n)%n], cards[(i+1)%n]
-			g.ui.offer.Navigator.SetOverrides(w, gameui.NavOverrides{Left: prev, Right: next, Up: prev, Down: next})
+			if l := label(m, "offer_"+class+"_timer"); l != nil {
+				l.TextAlign = core.TextAlignCenter
+				l.DrawBackground = g.drawOfferTimer
+			}
+			n := len(cards)
+			for i, w := range cards {
+				prev, next := cards[(i-1+n)%n], cards[(i+1)%n]
+				m.Navigator.SetOverrides(w, gameui.NavOverrides{Left: prev, Right: next, Up: prev, Down: next})
+			}
 		}
 	}
 }
@@ -221,6 +264,10 @@ func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 	}
 	c := g.describeCard(h, h.Offers[0].Cards[i])
 	x, y, w, ht := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	if w > ht*1.5 {
+		g.drawOfferRow(d, bounds, i, i+1 == sim.RecommendedCard(h), c)
+		return
+	}
 	cx := x + w/2
 	scale := ht / 220
 	icon := 70 * scale
@@ -237,24 +284,95 @@ func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 	d.SetFillColor(core.RGB(0xc7d0e8))
 	d.FillText(c.effect, cx, y+ht*0.85, core.Font{Size: core.Points(13 * scale), Weight: core.FontWeightSemibold})
 	if i+1 == sim.RecommendedCard(h) {
-		// The card the offer takes when its time runs out, marked from the start.
-		text := g.ui.t("offer.recommended")
-		font := core.Font{Size: core.Points(11 * scale), Weight: core.FontWeightBold}
-		bh := 18 * scale
-		bw := min(d.MeasureText(text, font)+12*scale, w-40*scale)
-		font = fitFont(d, text, font, bw-12*scale)
-		bx, by := x+w-8-bw, y+8
-		d.SetFillColor(colorGold).BeginPath().RoundRect(bx, by, bw, bh, bh/2).Fill()
-		d.SetFillColor(colorNavy)
-		d.FillText(text, bx+bw/2, by+bh/2, font)
+		g.drawOfferBadge(d, x, y, w, scale)
 	}
-	if !g.touchDevice() {
-		// The key that takes the card, for keyboards.
-		k := float32(20 * scale)
-		d.SetStrokeColor(colorGoldDeep.Faded(0.7)).SetLineWidth(1).BeginPath().RoundRect(x+8, y+8, k, k, 5).Stroke()
-		d.SetFillColor(colorGold)
-		d.FillText(slotKeys[i], x+8+k/2, y+8+k/2, core.Font{Size: core.Points(12 * scale), Weight: core.FontWeightBold})
+	g.drawOfferKey(d, x, y, i, scale)
+}
+
+// drawOfferRow draws card i, c, as a row of the stacked offer in bounds: its picture on the left, and on its right its name, the change in gold and what it does over up to two lines, with the recommended badge in the top right corner and the key that takes it in the top left where there are keys. Its words are as large as the phone's side-by-side cards draw them or larger, and shrink only to fit the row.
+func (g *orbitGame) drawOfferRow(d *core.Drawing, bounds core.Bounds, i int, recommended bool, c offerCard) {
+	x, y, w, ht := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	scale := ht / 124
+	icon := 64 * scale
+	iw := icon
+	if c.img.h > c.img.w {
+		iw = icon * c.img.w / c.img.h
 	}
+	ix, iy := x+ht*0.47, y+ht/2
+	d.SetFillColor(core.RGBA(0x6ee7ff, 0.12)).BeginPath().Ellipse(ix, iy, icon*0.62, icon*0.62).Fill()
+	drawImage(d, c.img, ix, iy, iw, 0, false)
+	tx := x + ht*0.95
+	tw := x + w - 14*scale - tx
+	d.SetTextAlign(core.TextAlignStart)
+	d.SetTextBaseline(core.BaselineMiddle)
+	name := fitFont(d, c.name, core.Font{Size: core.Points(17 * scale), Weight: core.FontWeightBold}, tw)
+	textOutlined(d, c.name, tx, y+ht*0.30, name, colorWhite, colorNavy, 3)
+	change := fitFont(d, c.change, core.Font{Size: core.Points(14 * scale), Weight: core.FontWeightBold}, tw)
+	textOutlined(d, c.change, tx, y+ht*0.52, change, colorGold, colorNavy, 3)
+	d.SetFillColor(core.RGB(0xc7d0e8))
+	effect := core.Font{Size: core.Points(12 * scale), Weight: core.FontWeightSemibold}
+	lines := splitLine(d, c.effect, effect, tw)
+	for _, l := range lines {
+		effect = fitFont(d, l, effect, tw)
+	}
+	if len(lines) == 1 {
+		d.FillText(lines[0], tx, y+ht*0.75, effect)
+	} else {
+		d.FillText(lines[0], tx, y+ht*0.69, effect)
+		d.FillText(lines[1], tx, y+ht*0.69+float32(effect.Size)*1.25, effect)
+	}
+	d.SetTextAlign(core.TextAlignCenter)
+	if recommended {
+		g.drawOfferBadge(d, x, y, w, 0.9*scale)
+	}
+	g.drawOfferKey(d, x, y, i, 0.9*scale)
+}
+
+// splitLine splits text into two lines where it is wider than width in font: at the last space that leaves the first line within width, or for a language written without spaces at the last character that does, never before a combining mark. Text that fits, or that cannot be split, stays one line.
+func splitLine(d *core.Drawing, text string, font core.Font, width float32) []string {
+	if d.MeasureText(text, font) <= width {
+		return []string{text}
+	}
+	runes := []rune(text)
+	spaced := strings.ContainsRune(text, ' ')
+	cut := 0
+	for j := 1; j < len(runes); j++ {
+		if spaced && runes[j] != ' ' || !spaced && unicode.Is(unicode.Mn, runes[j]) {
+			continue
+		}
+		if d.MeasureText(string(runes[:j]), font) > width {
+			break
+		}
+		cut = j
+	}
+	if cut == 0 {
+		return []string{text}
+	}
+	return []string{strings.TrimSpace(string(runes[:cut])), strings.TrimSpace(string(runes[cut:]))}
+}
+
+// drawOfferBadge draws the recommended badge in the top right corner of the card at x, y, w wide, at scale: the card the offer takes when its time runs out, marked from the start.
+func (g *orbitGame) drawOfferBadge(d *core.Drawing, x, y, w, scale float32) {
+	text := g.ui.t("offer.recommended")
+	font := core.Font{Size: core.Points(11 * scale), Weight: core.FontWeightBold}
+	bh := 18 * scale
+	bw := min(d.MeasureText(text, font)+12*scale, w-40*scale)
+	font = fitFont(d, text, font, bw-12*scale)
+	bx, by := x+w-8-bw, y+8
+	d.SetFillColor(colorGold).BeginPath().RoundRect(bx, by, bw, bh, bh/2).Fill()
+	d.SetFillColor(colorNavy)
+	d.FillText(text, bx+bw/2, by+bh/2, font)
+}
+
+// drawOfferKey draws the key that takes card i in the top left corner of the card at x, y, at scale, for keyboards; touch screens show none.
+func (g *orbitGame) drawOfferKey(d *core.Drawing, x, y float32, i int, scale float32) {
+	if g.touchDevice() {
+		return
+	}
+	k := 20 * scale
+	d.SetStrokeColor(colorGoldDeep.Faded(0.7)).SetLineWidth(1).BeginPath().RoundRect(x+8, y+8, k, k, 5).Stroke()
+	d.SetFillColor(colorGold)
+	d.FillText(slotKeys[i], x+8+k/2, y+8+k/2, core.Font{Size: core.Points(12 * scale), Weight: core.FontWeightBold})
 }
 
 // drawOfferTimer draws the countdown's row in bounds: a bar that drains from full to empty over offerTime with the seconds left at its end, gold and then warm for the last offerWarn. With reduce motion the bar stands still between whole seconds. Nothing shows where offers do not count down; the row's label says so instead.

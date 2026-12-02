@@ -286,6 +286,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.setupOffer()
 	g.setupResult()
 	g.pickResult(g.size, cx.Env().SafeArea())
+	g.pickOffer(g.size, cx.Env().SafeArea())
 	g.online = newOnlineView(cx, opts.serverURL, opts.project.AppVersion)
 	g.styleOnline()
 	g.syncOnlineText()
@@ -457,6 +458,7 @@ func (g *orbitGame) setSize(size core.Size) {
 		g.syncHUD()
 	}
 	g.pickResult(size, g.cx.Env().SafeArea())
+	g.pickOffer(size, g.cx.Env().SafeArea())
 }
 
 // reduceMotion reports whether hit-stop, screen shake and camera look-ahead are off: the player's choice, or the system's until they make one.

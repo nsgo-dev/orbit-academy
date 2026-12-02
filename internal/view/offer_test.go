@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -343,5 +344,85 @@ func TestOfferCountdownIsDeterministic(t *testing.T) {
 	}
 	if sums[0] != sums[1] {
 		t.Fatalf("the same run with the countdown's card went two ways: %x and %x", sums[0], sums[1])
+	}
+}
+
+// TestOfferStacksOnAnUprightPhone opens an offer on a phone held upright: its cards stack one under another inside the safe area, the arrows step down and up them in that order, the focus stays on its card as the phone turns either way, a screen reader reads the title and the cards in the same order on both layouts, and a tap takes a stacked card.
+func TestOfferStacksOnAnUprightPhone(t *testing.T) {
+	app, g := startGame(t, upright)
+	g.autoOffers = false
+	g.beginRun(midRunHero(g), false)
+	app.Advance(time.Second)
+	o := openOffer(t, app.Advance, g)
+	if g.ui.offer != g.ui.offerTall {
+		t.Fatal("the upright phone does not show the stacked offer")
+	}
+	safe := core.Bounds{Origin: core.Point{X: upright.safe.Left, Y: upright.safe.Top}, Size: core.Size{Width: upright.w - upright.safe.Left - upright.safe.Right, Height: upright.h - upright.safe.Top - upright.safe.Bottom}}
+	var last core.Bounds
+	for i := range o.NumCards {
+		b := button(g.ui.offer, g.offerCardID(i)).Bounds()
+		if b.Size.Width < 280 || b.Size.Height < 100 || !contains2(safe, b) {
+			t.Errorf("card %d at %v is not a large row inside the safe area %v", i+1, b, safe)
+		}
+		if i > 0 && (b.Origin.X != last.Origin.X || b.Origin.Y < last.Origin.Y+last.Size.Height) {
+			t.Errorf("card %d at %v does not sit under card %d at %v", i+1, b, i, last)
+		}
+		last = b
+	}
+	if b := label(g.ui.offer, "offer_phone_timer").Bounds(); !contains2(safe, b) {
+		t.Errorf("the countdown at %v is not inside the safe area %v", b, safe)
+	}
+	order := func() []string {
+		var ids []string
+		for _, n := range canvasNodes(t, app) {
+			if strings.HasPrefix(n.ID, "offer_") {
+				ids = append(ids, n.ID)
+			}
+		}
+		return ids
+	}
+	tall := order()
+	focus := func(want string) {
+		t.Helper()
+		if f := g.ui.offer.Navigator.Focused(); f == nil || f != button(g.ui.offer, want) {
+			t.Fatalf("the focus is on %v, want %s", f, want)
+		}
+	}
+	app.Key("enter")
+	app.Advance(stepTime)
+	app.Key("down")
+	app.Advance(stepTime)
+	focus("offer_phone_2")
+	app.Key("up")
+	app.Advance(stepTime)
+	app.Key("up")
+	app.Advance(stepTime)
+	focus("offer_phone_3")
+	app.Key("down")
+	app.Advance(stepTime)
+	app.Key("down")
+	app.Advance(stepTime)
+	focus("offer_phone_2")
+	// Turned on its side the phone shows its cards side by side with the same card in focus, and back upright the stack again.
+	app.Resize(phone.w, phone.h)
+	app.Advance(stepTime)
+	if g.ui.offer != g.ui.offerWide {
+		t.Fatal("the phone on its side does not show the side-by-side offer")
+	}
+	focus("offer_phone_2")
+	if wide := order(); !slices.Equal(wide, tall) {
+		t.Errorf("a screen reader reads %v side by side and %v stacked", wide, tall)
+	}
+	app.Resize(upright.w, upright.h)
+	app.Advance(stepTime)
+	if g.ui.offer != g.ui.offerTall {
+		t.Fatal("the phone upright again does not show the stacked offer")
+	}
+	focus("offer_phone_2")
+	before := hero(t, g)
+	tap(t, app, g.ui.offer, "offer_phone_3")
+	app.Advance(stepTime)
+	if h := hero(t, g); h.NumOffers != 0 || !took(before, h, o.Cards[2]) {
+		t.Fatalf("the tap did not take card %+v", o.Cards[2])
 	}
 }

@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: OfferTall
+designWidth: 360
+designHeight: 640
+nodes:
+  - id: offer_phone
+    type: vbox
+    anchor: center
+    padding:
+      top: 12
+      right: 14
+      bottom: 14
+      left: 14
+    spacing: 10
+    deviceClasses:
+      - phone
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: offer_phone_title
+        type: label
+        width: 316
+        textKey: offer.title
+        fontSize: 18
+        textColor: '#ffd76a'
+      - id: offer_phone_cards
+        type: vbox
+        spacing: 10
+        children:
+          - id: offer_phone_1
+            type: button
+            width: 316
+            height: 124
+            textKey: offer.title
+            focusOrder: 1
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_phone_2
+            type: button
+            width: 316
+            height: 124
+            textKey: offer.title
+            focusOrder: 2
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: offer_phone_3
+            type: button
+            width: 316
+            height: 124
+            textKey: offer.title
+            focusOrder: 3
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+      - id: offer_phone_timer
+        type: label
+        width: 316
+        height: 16
+        textKey: offer.untimed
+        fontSize: 11
+        textColor: '#c7d0e8'
