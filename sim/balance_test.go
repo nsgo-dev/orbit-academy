@@ -39,12 +39,12 @@ type balanceStats struct {
 	// tierAt8 is the danger tier the human stood in at minute 8 (-1 when it fell before), furthest the furthest it reached; objectives counts the objectives it completed and objectiveAt the second each was; altars and vaults count the altars it lit and the vaults it opened.
 	tierAt8, furthest int
 	// runFurthest is the furthest tier it reached by the run's length, or by its fall before: what its score counts.
-	runFurthest int
-	objectives        int
-	objectiveAt       []float64
-	altars, vaults    int
-	boosts            Boosts
-	starlight         int
+	runFurthest    int
+	objectives     int
+	objectiveAt    []float64
+	altars, vaults int
+	boosts         Boosts
+	starlight      int
 	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
 	hurt      [12]float64
 	sigilHurt [12]float64

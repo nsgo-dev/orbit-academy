@@ -65,13 +65,13 @@ func (c *compiled) compileEvolutions(d *Data, rate float64) error {
 		bad := func(need string) error {
 			return fmt.Errorf("evolution %s: pattern %s needs %s", e.ID, pt.Kind, need)
 		}
-		if !nonNegative(pt.Interval, pt.Range, pt.Speed, pt.DamageScale, pt.ReturnSeconds, pt.Radius, pt.ExpandSeconds, pt.Damage, pt.Knockback, pt.MassCap, pt.HoldSeconds, pt.Pull, pt.GrindRadius, pt.Every, pt.TelegraphSeconds, pt.FieldSeconds) || pt.Pierce < 0 {
+		if !nonNegative(pt.Interval, pt.MinRange, pt.Range, pt.Speed, pt.DamageScale, pt.ReturnSeconds, pt.Radius, pt.ExpandSeconds, pt.Damage, pt.Knockback, pt.MassCap, pt.HoldSeconds, pt.Pull, pt.GrindRadius, pt.Every, pt.TelegraphSeconds, pt.FieldSeconds) || pt.Pierce < 0 {
 			return fmt.Errorf("evolution %s: pattern values must not be negative", e.ID)
 		}
 		switch PatternKind(pk) {
 		case KindComet:
-			if !positive(pt.Interval, pt.Range, pt.Speed, pt.DamageScale, pt.ReturnSeconds) || pt.Pierce < 1 || pt.Pierce > MaxPierce {
-				return bad(fmt.Sprintf("a positive interval, range, speed, damageScale and returnSeconds and pierce in [1, %d]", MaxPierce))
+			if !positive(pt.Interval, pt.Range, pt.Speed, pt.DamageScale, pt.ReturnSeconds) || pt.Pierce < 1 || pt.Pierce > MaxPierce || pt.MinRange >= pt.Range {
+				return bad(fmt.Sprintf("a positive interval, range, speed, damageScale and returnSeconds, minRange below range and pierce in [1, %d]", MaxPierce))
 			}
 		case KindTide:
 			if !positive(pt.Interval, pt.Radius, pt.ExpandSeconds, pt.Damage, pt.MassCap) {

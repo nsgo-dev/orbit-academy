@@ -238,19 +238,24 @@ func (w *World) Checksum() uint64 {
 	return uint64(h)
 }
 
-// evolved hashes p's evolved patterns: its comet, tide wave, meteor and tempest fields.
+// evolved hashes p's evolved patterns: its comets in flight, tide wave, meteor and tempest fields.
 func (h *hasher) evolved(p *player) {
-	c := &p.comet
-	h.b(c.active)
-	h.u(uint64(c.slot)<<32 | uint64(c.index))
-	h.v(c.pos)
-	h.v(c.prev)
-	h.v(c.dir)
-	h.v(c.turn)
-	h.f(c.flown)
-	h.u(uint64(c.back)<<32 | uint64(c.n))
-	for _, k := range c.hits[:c.n] {
-		h.u(uint64(k))
+	for i := range p.comets {
+		c := &p.comets[i]
+		h.b(c.active)
+		if !c.active {
+			continue
+		}
+		h.u(uint64(c.slot)<<32 | uint64(c.target))
+		h.v(c.pos)
+		h.v(c.prev)
+		h.v(c.dir)
+		h.v(c.turn)
+		h.f(c.flown)
+		h.u(uint64(c.back)<<32 | uint64(c.n))
+		for _, k := range c.hits[:c.n] {
+			h.u(uint64(k))
+		}
 	}
 	td := &p.tide
 	h.b(td.active)

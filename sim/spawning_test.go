@@ -145,6 +145,17 @@ func TestChecksumCoversHiddenState(t *testing.T) {
 		"hunter":         func(w *World) { w.monsters[0].hunter = true },
 		"climax":         func(w *World) { w.climax = true },
 		"boss scale":     func(w *World) { w.warnings = append(w.warnings, WarningState{hpScale: 2}) },
+		"evolved":        func(w *World) { w.players[0].Weapons[0].Evolved = true },
+		"pattern timer":  func(w *World) { w.players[0].rt[0].evoTicks++ },
+		"vortex hold":    func(w *World) { w.players[0].rt[0].hold++ },
+		"vortex grind":   func(w *World) { w.players[0].rt[0].grind++ },
+		"comet":          func(w *World) { w.players[0].comets[1].active = true },
+		"comet flight":   func(w *World) { c := &w.players[0].comets[1]; c.active, c.flown = true, 3 },
+		"comet hits":     func(w *World) { c := &w.players[0].comets[1]; c.active, c.hits[0], c.n = true, 7, 1 },
+		"tide":           func(w *World) { w.players[0].tide.start = 5 },
+		"tide hits":      func(w *World) { td := &w.players[0].tide; td.hits[0], td.nHits = 7, 1 },
+		"meteor":         func(w *World) { w.players[0].meteor.pos = Vec{3, 4} },
+		"fields":         func(w *World) { w.players[0].addField(Vec{1, 2}, 3) },
 	} {
 		w := mk()
 		change(w)

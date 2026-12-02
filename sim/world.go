@@ -78,7 +78,7 @@ type player struct {
 	// sigilNext is the tick the player's next volley of sigils falls on, 0 until the bombardment first reaches it.
 	sigilNext int64
 	// The evolved patterns' state (evolve.go): each pattern belongs to one weapon kind, so a player has at most one of each.
-	comet   cometState
+	comets  [MaxItems]cometState
 	tide    tideState
 	meteor  meteorState
 	fields  [maxFields]fieldState
@@ -265,7 +265,7 @@ func New(cfg Config) (*World, error) {
 		pickups:      make([]pickup, 0, d.World.MaxPickups),
 		items:        make([]item, 0, d.World.MaxPlayers*MaxWeapons*MaxItems),
 		regrowing:    make([]ItemState, 0, 16),
-		effects:      make([]EffectState, 0, d.World.MaxPlayers*(2+2*MaxItems+maxFields)),
+		effects:      make([]EffectState, 0, d.World.MaxPlayers*(3*MaxItems+1+maxFields)),
 		chunks:       make([]chunk, 0, 512),
 		botQueue:     make([]int64, 0, d.World.MaxPlayers),
 		warnings:     make([]WarningState, 0, 4),

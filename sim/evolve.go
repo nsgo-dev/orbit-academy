@@ -8,16 +8,17 @@ const (
 	maxFields = 64
 )
 
-// cometState is a player's comet: the item Index of the weapon in Slot, detached from its orbit while Active. It flies along dir until it has flown the pattern's range or pierced its last target, then flies back to its place in the orbit over the pattern's return ticks, back counting them.
+// cometState is one of a player's comets: a blade of the weapon in slot, detached from its orbit while active (player.comets holds it at the blade's index). It flies along dir, launched at the monster target, until it has flown the pattern's range or pierced its last target, then flies back to its place in the orbit over the pattern's return ticks, back counting them.
 type cometState struct {
-	active      bool
-	slot, index int
-	pos, prev   Vec
-	dir, turn   Vec
-	flown       float64
-	back        int
-	n           int
-	hits        [MaxPierce]uint32
+	active    bool
+	slot      int
+	target    MonsterID
+	pos, prev Vec
+	dir, turn Vec
+	flown     float64
+	back      int
+	n         int
+	hits      [MaxPierce]uint32
 }
 
 // tideState is a player's tide wave: rings around centres growing from tick start, and the targets the wave has struck.
@@ -142,8 +143,8 @@ func struck(hits []uint32, n *int, key uint32) bool {
 	return true
 }
 
-// nearestMonster returns the index of the alive monster whose centre is nearest at within radius, or -1.
-func (w *World) nearestMonster(at Vec, radius float64) int {
+// nearestMonster returns the index of the alive monster whose centre is nearest at, beyond inner and within radius, or -1.
+func (w *World) nearestMonster(at Vec, inner, radius float64) int {
 	best, idx := radius*radius, -1
 	w.buf2 = w.monsterHash.QueryCircle(point(at), float32(radius), w.buf2[:0])
 	for _, mi := range w.buf2 {
@@ -151,51 +152,84 @@ func (w *World) nearestMonster(at Vec, radius float64) int {
 		if !m.alive {
 			continue
 		}
-		if d := at.DistSq(m.Pos); d <= best {
+		if d := at.DistSq(m.Pos); d <= best && d > inner*inner {
 			best, idx = d, int(mi)
 		}
 	}
 	return idx
 }
 
-// stepComet launches p's comet when its interval comes round and a monster is within range, and moves one in flight: out along its line, striking each target it passes once, then back to its place in the orbit.
+// stepComet launches one of p's comets when its interval comes round and a monster no comet goes for stands beyond the pattern's minimum range and the orbit, within range, and moves every comet in flight: out along its line, striking each target it passes once, then back to its place in the orbit.
 func (w *World) stepComet(pi, s int, e *evolution, pt *PatternData, lv *WeaponLevel) {
 	p := &w.players[pi]
-	c := &p.comet
 	rt := &p.rt[s]
-	if !c.active {
-		if rt.evoTicks--; rt.evoTicks > 0 {
-			return
+	if rt.evoTicks--; rt.evoTicks <= 0 {
+		rt.evoTicks = 0
+		if w.launchComet(p, s, pt, lv) {
+			rt.evoTicks = e.interval
 		}
-		mi := w.nearestMonster(p.Pos, pt.Range)
-		if mi < 0 {
-			rt.evoTicks = 0
-			return
-		}
-		target := w.monsters[mi].Pos
-		best, bestD := -1, 0.0
-		for i := 0; i < rt.items; i++ {
-			if rt.broken[i] > 0 {
-				continue
-			}
-			if d := rt.pos[i].DistSq(target); best < 0 || d < bestD {
-				best, bestD = i, d
-			}
-		}
-		if best < 0 {
-			rt.evoTicks = 0
-			return
-		}
-		rt.evoTicks = e.interval
-		dir := target.Sub(rt.pos[best]).Normalize()
-		if dir == (Vec{}) {
-			dir = Vec{1, 0}
-		}
-		*c = cometState{active: true, slot: s, index: best, pos: rt.pos[best], prev: rt.pos[best], dir: dir}
 	}
+	for i := range p.comets {
+		if c := &p.comets[i]; c.active && c.slot == s {
+			w.flyComet(pi, i, e, pt, lv)
+		}
+	}
+}
+
+// launchComet sends the whole blade of p's weapon in slot nearest the target off as a comet: the nearest monster beyond MinRange and the orbit's sweep (which the orbit cannot reach yet) and within Range that no comet in flight goes for. It reports whether one flew.
+func (w *World) launchComet(p *player, s int, pt *PatternData, lv *WeaponLevel) bool {
+	rt := &p.rt[s]
+	inner := max(pt.MinRange, lv.Radius+lv.Size)
+	best, mi := pt.Range*pt.Range, -1
+	w.buf2 = w.monsterHash.QueryCircle(point(p.Pos), float32(pt.Range), w.buf2[:0])
+	for _, j := range w.buf2 {
+		m := &w.monsters[j]
+		d := p.Pos.DistSq(m.Pos)
+		if !m.alive || d > best || d <= inner*inner {
+			continue
+		}
+		taken := false
+		for k := range p.comets {
+			if c := &p.comets[k]; c.active && c.target == m.ID {
+				taken = true
+			}
+		}
+		if !taken {
+			best, mi = d, int(j)
+		}
+	}
+	if mi < 0 {
+		return false
+	}
+	target := w.monsters[mi].Pos
+	blade, bestD := -1, 0.0
+	for i := 0; i < rt.items; i++ {
+		if rt.broken[i] > 0 || p.comets[i].active {
+			continue
+		}
+		if d := rt.pos[i].DistSq(target); blade < 0 || d < bestD {
+			blade, bestD = i, d
+		}
+	}
+	if blade < 0 {
+		return false
+	}
+	dir := target.Sub(rt.pos[blade]).Normalize()
+	if dir == (Vec{}) {
+		dir = Vec{1, 0}
+	}
+	p.comets[blade] = cometState{active: true, slot: s, target: w.monsters[mi].ID, pos: rt.pos[blade], prev: rt.pos[blade], dir: dir}
+	return true
+}
+
+// flyComet moves player pi's comet of the given blade one step: out along its line, striking each target it passes once, up to the pattern's pierce, then, once it has flown its range or pierced its last, back to its blade's place in the orbit over the return ticks.
+func (w *World) flyComet(pi, blade int, e *evolution, pt *PatternData, lv *WeaponLevel) {
+	p := &w.players[pi]
+	c := &p.comets[blade]
+	rt := &p.rt[c.slot]
 	c.prev = c.pos
 	if c.back > 0 {
-		c.pos = c.turn.Lerp(rt.pos[c.index], float64(c.back)/float64(e.ret))
+		c.pos = c.turn.Lerp(rt.pos[blade], float64(c.back)/float64(e.ret))
 		if c.back++; c.back > e.ret {
 			c.active = false
 		}
@@ -206,6 +240,7 @@ func (w *World) stepComet(pi, s int, e *evolution, pt *PatternData, lv *WeaponLe
 	c.flown += step
 	dmg := float64(lv.Damage * pt.DamageScale)
 	from := c.pos.Sub(c.dir)
+	kind := p.Weapons[c.slot].Kind
 	w.buf = w.monsterHash.QueryCircle(point(c.pos), float32(lv.Size), w.buf[:0])
 	for _, mi := range w.buf {
 		if c.n >= pt.Pierce {
@@ -216,7 +251,7 @@ func (w *World) stepComet(pi, s int, e *evolution, pt *PatternData, lv *WeaponLe
 		if !m.alive || c.pos.DistSq(m.Pos) >= rr*rr || struck(c.hits[:pt.Pierce], &c.n, uint32(m.ID)) {
 			continue
 		}
-		w.hitMonster(int(mi), dmg, p, p.Weapons[s].Kind, lv.Knockback, lv.Shake, from)
+		w.hitMonster(int(mi), dmg, p, kind, lv.Knockback, lv.Shake, from)
 	}
 	w.buf = w.playerHash.QueryCircle(point(c.pos), float32(lv.Size), w.buf[:0])
 	for _, pj := range w.buf {
@@ -229,7 +264,7 @@ func (w *World) stepComet(pi, s int, e *evolution, pt *PatternData, lv *WeaponLe
 			continue
 		}
 		cb := &w.data.Combat
-		w.hitPlayer(int(pj), float64(dmg*cb.PvPDamageScale), p, p.Weapons[s].Kind, float64(lv.Knockback*cb.PvPKnockbackScale), lv.Shake, from, 0)
+		w.hitPlayer(int(pj), float64(dmg*cb.PvPDamageScale), p, kind, float64(lv.Knockback*cb.PvPKnockbackScale), lv.Shake, from, 0)
 	}
 	if c.flown >= pt.Range || c.n >= pt.Pierce {
 		c.back, c.turn = 1, c.pos
@@ -438,11 +473,13 @@ func (w *World) collectEffects() {
 			base := EffectState{Owner: p.ID, Weapon: ws.Kind}
 			switch e.pattern {
 			case KindComet:
-				if c := &p.comet; c.active {
-					ef := base
-					ef.Kind, ef.Pos, ef.Prev, ef.Dir, ef.Returning = EffectComet, c.pos, c.prev, c.dir, c.back > 0
-					ef.Radius = w.stats(p, s).Size
-					w.effects = append(w.effects, ef)
+				size := w.stats(p, s).Size
+				for i := range p.comets {
+					if c := &p.comets[i]; c.active && c.slot == s {
+						ef := base
+						ef.Kind, ef.Pos, ef.Prev, ef.Dir, ef.Returning, ef.Radius = EffectComet, c.pos, c.prev, c.dir, c.back > 0, size
+						w.effects = append(w.effects, ef)
+					}
 				}
 			case KindTide:
 				if td := &p.tide; td.active {

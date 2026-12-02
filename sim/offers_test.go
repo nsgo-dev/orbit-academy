@@ -32,6 +32,13 @@ func takeable(d *Data, p *player, c OfferCard) string {
 		if !ok || p.Passives[k] >= d.Pickups.Passives.Passive(k).Max {
 			return "a passive at its most or not a passive"
 		}
+	case OfferEvolve:
+		for _, ws := range p.WeaponList() {
+			if ws.Kind == c.Weapon && d.CanEvolve(&p.PlayerState, ws) {
+				return ""
+			}
+		}
+		return "an evolution of a weapon that may not evolve"
 	default:
 		return "a heal card while something else was left"
 	}
@@ -128,7 +135,7 @@ func TestOfferWhenAlmostMaxed(t *testing.T) {
 	w := newWorld(t, d, 1, false)
 	var all []WeaponState
 	for k := WeaponKind(0); k < NumWeaponKinds; k++ {
-		all = append(all, WeaponState{Kind: k, Level: MaxLevel})
+		all = append(all, evolved(k))
 	}
 	p := addAt(t, w, Vec{}, false, all...)
 	for b := BoostKind(0); b < NumBoostKinds; b++ {

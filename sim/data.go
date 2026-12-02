@@ -215,7 +215,7 @@ type EvolutionData struct {
 
 // Evolution patterns: what an evolved weapon does beside its orbit.
 const (
-	// PatternComet: every Interval seconds the item nearest the nearest monster within Range detaches and flies straight at it at Speed, hitting each target it passes once for DamageScale times the weapon's damage, up to Pierce targets, then flies back to its place in the orbit over ReturnSeconds once it has flown Range or pierced its last.
+	// PatternComet: every Interval seconds the item nearest the nearest monster between MinRange (or the orbit's sweep, when further) and Range of the player detaches and flies straight at it at Speed, hitting each target it passes once for DamageScale times the weapon's damage, up to Pierce targets, then flies back to its place in the orbit over ReturnSeconds once it has flown Range or pierced its last.
 	PatternComet = "comet"
 	// PatternTide: every Interval seconds each item sends out a ring that grows from nothing to Radius around where it was over ExpandSeconds, dealing Damage once to each target a wave reaches, with Knockback as if the target weighed no more than MassCap.
 	PatternTide = "tide"
@@ -247,6 +247,7 @@ const (
 type PatternData struct {
 	Kind             string  `yaml:"kind"`
 	Interval         float64 `yaml:"interval,omitempty"`
+	MinRange         float64 `yaml:"minRange,omitempty"`
 	Range            float64 `yaml:"range,omitempty"`
 	Speed            float64 `yaml:"speed,omitempty"`
 	Pierce           int     `yaml:"pierce,omitempty"`

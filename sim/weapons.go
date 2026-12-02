@@ -144,7 +144,7 @@ func (w *World) collectItems() {
 			lv := w.stats(p, s)
 			for i := 0; i < rt.items; i++ {
 				// A comet in flight has left the orbit; collectEffects shows it.
-				if c := &p.comet; c.active && c.slot == s && c.index == i {
+				if c := &p.comets[i]; c.active && c.slot == s {
 					continue
 				}
 				_, a := itemOffset(rt.phase, i, rt.items, 1)

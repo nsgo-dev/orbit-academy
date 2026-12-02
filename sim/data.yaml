@@ -110,11 +110,12 @@ evolutions:
     base: {count: 6, damage: 23, radius: 63, speed: 5.6, size: 16, knockback: 125}
     pattern:
       kind: comet
-      interval: 1.6
+      interval: 0.5
+      minRange: 160
       range: 360
       speed: 520
       pierce: 6
-      damageScale: 1.5
+      damageScale: 3
       returnSeconds: 0.6
   - id: tide
     from: bubble
@@ -123,10 +124,10 @@ evolutions:
     base: {count: 4, damage: 19, radius: 136, speed: 2.3, size: 26, knockback: 345}
     pattern:
       kind: tide
-      interval: 2.5
+      interval: 2
       radius: 150
       expandSeconds: 0.4
-      damage: 30
+      damage: 45
       knockback: 420
       massCap: 3
   - id: vortex
@@ -148,7 +149,7 @@ evolutions:
     base: {count: 2, damage: 64, radius: 100, speed: 2.6, size: 22, knockback: 300, shake: true}
     pattern:
       kind: meteor
-      interval: 2
+      interval: 1.4
       range: 420
       radius: 80
       damage: 120
@@ -158,12 +159,12 @@ evolutions:
     from: zap
     catalyst: reach
     need: 2
-    base: {count: 3, damage: 11, radius: 150, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.45, zapRange: 300, zapDamage: 15, zapChain: 4, chainRange: 200}
+    base: {count: 3, damage: 11, radius: 150, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.7, zapRange: 300, zapDamage: 13, zapChain: 4, chainRange: 200}
     pattern:
       kind: tempest
       radius: 40
-      damage: 8
-      every: 0.2
+      damage: 5
+      every: 0.3
       fieldSeconds: 0.6
 monsters:
   - id: blob
