@@ -566,7 +566,7 @@ type PickupData struct {
 	Offers OfferData `yaml:"offers"`
 }
 
-// OfferData tunes the offers chests make (World.Step rolls them, Input.Choice takes a card): how likely each kind of card is, and what the heal card gives, which fills an offer only when nothing else is left to offer. Evolutions come in the run's second half (DESIGN.md, Evolutions): before EvolveSeconds into the run, offers hold no evolution card and none of the catalysts a weapon of the player at CatalystLevel or above still lacks (Data.CatalystFor), boosts and passive items; from then on Catalyst weighs those catalysts as one more kind beside the four of Weights, so that a weapon near its most finds its catalyst on the way to evolving, while they stay in their own kinds as well.
+// OfferData tunes the offers chests make (World.Step rolls them, Input.Choice takes a card): how likely each kind of card is, and what the heal card gives, which fills an offer only when nothing else is left to offer. Catalyst weighs one more kind beside the four of Weights: the boosts and passive items that are the catalyst a weapon of the player at CatalystLevel or above still lacks (Data.CatalystFor), so that a weapon near its most finds its catalyst on the way to evolving; those cards stay in their own kinds as well. Evolutions come in the run's second half (DESIGN.md, Evolutions): before EvolveSeconds into the run, offers hold no evolution card, and a weapon that may evolve waits for the first chest after it.
 type OfferData struct {
 	Weights       OfferWeights `yaml:"weights"`
 	Heal          float64      `yaml:"heal"`

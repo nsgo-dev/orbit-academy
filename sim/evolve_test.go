@@ -91,11 +91,11 @@ func TestOffersSurfaceEvolutions(t *testing.T) {
 	_, swift, _ := d.Catalyst(WeaponStar)
 	_, vigor, _ := d.Catalyst(WeaponYoyo)
 	p.Passives[PassiveSwift], p.Passives[PassiveVigor] = swift, vigor
-	// Before evolutions show, no offer holds one, nor a catalyst a weapon at the catalyst level still lacks.
+	// Before evolutions show, no offer holds one.
 	for range 20 {
 		w.OfferChest(p.ID)
 		for _, c := range p.Offers[0].CardList() {
-			if _, catalyst := d.CatalystFor(&p.PlayerState, c, d.Pickups.Offers.CatalystLevel); c.Kind == OfferEvolve || catalyst {
+			if c.Kind == OfferEvolve {
 				t.Fatalf("card %+v before evolutions show", c)
 			}
 		}

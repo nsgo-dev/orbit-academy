@@ -246,7 +246,7 @@ func (w *World) levelUpRandom(p *player) bool {
 	return false
 }
 
-// offer rolls a choice of cards for p from the offer stream and queues it behind the offers already waiting (DESIGN.md, Pickups). While one of p's weapons may evolve (Data.Evolvable), the first card evolves it, from Offers.EvolveSeconds into the run. Each other card draws its kind by Data.Pickups.Offers.Weights among the kinds with something left that the offer does not hold yet (a weapon kind p lacks while a slot is free, a weapon below MaxLevel, a boost or a passive item below its most, and with weight Offers.Catalyst the catalysts p's weapons lack, which show only from Offers.EvolveSeconds), then one of those uniformly; a heal card fills the offer when nothing else is left.
+// offer rolls a choice of cards for p from the offer stream and queues it behind the offers already waiting (DESIGN.md, Pickups). While one of p's weapons may evolve (Data.Evolvable), the first card evolves it, from Offers.EvolveSeconds into the run. Each other card draws its kind by Data.Pickups.Offers.Weights among the kinds with something left that the offer does not hold yet (a weapon kind p lacks while a slot is free, a weapon below MaxLevel, a boost or a passive item below its most, and with weight Offers.Catalyst the catalysts p's weapons lack), then one of those uniformly; a heal card fills the offer when nothing else is left.
 func (w *World) offer(p *player) {
 	if p.NumOffers >= MaxOffers {
 		return
@@ -270,7 +270,7 @@ func (w *World) offer(p *player) {
 				some = some || ws[k] > 0
 			}
 		}
-		if w.evolutionsShow() && len(w.catalystOptions(p, o, opts[:0])) > 0 {
+		if len(w.catalystOptions(p, o, opts[:0])) > 0 {
 			ws[OfferHeal] = od.Catalyst
 			some = some || ws[OfferHeal] > 0
 		}
@@ -327,18 +327,9 @@ func (w *World) OfferChest(id PlayerID) bool {
 	return true
 }
 
-// evolutionsShow reports whether offers hold evolutions, and the catalysts of the weapons at Data.Pickups.Offers.CatalystLevel or above, by now.
+// evolutionsShow reports whether offers hold evolutions by now.
 func (w *World) evolutionsShow() bool {
 	return w.Seconds() >= w.data.Pickups.Offers.EvolveSeconds
-}
-
-// hidesCatalyst reports whether an offer for p must leave out card c: the catalyst a weapon of p at Data.Pickups.Offers.CatalystLevel or above still lacks, before evolutions show.
-func (w *World) hidesCatalyst(p *player, c OfferCard) bool {
-	if w.evolutionsShow() {
-		return false
-	}
-	_, ok := w.data.CatalystFor(&p.PlayerState, c, w.data.Pickups.Offers.CatalystLevel)
-	return ok
 }
 
 // catalystOptions appends to dst the boost and passive cards offer o does not hold yet that are the catalyst a weapon of p at Data.Pickups.Offers.CatalystLevel or above still lacks.
@@ -358,9 +349,6 @@ func (w *World) catalystOptions(p *player, o *Offer, dst []OfferCard) []OfferCar
 // offerOptions appends to dst the cards of kind k that p could take and that offer o does not hold yet.
 func (w *World) offerOptions(p *player, o *Offer, k OfferKind, dst []OfferCard) []OfferCard {
 	add := func(c OfferCard) {
-		if w.hidesCatalyst(p, c) {
-			return
-		}
 		for _, h := range o.CardList() {
 			if h == c {
 				return
