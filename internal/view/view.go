@@ -281,11 +281,13 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 	case g.offerShowing():
 		m = g.ui.offer
 	}
+	if m != nil && m == g.ui.result && g.run != nil {
+		d.SetFillColor(colorScrim).FillRect(0, 0, float32(size.Width), float32(size.Height))
+		g.drawResult(d, size, safe)
+		return
+	}
 	if m != nil {
 		d.SetFillColor(colorScrim).FillRect(0, 0, float32(size.Width), float32(size.Height))
-		if m == g.ui.result && g.run != nil && g.run.result.Cleared {
-			g.drawConfettiRain(d, size)
-		}
 		m.SetSafeArea(safe)
 		if m == g.ui.offer {
 			g.drawOffer(d, bounds)
@@ -298,27 +300,23 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		switch m {
 		case g.ui.name:
 			g.drawNameField(d)
-		case g.ui.result:
-			g.drawResultPortrait(d)
-			g.drawKiller(d)
-			g.drawBuild(d, m, "result_build", g.run.hero)
 		case g.ui.pause:
 			if h, ok := g.run.view.Player(g.run.human); ok {
-				g.drawBuild(d, m, "pause_build", h)
+				g.drawBuild(d, m, "pause_build", h, nil)
 			}
 		}
 	}
 }
 
-// drawResultPortrait draws the hero's portrait, faded at its cut edges, leaning in from the result panel's left edge.
-func (g *orbitGame) drawResultPortrait(d *core.Drawing) {
+// drawResultPortrait draws the hero's portrait, faded at its cut edges, leaning in from the result panel's left edge, as far as the safe area's left edge at safeLeft, in the result card's layout.
+func (g *orbitGame) drawResultPortrait(d *core.Drawing, safeLeft float32) {
 	panel := g.ui.result.Widget("result_panel")
 	if panel == nil || g.art.portraitFaded.Pixels == nil {
 		return
 	}
 	b := panel.Bounds()
 	x, y, h := float32(b.Origin.X), float32(b.Origin.Y), float32(b.Size.Height)
-	size := min(h*0.9, 150, x-float32(g.cx.Env().SafeArea().Left))
+	size := min(h*0.9, 150, x-safeLeft)
 	if size < 48 {
 		return
 	}

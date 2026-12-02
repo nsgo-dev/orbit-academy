@@ -8,64 +8,104 @@ nodes:
     type: vbox
     anchor: center
     padding:
-      top: 14
-      right: 22
-      bottom: 14
-      left: 22
+      top: 12
+      right: 20
+      bottom: 12
+      left: 20
     spacing: 6
     background: '#101a33f2'
     cornerRadius: 16
     children:
       - id: result_title
         type: label
-        width: 500
+        width: 560
+        height: 30
         textKey: result.title
-        fontSize: 22
+        fontSize: 20
         textColor: '#ffd76a'
       - id: result_body
         type: hbox
-        spacing: 20
+        spacing: 16
         children:
           - id: result_stats
             type: vbox
-            spacing: 3
+            spacing: 6
             children:
               - id: result_score
                 type: label
-                width: 230
+                width: 272
+                height: 48
                 textKey: result.score
                 fontSize: 26
                 textColor: '#ffd76a'
-              - id: result_time
+              - id: result_best
                 type: label
-                width: 230
-                textKey: result.time
-                fontSize: 15
-                textColor: '#ffffff'
-              - id: result_rank
-                type: label
-                width: 230
-                textKey: result.rank
-                fontSize: 15
-                textColor: '#ffffff'
-              - id: result_kills
-                type: label
-                width: 230
-                textKey: result.kills
-                fontSize: 15
-                textColor: '#ffffff'
-              - id: result_knockouts
-                type: label
-                width: 230
-                textKey: result.knockouts
-                fontSize: 15
-                textColor: '#ffffff'
+                width: 272
+                height: 22
+                padding:
+                  right: 10
+                  left: 26
+                textKey: result.best
+                fontSize: 12
+                textColor: '#ffd76a'
+              - id: result_tiles_top
+                type: hbox
+                spacing: 6
+                children:
+                  - id: result_time
+                    type: label
+                    width: 133
+                    height: 26
+                    padding:
+                      right: 44
+                      left: 26
+                    textKey: result.stat.time
+                    fontSize: 12
+                    textColor: '#c7d0e8'
+                  - id: result_rank
+                    type: label
+                    width: 133
+                    height: 26
+                    padding:
+                      right: 44
+                      left: 26
+                    textKey: result.stat.rank
+                    fontSize: 12
+                    textColor: '#c7d0e8'
+              - id: result_tiles_bottom
+                type: hbox
+                spacing: 6
+                children:
+                  - id: result_kills
+                    type: label
+                    width: 133
+                    height: 26
+                    padding:
+                      right: 44
+                      left: 26
+                    textKey: result.stat.kills
+                    fontSize: 12
+                    textColor: '#c7d0e8'
+                  - id: result_knockouts
+                    type: label
+                    width: 133
+                    height: 26
+                    padding:
+                      right: 44
+                      left: 26
+                    textKey: result.stat.knockouts
+                    fontSize: 12
+                    textColor: '#c7d0e8'
               - id: result_tier
                 type: label
-                width: 230
-                textKey: result.tier
-                fontSize: 15
-                textColor: '#ffffff'
+                width: 272
+                height: 26
+                padding:
+                  right: 120
+                  left: 26
+                textKey: result.stat.tier
+                fontSize: 12
+                textColor: '#c7d0e8'
           - id: result_side
             type: vbox
             spacing: 6
@@ -82,42 +122,47 @@ nodes:
                     cornerRadius: 20
                   - id: result_killer
                     type: label
-                    width: 202
+                    width: 224
                     textKey: result.killer
-                    fontSize: 15
+                    fontSize: 14
                     textColor: '#ffffff'
               - id: result_build_title
                 type: label
-                width: 250
+                width: 272
                 textKey: result.build
-                fontSize: 13
+                fontSize: 12
                 textColor: '#c7d0e8'
               - id: result_build
                 type: color_rect
-                width: 250
-                height: 100
+                width: 272
+                height: 104
                 background: '#0b122699'
                 cornerRadius: 10
-      - id: result_best
-        type: label
-        width: 500
-        textKey: result.best
-        fontSize: 14
-        textColor: '#ffd76a'
       - id: result_online
         type: label
-        width: 500
+        width: 560
+        height: 22
+        padding:
+          right: 10
+          left: 26
         textKey: result.online.offline
-        fontSize: 13
+        fontSize: 12
+        textColor: '#c7d0e8'
+      - id: result_tip
+        type: label
+        width: 560
+        height: 16
+        textKey: result.tip.objective
+        fontSize: 12
         textColor: '#c7d0e8'
       - id: result_buttons
         type: hbox
-        spacing: 12
+        spacing: 10
         children:
           - id: retry
             type: button
             width: 134
-            height: 46
+            height: 44
             textKey: result.retry
             focusOrder: 1
             touchHitSize: 46
@@ -128,11 +173,25 @@ nodes:
           - id: home
             type: button
             width: 134
-            height: 46
+            height: 44
             textKey: result.home
             focusOrder: 2
             touchHitSize: 46
             fontSize: 16
             textColor: '#ffffff'
             background: '#22305a'
+            cornerRadius: 12
+          - id: result_github
+            type: button
+            width: 272
+            height: 44
+            padding:
+              right: 10
+              left: 40
+            textKey: result.github
+            focusOrder: 3
+            touchHitSize: 46
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#0b1226'
             cornerRadius: 12

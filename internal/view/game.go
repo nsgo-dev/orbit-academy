@@ -90,8 +90,13 @@ type run struct {
 	// before is the best run before this one was recorded, when there was one (hadBest), for how far the run beat it.
 	before  score
 	hadBest bool
-	// resultSteps counts the steps since the result showed, for its count-up and a new record's stinger.
+	// resultSteps counts the steps since the result showed, for its stages, its count-up and a new record's stinger.
 	resultSteps int
+	// score is the score as far as it has counted up, and tiles what the card's stat tiles show (resultTiles), as the card draws them.
+	score string
+	tiles [len(resultTiles)]tileText
+	// ticked is the score the count-up last ticked at, at step tickedAt; placedAt is the step the boards placed the run at, 0 before.
+	ticked, tickedAt, placedAt int
 	// seed is the world's seed, which the run's submission carries.
 	seed uint64
 }
@@ -155,6 +160,8 @@ type orbitGame struct {
 	// playClock moves only while a run plays, hit-stops included, and stands still while it is paused, so what is timed in play (banners, glows, tooltips, bobbing pickups) waits for the player.
 	playClock time.Duration
 	alpha     float64
+	// cardDim is how far from opaque the result card is drawn while it fades in, which its parts multiply into their own fades.
+	cardDim float32
 	// hitStop holds the world still for this many steps after a heavy hit or a clash.
 	hitStop int
 	// lastFreeze is when the last hit-stop began, on the play clock, so a crowd of hits does not hold the world still for long.
@@ -274,6 +281,8 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	}
 	g.cam.Height = heightFor(g.class)
 	g.setupOffer()
+	g.setupResult()
+	g.pickResult(g.size, cx.Env().SafeArea())
 	g.online = newOnlineView(cx, opts.serverURL, opts.project.AppVersion)
 	g.styleOnline()
 	g.syncOnlineText()
@@ -405,6 +414,7 @@ func (g *orbitGame) clicks() map[string]func() {
 		languageSystem:     func() { g.chooseLanguage("") },
 		"retry":            g.startRun,
 		"home":             g.showTitle,
+		"result_github":    g.openRepo,
 		"offer_phone_1":    func() { g.chooseOffer(1) },
 		"offer_phone_2":    func() { g.chooseOffer(2) },
 		"offer_phone_3":    func() { g.chooseOffer(3) },
@@ -443,6 +453,7 @@ func (g *orbitGame) setSize(size core.Size) {
 		// The new class shows its own copies of the HUD's labels, which have to be filled in now: they otherwise wait for the next world step, which never comes while the run is paused.
 		g.syncHUD()
 	}
+	g.pickResult(size, g.cx.Env().SafeArea())
 }
 
 // reduceMotion reports whether hit-stop, screen shake and camera look-ahead are off: the player's choice, or the system's until they make one.

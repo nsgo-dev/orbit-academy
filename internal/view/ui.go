@@ -15,7 +15,7 @@ import (
 )
 
 // screenFiles are the screens the game builds, by name.
-var screenFiles = []string{"hud", "title", "pause", "confirm", "settings", "language", "result", "offer", "name", "board"}
+var screenFiles = []string{"hud", "title", "pause", "confirm", "settings", "language", "result", "result_tall", "offer", "name", "board"}
 
 // uiTheme is the look of the HUD and menus: dark navy panels with thin gold trim and rounded corners, white text, gold highlights.
 func uiTheme() gameui.Theme {
@@ -91,6 +91,8 @@ type screens struct {
 	settings, result, offer    *gameui.BuiltScreen
 	// language is the language menu.
 	language *gameui.BuiltScreen
+	// resultWide and resultTall are the result card side by side and stacked, for a view held upright too narrow for the wide one; result is the one on show (pickResult).
+	resultWide, resultTall *gameui.BuiltScreen
 	// name is the name prompt and board the leaderboard view (online.go).
 	name, board *gameui.BuiltScreen
 	// chosen is the language the player chose, "" when they follow the system's; the language menu marks its button.
@@ -226,6 +228,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	}
 	s.hud, s.title, s.pause, s.confirm, s.settings, s.result, s.offer = s.byName["hud"], s.byName["title"], s.byName["pause"], s.byName["confirm"], s.byName["settings"], s.byName["result"], s.byName["offer"]
 	s.language = s.byName["language"]
+	s.resultWide, s.resultTall = s.result, s.byName["result_tall"]
 	s.name, s.board = s.byName["name"], s.byName["board"]
 	s.sliderNames = map[*gameui.Slider]string{}
 	if s.music, err = s.volumeSlider("music", "settings.music"); err != nil {

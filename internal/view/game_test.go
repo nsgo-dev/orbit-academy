@@ -171,10 +171,11 @@ func centre(t *testing.T, s *gameui.BuiltScreen, id string) core.Point {
 	if w == nil {
 		t.Fatalf("no node %s", id)
 	}
-	b := w.Bounds()
-	if b.Size.Width <= 0 {
+	if w.Bounds().Size.Width <= 0 {
 		t.Fatalf("node %s is not laid out", id)
 	}
+	// A screen drawn through a viewport, as the enlarged result card is, shows its nodes scaled.
+	b := onScreen(s, w.Bounds())
 	return core.Point{X: b.Origin.X + b.Size.Width/2, Y: b.Origin.Y + b.Size.Height/2}
 }
 
@@ -450,8 +451,8 @@ func overwhelm(g *orbitGame) sim.PlayerID {
 	})
 }
 
-// settleResult advances past the result's count-up, so its numbers show their final values.
-func settleResult(app *nsgotest.App) { app.Advance((countUpSteps + 2) * stepTime) }
+// settleResult advances past the result card's entrance, so its numbers show their final values and every part of it is in.
+func settleResult(app *nsgotest.App) { app.Advance((resultSettleSteps + 2) * stepTime) }
 
 // playToTheEnd walks the hero into the rival's weapons with the arrow keys until the result shows.
 func playToTheEnd(t *testing.T, app *nsgotest.App, g *orbitGame, rival sim.PlayerID) {

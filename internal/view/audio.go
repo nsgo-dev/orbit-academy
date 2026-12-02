@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"log"
 	"math"
 	"time"
@@ -41,31 +42,41 @@ const (
 	sfxWin
 	// sfxDash is a dash's whoosh: the swish again, its own voice so it never waits on a kill's.
 	sfxDash
+	// sfxTick, sfxChime, sfxSparkle and sfxWhoosh are the result card's: the count-up's tick, the score landing, a new record or a top place on a board, and the card's entrance. They are synthesized (synth.go).
+	sfxTick
+	sfxChime
+	sfxSparkle
+	sfxWhoosh
 	numSfx
 )
 
-// effectSpec is one effect's file, its loudness as CREDITS.md measured it, how loud it should sit in the mix relative to the others, how many may overlap, and the least time between two plays.
+// effectSpec is one effect's file, its loudness as CREDITS.md measured it, how loud it should sit in the mix relative to the others, how many may overlap, and the least time between two plays. An effect synthesized in code has no file but synth, which makes its samples.
 type effectSpec struct {
 	file  string
 	lufs  float64
 	level float64
 	limit int
 	gap   time.Duration
+	synth func() []float64
 }
 
 var effectSpecs = [numSfx]effectSpec{
-	sfxHit:     {"audio/hit.wav", -17.7, 0.55, 3, 60 * time.Millisecond},
-	sfxHeavy:   {"audio/heavy.wav", -20.7, 0.9, 2, 120 * time.Millisecond},
-	sfxClang:   {"audio/clang.wav", -16.8, 0.95, 2, 150 * time.Millisecond},
-	sfxPickup:  {"audio/pickup.wav", -15.6, 0.6, 3, 50 * time.Millisecond},
-	sfxLevelUp: {"audio/levelup.wav", -14.1, 0.9, 1, 400 * time.Millisecond},
-	sfxHurt:    {"audio/hurt.wav", -14.9, 0.8, 2, 200 * time.Millisecond},
-	sfxZap:     {"audio/zap.wav", -14.8, 0.45, 2, 180 * time.Millisecond},
-	sfxSwish:   {"audio/swish.wav", -18.4, 0.45, 2, 90 * time.Millisecond},
-	sfxChest:   {"audio/chest.wav", -18.5, 0.95, 1, 300 * time.Millisecond},
-	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second},
-	sfxWin:     {"audio/levelup.wav", -14.1, 1, 4, 0},
-	sfxDash:    {"audio/swish.wav", -18.4, 0.7, 2, 80 * time.Millisecond},
+	sfxHit:     {"audio/hit.wav", -17.7, 0.55, 3, 60 * time.Millisecond, nil},
+	sfxHeavy:   {"audio/heavy.wav", -20.7, 0.9, 2, 120 * time.Millisecond, nil},
+	sfxClang:   {"audio/clang.wav", -16.8, 0.95, 2, 150 * time.Millisecond, nil},
+	sfxPickup:  {"audio/pickup.wav", -15.6, 0.6, 3, 50 * time.Millisecond, nil},
+	sfxLevelUp: {"audio/levelup.wav", -14.1, 0.9, 1, 400 * time.Millisecond, nil},
+	sfxHurt:    {"audio/hurt.wav", -14.9, 0.8, 2, 200 * time.Millisecond, nil},
+	sfxZap:     {"audio/zap.wav", -14.8, 0.45, 2, 180 * time.Millisecond, nil},
+	sfxSwish:   {"audio/swish.wav", -18.4, 0.45, 2, 90 * time.Millisecond, nil},
+	sfxChest:   {"audio/chest.wav", -18.5, 0.95, 1, 300 * time.Millisecond, nil},
+	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second, nil},
+	sfxWin:     {"audio/levelup.wav", -14.1, 1, 4, 0, nil},
+	sfxDash:    {"audio/swish.wav", -18.4, 0.7, 2, 80 * time.Millisecond, nil},
+	sfxTick:    {"", -12.9, 0.3, 3, 45 * time.Millisecond, synthTick},
+	sfxChime:   {"", -14.4, 0.8, 1, 300 * time.Millisecond, synthChime},
+	sfxSparkle: {"", -12.9, 0.85, 2, 400 * time.Millisecond, synthSparkle},
+	sfxWhoosh:  {"", -11.0, 0.6, 1, 300 * time.Millisecond, synthWhoosh},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.
@@ -110,9 +121,18 @@ func newSounds(cx *core.Scope, proj *project.File) *sounds {
 func (s *sounds) loadEffects(cx *core.Scope) {
 	for i := range numSfx {
 		spec := effectSpecs[i]
-		audio.LoadSound(cx, audio.Source{URI: "asset:" + spec.file}, func(snd *audio.Sound, err error) {
+		src, name := audio.Source{URI: "asset:" + spec.file}, spec.file
+		if spec.synth != nil {
+			data, err := sound.EncodeWAV(spec.synth(), synthRate, 1)
 			if err != nil {
-				log.Printf("orbitacademy: sound %s did not load: %v", spec.file, err)
+				log.Printf("orbitacademy: synthesized sound %d did not encode: %v", i, err)
+				continue
+			}
+			src, name = audio.Source{Data: data}, fmt.Sprintf("synthesized sound %d", i)
+		}
+		audio.LoadSound(cx, src, func(snd *audio.Sound, err error) {
+			if err != nil {
+				log.Printf("orbitacademy: sound %s did not load: %v", name, err)
 				return
 			}
 			s.effects[i] = s.mixer.Effect(snd, sfxBus, spec.limit)

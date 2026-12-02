@@ -199,6 +199,7 @@ strings:
   result.build: Trang bị lượt này
   result.clearTime: Thời gian vượt {time}
   result.cleared: Vượt thử thách
+  result.github: Mã nguồn mở · Tặng sao trên GitHub
   result.home: Về màn hình chính
   result.killer: Bị {name} hạ gục
   result.kills: Quái bị hạ {kills}
@@ -215,8 +216,22 @@ strings:
   result.retry: Chơi lại
   result.score: Điểm {score}
   result.slain: Bạn đã hạ {name}
+  result.stat.clearTime: Thời gian vượt
+  result.stat.kills: Quái
+  result.stat.knockouts: Bạn học
+  result.stat.rank: Hạng
+  result.stat.rankValue: '#{rank}/{of}'
+  result.stat.score: Điểm
+  result.stat.tier: Xa nhất
+  result.stat.time: Sống sót
   result.tier: 'Xa nhất: {area}, Nguy hiểm {tier}'
   result.time: Sống sót {time}
+  result.tip.boss: 'Trùm đánh rất đau: di chuyển liên tục và lướt để né'
+  result.tip.cleared: Đã vượt! Lần sau thử một bộ trang bị khác
+  result.tip.early: Bị vây thì lướt thoát ra, mở rương để mạnh hơn
+  result.tip.final: Thắp Tế Đàn Sao lấy Tinh Quang trước khi đấu Cự Thần
+  result.tip.objective: 'Theo mũi tên xanh: mục tiêu cho phần thưởng tốt nhất'
+  result.tip.rival: 'Chấm đỏ trên bản đồ nhỏ mạnh hơn bạn: tránh xa'
   result.title: Kết thúc
   settings.back: Quay lại
   settings.haptics: 'Rung: {state}'

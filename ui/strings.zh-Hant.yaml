@@ -199,6 +199,7 @@ strings:
   result.build: 本局配置
   result.clearTime: 通關時間 {time}
   result.cleared: 試煉通關
+  result.github: 開源免費 · 在 GitHub 點個 Star
   result.home: 返回標題
   result.killer: 擊倒你的是 {name}
   result.kills: 擊敗魔物 {kills}
@@ -215,8 +216,22 @@ strings:
   result.retry: 再來一局
   result.score: 得分 {score}
   result.slain: 你擊敗了 {name}
+  result.stat.clearTime: 通關時間
+  result.stat.kills: 擊敗魔物
+  result.stat.knockouts: 擊倒同學
+  result.stat.rank: 名次
+  result.stat.rankValue: '#{rank}/{of}'
+  result.stat.score: 得分
+  result.stat.tier: 最遠到達
+  result.stat.time: 存活時間
   result.tier: 最遠到達 {area} 危險 {tier}
   result.time: 存活時間 {time}
+  result.tip.boss: 首領出手很重：保持移動，用衝刺閃開
+  result.tip.cleared: 試煉通關！下一局換個構築再挑戰
+  result.tip.early: 被圍住就衝刺突圍，寶箱獎勵能讓你變強
+  result.tip.final: 先點亮星輝祭壇收集星輝，再迎戰星蝕巨像
+  result.tip.objective: 跟著青色箭頭完成目標，獎勵更豐厚
+  result.tip.rival: 小地圖上的紅點比你強，先遠離他們
   result.title: 挑戰結束
   settings.back: 返回
   settings.haptics: 震動：{state}
