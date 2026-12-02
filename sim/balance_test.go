@@ -841,9 +841,8 @@ type idleWay struct {
 	keep float64
 }
 
-// idleWays are the ways a hero at full power might idle: standing still, shuffling about one spot, and walking loops of 8, 12, 20 and 30 s (radii of about 170, 250, 410 and 620 units at full speed), each stepping out of the sigils it sees but the first; and, to show the pressure is for those who stay, roaming, a loop of 120 s (about 2500 units across) that keeps the hero on new ground.
+// idleWays are the ways a hero at full power might idle that move (standing still is TestBalanceMaxedBuildCannotIdle's): shuffling about one spot, and walking loops of 8, 12, 20 and 30 s (radii of about 170, 250, 410 and 620 units at full speed), each stepping out of the sigils it sees; and, to show the pressure is for those who stay, roaming, a loop of 120 s (about 2500 units across) that keeps the hero on new ground.
 var idleWays = []idleWay{
-	{name: "still"},
 	{name: "shuffle", keep: 150},
 	{name: "loop 8 s", period: 240},
 	{name: "loop 12 s", period: 360},
@@ -904,22 +903,30 @@ func noHazards() *Data {
 	return d
 }
 
-// TestBalanceMaxedBuildMustRoam plays a full build at the origin with no bots through whole runs, idling in each of idleWays, with and without the hazards, and checks that the hazards catch every way of idling, however wide its loop up to 30 s: each lingers in full (0.85 or more from minute 4), takes at least 25 damage a minute from minute 4, 1.5 times what it takes without the hazards and 20 times what the roaming hero takes, and at least half the runs walking loops of 8 to 20 s fall before the run's end, while the roaming hero lingers at most 0.05 and falls in at most one run. Standing still and shuffling fall without the hazards too, to the timeline's bosses, which a hero who moves can kite; the loops are what the linger's trail is for (before it, a loop more than about 340 units across never lingered).
+// TestBalanceMaxedBuildMustRoam plays a full build at the origin with no bots through whole runs, idling in each of idleWays, with the hazards and, on a third of the seeds, without them, and checks that the hazards catch every way of idling, however wide its loop up to 30 s: each lingers in full (0.85 or more from minute 4), takes at least 25 damage a minute from minute 4, 1.5 times what it takes without the hazards and 20 times what the roaming hero takes, and at least half the runs walking loops of 8 to 20 s fall before the run's end, while the roaming hero lingers at most 0.05 and falls in at most one run. Shuffling, like standing still, falls without the hazards too, to the timeline's bosses, which a hero who moves can kite; the loops are what the linger's trail is for (before it, a loop more than about 340 units across never lingered).
 func TestBalanceMaxedBuildMustRoam(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	const seeds = 12
+	// offSeeds is how many of the seeds the control without the hazards plays: it only has to show the damage the swarm alone deals, and the whole package must stay within go test's default timeout on CI's runners.
+	const seeds, offSeeds = 12, 4
 	type result struct{ on, off []balanceStats }
 	results := make([]result, len(idleWays))
 	t.Run("runs", func(t *testing.T) {
 		for wi, way := range idleWays {
-			results[wi] = result{make([]balanceStats, seeds), make([]balanceStats, seeds)}
+			// Roaming needs no control.
+			off := offSeeds
+			if way.name == "roam" {
+				off = 0
+			}
+			results[wi] = result{make([]balanceStats, seeds), make([]balanceStats, off)}
 			for i := range seeds {
 				t.Run(fmt.Sprint(way.name, "/", i+1), func(t *testing.T) {
 					t.Parallel()
 					results[wi].on[i] = idleRun(t, DefaultData(), uint64(i+1), way)
-					results[wi].off[i] = idleRun(t, noHazards(), uint64(i+1), way)
+					if i < len(results[wi].off) {
+						results[wi].off[i] = idleRun(t, noHazards(), uint64(i+1), way)
+					}
 				})
 			}
 		}
@@ -941,7 +948,7 @@ func TestBalanceMaxedBuildMustRoam(t *testing.T) {
 		on, onSecs, onLinger := fell(results[wi].on)
 		off, _, _ := fell(results[wi].off)
 		rate, offRate := hurtRate(results[wi].on, 4, 10), hurtRate(results[wi].off, 4, 10)
-		t.Logf("%s: with the hazards %d of %d fall, median at %.0f s, linger %.2f, %.1f damage a minute from minute 4; without them %d fall, %.1f a minute", way.name, on, seeds, median(onSecs), onLinger, rate, off, offRate)
+		t.Logf("%s: with the hazards %d of %d fall, median at %.0f s, linger %.2f, %.1f damage a minute from minute 4; without them %d of %d fall, %.1f a minute", way.name, on, seeds, median(onSecs), onLinger, rate, off, len(results[wi].off), offRate)
 		if way.name == "roam" {
 			if on > 1 || onLinger > 0.05 {
 				t.Errorf("roaming: %d of %d fall, linger %.2f; want at most 1 and at most 0.05", on, seeds, onLinger)
