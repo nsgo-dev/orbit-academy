@@ -434,6 +434,44 @@ func TestRenderPortraitPhone(t *testing.T) {
 	shoot(t, app, g, upright, "result")
 }
 
+// smallUpright is a small Android phone held upright, 360 pt wide.
+var smallUpright = device{"phone_small", 360, 640, core.IdiomPhone, core.Edges{Top: 24}}
+
+// TestRenderPortraitPhoneMenus draws the menus on a phone held upright, the large one and a small one: the settings, the language menu and the leaderboard from the title, and the pause menu over a run with a full build; and on the small phone the countdown to the final boss with the HUD's power line.
+func TestRenderPortraitPhoneMenus(t *testing.T) {
+	for _, dev := range []device{upright, smallUpright} {
+		t.Run(dev.name, func(t *testing.T) {
+			app, g := startGame(t, dev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+			app.Advance(700 * time.Millisecond)
+			g.openSettings()
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "settings")
+			g.openLanguages()
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "language")
+			g.closeSettings()
+			g.openBoard()
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "board")
+			g.closeBoard()
+
+			g.beginRun(midRunHero(g), false)
+			app.Advance(time.Second)
+			g.setPaused(true)
+			app.Advance(stepTime)
+			shoot(t, app, g, dev, "pause_build")
+			g.setPaused(false)
+
+			length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.data.FinalBoss()].HP
+			shortenRun(t, g, g.data.Run.CountdownSeconds+40, hp)
+			g.beginRun(midRunHero(g), false)
+			app.Advance(46 * time.Second)
+			shoot(t, app, g, dev, "countdown")
+			shortenRun(t, g, length, hp)
+		})
+	}
+}
+
 // TestRenderResultEntrance renders the result card coming in on a desktop, a few frames of its entrance: the panel popping in with its title, the tiles and the build arriving as the score counts up, the score landing, and the record badge popping in with its shine.
 func TestRenderResultEntrance(t *testing.T) {
 	app, g := startGame(t, desktopDev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
