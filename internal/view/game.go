@@ -216,6 +216,9 @@ type orbitGame struct {
 	bars        []hpBar
 	leaderboard []sim.PlayerState
 
+	// tallHUD is whether the HUD is fitted to a phone held upright (fitHUD), and dashLift how far the touch file lifts the dash's button from the bottom, in its reference points (fitDash).
+	tallHUD  bool
+	dashLift float64
 	// mapExpanded is whether the phone's map button has opened the radar; blips are the radar's marks this frame, and mapSaid its last screen reader summary.
 	mapExpanded bool
 	blips       []mapBlip
@@ -288,7 +291,6 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	g.pickResult(g.size, cx.Env().SafeArea())
 	g.pickOffer(g.size, cx.Env().SafeArea())
 	g.pickMenus(g.size, cx.Env().SafeArea())
-	g.fitHUD(g.size, cx.Env().SafeArea())
 	g.online = newOnlineView(cx, opts.serverURL, opts.project.AppVersion)
 	g.styleOnline()
 	g.syncOnlineText()
@@ -306,8 +308,14 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	if err != nil {
 		return nil, err
 	}
+	for _, c := range layout.Controls {
+		if c.ID == dashControl {
+			g.dashLift = c.Offset.Y
+		}
+	}
 	g.touch.BindActions(g.actions)
 	g.nameTouchControls()
+	g.fitHUD(g.size, cx.Env().SafeArea())
 	g.actions.WatchKeys(cx)
 	g.actions.WatchGamepads(cx)
 	g.actions.WatchLifecycle(cx)

@@ -437,7 +437,7 @@ func TestRenderPortraitPhone(t *testing.T) {
 // smallUpright is a small Android phone held upright, 360 pt wide.
 var smallUpright = device{"phone_small", 360, 640, core.IdiomPhone, core.Edges{Top: 24}}
 
-// TestRenderPortraitPhoneMenus draws the menus on a phone held upright, the large one and a small one: the settings, the language menu and the leaderboard from the title, and the pause menu over a run with a full build; and on the small phone the countdown to the final boss with the HUD's power line.
+// TestRenderPortraitPhoneMenus draws the menus on a phone held upright, the large one and a small one: the settings, the language menu and the leaderboard from the title, the pause menu over a run with a full build, and the countdown to the final boss with the HUD's power line; and on the small phone the run's HUD before the countdown, with the objective line.
 func TestRenderPortraitPhoneMenus(t *testing.T) {
 	for _, dev := range []device{upright, smallUpright} {
 		t.Run(dev.name, func(t *testing.T) {
@@ -457,6 +457,9 @@ func TestRenderPortraitPhoneMenus(t *testing.T) {
 
 			g.beginRun(midRunHero(g), false)
 			app.Advance(time.Second)
+			if dev == smallUpright {
+				shoot(t, app, g, dev, "play")
+			}
 			g.setPaused(true)
 			app.Advance(stepTime)
 			shoot(t, app, g, dev, "pause_build")

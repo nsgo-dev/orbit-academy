@@ -110,8 +110,9 @@ type screens struct {
 	// sliderNames name each slider for screen readers and its label, and sliderKeys are the keys of the names.
 	sliderNames map[*gameui.Slider]string
 	sliderKeys  []sliderKey
-	// powerWidth is the width the HUD's screen file gives the phone's power line (fitHUD).
-	powerWidth float32
+	// powerWidth is the width the HUD's screen file gives the phone's power line, guideWidth that of its objective and countdown lines, areaWidth that of its area label and boardOffset where it sets its leaderboard (fitHUD).
+	powerWidth, guideWidth, areaWidth float32
+	boardOffset                       gameui.ScreenOffsetDoc
 }
 
 // hudIDs are the node ids of one device class's HUD.
@@ -271,6 +272,9 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	s.nameIcons()
 	s.buildIDs()
 	s.powerWidth = label(s.hud, "power_phone").Width
+	s.guideWidth = label(s.hud, "objective_phone").Width
+	s.areaWidth = label(s.hud, "area_phone").Width
+	s.boardOffset = s.hudItem("board_phone").Offset
 	return s, nil
 }
 
@@ -430,14 +434,46 @@ func (g *orbitGame) pickMenus(size core.Size, safe core.Edges) {
 // powerInset is how far in from the safe area's left edge the phone HUD's guide column, with the power line, stands (guide_phone in ui/hud.screen.yaml), and how far the power line keeps from its right edge where it is narrowed.
 const powerInset = 8
 
-// fitHUD narrows the phone HUD's power line to the safe area on a phone held upright narrower than the line, as a small Android phone is, and gives it back the width its screen file gives it elsewhere. gameui's layout check measures the line's strings with their placeholders, "{recommended}" and the like, which need that width in the longest languages; the numbers the line shows are far shorter, so its text still fits the narrower box (TestPowerLineFitsAnUprightPhone).
+// tallGuideLine is the height of each of the phone HUD's guide lines, the objective, the countdown and the power, on a phone held upright: the height their 12 pt text and padding take elsewhere, fixed so the leaderboard can stand below the three wherever they show.
+const tallGuideLine = 19
+
+// fitHUD fits the phone HUD to a phone held upright, where the top rows on the left and the pause and map buttons on the right share a narrow width, and gives the nodes back the sizes and places their screen file gives them elsewhere. Upright, the area label, the objective line and the countdown end before the buttons' column, shrinking their text to fit as every HUD label does; the power line, below the map button, keeps the safe area's width less powerInset each side, which a small Android phone needs, as gameui's layout check measures its strings with their placeholders, "{recommended}" and the like, while the numbers it shows are far shorter (TestPowerLineFitsAnUprightPhone); and the leaderboard moves from beside the timer, where it has no room, to under the buttons' column below the three guide lines, so it grows down as it opens without meeting them, with the radar opening under it (minimapBounds); and the dash's touch button keeps above the weapon slots (fitDash).
 func (g *orbitGame) fitHUD(size core.Size, safe core.Edges) {
-	l := label(g.ui.hud, "power_phone")
-	w := g.ui.powerWidth
-	if g.class == gameui.DevicePhone && size.Height > size.Width {
-		w = min(w, float32(size.Width-safe.Left-safe.Right)-2*powerInset)
+	s := g.ui
+	power, objective, final, area := label(s.hud, "power_phone"), label(s.hud, "objective_phone"), label(s.hud, "final_phone"), label(s.hud, "area_phone")
+	board, guide := s.hudItem("board_phone"), s.hudItem("guide_phone")
+	g.tallHUD = g.class == gameui.DevicePhone && size.Height > size.Width
+	g.fitDash(size, safe)
+	if !g.tallHUD {
+		power.Width, objective.Width, final.Width, area.Width = s.powerWidth, s.guideWidth, s.guideWidth, s.areaWidth
+		power.Height, objective.Height, final.Height = 0, 0, 0
+		board.Offset = s.boardOffset
+		return
 	}
-	l.Width = w
+	room := float32(size.Width - safe.Left - safe.Right)
+	// The buttons' column: the map button, as wide as the pause button over it, with its inset from the safe area's right edge and as much room again before it.
+	buttons := s.hudItem("map_phone")
+	column := buttons.FixedWidth + 2*buttons.Offset.X
+	power.Width = min(s.powerWidth, room-2*powerInset)
+	objective.Width = min(s.guideWidth, room-guide.Offset.X-column)
+	final.Width = objective.Width
+	status := s.hudItem("status_phone")
+	row := status.Widget.(*gameui.HBox)
+	hp := s.hud.Widget("hp_phone").(*gameui.ColorRect)
+	area.Width = min(s.areaWidth, room-status.Offset.X-column-hp.Width-row.Spacing)
+	power.Height, objective.Height, final.Height = tallGuideLine, tallGuideLine, tallGuideLine
+	lines := guide.Widget.(*gameui.VBox)
+	board.Offset = gameui.ScreenOffsetDoc{X: buttons.Offset.X, Y: guide.Offset.Y + 3*tallGuideLine + 2*lines.Spacing + buttons.Offset.X}
+}
+
+// hudItem returns the HUD's top-level node with id as its screen file anchors it, or nil.
+func (s *screens) hudItem(id string) *gameui.AnchoredItem {
+	for i := range s.hud.Canvas.Items {
+		if s.hud.Canvas.Items[i].ID == id {
+			return &s.hud.Canvas.Items[i]
+		}
+	}
+	return nil
 }
 
 // hudID returns the id of a HUD node that exists once per device class, such as "timer" or "slot_3".
