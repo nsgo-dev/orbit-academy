@@ -383,9 +383,9 @@ func TestBoardRowsShowTheTopAndThePlayer(t *testing.T) {
 	}
 }
 
-// TestRenderScreensOnline renders the online side on each device into .game/shots for review: the first launch's name prompt, the prompt refusing a taken name, the title and the settings once named, the weekly leaderboard with the player below its top, the leaderboard offline, and a result placed on both boards.
+// TestRenderScreensOnline renders the online side on each device and on a phone held upright into .game/shots for review: the first launch's name prompt, the prompt refusing a taken name, the title and the settings once named, the weekly leaderboard with the player below its top, the leaderboard offline, and a result placed on both boards.
 func TestRenderScreensOnline(t *testing.T) {
-	for _, dev := range devices {
+	for _, dev := range append(devices[:len(devices):len(devices)], upright) {
 		t.Run(dev.name, func(t *testing.T) {
 			ts := startTestServer(t)
 			scores := map[string]int64{"comet": 9120, "nova": 7480, "aurora": 6210, "pixel_witch": 5530, "rune_fox": 4400, "luna": 3900, "orbit_cat": 3150, "sparkle": 2600, "mage_42": 1980, "zephyr": 1240, "kiwi": 860, "bolt": 420, "ember": 12}

@@ -16,19 +16,23 @@ import (
 
 // TestMenusStackOnAnUprightPhone opens the pause menu, the settings, the language menu and the leaderboard on a phone held upright: each shows its stacked layout, the arrows step through its buttons and sliders in the order they show from top to bottom and left to right, the focus stays on its node as the phone turns either way, and a screen reader reads the menu in the order it shows, which for all but the settings is the order it reads the landscape layout in. The landscape settings read across their two columns row by row while their focus goes down one column and then the other; stacked in one column they read, and step, down the left column and then the right.
 func TestMenusStackOnAnUprightPhone(t *testing.T) {
-	app, g := startGame(t, upright)
-	app.Advance(700 * time.Millisecond)
 	for _, m := range []struct {
-		name        string
-		open, close func()
+		name string
+		open func(*nsgotest.App, *orbitGame)
 	}{
-		{"settings", g.openSettings, g.closeSettings},
-		{"language", func() { g.openSettings(); g.openLanguages() }, g.closeSettings},
-		{"board", g.openBoard, g.closeBoard},
-		{"pause", func() { g.beginRun(midRunHero(g), false); app.Advance(time.Second); g.setPaused(true) }, g.showTitle},
+		{"settings", func(_ *nsgotest.App, g *orbitGame) { g.openSettings() }},
+		{"language", func(_ *nsgotest.App, g *orbitGame) { g.openSettings(); g.openLanguages() }},
+		{"board", func(_ *nsgotest.App, g *orbitGame) { g.openBoard() }},
+		{"pause", func(app *nsgotest.App, g *orbitGame) {
+			g.beginRun(midRunHero(g), false)
+			app.Advance(time.Second)
+			g.setPaused(true)
+		}},
 	} {
 		t.Run(m.name, func(t *testing.T) {
-			m.open()
+			app, g := startGame(t, upright)
+			app.Advance(700 * time.Millisecond)
+			m.open(app, g)
 			app.Advance(stepTime)
 			wide, tall := g.ui.layouts(m.name)[0], g.ui.layouts(m.name)[1]
 			if g.activeMenu() != tall {
@@ -110,8 +114,6 @@ func TestMenusStackOnAnUprightPhone(t *testing.T) {
 			if f := idOf(tall, tall.Navigator.Focused()); f != focused {
 				t.Errorf("upright again the focus is on %q, want %q", f, focused)
 			}
-			m.close()
-			app.Advance(stepTime)
 		})
 	}
 }
