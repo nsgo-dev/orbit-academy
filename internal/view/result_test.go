@@ -27,10 +27,10 @@ func TestResultShowsKillerRankAndBuild(t *testing.T) {
 	if got := label(g.ui.result, "result_score").Text; got != final {
 		t.Errorf("the score shows %q after counting up, want %q", got, final)
 	}
-	if h.KilledBy.Kind != sim.RefPlayer || h.KilledBy.Name != "测试" || h.KilledBy.Skin != "cat" {
+	if h.KilledBy.Kind != sim.RefPlayer || h.KilledBy.Name != "kane" || h.KilledBy.Skin != "cat" {
 		t.Fatalf("the hero was felled by %+v, want the rival", h.KilledBy)
 	}
-	if got, want := label(g.ui.result, "result_killer").Text, g.ui.t("result.killer", l10n.Param("name", "测试")); got != want {
+	if got, want := label(g.ui.result, "result_killer").Text, g.ui.t("result.killer", l10n.Param("name", "凯恩")); got != want {
 		t.Errorf("the killer reads %q, want %q", got, want)
 	}
 	if h.Rank < 1 || h.Rank > h.RankOf || h.RankOf < 2 {

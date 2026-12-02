@@ -264,7 +264,10 @@ func (s *screens) volumeSlider(id, nameKey string) (*gameui.Slider, error) {
 	sl := &gameui.Slider{Min: 0, Max: fullVolume, Step: 10, Value: fullVolume, Width: old.Width, Height: old.Height, Font: old.Font}
 	sl.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) {
 		d.SetFillColor(p.Color).SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
-		d.FillText(s.volumeText(s.sliderNames[sl], int(math.Round(float64(sl.Value)))), p.X+8, p.Y, p.Font)
+		// The label shrinks to the room the slider leaves before its track, which it caps at under half its width, so a long name in another language does not run under the knob.
+		text := s.volumeText(s.sliderNames[sl], int(math.Round(float64(sl.Value))))
+		x := p.X + 8
+		d.FillText(text, x, p.Y, fitFont(d, text, p.Font, float32(sl.TrackBounds().Origin.X)-x-4))
 	}
 	bg, r := old.Background, old.CornerRadius
 	sl.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {

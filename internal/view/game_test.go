@@ -433,7 +433,7 @@ func keep(app *nsgotest.App) map[string]string {
 func overwhelm(g *orbitGame) sim.PlayerID {
 	h, _ := g.run.view.Player(g.run.human)
 	return g.run.world.AddPlayer(sim.PlayerSpec{
-		Name: "测试", Skin: "cat", Personality: 0,
+		Name: "kane", Skin: "cat", Personality: 0,
 		Pos: h.Pos.Add(sim.Vec{X: 36}),
 		Weapons: []sim.WeaponState{
 			{Kind: sim.WeaponLolly, Level: sim.MaxLevel},
