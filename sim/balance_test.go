@@ -156,6 +156,10 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 	}
 	if best == 1e18 {
 		for _, m := range f.mons {
+			// A bot leaves a monster going for another player to that player, as the real bot brain does (package bot), so the human faces the swarm that comes for them instead of one the bots thin out.
+			if p.Bot && m.Target != 0 && m.Target != id {
+				continue
+			}
 			if d := p.Pos.DistSq(m.Pos); d < best {
 				best, target = d, m.Pos
 			}
@@ -209,7 +213,7 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 	var f fighter
 	var in []PlayerInput
 	for n := 0; n < seconds*d.World.TickRate; n++ {
-		// Bots play like the human here; the real bot brain lives in package bot.
+		// Bots play like the human here, leaving the human's monsters alone; the real bot brain lives in package bot.
 		in = in[:0]
 		for i := 0; i < w.View().PlayerCount(); i++ {
 			p := w.View().PlayerAt(i)
