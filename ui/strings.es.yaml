@@ -198,6 +198,7 @@ strings:
   result.build: Equipo de la partida
   result.clearTime: Tiempo final {time}
   result.cleared: Prueba superada
+  result.github: Código libre · Estrella en GitHub
   result.home: Volver al inicio
   result.killer: Te derrotó {name}
   result.kills: Monstruos derrotados {kills}
@@ -214,8 +215,22 @@ strings:
   result.retry: Jugar de nuevo
   result.score: Puntos {score}
   result.slain: Derrotaste a {name}
+  result.stat.clearTime: Tiempo final
+  result.stat.kills: Monstruos
+  result.stat.knockouts: Compañeros
+  result.stat.rank: Puesto
+  result.stat.rankValue: '{rank}/{of}'
+  result.stat.score: Puntos
+  result.stat.tier: Máximo
+  result.stat.time: Tiempo
   result.tier: 'Máximo: {area}, Peligro {tier}'
   result.time: Sobreviviste {time}
+  result.tip.boss: 'Los jefes pegan fuerte: muévete y esquiva'
+  result.tip.cleared: ¡Superado! Prueba otra combinación la próxima vez
+  result.tip.early: Escapa con el impulso y mejora con los cofres
+  result.tip.final: Enciende altares por Luz astral antes del Coloso
+  result.tip.objective: 'Sigue la flecha cian: los objetivos dan el mejor botín'
+  result.tip.rival: 'Los puntos rojos del minimapa son más fuertes: aléjate'
   result.title: Fin de la partida
   settings.back: Volver
   settings.haptics: 'Vibración: {state}'
@@ -252,21 +267,6 @@ strings:
   weapon.yoyo: Rueda Giratoria
   weapon.zap: Cristal de Tormenta
   you: Tú
-  result.github: "Código libre · Estrella en GitHub"
-  result.stat.clearTime: "Tiempo final"
-  result.stat.kills: "Monstruos"
-  result.stat.knockouts: "Compañeros"
-  result.stat.rank: "Puesto"
-  result.stat.rankValue: "{rank}/{of}"
-  result.stat.score: "Puntos"
-  result.stat.tier: "Máximo"
-  result.stat.time: "Tiempo"
-  result.tip.boss: "Los jefes pegan fuerte: muévete y esquiva"
-  result.tip.cleared: "¡Superado! Prueba otra combinación la próxima vez"
-  result.tip.early: "Escapa con el impulso y mejora con los cofres"
-  result.tip.final: "Enciende altares por Luz astral antes del Coloso"
-  result.tip.objective: "Sigue la flecha cian: los objetivos dan el mejor botín"
-  result.tip.rival: "Los puntos rojos del minimapa son más fuertes: aléjate"
 plurals:
   hud.dashCooling:
     one: Impulso · listo en {count} segundo

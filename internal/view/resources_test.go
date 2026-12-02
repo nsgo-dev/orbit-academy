@@ -70,7 +70,10 @@ func TestEveryReferencedResourceExists(t *testing.T) {
 		asset("portrait "+skin, img.src.URI)
 	}
 	for _, spec := range effectSpecs {
-		add("sound effect", "resources/"+spec.file)
+		// A synthesized effect has no file.
+		if spec.synth == nil {
+			add("sound effect", "resources/"+spec.file)
+		}
 	}
 	add("theme", "resources/"+themeFile)
 

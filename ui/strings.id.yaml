@@ -198,6 +198,7 @@ strings:
   result.build: Build Ronde Ini
   result.clearTime: Waktu lulus {time}
   result.cleared: Ujian Selesai
+  result.github: Sumber terbuka · Bintang di GitHub
   result.home: Ke Menu Utama
   result.killer: Kalah oleh {name}
   result.kills: Monster dikalahkan {kills}
@@ -214,8 +215,22 @@ strings:
   result.retry: Main Lagi
   result.score: Skor {score}
   result.slain: Kamu mengalahkan {name}
+  result.stat.clearTime: Waktu lulus
+  result.stat.kills: Monster
+  result.stat.knockouts: Teman
+  result.stat.rank: Peringkat
+  result.stat.rankValue: '#{rank}/{of}'
+  result.stat.score: Skor
+  result.stat.tier: Terjauh
+  result.stat.time: Bertahan
   result.tier: 'Terjauh: {area}, Bahaya {tier}'
   result.time: Bertahan {time}
+  result.tip.boss: 'Bos memukul keras: terus bergerak dan menghindar'
+  result.tip.cleared: Lulus! Coba susunan lain di ronde berikutnya
+  result.tip.early: Lari keluar dari kerumunan dan ambil upgrade dari peti
+  result.tip.final: Nyalakan Altar Bintang untuk Starlight sebelum Kolosus
+  result.tip.objective: 'Ikuti panah biru: misi memberi hadiah terbaik'
+  result.tip.rival: 'Titik merah di peta mini lebih kuat: jauhi mereka'
   result.title: Ronde Selesai
   settings.back: Kembali
   settings.haptics: 'Getar: {state}'
@@ -252,21 +267,6 @@ strings:
   weapon.yoyo: Roda Pusar
   weapon.zap: Kristal Badai
   you: Kamu
-  result.github: "Sumber terbuka · Bintang di GitHub"
-  result.stat.clearTime: "Waktu lulus"
-  result.stat.kills: "Monster"
-  result.stat.knockouts: "Teman"
-  result.stat.rank: "Peringkat"
-  result.stat.rankValue: "#{rank}/{of}"
-  result.stat.score: "Skor"
-  result.stat.tier: "Terjauh"
-  result.stat.time: "Bertahan"
-  result.tip.boss: "Bos memukul keras: terus bergerak dan menghindar"
-  result.tip.cleared: "Lulus! Coba susunan lain di ronde berikutnya"
-  result.tip.early: "Lari keluar dari kerumunan dan ambil upgrade dari peti"
-  result.tip.final: "Nyalakan Altar Bintang untuk Starlight sebelum Kolosus"
-  result.tip.objective: "Ikuti panah biru: misi memberi hadiah terbaik"
-  result.tip.rival: "Titik merah di peta mini lebih kuat: jauhi mereka"
 plurals:
   hud.dashCooling:
     other: Lari · siap dalam {count} dtk

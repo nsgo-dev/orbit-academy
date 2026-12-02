@@ -198,6 +198,7 @@ strings:
   result.build: 今回のビルド
   result.clearTime: クリアタイム {time}
   result.cleared: 試練クリア
+  result.github: オープンソース · GitHub でスターを
   result.home: タイトルへ
   result.killer: '{name}に倒された'
   result.kills: モンスター撃破 {kills}
@@ -214,8 +215,22 @@ strings:
   result.retry: もう一度
   result.score: スコア {score}
   result.slain: '{name}を倒した'
+  result.stat.clearTime: クリアタイム
+  result.stat.kills: モンスター
+  result.stat.knockouts: 生徒
+  result.stat.rank: 順位
+  result.stat.rankValue: '{rank}位/{of}'
+  result.stat.score: スコア
+  result.stat.tier: 最遠
+  result.stat.time: 生存時間
   result.tier: 最遠：{area} 危険度{tier}
   result.time: 生存時間 {time}
+  result.tip.boss: ボスの一撃は重い。動き続けてダッシュでかわそう
+  result.tip.cleared: 試練クリア！次は別のビルドで挑もう
+  result.tip.early: 囲まれたらダッシュで抜け出し、宝箱で強くなろう
+  result.tip.final: 星光の祭壇を灯して星光を集めてから巨像に挑もう
+  result.tip.objective: 水色の矢印をたどろう。目標の報酬はいちばん豪華
+  result.tip.rival: ミニマップの赤い点は格上の生徒。近づかないで
   result.title: 冒険終了
   settings.back: 戻る
   settings.haptics: 振動：{state}
@@ -252,21 +267,6 @@ strings:
   weapon.yoyo: 旋風リング
   weapon.zap: 雷晶石
   you: あなた
-  result.github: "オープンソース · GitHub でスターを"
-  result.stat.clearTime: "クリアタイム"
-  result.stat.kills: "モンスター"
-  result.stat.knockouts: "生徒"
-  result.stat.rank: "順位"
-  result.stat.rankValue: "{rank}位/{of}"
-  result.stat.score: "スコア"
-  result.stat.tier: "最遠"
-  result.stat.time: "生存時間"
-  result.tip.boss: "ボスの一撃は重い。動き続けてダッシュでかわそう"
-  result.tip.cleared: "試練クリア！次は別のビルドで挑もう"
-  result.tip.early: "囲まれたらダッシュで抜け出し、宝箱で強くなろう"
-  result.tip.final: "星光の祭壇を灯して星光を集めてから巨像に挑もう"
-  result.tip.objective: "水色の矢印をたどろう。目標の報酬はいちばん豪華"
-  result.tip.rival: "ミニマップの赤い点は格上の生徒。近づかないで"
 plurals:
   hud.dashCooling:
     other: ダッシュ · あと{count}秒

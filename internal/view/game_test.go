@@ -450,8 +450,8 @@ func overwhelm(g *orbitGame) sim.PlayerID {
 	})
 }
 
-// settleResult advances past the result's count-up, so its numbers show their final values.
-func settleResult(app *nsgotest.App) { app.Advance((countUpSteps + 2) * stepTime) }
+// settleResult advances past the result card's entrance, so its numbers show their final values and every part of it is in.
+func settleResult(app *nsgotest.App) { app.Advance((resultSettleSteps + 2) * stepTime) }
 
 // playToTheEnd walks the hero into the rival's weapons with the arrow keys until the result shows.
 func playToTheEnd(t *testing.T, app *nsgotest.App, g *orbitGame, rival sim.PlayerID) {

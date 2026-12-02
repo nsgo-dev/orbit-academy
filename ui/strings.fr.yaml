@@ -198,6 +198,7 @@ strings:
   result.build: Build de la partie
   result.clearTime: Temps final {time}
   result.cleared: Épreuve réussie
+  result.github: Open source · Étoile sur GitHub
   result.home: Retour au titre
   result.killer: Mis K.-O. par {name}
   result.kills: Monstres vaincus {kills}
@@ -214,8 +215,22 @@ strings:
   result.retry: Rejouer
   result.score: Score {score}
   result.slain: Tu as vaincu {name}
+  result.stat.clearTime: Temps final
+  result.stat.kills: Monstres
+  result.stat.knockouts: Élèves
+  result.stat.rank: Rang
+  result.stat.rankValue: '{rank}/{of}'
+  result.stat.score: Score
+  result.stat.tier: Atteint
+  result.stat.time: Survie
   result.tier: 'Atteint : {area}, Danger {tier}'
   result.time: Survie {time}
+  result.tip.boss: 'Les boss frappent fort : bouge et esquive avec la ruée'
+  result.tip.cleared: Réussi ! Essaie une autre combinaison ensuite
+  result.tip.early: Fuis la foule avec la ruée et prends des améliorations
+  result.tip.final: Allume des autels pour des étoiles avant le Colosse
+  result.tip.objective: 'Suis la flèche cyan : les objectifs rapportent gros'
+  result.tip.rival: 'Points rouges sur la minicarte : plus forts que toi'
   result.title: Partie terminée
   settings.back: Retour
   settings.haptics: 'Vibrations : {state}'
@@ -252,21 +267,6 @@ strings:
   weapon.yoyo: Roue tournoyante
   weapon.zap: Cristal d'orage
   you: Toi
-  result.github: "Open source · Étoile sur GitHub"
-  result.stat.clearTime: "Temps final"
-  result.stat.kills: "Monstres"
-  result.stat.knockouts: "Élèves"
-  result.stat.rank: "Rang"
-  result.stat.rankValue: "{rank}/{of}"
-  result.stat.score: "Score"
-  result.stat.tier: "Atteint"
-  result.stat.time: "Survie"
-  result.tip.boss: "Les boss frappent fort : bouge et esquive avec la ruée"
-  result.tip.cleared: "Réussi ! Essaie une autre combinaison ensuite"
-  result.tip.early: "Fuis la foule avec la ruée et prends des améliorations"
-  result.tip.final: "Allume des autels pour des étoiles avant le Colosse"
-  result.tip.objective: "Suis la flèche cyan : les objectifs rapportent gros"
-  result.tip.rival: "Points rouges sur la minicarte : plus forts que toi"
 plurals:
   hud.dashCooling:
     one: Ruée · prête dans {count} seconde

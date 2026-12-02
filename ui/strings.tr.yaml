@@ -198,6 +198,7 @@ strings:
   result.build: Bu Turun Donanımı
   result.clearTime: Bitirme süresi {time}
   result.cleared: Sınav Tamamlandı
+  result.github: Açık kaynak · GitHub'da yıldız ver
   result.home: Ana Menüye Dön
   result.killer: 'Seni yenen: {name}'
   result.kills: Yenilen canavar {kills}
@@ -214,8 +215,22 @@ strings:
   result.retry: Tekrar Oyna
   result.score: Puan {score}
   result.slain: 'Yendiğin: {name}'
+  result.stat.clearTime: Bitiş süresi
+  result.stat.kills: Canavar
+  result.stat.knockouts: Öğrenci
+  result.stat.rank: Sıra
+  result.stat.rankValue: '{rank}/{of}'
+  result.stat.score: Puan
+  result.stat.tier: En uzak
+  result.stat.time: Hayatta
   result.tier: 'En uzak: {area}, Tehlike {tier}'
   result.time: Hayatta kalma {time}
+  result.tip.boss: 'Bosslar sert vurur: hareket et ve atılmayla kaç'
+  result.tip.cleared: Geçtin! Bir dahaki sefere başka bir dizilim dene
+  result.tip.early: Kalabalıktan atılmayla çık, sandıklarla güçlen
+  result.tip.final: Devden önce Yıldız Sunaklarını yakıp Yıldız Işığı topla
+  result.tip.objective: 'Turkuaz oku izle: görevler en iyi ganimeti verir'
+  result.tip.rival: 'Mini haritadaki kırmızı noktalar daha güçlü: uzak dur'
   result.title: Tur Bitti
   settings.back: Geri
   settings.haptics: 'Titreşim: {state}'
@@ -252,21 +267,6 @@ strings:
   weapon.yoyo: Kasırga Çarkı
   weapon.zap: Fırtına Kristali
   you: Sen
-  result.github: "Açık kaynak · GitHub'da yıldız ver"
-  result.stat.clearTime: "Bitiş süresi"
-  result.stat.kills: "Canavar"
-  result.stat.knockouts: "Öğrenci"
-  result.stat.rank: "Sıra"
-  result.stat.rankValue: "{rank}/{of}"
-  result.stat.score: "Puan"
-  result.stat.tier: "En uzak"
-  result.stat.time: "Hayatta"
-  result.tip.boss: "Bosslar sert vurur: hareket et ve atılmayla kaç"
-  result.tip.cleared: "Geçtin! Bir dahaki sefere başka bir dizilim dene"
-  result.tip.early: "Kalabalıktan atılmayla çık, sandıklarla güçlen"
-  result.tip.final: "Devden önce Yıldız Sunaklarını yakıp Yıldız Işığı topla"
-  result.tip.objective: "Turkuaz oku izle: görevler en iyi ganimeti verir"
-  result.tip.rival: "Mini haritadaki kırmızı noktalar daha güçlü: uzak dur"
 plurals:
   hud.dashCooling:
     one: Atılma · {count} sn sonra hazır
