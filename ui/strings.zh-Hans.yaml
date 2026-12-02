@@ -164,8 +164,11 @@ strings:
   offer.healName: 治愈
   offer.level: Lv{from} → Lv{to}
   offer.new: 新法器
+  offer.recommended: 推荐
+  offer.recommendedCard: '{card}，推荐'
   offer.stack: x{from} → x{to}
   offer.title: 选择一项奖励
+  offer.untimed: 不限时，准备好再选
   offer.weapon.bubble: 大球慢转，击退强
   offer.weapon.lolly: 慢速重击，伤害高
   offer.weapon.star: 近身快转的刀刃

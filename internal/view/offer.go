@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
@@ -16,7 +17,13 @@ const (
 	offerGuard = 350 * time.Millisecond
 	// offerIntro is how long the offer rises into place; with reduce motion it shows at once.
 	offerIntro = 220 * time.Millisecond
+	// offerTime is how long an offer waits for a choice once its guard is over before it takes its recommended card itself (sim.RecommendedCard), and offerWarn the last stretch of it, where the bar turns warm and ticks each second.
+	offerTime = 8 * time.Second
+	offerWarn = 3 * time.Second
 )
+
+// colorOfferWarm is the countdown bar's colour in its last offerWarn.
+var colorOfferWarm = core.RGB(0xff8a5c)
 
 // offerShowing reports whether the hero's first offer waits for a choice: the run stands still under the offer screen until they take a card. It does not show once the run is lost or won, nor in the step that carries the choice just made.
 func (g *orbitGame) offerShowing() bool {
@@ -34,12 +41,48 @@ func (g *orbitGame) followOffer() {
 	}
 	open := g.offerShowing()
 	if open && !g.offerOpen {
-		g.offerAt = g.clock
+		g.offerAt, g.offerShown = g.clock, 0
+		g.offerUntimed = g.untimedOffers()
 		g.ui.offer.Root.ClearFocus()
 		g.syncOffer()
 		g.clearInput()
 	}
 	g.offerOpen = open
+}
+
+// untimedOffers reports whether offers wait for a choice however long it takes: while a screen reader runs, as reading the cards out takes longer than any countdown would fairly give (WCAG 2.2.1).
+func (g *orbitGame) untimedOffers() bool { return g.cx.Env().ScreenReader() }
+
+// offerLeft is how long the offer on show waits before it takes its recommended card: the whole offerTime through the guard, then less for every step it shows with the run not paused.
+func (g *orbitGame) offerLeft() time.Duration {
+	return min(offerTime, max(0, offerTime+offerGuard-g.offerShown))
+}
+
+// offerSecondsLeft is offerLeft in whole seconds, rounded up, as the countdown shows it.
+func offerSecondsLeft(left time.Duration) int { return int((left + time.Second - 1) / time.Second) }
+
+// countOffer runs the countdown of the offer on show for one step dt while the run is not paused: a soft tick each second of its last offerWarn, and its recommended card taken, as a press would take it, when it runs out. Under a screen reader it does not run (untimedOffers).
+func (g *orbitGame) countOffer(dt time.Duration) {
+	if !g.offerShowing() || g.paused {
+		return
+	}
+	if untimed := g.untimedOffers(); untimed != g.offerUntimed {
+		g.offerUntimed = untimed
+		g.syncOffer()
+	}
+	if g.offerUntimed {
+		return
+	}
+	before := offerSecondsLeft(g.offerLeft())
+	g.offerShown += dt
+	left := g.offerLeft()
+	if s := offerSecondsLeft(left); s < before && s > 0 && time.Duration(s)*time.Second <= offerWarn {
+		g.sounds.play(sfxTick, 1.5)
+	}
+	if left == 0 {
+		h, _ := g.run.view.Player(g.run.human)
+		g.chooseOffer(sim.RecommendedCard(h))
+	}
 }
 
 // chooseOffer takes card n (from 1) of the hero's first offer: the next step carries it to the world as Input.Choice.
@@ -102,17 +145,31 @@ func (g *orbitGame) syncOffer() {
 		return
 	}
 	o := h.Offers[0]
+	rec := sim.RecommendedCard(h)
 	for i := range sim.OfferCards {
 		text := ""
 		if i < o.NumCards {
 			c := g.describeCard(h, o.Cards[i])
 			text = g.ui.t("offer.card", l10n.Param("name", c.name), l10n.Param("change", c.change), l10n.Param("effect", c.effect))
+			if i+1 == rec {
+				text = g.ui.t("offer.recommendedCard", l10n.Param("card", text))
+			}
 		}
 		// Every device class's copy, so a window resized across classes while the offer shows reads the same cards.
 		for _, class := range offerClasses {
 			if b := button(g.ui.offer, fmt.Sprintf("offer_%s_%d", class, i+1)); b != nil {
 				b.Hidden, b.Text = i >= o.NumCards, text
 			}
+		}
+	}
+	// The countdown's row draws its bar and says nothing, or says the offer waits where it does not count down.
+	timer := ""
+	if g.offerUntimed {
+		timer = g.ui.t("offer.untimed")
+	}
+	for _, class := range offerClasses {
+		if l := label(g.ui.offer, "offer_"+class+"_timer"); l != nil {
+			l.Text = timer
 		}
 	}
 }
@@ -143,6 +200,10 @@ func (g *orbitGame) setupOffer() {
 				d.SetStrokeColor(edge).SetLineWidth(1.5).BeginPath().RoundRect(x+0.75, y+0.75, w-1.5, h-1.5, 13.25).Stroke()
 			}
 			cards = append(cards, b)
+		}
+		if l := label(g.ui.offer, "offer_"+class+"_timer"); l != nil {
+			l.TextAlign = core.TextAlignCenter
+			l.DrawBackground = g.drawOfferTimer
 		}
 		n := len(cards)
 		for i, w := range cards {
@@ -175,6 +236,18 @@ func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 	textOutlined(d, c.change, cx, y+ht*0.71, core.Font{Size: core.Points(15 * scale), Weight: core.FontWeightBold}, colorGold, colorNavy, 3)
 	d.SetFillColor(core.RGB(0xc7d0e8))
 	d.FillText(c.effect, cx, y+ht*0.85, core.Font{Size: core.Points(13 * scale), Weight: core.FontWeightSemibold})
+	if i+1 == sim.RecommendedCard(h) {
+		// The card the offer takes when its time runs out, marked from the start.
+		text := g.ui.t("offer.recommended")
+		font := core.Font{Size: core.Points(11 * scale), Weight: core.FontWeightBold}
+		bh := 18 * scale
+		bw := min(d.MeasureText(text, font)+12*scale, w-40*scale)
+		font = fitFont(d, text, font, bw-12*scale)
+		bx, by := x+w-8-bw, y+8
+		d.SetFillColor(colorGold).BeginPath().RoundRect(bx, by, bw, bh, bh/2).Fill()
+		d.SetFillColor(colorNavy)
+		d.FillText(text, bx+bw/2, by+bh/2, font)
+	}
 	if !g.touchDevice() {
 		// The key that takes the card, for keyboards.
 		k := float32(20 * scale)
@@ -182,6 +255,36 @@ func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 		d.SetFillColor(colorGold)
 		d.FillText(slotKeys[i], x+8+k/2, y+8+k/2, core.Font{Size: core.Points(12 * scale), Weight: core.FontWeightBold})
 	}
+}
+
+// drawOfferTimer draws the countdown's row in bounds: a bar that drains from full to empty over offerTime with the seconds left at its end, gold and then warm for the last offerWarn. With reduce motion the bar stands still between whole seconds. Nothing shows where offers do not count down; the row's label says so instead.
+func (g *orbitGame) drawOfferTimer(d *core.Drawing, bounds core.Bounds) {
+	if g.offerUntimed || !g.offerShowing() {
+		return
+	}
+	left := g.offerLeft()
+	secs := offerSecondsLeft(left)
+	frac := float32(left) / float32(offerTime)
+	if g.reduceMotion() {
+		frac = float32(time.Duration(secs)*time.Second) / float32(offerTime)
+	}
+	fill := colorGold
+	if left <= offerWarn {
+		fill = colorOfferWarm
+	}
+	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	num := h * 1.6
+	bar := min(6, h/2)
+	bw := w - num
+	by := y + (h-bar)/2
+	d.SetFillColor(core.RGBA(0xffffff, 0.12)).BeginPath().RoundRect(x, by, bw, bar, bar/2).Fill()
+	if fw := bw * frac; fw > 0 {
+		d.SetFillColor(fill).BeginPath().RoundRect(x, by, max(fw, bar), bar, bar/2).Fill()
+	}
+	d.SetTextAlign(core.TextAlignCenter)
+	d.SetTextBaseline(core.BaselineMiddle)
+	d.SetFillColor(fill)
+	d.FillText(strconv.Itoa(secs), x+bw+num/2, y+h/2, core.Font{Size: core.Points(h * 0.85), Weight: core.FontWeightBold})
 }
 
 // drawOffer draws the offer screen over the still run, rising into place as it opens unless motion is reduced.

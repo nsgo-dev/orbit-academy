@@ -164,8 +164,11 @@ strings:
   offer.healName: Pulihkan
   offer.level: Lv{from} → Lv{to}
   offer.new: Senjata baru
+  offer.recommended: Disarankan
+  offer.recommendedCard: '{card}, disarankan'
   offer.stack: x{from} → x{to}
   offer.title: Pilih hadiah
+  offer.untimed: 'Tanpa batas waktu: pilih saat siap'
   offer.weapon.bubble: Bola besar lambat, pukulan mundur kuat
   offer.weapon.lolly: Serangan lambat dan berat, damage tinggi
   offer.weapon.star: Bilah cepat yang berputar dekat

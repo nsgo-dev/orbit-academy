@@ -164,8 +164,11 @@ strings:
   offer.healName: 회복
   offer.level: Lv{from} → Lv{to}
   offer.new: 새 무기
+  offer.recommended: 추천
+  offer.recommendedCard: '{card}, 추천'
   offer.stack: x{from} → x{to}
   offer.title: 보상 선택
+  offer.untimed: 시간 제한 없음. 준비되면 고르세요
   offer.weapon.bubble: 크고 느린 구슬, 강한 넉백
   offer.weapon.lolly: 느리지만 묵직한 고피해 공격
   offer.weapon.star: 가까이서 빠르게 도는 칼날

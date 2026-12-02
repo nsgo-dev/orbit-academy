@@ -41,6 +41,8 @@ const (
 	sfxWin
 	// sfxDash is a dash's whoosh: the swish again, its own voice so it never waits on a kill's.
 	sfxDash
+	// sfxTick is the offer's countdown ticking down its last seconds: the pickup's blip, soft and quick.
+	sfxTick
 	numSfx
 )
 
@@ -66,6 +68,7 @@ var effectSpecs = [numSfx]effectSpec{
 	sfxLose:    {"audio/lose.wav", -11.1, 1, 1, time.Second},
 	sfxWin:     {"audio/levelup.wav", -14.1, 1, 4, 0},
 	sfxDash:    {"audio/swish.wav", -18.4, 0.7, 2, 80 * time.Millisecond},
+	sfxTick:    {"audio/pickup.wav", -15.6, 0.3, 1, 500 * time.Millisecond},
 }
 
 // mixLoudness is the loudness every effect is brought to before its level applies.

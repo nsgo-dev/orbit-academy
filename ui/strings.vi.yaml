@@ -164,8 +164,11 @@ strings:
   offer.healName: Hồi phục
   offer.level: Lv{from} → Lv{to}
   offer.new: Vũ khí mới
+  offer.recommended: Đề xuất
+  offer.recommendedCard: '{card}, đề xuất'
   offer.stack: x{from} → x{to}
   offer.title: Chọn phần thưởng
+  offer.untimed: 'Không giới hạn thời gian: chọn khi sẵn sàng'
   offer.weapon.bubble: Cầu lớn quay chậm, đẩy lùi mạnh
   offer.weapon.lolly: Đòn chậm và nặng, sát thương cao
   offer.weapon.star: Lưỡi kiếm quay nhanh sát người
