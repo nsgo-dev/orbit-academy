@@ -49,6 +49,8 @@ type balanceStats struct {
 	// evolveAt is the second of each evolution the human made, evolvedAt how many weapons it had evolved at the end of each of powerMinutes.
 	evolveAt []float64
 	evolved  []WeaponKind
+	// maxedAt is the second the human first held a weapon at MaxLevel, 0 if it never did.
+	maxedAt float64
 	// pvpBy is the damage other students dealt the human, by the weapon that dealt it, and pvpEvolved the part an evolved weapon of theirs dealt.
 	pvpBy      [NumWeaponKinds]float64
 	pvpEvolved float64
@@ -420,6 +422,13 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 		}
 		p, _ := w.View().Player(h)
 		st.minHP = min(st.minHP, p.HP)
+		if st.maxedAt == 0 {
+			for _, ws := range p.WeaponList() {
+				if ws.Level == MaxLevel {
+					st.maxedAt = w.Seconds()
+				}
+			}
+		}
 		lying, near := 0, 0
 		for i := range w.View().PickupCount() {
 			pk := w.View().PickupAt(i)
@@ -669,7 +678,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	runs := fightRuns(t)
 	met, won := 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, evolved %v at %.0f s, students hurt it by weapon %.0f (evolved %.0f), boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.evolved, st.evolveAt, st.pvpBy, st.pvpEvolved, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
+		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, first maxed at %.0f s, evolved %v at %.0f s, students hurt it by weapon %.0f (evolved %.0f), boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.maxedAt, st.evolved, st.evolveAt, st.pvpBy, st.pvpEvolved, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
 		if st.seconds >= length {
 			met++
 		}

@@ -149,7 +149,7 @@ func (w *World) collectItems() {
 				}
 				_, a := itemOffset(rt.phase, i, rt.items, 1)
 				st := ItemState{
-					Owner: p.ID, Slot: s, Index: i, Kind: ws.Kind, Level: ws.Level,
+					Owner: p.ID, Slot: s, Index: i, Kind: ws.Kind, Level: ws.Level, Evolved: ws.Evolved,
 					Pos: rt.pos[i], Prev: rt.prev[i], Radius: lv.Size, Angle: a,
 				}
 				if rt.broken[i] > 0 {

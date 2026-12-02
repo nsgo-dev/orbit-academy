@@ -355,8 +355,8 @@ hazards:
     graceSeconds: 6
     fullSeconds: 20
     decay: 2
-    hpScale: 0.6
-    damageScale: 0.5
+    hpScale: 1.2
+    damageScale: 1.5
     ringPull: 0.45
     sigilDamageScale: 4
     hunterStartSeconds: 240
@@ -412,8 +412,8 @@ pickups:
       boost: 2
       passive: 1.5
     heal: 30
-    catalyst: 4
-    catalystLevel: 6
+    catalyst: 6
+    catalystLevel: 8
 chunks:
   decorations:
     min: 6

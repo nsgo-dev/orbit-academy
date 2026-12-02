@@ -185,14 +185,16 @@ type PickupState struct {
 
 // ItemState is one orbiting weapon item.
 type ItemState struct {
-	Owner  PlayerID
-	Slot   int
-	Index  int
-	Kind   WeaponKind
-	Level  int
-	Pos    Vec
-	Prev   Vec
-	Radius float64
+	Owner PlayerID
+	Slot  int
+	Index int
+	Kind  WeaponKind
+	Level int
+	// Evolved tells the items of an evolved weapon (WeaponState.Evolved).
+	Evolved bool
+	Pos     Vec
+	Prev    Vec
+	Radius  float64
 	// Angle is the item's orbit angle in radians, for rotating its sprite.
 	Angle float64
 	// Regrow is how far a shattered item has grown back, from 0 as it shatters towards 1; View.RegrowingAt lists those. A whole item's is 0.
