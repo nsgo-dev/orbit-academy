@@ -48,6 +48,7 @@ type balanceStats struct {
 	climaxLow float64
 	nearby9   float64
 	linger    float64
+	diag      [4]int
 }
 
 // progress is how far the human got by some minute.
@@ -67,13 +68,15 @@ const climaxStart = 480
 // maxPower is the most power a player can reach: every weapon kind at MaxLevel.
 const maxPower = int(NumWeaponKinds) * MaxLevel
 
-// fighter plays like a casual human: step out of the sigils it sees, grab a nearby pickup, otherwise walk into the nearest monster so the orbit sweeps it, keep away from crowds, back away from the monsters at its side when hurt, otherwise roam in a slow circle.
+// fighter plays like a casual human: step out of the sigils it sees, keep away from crowds, back away from the monsters at its side when hurt, grab a nearby pickup, move on while the linger's ring shows (the human, with no goal), otherwise walk into the nearest monster so the orbit sweeps it, otherwise roam in a slow circle.
 type fighter struct {
 	mons []MonsterState
 	pks  []PickupState
 	// home and keep keep the fighter within keep units of home once keep is set (playShuffle).
 	home Vec
 	keep float64
+	// roam is the way the human walks on while the linger's ring shows, zero while it does not.
+	roam Vec
 }
 
 // fighterReaction is how long a sigil shows before the fighter reacts to it, in seconds, and fighterMargin how far outside its circle it still steps away.
@@ -233,6 +236,19 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 	if best == 1e18 && hasGoal && p.Pos.DistSq(goal) > 24*24 {
 		dir := goal.Sub(p.Pos).Normalize()
 		return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
+	}
+	// A human with no goal who wears the linger's ring and has no pickup near moves on, as its hint says, across the tier it stands in, round the origin, until the ring fades. One following the arrow keeps to it.
+	if !p.Bot {
+		if best == 1e18 && !hasGoal && f.keep == 0 && w.Linger() > 0 {
+			if f.roam == (Vec{}) {
+				f.roam = Vec{-p.Pos.Y, p.Pos.X}.Normalize()
+				if f.roam == (Vec{}) {
+					f.roam = Vec{1, 0}
+				}
+			}
+			return PlayerInput{Player: id, Input: Input{MoveX: f.roam.X, MoveY: f.roam.Y}}
+		}
+		f.roam = Vec{}
 	}
 	if best == 1e18 {
 		for _, m := range f.mons {
@@ -402,6 +418,22 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 		if p.Alive && n >= settleSeconds*d.World.TickRate && w.Tick() < w.RunTicks() {
 			lingerSum += w.Linger()
 			lingerN++
+			if how == playFollow && w.Linger() > 0 {
+				cat := 3
+				for i := range w.View().LandmarkCount() {
+					l := w.View().LandmarkAt(i)
+					if l.Kind == LandmarkVault && l.Phase == LandmarkActive && l.Pos.DistSq(p.Pos) < 600*600 {
+						cat = 0
+					}
+				}
+				if o := w.Objective(); cat == 3 && o.HasTarget && o.Target.DistSq(p.Pos) < 300*300 {
+					cat = 1
+				}
+				if cat == 3 && p.HP < 0.5*p.MaxHP {
+					cat = 2
+				}
+				st.diag[cat]++
+			}
 		}
 		for i, m := range powerMinutes {
 			if n+1 == m*60*d.World.TickRate {
@@ -662,7 +694,7 @@ func TestBalanceObjectives(t *testing.T) {
 	}
 	reached, met, won := 0, 0, 0
 	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt)
+		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f DIAG %v", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt, st.diag)
 		if st.tierAt8 >= ruins {
 			reached++
 		}

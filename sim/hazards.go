@@ -145,8 +145,8 @@ func (w *World) updateLinger() {
 	}
 	dt := w.t.dt
 	switch {
-	case w.holdsAltar(h.ID):
-		// An altar is held on purpose, and its waves are the pressure there.
+	case w.onLandmark(h):
+		// An altar is held and a vault's guard fought on purpose, and they are the pressure there.
 	case h.Pos.DistSq(ls.anchor) <= l.Radius*l.Radius, ls.returns(h.Pos, l.Radius, w.t.trailLen, w.t.trailReturn):
 		// Staying near the anchor, or walking round in a loop back over its own trail, is staying in one place.
 		ls.secs = min(ls.secs+dt, l.FullSeconds)
@@ -175,11 +175,24 @@ func (w *World) updateLinger() {
 	}
 }
 
-// holdsAltar reports whether player id holds a star altar.
-func (w *World) holdsAltar(id PlayerID) bool {
+// onLandmark reports whether player p holds a star altar or fights the guard it woke at a vault, within the vault's wake radius twice over.
+func (w *World) onLandmark(p *player) bool {
+	reach := 2 * w.data.Landmarks.Vault.WakeRadius
 	for i := range w.landmarks {
-		if l := &w.landmarks[i]; l.Kind == LandmarkAltar && l.Phase == LandmarkActive && l.Holder == id {
+		l := &w.landmarks[i]
+		if l.Phase != LandmarkActive {
+			continue
+		}
+		if l.Kind == LandmarkAltar && l.Holder == p.ID {
 			return true
+		}
+		if l.Kind != LandmarkVault || p.Pos.DistSq(l.Pos) > reach*reach {
+			continue
+		}
+		for j := range w.monsters {
+			if m := &w.monsters[j]; m.ID == l.Guard && m.alive && m.Owner == p.ID {
+				return true
+			}
 		}
 	}
 	return false
