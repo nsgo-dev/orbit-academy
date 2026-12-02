@@ -907,7 +907,7 @@ func TestHitsLandWithImpact(t *testing.T) {
 	}
 }
 
-// TestHitStopFollowsHowOftenEventsCome pins the hit-stop lengths: light hits never stop the world, the hero's kills stop it for freezeKill steps, heavy hits for freezeHeavy, and clashes and boss kills for freezeDecide.
+// TestHitStopFollowsHowOftenEventsCome pins the hit-stop lengths: light hits never stop the world, the hero's kills stop it for freezeKill steps, heavy hits for freezeHeavy, and clashes, shatters the hero takes part in and boss kills for freezeDecide.
 func TestHitStopFollowsHowOftenEventsCome(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	app.Key("enter")
@@ -928,11 +928,48 @@ func TestHitStopFollowsHowOftenEventsCome(t *testing.T) {
 		{"kill", sim.Event{Kind: sim.EventKill, Source: r.human, Target: monster, Pos: h.Pos}, freezeKill},
 		{"boss kill", sim.Event{Kind: sim.EventKill, Source: r.human, Target: monster, Pos: h.Pos, Boss: true}, freezeDecide},
 		{"clash", sim.Event{Kind: sim.EventClash, Source: r.human, Pos: h.Pos}, freezeDecide},
+		{"shatter by the hero", sim.Event{Kind: sim.EventShatter, Source: r.human, Other: r.human + 100, Pos: h.Pos, Level: 3, OtherLevel: 1}, freezeDecide},
+		{"shatter of the hero's", sim.Event{Kind: sim.EventShatter, Source: r.human + 100, Other: r.human, Pos: h.Pos, Level: 3, OtherLevel: 1}, freezeDecide},
+		{"shatter elsewhere", sim.Event{Kind: sim.EventShatter, Source: r.human + 100, Other: r.human + 101, Pos: h.Pos, Level: 3, OtherLevel: 1}, 0},
 	} {
 		g.hitStop, g.lastFreeze = 0, 0
 		g.handleEvents([]sim.Event{tc.ev})
 		if g.hitStop != tc.want {
 			t.Errorf("%s: hit-stop = %d steps, want %d", tc.name, g.hitStop, tc.want)
 		}
+	}
+}
+
+// TestShatterSplintersAndHints: a rival's weapon shattering one of the hero's items throws splinters in the broken weapon's colour where it broke and shows the shatter's hint once; a shatter between two other students shows no hint.
+func TestShatterSplintersAndHints(t *testing.T) {
+	app, g := startGame(t, desktopDev)
+	app.Key("enter")
+	app.Advance(stepTime)
+	r := g.run
+	h, ok := r.view.Player(r.human)
+	if !ok {
+		t.Fatal("no hero")
+	}
+	g.toasts.queue = nil
+	g.handleEvents([]sim.Event{{Kind: sim.EventShatter, Source: r.human + 100, Other: r.human + 101, Pos: h.Pos, Weapon: sim.WeaponStar, Level: 3, OtherWeapon: sim.WeaponBubble, OtherLevel: 1}})
+	if len(g.toasts.queue) != 0 {
+		t.Fatal("a shatter between two other students showed a hint")
+	}
+	g.fx.particles = nil
+	g.handleEvents([]sim.Event{{Kind: sim.EventShatter, Source: r.human + 100, Other: r.human, Pos: h.Pos, Weapon: sim.WeaponStar, Level: 3, OtherWeapon: sim.WeaponBubble, OtherLevel: 1}})
+	shards := 0
+	for _, p := range g.fx.particles {
+		if p.kind == particleShard {
+			shards++
+			if p.color != weaponColors[sim.WeaponBubble] {
+				t.Fatalf("a splinter in %v, want the broken bubble's colour", p.color)
+			}
+		}
+	}
+	if shards == 0 {
+		t.Fatal("no splinters")
+	}
+	if showing(g) != hintShatter {
+		t.Fatalf("hint %d shows, want the shatter's", showing(g))
 	}
 }

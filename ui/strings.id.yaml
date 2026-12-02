@@ -72,7 +72,7 @@ strings:
   dir.w: barat
   hint.altar: 'Altar Bintang: berdiri di lingkarannya untuk menyalakannya, lalu pilih 1 dari 3 dan dapatkan Starlight'
   hint.boss: 'Bos muncul: terus bergerak, kalahkan untuk dapat peti'
-  hint.clash: Senjata saling memantul saat bertabrakan
+  hint.clash: Senjata dengan level sama saling memantul saat bertabrakan
   hint.final: Makin banyak Starlight, makin keras seranganmu ke Kolosus Gerhana
   hint.lowhp: 'Nyawa tipis: hindari monster dan cari Ramuan Penyembuh'
   hint.move.keys: Senjatamu otomatis menyerang monster di dekatmu
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 'Amulet Kehidupan: menambah nyawa maksimal'
   hint.pickup.weapon: 'Senjata ditemukan: ambil, atau tingkatkan yang sudah ada'
   hint.rival: Senjata murid lain juga bisa melukaimu; kalahkan mereka untuk dapat item
+  hint.shatter: Senjata level lebih tinggi menghancurkan yang lebih rendah; naikkan level untuk memecahkan milik lawan
   hint.tier: Makin jauh dari awal, makin kuat monster dan makin bagus hadiahnya
   hint.vault: 'Brankas Segel: kalahkan elite penjaganya untuk membukanya'
   hud.area: '{area} · Bahaya {tier}'

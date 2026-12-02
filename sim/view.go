@@ -79,6 +79,12 @@ func (v View) ItemCount() int { return len(v.w.items) }
 // ItemAt returns the i-th weapon item, grouped by owner and slot.
 func (v View) ItemAt(i int) ItemState { return v.w.items[i].ItemState }
 
+// RegrowingCount returns the number of shattered weapon items growing back; ItemCount does not count them.
+func (v View) RegrowingCount() int { return len(v.w.regrowing) }
+
+// RegrowingAt returns the i-th shattered item growing back, with how far it has grown in Regrow.
+func (v View) RegrowingAt(i int) ItemState { return v.w.regrowing[i] }
+
 // ChunkCount returns the number of loaded chunks.
 func (v View) ChunkCount() int { return len(v.w.chunks) }
 

@@ -40,6 +40,8 @@ const (
 	particleSpark particleKind = iota
 	particleMote
 	particleConfetti
+	// particleShard is a splinter of a shattered weapon: a spinning sliver in the weapon's colour with a white edge.
+	particleShard
 )
 
 // particle is one short-lived speck of light, in world units and seconds.
@@ -236,6 +238,17 @@ func (f *fxState) confetti(x, y float64, n int) {
 		f.add(particle{kind: particleConfetti, x: x, y: y - 20, vx: math.Cos(a) * v, vy: math.Sin(a)*v - 90,
 			life: 0.9 + 0.5*f.rand(), size: 3 + 2*f.rand(), rot: a, spin: f.spread() * 12,
 			color: confettiColors[i%len(confettiColors)], drag: 2.2, rise: -160})
+	}
+}
+
+// shards throws n splinters of colour c out from (x, y), fast and spinning, falling a little as they slow.
+func (f *fxState) shards(x, y float64, n int, c core.Color) {
+	for range n {
+		a := f.rand() * 2 * math.Pi
+		v := 120 + 200*f.rand()
+		f.add(particle{kind: particleShard, x: x, y: y, vx: math.Cos(a) * v, vy: math.Sin(a)*v - 40,
+			life: 0.45 + 0.3*f.rand(), size: 6 + 5*f.rand(), rot: a, spin: f.spread() * 16,
+			color: c, drag: 3, rise: -120})
 	}
 }
 

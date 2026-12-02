@@ -210,6 +210,168 @@ func TestClashBouncesBothPlayers(t *testing.T) {
 	}
 }
 
+// meetingStars sets up two players whose stars, at levels la and lb, meet halfway between them on the next step: their first items face each other at their orbit radius.
+func meetingStars(t *testing.T, la, lb int) (*Data, *World, PlayerID, PlayerID) {
+	t.Helper()
+	d := quietData(t)
+	w := newWorld(t, d, 1, false)
+	a := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: la})
+	gap := d.Level(WeaponStar, la).Radius + d.Level(WeaponStar, lb).Radius
+	b := addAt(t, w, Vec{gap, 0}, true, WeaponState{Kind: WeaponStar, Level: lb})
+	a.rt[0].phase = 0
+	b.rt[0].phase = math.Pi
+	return d, w, a.ID, b.ID
+}
+
+func TestHigherLevelShattersTheLowerItem(t *testing.T) {
+	d, w, aID, bID := meetingStars(t, 3, 1)
+	w.Step(nil)
+	a, b := w.playerByID(aID), w.playerByID(bID)
+	if n := countEvents(w, EventShatter, func(e Event) bool {
+		return e.Source == aID && e.Other == bID && e.Weapon == WeaponStar && e.Level == 3 && e.OtherWeapon == WeaponStar && e.OtherLevel == 1
+	}); n != 1 {
+		t.Fatalf("%d shatter events; want 1: %+v", n, w.Events())
+	}
+	if countEvents(w, EventClash, nil) != 0 {
+		t.Fatal("a shatter also bounced")
+	}
+	regrow := int(math.Round(d.Combat.ShatterRegrowSeconds * float64(d.World.TickRate)))
+	if b.rt[0].broken[0] != regrow || b.rt[0].broken[1] != 0 {
+		t.Fatalf("broken %v; want the first item broken for %d steps", b.rt[0].broken[:2], regrow)
+	}
+	// The stronger weapon spins on and its owner stands; the weaker set reverses and its owner is knocked back.
+	if a.Weapons[0].ReverseTicks != 0 || a.Vel != (Vec{}) {
+		t.Fatalf("stronger side bounced: reverse %d, velocity %v", a.Weapons[0].ReverseTicks, a.Vel)
+	}
+	ct := int(math.Round(d.Combat.ClashReverseSeconds * float64(d.World.TickRate)))
+	if b.Weapons[0].ReverseTicks != ct || b.Vel.X <= 0 {
+		t.Fatalf("weaker side: reverse %d, velocity %v", b.Weapons[0].ReverseTicks, b.Vel)
+	}
+	v := w.View()
+	for i := range v.ItemCount() {
+		if it := v.ItemAt(i); it.Owner == bID && it.Index == 0 {
+			t.Fatal("the shattered item is still listed as whole")
+		}
+	}
+	if v.RegrowingCount() != 1 || v.RegrowingAt(0).Owner != bID || v.RegrowingAt(0).Regrow != 0 {
+		t.Fatalf("regrowing %d items", v.RegrowingCount())
+	}
+}
+
+func TestShatteredItemRegrows(t *testing.T) {
+	d, w, aID, bID := meetingStars(t, 2, 1)
+	w.Step(nil)
+	if countEvents(w, EventShatter, nil) != 1 {
+		t.Fatalf("no shatter: %+v", w.Events())
+	}
+	// Part them so nothing meets while the item grows back.
+	b := w.playerByID(bID)
+	b.Pos, b.Prev, b.Vel = Vec{2000, 0}, Vec{2000, 0}, Vec{}
+	_ = aID
+	regrow := int(math.Round(d.Combat.ShatterRegrowSeconds * float64(d.World.TickRate)))
+	v := w.View()
+	last := 0.0
+	for i := 1; i < regrow; i++ {
+		w.Step(nil)
+		if v.RegrowingCount() != 1 {
+			t.Fatalf("step %d of %d: %d items regrowing", i, regrow, v.RegrowingCount())
+		}
+		if g := v.RegrowingAt(0).Regrow; g <= last || g >= 1 {
+			t.Fatalf("step %d: regrow %v after %v", i, g, last)
+		} else {
+			last = g
+		}
+	}
+	w.Step(nil)
+	if v.RegrowingCount() != 0 {
+		t.Fatalf("still regrowing after %d steps", regrow)
+	}
+	whole := 0
+	for i := range v.ItemCount() {
+		if v.ItemAt(i).Owner == bID {
+			whole++
+		}
+	}
+	if want := d.Level(WeaponStar, 1).Count; whole != want {
+		t.Fatalf("%d whole items; want %d", whole, want)
+	}
+}
+
+func TestLastWholeItemBouncesInsteadOfShattering(t *testing.T) {
+	_, w, aID, bID := meetingStars(t, 3, 1)
+	// The weaker star's other item is already broken, so the one that meets is its last.
+	w.playerByID(bID).rt[0].broken[1] = 1000
+	w.Step(nil)
+	if countEvents(w, EventShatter, nil) != 0 {
+		t.Fatal("the last whole item shattered")
+	}
+	if countEvents(w, EventClash, func(e Event) bool { return e.Source == aID && e.Other == bID }) != 1 {
+		t.Fatalf("no bounce: %+v", w.Events())
+	}
+	if w.playerByID(bID).rt[0].broken[0] != 0 {
+		t.Fatal("the last item broke")
+	}
+}
+
+func TestEqualLevelsBounce(t *testing.T) {
+	_, w, aID, bID := meetingStars(t, 4, 4)
+	w.Step(nil)
+	if countEvents(w, EventShatter, nil) != 0 || countEvents(w, EventClash, func(e Event) bool { return e.Source == aID && e.Other == bID }) != 1 {
+		t.Fatalf("equal levels did not just bounce: %+v", w.Events())
+	}
+}
+
+func TestDashPassesThroughAStrongerWeapon(t *testing.T) {
+	for _, dasher := range []string{"weaker", "stronger"} {
+		t.Run(dasher, func(t *testing.T) {
+			d, w, aID, bID := meetingStars(t, 3, 1)
+			id := bID
+			if dasher == "stronger" {
+				id = aID
+			}
+			dash, cooldown := d.DashTicks()
+			w.playerByID(id).DashCooldown = dash + cooldown + 1
+			w.Step(nil)
+			if countEvents(w, EventShatter, nil) != 0 || countEvents(w, EventClash, nil) != 0 {
+				t.Fatalf("a guard-breaking dash met the other weapon: %+v", w.Events())
+			}
+			if w.playerByID(bID).rt[0].broken != [MaxItems]int{} {
+				t.Fatal("an item broke during a dash")
+			}
+		})
+	}
+}
+
+// A student walking a slow circle while another with stars two levels below keeps walking into it shatters and regrows items over and over; two such runs end equal, and a broken item counts in the checksum.
+func TestShatterKeepsTheWorldDeterministic(t *testing.T) {
+	run := func() (uint64, int, *World) {
+		_, w, aID, bID := meetingStars(t, 3, 1)
+		for _, p := range w.players {
+			w.playerByID(p.ID).HP = 1e9
+		}
+		shatters := 0
+		for tick := range int64(20 * 60) {
+			a, b := w.playerByID(aID), w.playerByID(bID)
+			to := a.Pos.Sub(b.Pos).Normalize()
+			w.Step([]PlayerInput{circleInput(aID, tick, 600), {Player: bID, Input: Input{MoveX: to.X, MoveY: to.Y}}})
+			shatters += countEvents(w, EventShatter, nil)
+		}
+		return w.Checksum(), shatters, w
+	}
+	a, n, w := run()
+	b, _, _ := run()
+	if a != b {
+		t.Fatalf("checksums %x and %x differ", a, b)
+	}
+	if n == 0 {
+		t.Fatal("no shatter in the run")
+	}
+	w.players[1].rt[0].broken[0]++
+	if w.Checksum() == a {
+		t.Fatal("a broken item leaves no trace in the checksum")
+	}
+}
+
 func TestZapChains(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)

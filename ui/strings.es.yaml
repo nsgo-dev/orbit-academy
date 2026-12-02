@@ -72,7 +72,7 @@ strings:
   dir.w: al oeste
   hint.altar: 'Altar Estelar: quédate en su anillo para encenderlo, elige 1 de 3 y gana Luz astral'
   hint.boss: ¡Apareció un jefe! Sigue moviéndote y derrótalo para ganar un cofre
-  hint.clash: Las armas rebotan al chocar entre sí
+  hint.clash: Las armas del mismo nivel rebotan al chocar
   hint.final: Cuanta más Luz astral tengas, más daño harás al Coloso del Eclipse
   hint.lowhp: 'Poca vida: esquiva a los monstruos y busca una Poción Curativa'
   hint.move.keys: Tus armas atacan solas a los monstruos cercanos
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 'Amuleto de Vida: aumenta tu vida máxima'
   hint.pickup.weapon: 'Arma encontrada: recógela o mejora la que ya tienes'
   hint.rival: Las armas de tus compañeros también te dañan; derrótalos para obtener botín
+  hint.shatter: Un arma de mayor nivel destroza una de menor; sube de nivel para romper las suyas
   hint.tier: Cuanto más lejos del inicio, más duros los monstruos y mejores las recompensas
   hint.vault: 'Cámara Sellada: derrota a su guardián élite para abrirla'
   hud.area: '{area} · Peligro {tier}'

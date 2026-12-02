@@ -169,19 +169,28 @@ func TestBotFleesMuchStrongerPlayerAtLowHP(t *testing.T) {
 // chase puts a strong bold bot 350 units from a weak player standing still and reports the closest it came and whether it hit the weak player within the given seconds.
 func chase(t *testing.T, d *sim.Data, seconds int) (closest float64, hits int) {
 	t.Helper()
+	return chaseWith(t, d, seconds, weapon("star", 1))
+}
+
+// hunterWeapons are the strong bot's weapons in a chase: their top level is 6.
+var hunterWeapons = []sim.WeaponState{weapon("star", 6), weapon("lolly", 5)}
+
+// chaseWith is chase with the weak player holding the given weapons.
+func chaseWith(t *testing.T, d *sim.Data, seconds int, weak ...sim.WeaponState) (closest float64, hits int) {
+	t.Helper()
 	w := newWorld(t, d, 3, false)
-	weak := add(t, w, sim.PlayerSpec{Name: "weak", Skin: "hero", Weapons: []sim.WeaponState{weapon("star", 1)}})
-	hunter := add(t, w, sim.PlayerSpec{Name: "hunter", Bot: true, Personality: personalityIndex(t, d, "bold"), Pos: sim.Vec{X: 350}, Weapons: []sim.WeaponState{weapon("star", 6), weapon("lolly", 5)}})
+	weakID := add(t, w, sim.PlayerSpec{Name: "weak", Skin: "hero", Weapons: weak})
+	hunter := add(t, w, sim.PlayerSpec{Name: "hunter", Bot: true, Personality: personalityIndex(t, d, "bold"), Pos: sim.Vec{X: 350}, Weapons: hunterWeapons})
 	var mem Memory
 	closest = math.Inf(1)
 	for n := 0; n < seconds*d.World.TickRate; n++ {
 		w.Step([]sim.PlayerInput{{Player: hunter, Input: Think(w.View(), hunter, &mem)}})
 		for _, e := range w.Events() {
-			if e.Kind == sim.EventHit && e.Source == hunter && e.Target == sim.PlayerRef(weak) {
+			if e.Kind == sim.EventHit && e.Source == hunter && e.Target == sim.PlayerRef(weakID) {
 				hits++
 			}
 		}
-		closest = min(closest, player(t, w, hunter).Pos.Dist(player(t, w, weak).Pos))
+		closest = min(closest, player(t, w, hunter).Pos.Dist(player(t, w, weakID).Pos))
 	}
 	return closest, hits
 }
@@ -192,6 +201,22 @@ func TestBotChasesWeakerPlayer(t *testing.T) {
 	closest, hits := chase(t, d, 8)
 	if hits == 0 || closest > 120 {
 		t.Fatalf("the bot did not hunt a much weaker player: closest %.0f, %d hits", closest, hits)
+	}
+}
+
+// A weaker player whose top weapon outranks the bot's would shatter the bot's orbit, so the bot does not hunt them and keeps clear of their orbit.
+func TestBotDoesNotHuntAPlayerWhoseWeaponOutranksIt(t *testing.T) {
+	d := quietData(t, true)
+	d.Bots.HuntStartSeconds, d.Bots.HuntFullSeconds = 0, 0
+	weak := []sim.WeaponState{weapon("lolly", 7)}
+	me := sim.PlayerState{Weapons: [sim.MaxWeapons]sim.WeaponState{hunterWeapons[0], hunterWeapons[1]}, NumWeapons: 2, HP: 1, MaxHP: 1}
+	them := sim.PlayerState{Weapons: [sim.MaxWeapons]sim.WeaponState{weak[0]}, NumWeapons: 1, HP: 1, MaxHP: 1}
+	if Strength(d, &me) <= float64(Strength(d, &them)*d.Bots.HuntRatio) || TopLevel(&them) <= TopLevel(&me) {
+		t.Fatalf("the weak player must be weak enough to hunt (%.1f against %.1f) and outrank the bot (Lv%d against Lv%d)", Strength(d, &them), Strength(d, &me), TopLevel(&them), TopLevel(&me))
+	}
+	closest, hits := chaseWith(t, d, 8, weak...)
+	if hits > 0 || closest < Reach(d, &them)+Reach(d, &me) {
+		t.Fatalf("the bot went for a player whose weapon outranks its own: closest %.0f, %d hits", closest, hits)
 	}
 }
 

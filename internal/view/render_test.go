@@ -152,6 +152,26 @@ func midRunHero(g *orbitGame) sim.PlayerSpec {
 	return spec
 }
 
+// shatterScene starts a mid-run hero beside a rival whose star outranks the hero's and plays until the rival's weapon shatters one of the hero's items, a few steps after, as its splinters fly.
+func shatterScene(t *testing.T, app *nsgotest.App, g *orbitGame) {
+	t.Helper()
+	g.beginRun(midRunHero(g), true)
+	app.Advance(500 * time.Millisecond)
+	h := hero(t, g)
+	g.run.world.AddPlayer(sim.PlayerSpec{Name: "selene", Skin: "bear", Bot: true, Personality: 1, Pos: h.Pos.Add(sim.Vec{X: 70, Y: 10}),
+		Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 6}, {Kind: sim.WeaponLolly, Level: 3}}})
+	for range 600 {
+		app.Advance(stepTime)
+		for _, e := range g.run.view.Events() {
+			if e.Kind == sim.EventShatter && e.Other == g.run.human {
+				app.Advance(3 * stepTime)
+				return
+			}
+		}
+	}
+	t.Fatal("no shatter of the hero's in ten seconds")
+}
+
 // busyFight is how many monsters on screen make a busy fight.
 const busyFight = 15
 
@@ -167,7 +187,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer as it opens and in its last seconds, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the objective line and its arrow, a star altar being held, a sealed vault, the countdown to the final boss with the hero's power, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer as it opens and in its last seconds, a rival's higher-level weapon shattering the hero's, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the objective line and its arrow, a star altar being held, a sealed vault, the countdown to the final boss with the hero's power, the result after a rival's knockout and after the monsters' (with a full build), the final boss, the victory and the cleared result on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -225,12 +245,12 @@ func TestRenderScreens(t *testing.T) {
 			shoot(t, app, g, dev, "pause")
 			g.setPaused(false)
 
-			// A clash: a rival student right beside the hero, until their weapons meet.
+			// A clash: a rival student right beside the hero, until their weapons meet. The rival's star is the hero's level, so the stars bounce.
 			g.beginRun(midRunHero(g), true)
 			app.Advance(500 * time.Millisecond)
 			h := hero(t, g)
 			g.run.world.AddPlayer(sim.PlayerSpec{Name: "selene", Skin: "bear", Bot: true, Personality: 1, Pos: h.Pos.Add(sim.Vec{X: 70, Y: 10}),
-				Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 6}, {Kind: sim.WeaponLolly, Level: 3}}})
+				Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 3}, {Kind: sim.WeaponLolly, Level: 3}}})
 			clashed := false
 			for range 600 {
 				app.Advance(stepTime)
@@ -271,6 +291,10 @@ func TestRenderScreens(t *testing.T) {
 			g.chooseOffer(1)
 			app.Advance(2 * stepTime)
 			g.autoOffers = true
+
+			// A shatter: the same rival with a star three levels above the hero's, which shatters the hero's items where they meet, with the shatter's hint.
+			shatterScene(t, app, g)
+			shoot(t, app, g, dev, "shatter")
 
 			// The run's peaks: an elite, a charge's lane and a boss's warning.
 			eventShots(t, app, g, dev)

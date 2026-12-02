@@ -72,7 +72,7 @@ strings:
   dir.w: na zachodzie
   hint.altar: 'Gwiezdny Ołtarz: stań w jego kręgu, by go zapalić, potem wybierz 1 z 3 i zdobądź blask gwiazd'
   hint.boss: 'Pojawił się boss: nie stój w miejscu i pokonaj go, by zdobyć skrzynię'
-  hint.clash: Bronie odbijają się od siebie przy zderzeniu
+  hint.clash: Bronie tego samego poziomu odbijają się od siebie
   hint.final: Im więcej blasku gwiazd, tym mocniej ranisz Kolosa Zaćmienia
   hint.lowhp: 'Mało zdrowia: unikaj potworów i znajdź Miksturę Leczenia'
   hint.move.keys: Twoje bronie same atakują pobliskie potwory
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 'Amulet Życia: zwiększa maks. zdrowie'
   hint.pickup.weapon: 'Znaleziono broń: weź ją lub ulepsz posiadaną'
   hint.rival: Bronie innych uczniów też cię ranią; pokonuj ich, by zdobyć łupy
+  hint.shatter: Broń wyższego poziomu rozbija słabszą; awansuj, by niszczyć bronie rywali
   hint.tier: Im dalej od startu, tym silniejsze potwory i lepsze nagrody
   hint.vault: 'Zapieczętowany Skarbiec: pokonaj elitarnego strażnika, by go otworzyć'
   hud.area: '{area} · Ryzyko {tier}'

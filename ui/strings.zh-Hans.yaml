@@ -72,7 +72,7 @@ strings:
   dir.w: 西
   hint.altar: 星辉祭坛：站进光圈守住它，点亮后三选一，还能获得星辉
   hint.boss: 首领出现：保持移动，击败它可得宝箱
-  hint.clash: 法器相撞会互相弹开
+  hint.clash: 同等级的法器相撞会互相弹开
   hint.final: 星辉越多，你对星蚀巨像的伤害越高
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
   hint.move.keys: 法器会自动攻击靠近的魔物
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 生命护符：生命上限提升
   hint.pickup.weapon: 拾到法器：获得它，或升级已有的
   hint.rival: 其他学员的法器也会伤到你，击败可得掉落
+  hint.shatter: 等级高的法器会击碎等级低的，升级法器来击碎对手的
   hint.tier: 离起点越远，魔物越强，奖励也越好
   hint.vault: 封印宝库：击败守护的精英，宝库就会打开
   hud.area: '{area} · 危险 {tier}'

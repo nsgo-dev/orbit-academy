@@ -136,10 +136,12 @@ type CombatData struct {
 	PvPKnockbackScale   float64 `yaml:"pvpKnockbackScale"`
 	ClashReverseSeconds float64 `yaml:"clashReverseSeconds"`
 	ClashKnockback      float64 `yaml:"clashKnockback"`
-	ContactCooldown     float64 `yaml:"contactCooldown"`
-	ContactKnockback    float64 `yaml:"contactKnockback"`
-	MonsterAccel        float64 `yaml:"monsterAccel"`
-	MonsterFriction     float64 `yaml:"monsterFriction"`
+	// ShatterRegrowSeconds is how long a weapon item another player's higher-level weapon shattered takes to grow back.
+	ShatterRegrowSeconds float64 `yaml:"shatterRegrowSeconds"`
+	ContactCooldown      float64 `yaml:"contactCooldown"`
+	ContactKnockback     float64 `yaml:"contactKnockback"`
+	MonsterAccel         float64 `yaml:"monsterAccel"`
+	MonsterFriction      float64 `yaml:"monsterFriction"`
 	// ChaseRadius is how far monsters notice players. The world widens it to just beyond the spawn ring of the current camera, so monsters spawned outside the camera always come in.
 	ChaseRadius     float64 `yaml:"chaseRadius"`
 	WanderSpeed     float64 `yaml:"wanderSpeed"`
@@ -714,7 +716,7 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, fmt.Errorf("player.startWeapon %q is not a weapon", p.StartWeapon)
 	}
 	cb := d.Combat
-	if !positive(cb.HitCooldown, cb.ClashReverseSeconds, cb.ContactCooldown, cb.MonsterAccel, cb.MonsterFriction, cb.ChaseRadius, cb.DespawnDistance) || !nonNegative(cb.PvPDamageScale, cb.PvPKnockbackScale, cb.ClashKnockback, cb.ContactKnockback, cb.WanderSpeed, cb.Separation) {
+	if !positive(cb.HitCooldown, cb.ClashReverseSeconds, cb.ShatterRegrowSeconds, cb.ContactCooldown, cb.MonsterAccel, cb.MonsterFriction, cb.ChaseRadius, cb.DespawnDistance) || !nonNegative(cb.PvPDamageScale, cb.PvPKnockbackScale, cb.ClashKnockback, cb.ContactKnockback, cb.WanderSpeed, cb.Separation) {
 		return nil, errors.New("combat values must be positive")
 	}
 	if cb.MaxNeighbours < 1 {

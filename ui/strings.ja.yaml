@@ -72,7 +72,7 @@ strings:
   dir.w: 西
   hint.altar: 星光の祭壇：光の輪の中に立って灯し、3つから1つ選んで星光をゲット
   hint.boss: ボス出現：動き続けよう。倒すと宝箱がもらえる
-  hint.clash: 武器どうしがぶつかると弾き合う
+  hint.clash: 同じレベルの武器どうしがぶつかると弾き合う
   hint.final: 星光が多いほど、星蝕の巨像に大ダメージ
   hint.lowhp: 体力ピンチ：モンスターを避けて回復ポーションを探そう
   hint.move.keys: 武器が近くのモンスターを自動で攻撃
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 生命のアミュレット：最大体力アップ
   hint.pickup.weapon: 武器発見：手に入れるか、持っている武器を強化
   hint.rival: ほかの生徒の武器でもダメージを受ける。倒すとドロップあり
+  hint.shatter: レベルの高い武器は低い武器を砕く。レベルを上げて相手の武器を砕こう
   hint.tier: スタートから遠いほどモンスターは強く、報酬も豪華に
   hint.vault: 封印の宝物庫：守るエリートを倒すと開く
   hud.area: '{area} · 危険度{tier}'

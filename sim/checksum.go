@@ -132,6 +132,7 @@ func (w *World) Checksum() uint64 {
 			h.f(rt.pulse)
 			h.u(uint64(rt.zapTicks))
 			for it := 0; it < rt.items; it++ {
+				h.u(uint64(rt.broken[it]))
 				for _, m := range rt.cool[it] {
 					h.u(uint64(m.key))
 					h.u(uint64(m.until))
