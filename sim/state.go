@@ -192,6 +192,8 @@ type ItemState struct {
 	Radius float64
 	// Angle is the item's orbit angle in radians, for rotating its sprite.
 	Angle float64
+	// Regrow is how far a shattered item has grown back, from 0 as it shatters towards 1; View.RegrowingAt lists those. A whole item's is 0.
+	Regrow float64
 }
 
 // ChunkKey is a chunk's grid coordinate.
@@ -239,7 +241,7 @@ const (
 	EventHeal
 	// EventMagnet: player Source's magnet turned on.
 	EventMagnet
-	// EventClash: weapons of Source and Other bounced off each other at Pos.
+	// EventClash: weapons of Source and Other bounced off each other at Pos: their levels were equal, or the weaker one was its weapon's last whole item.
 	EventClash
 	// EventZap: Source's cloud at Pos zapped Chain[:ChainN] (positions) and ChainRefs[:ChainN] (targets).
 	EventZap
@@ -263,6 +265,8 @@ const (
 	EventLandmark
 	// EventObjective: the human (Source) completed objective Level (counted from 0) at Pos; its reward drops at Pos.
 	EventObjective
+	// EventShatter: Source's Weapon at Level shattered an item of Other's OtherWeapon at the lower OtherLevel, at Pos; the item grows back after Data.Combat.ShatterRegrowSeconds.
+	EventShatter
 )
 
 // Event is one thing that happened during a Step, for the view's juice and sounds. It is plain data.
@@ -281,6 +285,9 @@ type Event struct {
 	Level    int
 	Pickup   PickupKind
 	Monster  MonsterKind
+	// OtherWeapon and OtherLevel are the shattered item's weapon and level in an EventShatter.
+	OtherWeapon WeaponKind
+	OtherLevel  int
 	// Heavy marks hits that shake the screen.
 	Heavy bool
 	// Boss marks a boss's spawn, kill or warning; Elite an elite's spawn or kill.

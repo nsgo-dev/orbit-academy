@@ -62,6 +62,8 @@ type weaponRuntime struct {
 	pos      [MaxItems]Vec
 	prev     [MaxItems]Vec
 	cool     [MaxItems][hitSlots]hitMark
+	// broken counts down, for each item a higher-level weapon shattered, the steps until it grows back; a broken item neither hits nor clashes.
+	broken [MaxItems]int
 }
 
 type player struct {
@@ -116,7 +118,9 @@ type World struct {
 	monsters []monster
 	pickups  []pickup
 	items    []item
-	chunks   []chunk
+	// regrowing are the shattered items growing back, for the view.
+	regrowing []ItemState
+	chunks    []chunk
 
 	chunkIndex map[ChunkKey]int32
 	taken      map[ChunkKey]uint8
@@ -181,6 +185,7 @@ type tuned struct {
 	magnet         int
 	hitCooldown    int64
 	clash          int
+	regrow         int
 	contact        int
 	earlyHold      int64
 	earlyEnd       int64
@@ -228,6 +233,7 @@ func New(cfg Config) (*World, error) {
 		monsters:     make([]monster, 0, d.World.MaxMonsters),
 		pickups:      make([]pickup, 0, d.World.MaxPickups),
 		items:        make([]item, 0, d.World.MaxPlayers*MaxWeapons*MaxItems),
+		regrowing:    make([]ItemState, 0, 16),
 		chunks:       make([]chunk, 0, 512),
 		botQueue:     make([]int64, 0, d.World.MaxPlayers),
 		warnings:     make([]WarningState, 0, 4),
@@ -247,6 +253,7 @@ func New(cfg Config) (*World, error) {
 		magnet:         ticks(d.Player.MagnetSeconds),
 		hitCooldown:    int64(ticks(d.Combat.HitCooldown)),
 		clash:          ticks(d.Combat.ClashReverseSeconds),
+		regrow:         ticks(d.Combat.ShatterRegrowSeconds),
 		contact:        ticks(d.Combat.ContactCooldown),
 		earlyHold:      int64(ticks(d.Combat.EarlyContact.HoldSeconds)),
 		earlyEnd:       int64(ticks(d.Combat.EarlyContact.HoldSeconds + d.Combat.EarlyContact.RampSeconds)),

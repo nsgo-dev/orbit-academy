@@ -71,6 +71,7 @@ func (w *World) layoutWeapon(p *player, slot int) {
 		if i >= rt.items {
 			rt.prev[i] = rt.pos[i]
 			rt.cool[i] = [hitSlots]hitMark{}
+			rt.broken[i] = 0
 		}
 	}
 	rt.items = lv.Count
@@ -106,6 +107,10 @@ func (w *World) advanceWeapons() {
 				rt.pos[i] = p.Pos.Add(off)
 				if i >= rt.items {
 					rt.prev[i] = rt.pos[i]
+					rt.broken[i] = 0
+				}
+				if rt.broken[i] > 0 {
+					rt.broken[i]--
 				}
 			}
 			rt.items = lv.Count
@@ -113,9 +118,10 @@ func (w *World) advanceWeapons() {
 	}
 }
 
-// collectItems lists every alive player's items in player and slot order.
+// collectItems lists every alive player's whole items in player and slot order, and apart from them the shattered ones growing back.
 func (w *World) collectItems() {
 	w.items = w.items[:0]
+	w.regrowing = w.regrowing[:0]
 	for pi := range w.players {
 		p := &w.players[pi]
 		if !p.Alive {
@@ -127,10 +133,16 @@ func (w *World) collectItems() {
 			lv := w.stats(p, s)
 			for i := 0; i < rt.items; i++ {
 				_, a := itemOffset(rt.phase, i, rt.items, 1)
-				w.items = append(w.items, item{owner: pi, ItemState: ItemState{
+				st := ItemState{
 					Owner: p.ID, Slot: s, Index: i, Kind: ws.Kind, Level: ws.Level,
 					Pos: rt.pos[i], Prev: rt.prev[i], Radius: lv.Size, Angle: a,
-				}})
+				}
+				if rt.broken[i] > 0 {
+					st.Regrow = 1 - float64(rt.broken[i])/float64(w.t.regrow)
+					w.regrowing = append(w.regrowing, st)
+					continue
+				}
+				w.items = append(w.items, item{owner: pi, ItemState: st})
 			}
 		}
 	}
@@ -199,7 +211,19 @@ func (w *World) weaponHits() {
 	}
 }
 
-// clashes bounces weapon items of different players off each other.
+// wholeItems counts the items of p's weapon in slot that are not shattered.
+func wholeItems(p *player, slot int) int {
+	rt := &p.rt[slot]
+	n := 0
+	for i := 0; i < rt.items; i++ {
+		if rt.broken[i] == 0 {
+			n++
+		}
+	}
+	return n
+}
+
+// clashes settles weapon items of different players that touch, by their weapons' levels: items of the same level bounce off each other, and a higher-level item shatters a lower-level one, unless it is the last whole item of its weapon, which bounces instead.
 func (w *World) clashes() {
 	c := &w.data.Combat
 	for ii := range w.items {
@@ -226,6 +250,16 @@ func (w *World) clashes() {
 			if w.data.BreaksGuard(&pa.PlayerState) || w.data.BreaksGuard(&pb.PlayerState) {
 				continue
 			}
+			if a.Level != b.Level {
+				strong, weak := a, b
+				if a.Level < b.Level {
+					strong, weak = b, a
+				}
+				if pw := &w.players[weak.owner]; wholeItems(pw, weak.Slot) > 1 {
+					w.shatter(strong, weak)
+					continue
+				}
+			}
 			// The whole weapon set of both players reverses, not only the two weapons that touched.
 			for s := 0; s < pa.NumWeapons; s++ {
 				pa.Weapons[s].ReverseTicks = w.t.clash
@@ -242,6 +276,21 @@ func (w *World) clashes() {
 			w.emit(Event{Kind: EventClash, Source: pa.ID, Other: pb.ID, Pos: a.Pos.Lerp(b.Pos, 0.5), Weapon: a.Kind, Level: a.Level})
 		}
 	}
+}
+
+// shatter breaks the weaker item, which grows back after Data.Combat.ShatterRegrowSeconds. The stronger weapon spins on; the weaker player's whole weapon set reverses, as in a bounce, which keeps its other items from meeting another weapon until it turns back, and the weaker player alone is knocked back.
+func (w *World) shatter(strong, weak *item) {
+	ps, pw := &w.players[strong.owner], &w.players[weak.owner]
+	pw.rt[weak.Slot].broken[weak.Index] = w.t.regrow
+	for s := 0; s < pw.NumWeapons; s++ {
+		pw.Weapons[s].ReverseTicks = w.t.clash
+	}
+	n := pw.Pos.Sub(ps.Pos).Normalize()
+	if n == (Vec{}) {
+		n = Vec{1, 0}
+	}
+	pw.Vel = pw.Vel.AddScaled(n, w.data.Combat.ClashKnockback)
+	w.emit(Event{Kind: EventShatter, Source: ps.ID, Other: pw.ID, Pos: weak.Pos, Weapon: strong.Kind, Level: strong.Level, OtherWeapon: weak.Kind, OtherLevel: weak.Level})
 }
 
 // zaps lets every zapping weapon strike when its interval comes round.

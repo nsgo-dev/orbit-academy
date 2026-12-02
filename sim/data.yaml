@@ -37,6 +37,7 @@ combat:
   pvpKnockbackScale: 0.6
   clashReverseSeconds: 0.25
   clashKnockback: 150
+  shatterRegrowSeconds: 4
   contactCooldown: 0.5
   contactKnockback: 80
   monsterAccel: 600
