@@ -271,6 +271,10 @@ func hudParts(t *testing.T, g *orbitGame, dev device, radar bool) []hudPart {
 	h := hero(t, g)
 	var parts []hudPart
 	for _, id := range []string{"stats", "status", "objective", "final", "power", "board", "pause", "buttons", "slots"} {
+		// The desktop's pause button stands in its row of buttons.
+		if id == "pause" && g.ui.hud.Widget(g.ui.hudID("buttons")) != nil {
+			continue
+		}
 		if w := g.ui.hud.Widget(g.ui.hudID(id)); w != nil {
 			parts = append(parts, hudPart{g.ui.hudID(id), w.Bounds()})
 		}
@@ -278,11 +282,11 @@ func hudParts(t *testing.T, g *orbitGame, dev device, radar bool) []hudPart {
 	for _, ch := range g.boostChips(h) {
 		parts = append(parts, hudPart{"pill " + ch.pickup.String(), ch.bounds})
 	}
+	// The dash: its touch button, or where there is none its dial beside the slots; on a touch screen the dial rings the button.
 	if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 {
 		r := core.Points(db.Radius)
 		parts = append(parts, hudPart{"dash button", core.Bounds{Origin: core.Point{X: db.Center.X - r, Y: db.Center.Y - r}, Size: core.Size{Width: 2 * r, Height: 2 * r}}})
-	}
-	if dd, ok := g.dashDialAt(h); ok {
+	} else if dd, ok := g.dashDialAt(h); ok {
 		parts = append(parts, hudPart{"dash", dd.bounds()})
 	}
 	if b, ok := g.minimapBounds(); ok {

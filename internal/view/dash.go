@@ -1,9 +1,12 @@
 package view
 
 import (
+	"log"
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/sprite"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/orbit-academy/sim"
@@ -28,6 +31,37 @@ const (
 	// maxAfterimages caps the afterimages in flight, so a crowd of dashing students stays readable.
 	maxAfterimages = 48
 )
+
+// dashGap is the least room, in points, the dash's touch button keeps above the weapon slots on a phone held upright.
+const dashGap = 6
+
+// fitDash keeps the dash's touch button clear above the weapon slots on a phone held upright, and gives it back the lift from the bottom its touch file gives it elsewhere. The touch layout scales to the smaller of the safe area's sides over its landscape reference, which upright is the width: the lift, written for the landscape phone, then scales below the slots' height on a phone under about 390 pt across, and the button sat over their top. The boosts above the slots end left of the button wherever it stands (boostChips).
+func (g *orbitGame) fitDash(size core.Size, safe core.Edges) {
+	if g.touch == nil {
+		return
+	}
+	layout := g.touch.Layout()
+	i := slices.IndexFunc(layout.Controls, func(c input.TouchControlSpec) bool { return c.ID == dashControl })
+	if i < 0 {
+		return
+	}
+	lift := g.dashLift
+	if g.tallHUD {
+		ref := layout.Reference
+		scale := min(float64(size.Width-safe.Left-safe.Right)/ref.Width, float64(size.Height-safe.Top-safe.Bottom)/ref.Height)
+		if layout.MaxScale > 0 {
+			scale = min(scale, layout.MaxScale)
+		}
+		slots, slot := g.ui.hudItem("slots_phone"), g.ui.hud.Widget("slot_phone_1").(*gameui.ColorRect)
+		lift = max(lift, float64(slots.Offset.Y+slot.Height+dashGap)/scale)
+	}
+	if c := &layout.Controls[i]; c.Offset.Y != lift {
+		c.Offset.Y = lift
+		if err := g.touch.SetLayout(layout); err != nil {
+			log.Printf("orbitacademy: lifting the dash button: %v", err)
+		}
+	}
+}
 
 // dashState is the view's side of the hero's dash: a press waiting for the dash to be ready, when the dial last came ready, and the afterimages in flight.
 type dashState struct {
