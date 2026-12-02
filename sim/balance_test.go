@@ -760,6 +760,7 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 		}
 	}
 	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", seeds, early, first, alive[0], second, alive[1], len(firsts), median(firsts))
+	// With the evolutions (data version 3), arm64: 0 early, 28 of the 39 alive by 6:30 (26 wanted), 27 of 38 twice by 8:30 (19 wanted); amd64: 0, 28 of 40 (26) and 24 of 36 (18). The evolve card waits for pickups.offers.evolveSeconds, so the early band holds by rule.
 	if early > seeds/24 {
 		t.Errorf("%d of %d runs evolve before 4:00, want at most %d", early, seeds, seeds/24)
 	}
@@ -818,6 +819,7 @@ func TestBalanceObjectives(t *testing.T) {
 	if won <= seeds/2 {
 		t.Errorf("only %d of %d runs following the objectives beat the final boss, want most", won, seeds)
 	}
+	// With the evolutions and the colossus at 24500 health and 17 damage, arm64: 83 in the ruins, 77 meet it and 54 beat it (49 to 61 pass); amd64: 75, 73 and 54 (49 to 58). The colossus's damage moves both architectures alike where its health barely moved amd64's (60 wins at 23500 and 24500, 58 at 25500, while arm64 went from 59 to 50); kept in the courtyard, 6 of 32 win on arm64 and 5 on amd64.
 	if won > met*4/5 {
 		t.Errorf("%d of the %d runs following the objectives that met the final boss beat it, want at most four in five", won, met)
 	}
@@ -1125,6 +1127,7 @@ func TestBalanceLastMinutesStayTense(t *testing.T) {
 	crowd /= float64(max(lasted9, 1))
 	mid, late := hurtRate(runs, 5, 7), hurtRate(runs, 8, 10)
 	t.Logf("damage a minute: %.1f in minutes 5 to 7, %.1f in the climax; %d of %d runs fall below 60%% of their health in the climax, %d fall in it; %.1f monsters near in minute 9", mid, late, low, seeds, fell, crowd)
+	// With the evolutions and the climax's hpScale 1.15 and damageScale 1.35, arm64: 48.4 and 101.0 a minute (2.09 times), 27 of 48 below 60%, 9 fall, 104 near; amd64: 59.3 and 110.2 (1.86 times), 26, 8 and 95.
 	if late < 1.5*mid || late < 15 {
 		t.Errorf("the climax deals %.1f damage a minute, minutes 5 to 7 %.1f; want at least 1.5 times as much and at least 15", late, mid)
 	}
