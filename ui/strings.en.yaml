@@ -72,7 +72,7 @@ strings:
   dir.w: west
   hint.altar: 'Star Altar: stand in its ring to light it, then pick 1 of 3 and gain Starlight'
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
-  hint.clash: Weapons bounce off each other when they collide
+  hint.clash: Weapons of the same level bounce off each other
   hint.final: The more Starlight you have, the harder you hit the Eclipse Colossus
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'
   hint.move.keys: Your weapons attack nearby monsters on their own
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: 'Life Amulet: raises your max health'
   hint.pickup.weapon: 'Weapon found: get it, or upgrade the one you have'
   hint.rival: Other students' weapons can hurt you too; defeat them for drops
+  hint.shatter: A higher-level weapon shatters a lower one; level up to break theirs
   hint.tier: The farther from the start, the tougher the monsters and the better the rewards
   hint.vault: 'Sealed Vault: defeat its elite guard to open it'
   hud.area: '{area} · Danger {tier}'

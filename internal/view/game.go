@@ -1265,6 +1265,28 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 				g.haptics.Medium()
 				g.showHint(hintClash)
 			}
+		case sim.EventShatter:
+			// A higher-level weapon broke an item of a lower one: splinters in the broken weapon's colour and a flash, gold when the hero broke it and crimson when the hero's own item broke.
+			hero := byHero || e.Other == r.human
+			if seen {
+				flash := colorWhite
+				switch {
+				case byHero:
+					flash = colorGold
+				case e.Other == r.human:
+					flash = colorCrimson
+				}
+				g.fx.shards(e.Pos.X, e.Pos.Y, 18, weaponColors[e.OtherWeapon])
+				g.fx.sparks(e.Pos.X, e.Pos.Y, 10, flash, 240, 20)
+				g.fx.burst(e.Pos.X, e.Pos.Y, 56, 0.34, flash)
+				g.sounds.play(sfxShatter, float32(0.95+0.1*g.fx.rand()))
+			}
+			if hero {
+				g.freeze(freezeDecide)
+				g.kick(shakeClash)
+				g.haptics.Medium()
+				g.showHint(hintShatter)
+			}
 		case sim.EventZap:
 			if seen {
 				pts := make([]sim.Vec, 0, e.ChainN+1)

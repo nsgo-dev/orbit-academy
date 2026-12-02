@@ -35,6 +35,8 @@ const (
 	hintVault
 	// hintFinal is the countdown to the final boss first showing: starlight cuts through it.
 	hintFinal
+	// hintShatter is the first shatter the hero takes part in, either way: a higher level breaks a lower one's items.
+	hintShatter
 	numHints
 )
 
@@ -60,6 +62,7 @@ var hintKeys = func() [numHints]string {
 	keys[hintAltar] = "hint.altar"
 	keys[hintVault] = "hint.vault"
 	keys[hintFinal] = "hint.final"
+	keys[hintShatter] = "hint.shatter"
 	for k := range sim.NumPickupKinds {
 		keys[pickupHint(k)] = "hint.pickup." + k.String()
 	}

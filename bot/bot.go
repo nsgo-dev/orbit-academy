@@ -223,7 +223,8 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 	m.cands = m.cands[:0]
 	consider := func(c candidate) { m.cands = append(m.cands, c) }
 
-	// Players: keep clear of stronger ones, hunt clearly weaker ones, and politely stay out of everyone else's orbit.
+	// Players: keep clear of stronger ones, hunt clearly weaker ones, and politely stay out of everyone else's orbit. Weapons of a higher level shatter those of a lower one, so a bot hunts no one whose top weapon outranks its own, presses harder on those it outranks, and keeps a wider berth from an orbit that would shatter its own.
+	myTop := TopLevel(me)
 	m.threats = m.threats[:0]
 	m.players = v.PlayersNear(me.Pos, vision, m.players[:0])
 	for i := range m.players {
@@ -236,6 +237,7 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 		away := awayFrom(off, me.ID, o.ID)
 		theirs := Strength(d, o)
 		theirReach := Reach(d, o)
+		theirTop := TopLevel(o)
 		switch {
 		case theirs > float64(myPow*b.FleeRatio) || (low && float64(theirs*b.HuntRatio) >= myPow):
 			safe := theirReach + me.Radius + 40 + float64(coward*160)
@@ -247,11 +249,17 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 			}
 			m.threats = append(m.threats, threat{pos: o.Pos, safe: safe, player: true})
 			push = push.AddScaled(away, float64(w*falloff(dist, safe)))
-		case hunt > 0 && o.InvulnTicks == 0 && myPow > float64(theirs*b.HuntRatio):
+		case hunt > 0 && o.InvulnTicks == 0 && myPow > float64(theirs*b.HuntRatio) && theirTop <= myTop:
 			score := float64(hunt*2.5) * (1 - theirs/myPow) / (1 + dist/300)
+			if myTop > theirTop {
+				score = float64(score * outrankedScore)
+			}
 			consider(candidate{key: targetKey{targetPlayer, uint64(o.ID)}, score: score, pos: o.Pos, vel: o.Vel, radius: o.Radius})
 		default:
 			sep := max(theirReach, myReach) + o.Radius + 30
+			if theirTop > myTop {
+				sep += outrankMargin
+			}
 			m.threats = append(m.threats, threat{pos: o.Pos, safe: sep, player: true})
 			push = push.AddScaled(away, float64(3*math.Sqrt(falloff(dist, sep))))
 		}
@@ -370,6 +378,12 @@ func (m *Memory) decide(v sim.View, d *sim.Data, me *sim.PlayerState, tick int64
 	}
 	return p
 }
+
+// A hunt on a player whose top weapon the bot outranks scores outrankedScore times as much, since the bot's orbit shatters theirs; an orbit that outranks the bot's is kept outrankMargin units further off than an even one.
+const (
+	outrankedScore = 1.5
+	outrankMargin  = 60
+)
 
 // landmarkValue is what a landmark not done yet is worth to a bot, as a chest is; holdScore keeps a bot holding an altar in its circle against anything but a threat.
 const (
@@ -557,6 +571,15 @@ func Strength(d *sim.Data, p *sim.PlayerState) float64 {
 		frac = p.HP / p.MaxHP
 	}
 	return float64(DamageRate(d, p) * (0.5 + float64(0.5*frac)))
+}
+
+// TopLevel returns the level of p's highest-level weapon, or 0 without one: in a clash, a weapon of a higher level shatters the other's items.
+func TopLevel(p *sim.PlayerState) int {
+	top := 0
+	for _, w := range p.WeaponList() {
+		top = max(top, w.Level)
+	}
+	return top
 }
 
 // Reach returns how far from a player's centre its weapons can hit: the outermost orbit edge, or a zap cloud's strike range.

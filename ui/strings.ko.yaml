@@ -72,7 +72,7 @@ strings:
   dir.w: 서쪽
   hint.altar: '별빛 제단: 빛의 원 안에 서서 밝히면 3개 중 1개를 고르고 별빛도 얻어요'
   hint.boss: '보스 등장: 계속 움직이세요. 물리치면 보물상자를 얻어요'
-  hint.clash: 무기끼리 부딪히면 서로 튕겨 나가요
+  hint.clash: 같은 레벨의 무기끼리 부딪히면 서로 튕겨 나가요
   hint.final: 별빛이 많을수록 일식 거상에게 더 큰 피해를 줘요
   hint.lowhp: '체력 위험: 몬스터를 피해 회복 물약을 찾으세요'
   hint.move.keys: 무기가 가까운 몬스터를 자동으로 공격해요
@@ -92,6 +92,7 @@ strings:
   hint.pickup.vigor: '생명 부적: 최대 체력 증가'
   hint.pickup.weapon: '무기 발견: 새로 얻거나 가진 무기를 강화해요'
   hint.rival: 다른 학생의 무기에도 피해를 입어요. 물리치면 아이템을 떨궈요
+  hint.shatter: 레벨이 높은 무기는 낮은 무기를 부숴요. 레벨을 올려 상대 무기를 부수세요
   hint.tier: 시작 지점에서 멀수록 몬스터는 강하고 보상은 좋아져요
   hint.vault: '봉인 보물고: 지키는 정예를 물리치면 열려요'
   hud.area: '{area} · 위험도 {tier}'
