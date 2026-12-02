@@ -207,31 +207,12 @@ func TestCompassNamesDirections(t *testing.T) {
 // browserUpright is the upright phone's view in a mobile browser with its toolbars showing, which keep the notch and the home bar out of the page.
 var browserUpright = device{"phone_browser", 390, 664, core.IdiomPhone, core.Edges{}}
 
-// hudPart is one part of the HUD and where it shows.
-type hudPart struct {
-	name string
-	b    core.Bounds
-}
-
 // TestHUDPartsClearEachOther checks that no two parts of the HUD overlap, on the phone held sideways, held upright, upright in a mobile browser and a small upright Android phone, a tablet and a desktop, in every language: the timer and health rows, the objective line, the countdown and the power line under it, the leaderboard, the pause button and the desktop's buttons, the weapon slots, the boosts, the dash (the touch button and the dial beside the slots), the radar and on a phone its button. It plays with the countdown showing and a leaderboard full of students ahead of the hero, so the hero's own row shows under theirs, with the phone's leaderboard and radar each open and closed; and checks that the radar and the phone's map button stay inside the safe area.
 func TestHUDPartsClearEachOther(t *testing.T) {
 	for _, dev := range append(slices.Clone(devices), upright, browserUpright, smallUpright) {
 		t.Run(dev.name, func(t *testing.T) {
 			app, g := startGame(t, dev)
-			length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.data.FinalBoss()].HP
-			// A run short enough that its countdown shows from the start.
-			shortenRun(t, g, g.data.Run.CountdownSeconds+1, hp)
-			defer shortenRun(t, g, length, hp)
-			g.beginRun(midRunHero(g), false)
-			// Students far out in the furthest tier, which scores more, rank above the hero; they are not bots and stand still, out of its reach.
-			for i := range boardRows + 1 {
-				g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Pos: sim.Vec{X: g.data.World.TierDistance*float64(g.data.World.MaxTier+1) + 200*float64(i)},
-					Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 1}}})
-			}
-			app.Advance(2 * time.Second)
-			if _, shown := hudText(g, "power"); !shown {
-				t.Fatal("the countdown and the power line do not show")
-			}
+			fullHUD(t, app, g)
 			for _, l := range languages {
 				g.prof.Locale = l.tag
 				g.applyLocale()
@@ -265,37 +246,97 @@ func TestHUDPartsClearEachOther(t *testing.T) {
 	}
 }
 
-// hudParts returns the parts of the HUD that show on g's view, dev, with the phone's radar open or not.
+// fullHUD starts a run that shows the whole HUD: short enough that its countdown and the power line show from the start, with a leaderboard full of students ahead of the hero.
+func fullHUD(t *testing.T, app *nsgotest.App, g *orbitGame) {
+	t.Helper()
+	length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.data.FinalBoss()].HP
+	shortenRun(t, g, g.data.Run.CountdownSeconds+1, hp)
+	t.Cleanup(func() { shortenRun(t, g, length, hp) })
+	g.beginRun(midRunHero(g), false)
+	// Students far out in the furthest tier, which scores more, rank above the hero; they are not bots and stand still, out of its reach.
+	for i := range boardRows + 1 {
+		g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Pos: sim.Vec{X: g.data.World.TierDistance*float64(g.data.World.MaxTier+1) + 200*float64(i)},
+			Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 1}}})
+	}
+	app.Advance(2 * time.Second)
+	if _, shown := hudText(g, "power"); !shown {
+		t.Fatal("the countdown and the power line do not show")
+	}
+}
+
+// TestEdgeArrowsClearTheHUD checks that the edge arrows to the objective, the chests and the bosses never cover a part of the HUD, on every device and in every language, with the whole HUD showing and the phone's leaderboard and radar each open and closed: for targets all around the hero, and straight beyond each part of the HUD as seen from the view's centre, an arrow with and without the objective's distance label stays clear of every part, and still points at its target.
+func TestEdgeArrowsClearTheHUD(t *testing.T) {
+	for _, dev := range append(slices.Clone(devices), upright, browserUpright, smallUpright) {
+		t.Run(dev.name, func(t *testing.T) {
+			app, g := startGame(t, dev)
+			fullHUD(t, app, g)
+			for _, l := range languages {
+				g.prof.Locale = l.tag
+				g.applyLocale()
+				for _, c := range []struct{ board, radar bool }{{false, false}, {false, true}, {true, false}, {true, true}} {
+					g.boardExpanded, g.mapExpanded = c.board, c.radar
+					g.syncHUD()
+					app.Advance(stepTime)
+					parts := shownHUDParts(t, g, dev, c.radar)
+					p := g.projection(g.viewSize(), 1)
+					cx, cy := p.w/2, p.h/2
+					// Far enough out along any line from the view's centre to be off screen.
+					far := 2 * max(p.w, p.h)
+					var dirs [][2]float64
+					for i := range 144 {
+						a := 2 * math.Pi * float64(i) / 144
+						dirs = append(dirs, [2]float64{math.Cos(a), math.Sin(a)})
+					}
+					for _, part := range parts {
+						x, y := float64(part.b.Origin.X+part.b.Size.Width/2)-cx, float64(part.b.Origin.Y+part.b.Size.Height/2)-cy
+						l := math.Hypot(x, y)
+						dirs = append(dirs, [2]float64{x / l, y / l})
+					}
+					for _, dir := range dirs {
+						wx, wy := p.toWorld(cx+dir[0]*far, cy+dir[1]*far)
+						target := sim.Vec{X: wx, Y: wy}
+						for _, labelW := range []float32{0, arrowLabelWidth("12340")} {
+							a, ok := g.edgeArrowAt(p, dev.safe, target, labelW)
+							if !ok {
+								t.Fatalf("no arrow to %+v off screen", target)
+							}
+							b := a.bounds(labelW)
+							for _, part := range parts {
+								if overlaps(b, part.b) {
+									t.Errorf("%s, board open %v, radar open %v, label %v: the arrow %+v towards (%.2f, %.2f) covers the %s %+v", l.tag, c.board, c.radar, labelW > 0, b, dir[0], dir[1], part.name, part.b)
+								}
+							}
+							tx, ty := p.toView(target.X, target.Y)
+							ux, uy := tx-a.x, ty-a.y
+							if n := float32(math.Hypot(float64(ux), float64(uy))); (ux*a.dx+uy*a.dy)/n < 0.9999 {
+								t.Errorf("%s, board open %v, radar open %v: the arrow at (%v, %v) points (%v, %v), not at its target (%v, %v)", l.tag, c.board, c.radar, a.x, a.y, a.dx, a.dy, tx, ty)
+							}
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+// hudParts returns the parts of the HUD that show on g's view, dev, with the phone's radar open or not: those the edge arrows keep clear of, and the dash's touch button wherever it has a place, shown or not, so it stays clear of the rest once the touch controls show.
 func hudParts(t *testing.T, g *orbitGame, dev device, radar bool) []hudPart {
 	t.Helper()
-	h := hero(t, g)
-	var parts []hudPart
-	for _, id := range []string{"stats", "status", "objective", "final", "power", "board", "pause", "buttons", "slots"} {
-		// The desktop's pause button stands in its row of buttons.
-		if id == "pause" && g.ui.hud.Widget(g.ui.hudID("buttons")) != nil {
-			continue
-		}
-		if w := g.ui.hud.Widget(g.ui.hudID(id)); w != nil {
-			parts = append(parts, hudPart{g.ui.hudID(id), w.Bounds()})
-		}
-	}
-	for _, ch := range g.boostChips(h) {
-		parts = append(parts, hudPart{"pill " + ch.pickup.String(), ch.bounds})
-	}
-	// The dash: its touch button, or where there is none its dial beside the slots; on a touch screen the dial rings the button.
-	if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 {
+	parts := shownHUDParts(t, g, dev, radar)
+	if db := g.touch.Button(dashControl); db != nil && db.Radius > 0 && !slices.ContainsFunc(parts, func(p hudPart) bool { return p.name == "dash button" }) {
+		parts = slices.DeleteFunc(parts, func(p hudPart) bool { return p.name == "dash" })
 		r := core.Points(db.Radius)
 		parts = append(parts, hudPart{"dash button", core.Bounds{Origin: core.Point{X: db.Center.X - r, Y: db.Center.Y - r}, Size: core.Size{Width: 2 * r, Height: 2 * r}}})
-	} else if dd, ok := g.dashDialAt(h); ok {
-		parts = append(parts, hudPart{"dash", dd.bounds()})
 	}
-	if b, ok := g.minimapBounds(); ok {
-		parts = append(parts, hudPart{"radar", b})
-	} else if dev.idiom != core.IdiomPhone || radar {
+	return parts
+}
+
+// shownHUDParts returns the parts of the HUD that show on g's view, dev, with the phone's radar open or not, as the edge arrows see them.
+func shownHUDParts(t *testing.T, g *orbitGame, dev device, radar bool) []hudPart {
+	t.Helper()
+	parts := g.hudParts(hero(t, g))
+	if !slices.ContainsFunc(parts, func(p hudPart) bool { return p.name == "radar" }) && (dev.idiom != core.IdiomPhone || radar) {
 		t.Fatalf("radar open %v: no radar", radar)
-	}
-	if b, ok := g.mapButtonBounds(); ok {
-		parts = append(parts, hudPart{"map button", b})
 	}
 	return parts
 }

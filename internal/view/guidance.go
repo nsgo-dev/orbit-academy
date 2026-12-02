@@ -308,12 +308,13 @@ func (g *orbitGame) drawObjective(d *core.Drawing, p projection, safe core.Edges
 		d.SetStrokeColor(colorObjective).SetLineWidth(4).BeginPath().MoveTo(x-9, y-6).LineTo(x, y+4).LineTo(x+9, y-6).Stroke()
 		d.SetLineCap(core.CapButt)
 	} else {
-		ax, ay, ok := g.drawEdgeArrowAt(d, p, safe, o.Target, colorObjective, g.objectiveIcon(o))
+		label := g.arrowSaid.distance(dist)
+		ax, ay, ok := g.drawEdgeArrowAt(d, p, safe, o.Target, colorObjective, g.objectiveIcon(o), arrowLabelWidth(label))
 		if ok {
-			font := core.Font{Size: 11, Weight: core.FontWeightSemibold}
+			font := core.Font{Size: arrowLabelSize, Weight: core.FontWeightSemibold}
 			d.SetTextAlign(core.TextAlignCenter)
 			d.SetTextBaseline(core.BaselineMiddle)
-			textOutlined(d, g.arrowSaid.distance(dist), ax, ay+30, font, colorWhite, colorNavy, 3)
+			textOutlined(d, label, ax, ay+arrowLabelY, font, colorWhite, colorNavy, 3)
 		}
 	}
 	if w := g.ui.hud.Widget(g.ui.hudID("objective")); w != nil && w.Bounds().Size.Width > 0 {

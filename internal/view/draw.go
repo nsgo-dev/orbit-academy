@@ -1126,27 +1126,100 @@ func (g *orbitGame) drawBoxArrow(d *core.Drawing, p projection, safe core.Edges)
 
 // drawEdgeArrow points from the edge of the view to world point target when it is off screen: a navy badge rimmed in colour c with icon drawn at its centre, and an arrowhead in c, pulsing gently unless motion is reduced.
 func (g *orbitGame) drawEdgeArrow(d *core.Drawing, p projection, safe core.Edges, target sim.Vec, c core.Color, icon func(d *core.Drawing)) {
-	g.drawEdgeArrowAt(d, p, safe, target, c, icon)
+	g.drawEdgeArrowAt(d, p, safe, target, c, icon, 0)
 }
 
-// drawEdgeArrowAt is drawEdgeArrow, reporting where the badge's centre is, and false when target is on screen and nothing was drawn.
-func (g *orbitGame) drawEdgeArrowAt(d *core.Drawing, p projection, safe core.Edges, target sim.Vec, c core.Color, icon func(d *core.Drawing)) (float32, float32, bool) {
-	if contains(p.worldRect(), target.X, target.Y, -24) {
+// drawEdgeArrowAt is drawEdgeArrow, keeping clear room for a label labelW wide that the caller draws under the badge (none at 0), reporting where the badge's centre is, and false when target is on screen and nothing was drawn.
+func (g *orbitGame) drawEdgeArrowAt(d *core.Drawing, p projection, safe core.Edges, target sim.Vec, c core.Color, icon func(d *core.Drawing), labelW float32) (float32, float32, bool) {
+	a, ok := g.edgeArrowAt(p, safe, target, labelW)
+	if !ok {
 		return 0, 0, false
+	}
+	pulse := float32(1 + arrowPulse*math.Sin(g.playClock.Seconds()*6))
+	if g.reduceMotion() {
+		pulse = 1
+	}
+	d.Save()
+	d.Translate(a.x, a.y)
+	d.SetFillColor(colorNavyPanel).BeginPath().Ellipse(0, 0, 19*pulse, 19*pulse).Fill()
+	d.SetStrokeColor(c).SetLineWidth(1.5).Stroke()
+	icon(d)
+	d.Rotate(float32(math.Atan2(float64(a.dy), float64(a.dx))))
+	d.SetFillColor(c).BeginPath().MoveTo(31*pulse, 0).LineTo(22*pulse, -7).LineTo(22*pulse, 7).ClosePath().Fill()
+	d.Restore()
+	return a.x, a.y, true
+}
+
+// The edge arrow's look: how much its pulse grows it at most, and where the objective's distance label stands under the badge's centre, and its text size.
+const (
+	arrowPulse     = 0.08
+	arrowLabelY    = 30
+	arrowLabelSize = 11
+)
+
+// arrowLabelWidth returns about how wide the edge arrow's label text, digits, draws with its outline, without measuring it, so where an arrow stands does not hang on the platform's fonts.
+func arrowLabelWidth(text string) float32 {
+	return float32(len(text))*arrowLabelSize*0.62 + 3
+}
+
+// edgeArrow is where an edge arrow stands: its badge's centre and the unit direction its head points, at its target.
+type edgeArrow struct{ x, y, dx, dy float32 }
+
+// bounds returns the rectangle the arrow covers at the height of its pulse: its badge, its head and, labelW wide when not 0, the label under the badge.
+func (a edgeArrow) bounds(labelW float32) core.Bounds {
+	const r = 19*(1+arrowPulse) + 0.75
+	x0, y0, x1, y1 := a.x-r, a.y-r, a.x+r, a.y+r
+	// The head's tip and the two corners of its base, turned to point along (dx, dy).
+	for _, q := range [...][2]float32{{31 * (1 + arrowPulse), 0}, {22 * (1 + arrowPulse), -7}, {22 * (1 + arrowPulse), 7}} {
+		x, y := a.x+a.dx*q[0]-a.dy*q[1], a.y+a.dy*q[0]+a.dx*q[1]
+		x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
+	}
+	if labelW > 0 {
+		x0, x1 = min(x0, a.x-labelW/2), max(x1, a.x+labelW/2)
+		y1 = max(y1, a.y+arrowLabelY+arrowLabelSize/2+2.5)
+	}
+	return core.Bounds{Origin: core.Point{X: core.Points(x0), Y: core.Points(y0)}, Size: core.Size{Width: core.Points(x1 - x0), Height: core.Points(y1 - y0)}}
+}
+
+// clearOf reports whether the arrow, with a label labelW wide, keeps arrowGap clear of every part of the HUD in parts.
+func (a edgeArrow) clearOf(parts []hudPart, labelW float32) bool {
+	b := a.bounds(labelW)
+	b.Origin.X -= arrowGap
+	b.Origin.Y -= arrowGap
+	b.Size.Width += 2 * arrowGap
+	b.Size.Height += 2 * arrowGap
+	for _, part := range parts {
+		if overlaps(b, part.b) {
+			return false
+		}
+	}
+	return true
+}
+
+// arrowGap is the least room an edge arrow keeps from a part of the HUD; arrowStep is how far apart the spots along its track are that an arrow in the way of the HUD tries.
+const (
+	arrowGap  = 4
+	arrowStep = 2
+)
+
+// edgeArrowAt returns where the edge arrow to world point target stands, keeping clear room for a label labelW wide under its badge (none at 0), and false while target is on screen. It stands on its track, a rectangle inset from the view's edges, where the line from the view's centre to the target meets it, pointing along that line; where that spot would cover a part of the HUD (hudParts), it slides along the track to the nearest spot clear of every part and points from there at the target. With no spot clear, it keeps its first.
+func (g *orbitGame) edgeArrowAt(p projection, safe core.Edges, target sim.Vec, labelW float32) (edgeArrow, bool) {
+	if contains(p.worldRect(), target.X, target.Y, -24) {
+		return edgeArrow{}, false
 	}
 	cx, cy := float32(p.w/2), float32(p.h/2)
 	tx, ty := p.toView(target.X, target.Y)
 	dx, dy := tx-cx, ty-cy
 	l := float32(math.Hypot(float64(dx), float64(dy)))
 	if l < 1 {
-		return 0, 0, false
+		return edgeArrow{}, false
 	}
 	dx, dy = dx/l, dy/l
-	// Keep to the edges, clear of the HUD's top rows (the timer and kills, the health bar and area) and, outside phones, the hotbar along the bottom.
+	// The track keeps to the edges, below the HUD's top rows (the timer and kills, the health bar and area) and, outside phones, above the hotbar along the bottom, so the arrows rest in the same places whatever the HUD shows; the parts of the HUD they would still meet they slide clear of below.
 	margin := float32(30)
 	left, right := float32(safe.Left)+margin, float32(p.w)-float32(safe.Right)-margin
 	top, bottom := float32(safe.Top)+margin+64, float32(p.h)-float32(safe.Bottom)-margin
-	// Clear of the objective line and, while they show, the countdown and the power under it, on the left where they stand.
+	// Below the objective line and, while they show, the countdown and the power under it, on the left where they stand.
 	if gt := g.guideTop(); gt > 0 && dx < 0 {
 		top = max(top, gt+margin)
 	}
@@ -1157,32 +1230,111 @@ func (g *orbitGame) drawEdgeArrowAt(d *core.Drawing, p projection, safe core.Edg
 	if g.banner != "" && g.playClock.Seconds() < g.bannerUntil {
 		top = max(top, float32(safe.Top)+float32(p.h)*bossBannerY+bossBannerSize/2+24)
 	}
-	// Walk out from the centre to the inset rectangle.
-	s := float32(math.Inf(1))
+	// Walk out from the centre to the track, noting the side it meets: 0 the top, 1 the right, 2 the bottom, 3 the left.
+	s, side := float32(math.Inf(1)), 0
 	if dx > 0 {
-		s = min(s, (right-cx)/dx)
+		s, side = (right-cx)/dx, 1
 	} else if dx < 0 {
-		s = min(s, (left-cx)/dx)
+		s, side = (left-cx)/dx, 3
 	}
 	if dy > 0 {
-		s = min(s, (bottom-cy)/dy)
+		if v := (bottom - cy) / dy; v < s {
+			s, side = v, 2
+		}
 	} else if dy < 0 {
-		s = min(s, (top-cy)/dy)
+		if v := (top - cy) / dy; v < s {
+			s, side = v, 0
+		}
 	}
-	ax, ay := cx+dx*s, cy+dy*s
-	pulse := float32(1 + 0.08*math.Sin(g.playClock.Seconds()*6))
-	if g.reduceMotion() {
-		pulse = 1
+	a := edgeArrow{cx + dx*s, cy + dy*s, dx, dy}
+	h, _ := g.run.view.Player(g.run.human)
+	parts := g.hudParts(h)
+	w, ht := right-left, bottom-top
+	if a.clearOf(parts, labelW) || w <= 0 || ht <= 0 {
+		return a, true
 	}
-	d.Save()
-	d.Translate(ax, ay)
-	d.SetFillColor(colorNavyPanel).BeginPath().Ellipse(0, 0, 19*pulse, 19*pulse).Fill()
-	d.SetStrokeColor(c).SetLineWidth(1.5).Stroke()
-	icon(d)
-	d.Rotate(float32(math.Atan2(float64(dy), float64(dx))))
-	d.SetFillColor(c).BeginPath().MoveTo(31*pulse, 0).LineTo(22*pulse, -7).LineTo(22*pulse, 7).ClosePath().Fill()
-	d.Restore()
-	return ax, ay, true
+	// The track, walked clockwise from its top left corner: where along it the arrow stands, and the spot at any distance along it.
+	perimeter := 2 * (w + ht)
+	at := [...]float32{a.x - left, w + a.y - top, w + ht + right - a.x, 2*w + ht + bottom - a.y}[side]
+	spot := func(pos float32) (float32, float32) {
+		pos = float32(math.Mod(float64(pos), float64(perimeter)))
+		if pos < 0 {
+			pos += perimeter
+		}
+		switch {
+		case pos < w:
+			return left + pos, top
+		case pos < w+ht:
+			return right, top + pos - w
+		case pos < 2*w+ht:
+			return right - (pos - w - ht), bottom
+		}
+		return left, bottom - (pos - 2*w - ht)
+	}
+	for off := float32(arrowStep); off <= perimeter/2; off += arrowStep {
+		for _, way := range [...]float32{1, -1} {
+			x, y := spot(at + way*off)
+			ux, uy := tx-x, ty-y
+			l := float32(math.Hypot(float64(ux), float64(uy)))
+			if l < 1 {
+				continue
+			}
+			if b := (edgeArrow{x, y, ux / l, uy / l}); b.clearOf(parts, labelW) {
+				return b, true
+			}
+		}
+	}
+	return a, true
+}
+
+// hudPart is one part of the HUD and where it shows.
+type hudPart struct {
+	name string
+	b    core.Bounds
+}
+
+// hudParts returns the parts of the HUD that show now, with hero h: the timer and health rows, the objective line, the countdown and the power line under it, the leaderboard, the pause button or the desktop's row of buttons, the weapon slots, the boosts, the dash (the touch button while the touch controls show, or else its dial beside the slots), the radar and on a phone its button. The edge arrows keep clear of each; TestHUDPartsClearEachOther checks that no two meet.
+func (g *orbitGame) hudParts(h sim.PlayerState) []hudPart {
+	var parts []hudPart
+	for _, id := range [...]string{"stats", "status", "objective", "final", "power", "board", "pause", "buttons", "slots"} {
+		// The desktop's pause button stands in its row of buttons.
+		if id == "pause" && g.ui.hud.Widget(g.ui.hudID("buttons")) != nil {
+			continue
+		}
+		w := g.ui.hud.Widget(g.ui.hudID(id))
+		if w == nil {
+			continue
+		}
+		if l, ok := w.(*gameui.Label); ok && l.Hidden {
+			continue
+		}
+		parts = append(parts, hudPart{g.ui.hudID(id), w.Bounds()})
+	}
+	for _, ch := range g.boostChips(h) {
+		parts = append(parts, hudPart{"pill " + ch.pickup.String(), ch.bounds})
+	}
+	// While the touch controls show, the dial rings the dash button.
+	if dd, ok := g.dashDialAt(h); ok {
+		name := "dash"
+		if dd.touch {
+			name = "dash button"
+		}
+		parts = append(parts, hudPart{name, dd.bounds()})
+	}
+	if b, ok := g.minimapBounds(); ok {
+		parts = append(parts, hudPart{"radar", b})
+	}
+	if b, ok := g.mapButtonBounds(); ok {
+		parts = append(parts, hudPart{"map button", b})
+	}
+	return parts
+}
+
+// overlaps reports whether two rectangles share any area.
+func overlaps(a, b core.Bounds) bool {
+	return a.Size.Width > 0 && b.Size.Width > 0 &&
+		a.Origin.X < b.Origin.X+b.Size.Width && b.Origin.X < a.Origin.X+a.Size.Width &&
+		a.Origin.Y < b.Origin.Y+b.Size.Height && b.Origin.Y < a.Origin.Y+a.Size.Height
 }
 
 // formatClock formats seconds as m:ss.

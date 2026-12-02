@@ -469,6 +469,77 @@ func TestRenderPortraitPhone(t *testing.T) {
 	shoot(t, app, g, upright, "hazards")
 }
 
+// TestRenderEdgeArrowByTheBoard draws a run with a chest just off screen beyond the leaderboard, open and full of students, as seen from the view's centre, so the chest's arrow would stand on it: on a phone held upright, where the leaderboard stands under the pause button, and held sideways.
+func TestRenderEdgeArrowByTheBoard(t *testing.T) {
+	for _, dev := range []device{upright, phone} {
+		t.Run(dev.name, func(t *testing.T) {
+			app, g := startGame(t, dev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+			spec := midRunHero(g)
+			box, found := sim.Vec{}, false
+			// Chests are rare: try the worlds of the next runs until one has a chest around its start.
+			for range 30 {
+				g.beginRun(spec, false)
+				app.Advance(stepTime)
+				for i := range g.run.view.PickupCount() {
+					if pk := g.run.view.PickupAt(i); pk.Kind == sim.PickupBox && (!found || pk.Pos.Len() < box.Len()) {
+						box, found = pk.Pos, true
+					}
+				}
+				if found {
+					break
+				}
+			}
+			if !found {
+				t.Fatal("no chest lies around the start of thirty runs")
+			}
+			students := func() {
+				for i := range boardRows + 1 {
+					g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Pos: sim.Vec{X: g.data.World.TierDistance*float64(g.data.World.MaxTier+1) + 200*float64(i)},
+						Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 1}}})
+				}
+			}
+			students()
+			g.boardExpanded = true
+			g.syncHUD()
+			app.Advance(stepTime)
+			bb := g.ui.hud.Widget(g.ui.ids.board).Bounds()
+			p := g.projection(g.viewSize(), 1)
+			// The line from the view's centre through the leaderboard's, out to just past the view's edge.
+			ux, uy := float64(bb.Origin.X+bb.Size.Width/2)-p.w/2, float64(bb.Origin.Y+bb.Size.Height/2)-p.h/2
+			l := math.Hypot(ux, uy)
+			ux, uy = ux/l, uy/l
+			edge := math.Inf(1)
+			if ux != 0 {
+				edge = min(edge, p.w/2/math.Abs(ux))
+			}
+			if uy != 0 {
+				edge = min(edge, p.h/2/math.Abs(uy))
+			}
+			wx, wy := p.toWorld(p.w/2+ux*(edge+60), p.h/2+uy*(edge+60))
+			h := hero(t, g)
+			// The same seed again, so the same chunks with the same chest load, with the hero standing back from it.
+			g.runs--
+			spec.Pos = box.Sub(sim.Vec{X: wx - h.Pos.X, Y: wy - h.Pos.Y})
+			g.beginRun(spec, false)
+			students()
+			g.boardExpanded = true
+			g.syncHUD()
+			app.Advance(1500 * time.Millisecond)
+			h = hero(t, g)
+			nearest, best := sim.Vec{}, math.Inf(1)
+			for i := range g.run.view.PickupCount() {
+				if pk := g.run.view.PickupAt(i); pk.Kind == sim.PickupBox && pk.Pos.DistSq(h.Pos) < best {
+					nearest, best = pk.Pos, pk.Pos.DistSq(h.Pos)
+				}
+			}
+			if nearest != box {
+				t.Fatalf("the arrow points to the chest at %+v, not the one at %+v", nearest, box)
+			}
+			shoot(t, app, g, dev, "arrow_board")
+		})
+	}
+}
+
 // smallUpright is a small Android phone held upright, 360 pt wide.
 var smallUpright = device{"phone_small", 360, 640, core.IdiomPhone, core.Edges{Top: 24}}
 
