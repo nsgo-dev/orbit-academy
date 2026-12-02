@@ -437,11 +437,16 @@ func (s SigilStep) MarshalYAML() (any, error) {
 // MaxVolley is the most sigils one volley holds: on the player, ahead of it and scattered.
 const MaxVolley = 3
 
-// LingerData tunes the pressure on a human who stays in one place. From StartSeconds the world keeps an anchor that drifts towards the human over AnchorSeconds and a linger time: it grows while the human stays within Radius of the anchor (stepping to and fro inside it does not reset it) and drains Decay times as fast while the human is beyond it, as a hero on the move leaves the anchor behind; holding a star altar neither grows nor drains it. Its fraction f rises from 0 at GraceSeconds to 1 at FullSeconds. While f is above 0 the monsters spawned for the human have 1 + HPScale·f times the health and 1 + DamageScale·f times the damage, the spawn ring is pulled in by RingPull·f, and the sigils hurt the human 1 + SigilDamageScale·f times as much. From HunterStartSeconds, once f has been 1 for HunterAfter seconds, a hunter comes every HunterEvery seconds until the human moves on: an elite HunterKind with HunterMassScale times its mass, which the orbit's knockback barely moves and which drops no elite chest.
+// MaxTrail is the most seconds of the human's trail the linger keeps (LingerData.TrailSeconds).
+const MaxTrail = 60
+
+// LingerData tunes the pressure on a human who stays in one place. From StartSeconds the world keeps an anchor that drifts towards the human over AnchorSeconds, the human's trail (where it was once a second over the last TrailSeconds) and a linger time: it grows while the human stays within Radius of the anchor (stepping to and fro inside it does not reset it) or comes back within Radius of where its trail was at least ReturnSeconds ago (walking round in a loop of up to TrailSeconds, however wide, does not escape it), and drains Decay times as fast otherwise, as a hero on the move leaves the anchor and its trail behind; holding a star altar neither grows nor drains it. Its fraction f rises from 0 at GraceSeconds to 1 at FullSeconds. While f is above 0 the monsters spawned for the human have 1 + HPScale·f times the health and 1 + DamageScale·f times the damage, the spawn ring is pulled in by RingPull·f, and the sigils hurt the human 1 + SigilDamageScale·f times as much. From HunterStartSeconds, once f has been 1 for HunterAfter seconds, a hunter comes every HunterEvery seconds until the human moves on: an elite HunterKind with HunterMassScale times its mass, which the orbit's knockback barely moves and which drops no elite chest.
 type LingerData struct {
 	StartSeconds       float64 `yaml:"startSeconds"`
 	Radius             float64 `yaml:"radius"`
 	AnchorSeconds      float64 `yaml:"anchorSeconds"`
+	TrailSeconds       float64 `yaml:"trailSeconds"`
+	ReturnSeconds      float64 `yaml:"returnSeconds"`
 	GraceSeconds       float64 `yaml:"graceSeconds"`
 	FullSeconds        float64 `yaml:"fullSeconds"`
 	Decay              float64 `yaml:"decay"`
@@ -1181,6 +1186,9 @@ func (c *compiled) compileHazards(d *Data) error {
 	l := &d.Hazards.Linger
 	if !positive(l.Radius, l.AnchorSeconds, l.HunterEvery, l.HunterMassScale) || !nonNegative(l.StartSeconds, l.GraceSeconds, l.Decay, l.HPScale, l.DamageScale, l.SigilDamageScale, l.HunterStartSeconds, l.HunterAfter) || l.FullSeconds <= l.GraceSeconds || l.RingPull < 0 || l.RingPull >= 1 {
 		return errors.New("hazards.linger: radius, anchorSeconds, hunterEvery and hunterMassScale must be positive, fullSeconds past graceSeconds, ringPull in [0, 1) and the rest not negative")
+	}
+	if l.ReturnSeconds < 1 || l.TrailSeconds <= l.ReturnSeconds || l.TrailSeconds > MaxTrail || l.ReturnSeconds != math.Round(l.ReturnSeconds) || l.TrailSeconds != math.Round(l.TrailSeconds) {
+		return fmt.Errorf("hazards.linger: returnSeconds and trailSeconds must be whole seconds, returnSeconds at least 1 and trailSeconds past it and at most %d", MaxTrail)
 	}
 	hk, ok := c.monsterIndex[l.HunterKind]
 	if !ok || hk == c.finalKind {

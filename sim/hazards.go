@@ -17,6 +17,19 @@ type lingerState struct {
 	secs, frac float64
 	// full counts the steps frac has been 1; hunter counts down the steps to the next hunter while it is.
 	full, hunter int64
+	// trail holds where the human was once a second, the sample n at trail[n % trailLen]; trailN counts the samples taken.
+	trail  [MaxTrail]Vec
+	trailN int64
+}
+
+// returns reports whether pos lies within radius of a sample of the trail at least trailReturn samples old.
+func (ls *lingerState) returns(pos Vec, radius float64, trailLen, trailReturn int64) bool {
+	for n := max(0, ls.trailN-trailLen); n < ls.trailN-trailReturn; n++ {
+		if pos.DistSq(ls.trail[n%trailLen]) <= radius*radius {
+			return true
+		}
+	}
+	return false
 }
 
 // sigilStep returns the step of the sigils' curve in force now, and false before the first.
@@ -113,7 +126,7 @@ func (w *World) burst(hz HazardState) {
 	}
 }
 
-// updateLinger tracks how long the human stays in one place and sends the hunters (Data.Hazards.Linger). It rests before the linger's start, once the run's length has passed and once the run is won.
+// updateLinger tracks how long the human stays in one place, near the drifting anchor or back over its own trail, and sends the hunters (Data.Hazards.Linger). It rests before the linger's start, once the run's length has passed and once the run is won.
 func (w *World) updateLinger() {
 	l := &w.data.Hazards.Linger
 	ls := &w.linger
@@ -126,11 +139,16 @@ func (w *World) updateLinger() {
 		ls.anchor, ls.anchored = h.Pos, true
 	}
 	ls.anchor = ls.anchor.Lerp(h.Pos, w.t.anchorPull)
+	if (w.tick-w.t.lingerStart)%w.t.trailEvery == 0 {
+		ls.trail[ls.trailN%w.t.trailLen] = h.Pos
+		ls.trailN++
+	}
 	dt := w.t.dt
 	switch {
 	case w.holdsAltar(h.ID):
 		// An altar is held on purpose, and its waves are the pressure there.
-	case h.Pos.DistSq(ls.anchor) <= l.Radius*l.Radius:
+	case h.Pos.DistSq(ls.anchor) <= l.Radius*l.Radius, ls.returns(h.Pos, l.Radius, w.t.trailLen, w.t.trailReturn):
+		// Staying near the anchor, or walking round in a loop back over its own trail, is staying in one place.
 		ls.secs = min(ls.secs+dt, l.FullSeconds)
 	default:
 		ls.secs = max(0, ls.secs-float64(l.Decay*dt))
@@ -177,7 +195,7 @@ func (w *World) spawnRect(centre Vec) spawn.Rect {
 	}
 }
 
-// Linger returns the human's linger fraction, from 0 while it keeps moving to 1 once it has stayed in one place for Data.Hazards.Linger.FullSeconds.
+// Linger returns the human's linger fraction, from 0 while it keeps moving on to new ground to 1 once it has stayed in one place, or circled back over its own trail, for Data.Hazards.Linger.FullSeconds.
 func (w *World) Linger() float64 { return w.linger.frac }
 
 // Climax reports whether the run's climax (EventClimaxBegin) has begun.

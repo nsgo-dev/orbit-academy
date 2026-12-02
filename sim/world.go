@@ -225,6 +225,10 @@ type tuned struct {
 	hunterAfter int64
 	hunterEvery int64
 	anchorPull  float64
+	// trailEvery is the ticks between the samples of the human's trail, trailLen how many it keeps and trailReturn how many of the newest are too recent to count as a return.
+	trailEvery  int64
+	trailLen    int64
+	trailReturn int64
 }
 
 // New creates a world. It validates cfg.Data first.
@@ -299,6 +303,9 @@ func New(cfg Config) (*World, error) {
 		hunterAfter:    int64(ticks(d.Hazards.Linger.HunterAfter)),
 		hunterEvery:    int64(ticks(d.Hazards.Linger.HunterEvery)),
 		anchorPull:     min(1, 1/(d.Hazards.Linger.AnchorSeconds*rate)),
+		trailEvery:     max(1, int64(math.Round(rate))),
+		trailLen:       int64(math.Round(d.Hazards.Linger.TrailSeconds)),
+		trailReturn:    int64(math.Round(d.Hazards.Linger.ReturnSeconds)),
 	}
 	w.setView(d.World.CameraWidth/2, d.World.CameraHeight/2, Vec{})
 	streams := random.NewStreams(cfg.Seed)

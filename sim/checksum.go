@@ -76,6 +76,10 @@ func (w *World) Checksum() uint64 {
 	h.f(w.linger.frac)
 	h.u(uint64(w.linger.full))
 	h.u(uint64(w.linger.hunter))
+	for _, v := range w.linger.trail {
+		h.v(v)
+	}
+	h.u(uint64(w.linger.trailN))
 	h.b(w.finalSpawned)
 	h.b(w.won)
 	h.u(uint64(w.objNext))

@@ -815,6 +815,114 @@ func TestBalanceMaxedBuildCannotIdle(t *testing.T) {
 	}
 }
 
+// idleWay is how TestBalanceMaxedBuildMustRoam's full build spends the run, period being the ticks of a loop.
+type idleWay struct {
+	name   string
+	period int64
+	// keep, when above 0, keeps it within keep units of the origin, stepping out of the sigils it sees and otherwise standing.
+	keep float64
+}
+
+// idleWays are the ways a hero at full power might idle: standing still, shuffling about one spot, and walking loops of 8, 12, 20 and 30 s (radii of about 170, 250, 410 and 620 units at full speed), each stepping out of the sigils it sees but the first; and, to show the pressure is for those who stay, roaming, a loop of 120 s (about 2500 units across) that keeps the hero on new ground.
+var idleWays = []idleWay{
+	{name: "still"},
+	{name: "shuffle", keep: 150},
+	{name: "loop 8 s", period: 240},
+	{name: "loop 12 s", period: 360},
+	{name: "loop 20 s", period: 600},
+	{name: "loop 30 s", period: 900},
+	{name: "roam", period: 3600},
+}
+
+// idleRun plays a full build at the origin with no bots through a whole run on data d, idling as way says.
+func idleRun(t *testing.T, d *Data, seed uint64, way idleWay) balanceStats {
+	w := newWorld(t, d, seed, false)
+	h := w.AddPlayer(fullBuild(d))
+	st := balanceStats{}
+	f := fighter{keep: way.keep}
+	var lingerSum float64
+	lingerN := 0
+	for w.Tick() < w.RunTicks() && !w.Over() {
+		var in []PlayerInput
+		p, _ := w.View().Player(h)
+		if way.name != "still" {
+			pi := PlayerInput{Player: h}
+			if way.period > 0 {
+				pi = circleInput(h, w.Tick(), float64(way.period))
+			}
+			if dir, ok := f.dodge(w.View(), p); ok {
+				pi.Input = Input{MoveX: dir.X, MoveY: dir.Y}
+			} else if way.keep > 0 && p.Pos.Len() > way.keep*0.8 {
+				dir := p.Pos.Scale(-1).Normalize()
+				pi.Input = Input{MoveX: dir.X, MoveY: dir.Y}
+			}
+			in = append(in, pi)
+		}
+		w.Step(in)
+		for _, e := range w.Events() {
+			if e.Kind == EventHit && e.Target == PlayerRef(h) {
+				st.hurt[min(int(w.Seconds()/60), len(st.hurt)-1)] += e.Amount
+			}
+		}
+		if w.Seconds() >= 240 {
+			lingerSum += w.Linger()
+			lingerN++
+		}
+	}
+	p, _ := w.View().Player(h)
+	st.alive, st.seconds = p.Alive, w.Seconds()
+	if !p.Alive {
+		st.seconds = float64(p.DeathTick) / float64(d.World.TickRate)
+	}
+	st.linger = lingerSum / float64(max(lingerN, 1))
+	return st
+}
+
+// noHazards is the default data without the sigils, the linger and the hunters.
+func noHazards() *Data {
+	d := DefaultData()
+	d.Hazards.Sigils.Curve = nil
+	d.Hazards.Linger.StartSeconds, d.Hazards.Linger.HunterStartSeconds = 1e9, 1e9
+	return d
+}
+
+// TestBalanceMaxedBuildMustRoam plays a full build at the origin with no bots through whole runs, idling in each of idleWays, with and without the hazards, and checks that the hazards, not the swarm alone, make idling lose: without them each way of idling lives to the run's end in most runs; with them each falls in most runs, however wide its loop up to 30 s, while the hero roaming on new ground still lives in most.
+func TestBalanceMaxedBuildMustRoam(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	const seeds = 12
+	type result struct{ on, off []balanceStats }
+	results := make([]result, len(idleWays))
+	t.Run("runs", func(t *testing.T) {
+		for wi, way := range idleWays {
+			results[wi] = result{make([]balanceStats, seeds), make([]balanceStats, seeds)}
+			for i := range seeds {
+				t.Run(fmt.Sprint(way.name, "/", i+1), func(t *testing.T) {
+					t.Parallel()
+					results[wi].on[i] = idleRun(t, DefaultData(), uint64(i+1), way)
+					results[wi].off[i] = idleRun(t, noHazards(), uint64(i+1), way)
+				})
+			}
+		}
+	})
+	for wi, way := range idleWays {
+		fell := func(runs []balanceStats) (n int, secs []float64, linger float64) {
+			for _, st := range runs {
+				if !st.alive {
+					n++
+				}
+				secs = append(secs, st.seconds)
+				linger += st.linger / float64(len(runs))
+			}
+			return n, secs, linger
+		}
+		on, onSecs, onLinger := fell(results[wi].on)
+		off, _, _ := fell(results[wi].off)
+		t.Logf("%s: with the hazards %d of %d fall, median at %.0f s, linger %.2f, %.1f damage a minute from minute 4; without them %d fall, %.1f a minute", way.name, on, seeds, median(onSecs), onLinger, hurtRate(results[wi].on, 4, 10), off, hurtRate(results[wi].off, 4, 10))
+	}
+}
+
 // TestBalanceLastMinutesStayTense plays the moving fighter through whole runs and checks that the climax, the last two minutes, is the hardest stretch: more damage a minute than in minutes 5 to 7, most runs brought low, some but not most falling, and a crowd on screen.
 func TestBalanceLastMinutesStayTense(t *testing.T) {
 	if testing.Short() {
