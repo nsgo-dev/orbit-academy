@@ -528,9 +528,9 @@ characters:
     cost: 250
 meta:
   earn:
-    survivalSeconds: 20
+    survivalSeconds: 30
     survival: 1
-    altar: 3
+    altar: 2
     boss: 3
     elite: 1
     firstClear: 40

@@ -243,8 +243,8 @@ func TestShopAndLoadoutPlay(t *testing.T) {
 	if h.Skin != c.Skin || h.WeaponList()[0].Kind != sig || h.Meta.MaxHP != u.Step {
 		t.Fatalf("the hero plays %s with %v and %+v", h.Skin, h.WeaponList(), h.Meta)
 	}
-	// Starlight comes for every 20 s survived.
-	app.Advance(25 * time.Second)
+	// Starlight comes for every 30 s survived.
+	app.Advance(35 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 	if g.run.starlight <= 0 || g.prof.Starlight != starlight+g.run.starlight || g.prof.Lifetime != g.run.starlight {
 		t.Fatalf("the run earned %d, the profile holds %d (lifetime %d), had %d", g.run.starlight, g.prof.Starlight, g.prof.Lifetime, starlight)

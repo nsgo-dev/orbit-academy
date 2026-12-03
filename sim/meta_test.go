@@ -18,17 +18,17 @@ func TestStarlightEarnings(t *testing.T) {
 		want int
 	}{
 		{"nothing", RunSummary{}, 0},
-		{"a fall at 19 s", RunSummary{Ticks: 19 * rate}, 0},
-		{"a fall at 20 s", RunSummary{Ticks: 20 * rate}, 1},
-		{"a fall at 6:00 with two altars, a boss and two elites", RunSummary{Ticks: 360 * rate, Altars: 2, Bosses: 1, Elites: 2}, 18 + 6 + 3 + 2},
-		{"the whole run", RunSummary{Ticks: run}, 30},
-		{"past the run's length", RunSummary{Ticks: run + 90*rate}, 30},
+		{"a fall at 29 s", RunSummary{Ticks: 29 * rate}, 0},
+		{"a fall at 30 s", RunSummary{Ticks: 30 * rate}, 1},
+		{"a fall at 6:00 with two altars, a boss and two elites", RunSummary{Ticks: 360 * rate, Altars: 2, Bosses: 1, Elites: 2}, 12 + 4 + 3 + 2},
+		{"the whole run", RunSummary{Ticks: run}, 20},
+		{"past the run's length", RunSummary{Ticks: run + 90*rate}, 20},
 		{"negative counts", RunSummary{Ticks: -5, Altars: -1, Bosses: -1, Elites: -1}, 0},
-		{"a courtyard clear", RunSummary{Ticks: run + 30*rate, Altars: 3, Bosses: 4, Elites: 6, Cleared: true}, 30 + 9 + 12 + 6 + 20},
-		{"a first courtyard clear", RunSummary{Ticks: run, Cleared: true, FirstClear: true}, 30 + 20 + 40},
-		{"a forest clear", RunSummary{Chapter: 1, Ticks: run, Cleared: true}, 30 + 30},
-		{"a first ruins clear", RunSummary{Chapter: 2, Ticks: run, Cleared: true, FirstClear: true}, 30 + 40 + 40},
-		{"a first clear that is no clear", RunSummary{Ticks: run, FirstClear: true}, 30},
+		{"a courtyard clear", RunSummary{Ticks: run + 30*rate, Altars: 3, Bosses: 4, Elites: 6, Cleared: true}, 20 + 6 + 12 + 6 + 20},
+		{"a first courtyard clear", RunSummary{Ticks: run, Cleared: true, FirstClear: true}, 20 + 20 + 40},
+		{"a forest clear", RunSummary{Chapter: 1, Ticks: run, Cleared: true}, 20 + 30},
+		{"a first ruins clear", RunSummary{Chapter: 2, Ticks: run, Cleared: true, FirstClear: true}, 20 + 40 + 40},
+		{"a first clear that is no clear", RunSummary{Ticks: run, FirstClear: true}, 20},
 	} {
 		if got := d.Starlight(c.r); got != c.want {
 			t.Errorf("%s: %d starlight, want %d", c.name, got, c.want)
