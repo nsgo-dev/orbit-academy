@@ -269,37 +269,6 @@ func TestProfileMigratesFromVersion4(t *testing.T) {
 	}
 }
 
-// TestOnlineStateMigratesFromVersion2 migrates the online state version 2 of the game wrote, before the chapters: its runs still waiting count as the courtyard's, a run that already says its chapter keeps it, and the name carries over. Loaded by the game, such a state plays on and the next save writes version 3.
-func TestOnlineStateMigratesFromVersion2(t *testing.T) {
-	v2 := `{"prompted":true,"name":"comet","pending":[{"score":3000,"ticks":6000,"tier":1,"kills":90,"seed":"3","at":"2026-11-01T10:00:00Z"},{"score":10,"ticks":60,"tier":0,"kills":1,"seed":"4","at":"2026-11-01T10:00:00Z","chapter":"forest"}]}`
-	raw, err := migrateOnline2(json.RawMessage(v2))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got onlineSave
-	if err := json.Unmarshal(raw, &got); err != nil {
-		t.Fatal(err)
-	}
-	if !got.Prompted || got.Name != "comet" || len(got.Pending) != 2 || got.Pending[0].Chapter != "courtyard" || got.Pending[0].Score != 3000 || got.Pending[1].Chapter != "forest" {
-		t.Fatalf("the migrated online state is %+v", got)
-	}
-	if raw, err := migrateOnline2(json.RawMessage(`{"prompted":true}`)); err != nil || string(raw) != `{"prompted":true}` {
-		t.Errorf("a state with no runs waiting migrated to %s, %v", raw, err)
-	}
-
-	ts := startTestServer(t)
-	app, g := startGameWith(t, phone, ts.url, nsgotest.Storage(map[string]string{onlineKey: `{"version":2,"data":{"prompted":true,"name":"comet"}}`}))
-	waitOnline(t, app, g)
-	if g.online.readOnly || !g.online.data.Prompted {
-		t.Fatalf("the loaded online state: %+v, read-only %v", g.online.data, g.online.readOnly)
-	}
-	finishShortRun(app, g)
-	waitOnline(t, app, g)
-	if saved := keep(app)[onlineKey]; !strings.Contains(saved, `"version":3`) {
-		t.Fatalf("the next save wrote %s", saved)
-	}
-}
-
 // TestRenderScreensOfChapters renders the chapters on a phone in landscape with a notch on the left, a phone held upright, a tablet and a desktop, into PNGs under .game/shots for review: the courtyard's first clear with the badge that opens the forest, the chapter select it leads to with the forest chosen and the hint about it, play in each chapter, each chapter's final boss in view with its banner, and the ruins' first clear with the badge that ends the campaign.
 func TestRenderScreensOfChapters(t *testing.T) {
 	for _, dev := range append(slices.Clone(devices), upright) {

@@ -80,10 +80,10 @@ func TestBusyFightStaysWithinBudget(t *testing.T) {
 	frames := int(minutes * 60 * stepRate)
 	var (
 		ops, opsMax, particlesMax, runs int
-		worst                         time.Duration
-		times                                      []time.Duration
-		floors                                     []uint64
-		floor                                      uint64 = math.MaxUint64
+		worst                           time.Duration
+		times                           []time.Duration
+		floors                          []uint64
+		floor                           uint64 = math.MaxUint64
 	)
 	held := map[string]bool{}
 	hold := func(key string, on bool) {
