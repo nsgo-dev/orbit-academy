@@ -2,16 +2,6 @@
 version: 1
 locale: en
 strings:
-  result.unlocked: 'Chapter unlocked: {name}'
-  result.saved: 'Academy saved!'
-  monster.sporequeen: Spore Matriarch
-  monster.blobking: Slime King
-  hint.chapterUnlocked: 'A new chapter is open: choose it here'
-  chapter.title: Choose a Chapter
-  chapter.number: 'Chapter {n}'
-  chapter.locked: 'Clear {name} to unlock'
-  chapter.cleared: Cleared
-  chapter.boss: 'Final boss: {name}'
   area.courtyard: Academy Courtyard
   area.forest: Enchanted Forest
   area.ruins: Crystal Ruins
@@ -68,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Final boss: {name}'
+  chapter.cleared: Cleared
+  chapter.locked: Clear {name} to unlock
+  chapter.number: Chapter {n}
+  chapter.title: Choose a Chapter
   confirm.body: This run won't count toward your best
   confirm.cancel: Keep Going
   confirm.quit: Give Up
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: Star Sigil
   hint.altar: 'Star Altar: stand in its ring to light it, then pick 1 of 3 and gain Starlight'
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
+  hint.chapterUnlocked: 'A new chapter is open: choose it here'
   hint.clash: Weapons of the same level bounce off each other
   hint.evolve: Max-level weapons evolve with their catalyst
-  hint.final: 'The more Starlight you have, the harder you hit {name}'
+  hint.final: The more Starlight you have, the harder you hit {name}
   hint.linger: Staying in one place angers the swarm; keep moving
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'
   hint.move.keys: Your weapons attack nearby monsters on their own
@@ -149,11 +145,13 @@ strings:
   language.title: Language
   monster.bigblob: Giant Shadow Slime
   monster.blob: Shadow Slime
+  monster.blobking: Slime King
   monster.colossus: Eclipse Colossus
   monster.jelly: Wing Imp
   monster.phantom: Phantom Lord
   monster.puff: Ghost
   monster.shroom: Rune Golem
+  monster.sporequeen: Spore Matriarch
   name.body: '3–20 characters: A–Z, 0–9, _ or -'
   name.cancel: Cancel
   name.cooldown: You just changed your name. Try again later.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Submitting your score…
   result.rank: 'Rank #{rank} / {of}'
   result.retry: Play Again
+  result.saved: Academy saved!
   result.score: Score {score}
   result.slain: You defeated {name}
   result.stat.clearTime: Clear time
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Red dots on the minimap are stronger rivals: keep away'
   result.tip.sigil: 'Red circles burst a moment after they appear: step out at once'
   result.title: Run Over
+  result.unlocked: 'Chapter unlocked: {name}'
   settings.back: Back
   settings.haptics: 'Vibration: {state}'
   settings.language: 'Language: {name}'

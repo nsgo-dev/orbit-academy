@@ -131,7 +131,7 @@ func TestBackPausesAndLeavesTheMenus(t *testing.T) {
 	if g.settingsOpen || app.BackUnhandled != 1 {
 		t.Fatal("back did not close the title's settings")
 	}
-	tap(t, app, g.ui.title, "start")
+	tapStart(t, app, g)
 	app.Advance(time.Second)
 	app.Back()
 	app.Advance(stepTime)
@@ -169,7 +169,7 @@ func TestBackPausesAndLeavesTheMenus(t *testing.T) {
 func TestQuittingAsksAndForgetsTheRun(t *testing.T) {
 	t.Run("touch", func(t *testing.T) {
 		app, g := startGame(t, phone)
-		tap(t, app, g.ui.title, "start")
+		tapStart(t, app, g)
 		app.Advance(3 * time.Second)
 		tap(t, app, g.ui.hud, "pause_phone")
 		tap(t, app, g.ui.pause, "quit")
@@ -208,7 +208,7 @@ func TestQuittingAsksAndForgetsTheRun(t *testing.T) {
 	})
 	t.Run("keyboard", func(t *testing.T) {
 		app, g := startGame(t, desktopDev)
-		app.Key("enter")
+		playFromTitle(app)
 		app.Advance(time.Second)
 		app.Key("escape")
 		app.Advance(stepTime)
@@ -250,6 +250,7 @@ func TestQuittingAsksAndForgetsTheRun(t *testing.T) {
 			app.Advance(2 * stepTime)
 		}
 		press(gamepad.ButtonSouth)
+		press(gamepad.ButtonSouth)
 		app.Advance(time.Second)
 		press(gamepad.ButtonStart)
 		for range 4 {
@@ -273,8 +274,8 @@ func TestQuittingAsksAndForgetsTheRun(t *testing.T) {
 	})
 }
 
-// TestCrossingIntoAnotherAreaShowsABanner walks the hero from the courtyard's last tier into the enchanted forest.
-func TestCrossingIntoAnotherAreaShowsABanner(t *testing.T) {
+// TestCrossingIntoAHarderTierShowsABanner walks the hero out of the courtyard's second danger tier into its third: the banner names the chapter and the new tier.
+func TestCrossingIntoAHarderTierShowsABanner(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	spec := sim.HumanSpec(g.ui.t("you"))
 	spec.Pos = sim.Vec{X: 2985}
@@ -286,7 +287,7 @@ func TestCrossingIntoAnotherAreaShowsABanner(t *testing.T) {
 	app.KeyDown("right")
 	app.Advance(time.Second)
 	app.KeyUp("right")
-	want := "魔法森林 · 危险 3"
+	want := "学院中庭 · 危险 3"
 	if hero(t, g).Tier != 2 || g.areaBanner != want || labelText(g, "area") != want {
 		t.Fatalf("in tier %d: banner %q, area label %q, want %q", hero(t, g).Tier, g.areaBanner, labelText(g, "area"), want)
 	}
@@ -535,7 +536,7 @@ func TestDroppedPickupsBlinkBeforeTheyVanish(t *testing.T) {
 // TestScreenReadersReadTheHUDAndResult checks the canvas nodes: the HUD's numbers and the phone leaderboard's toggle, which a screen reader opens, and the result's texts.
 func TestScreenReadersReadTheHUDAndResult(t *testing.T) {
 	app, g := startGame(t, phone)
-	tap(t, app, g.ui.title, "start")
+	tapStart(t, app, g)
 	app.Advance(time.Second)
 	nodes := canvasNodes(t, app)
 	for _, id := range []string{"timer_phone", "kills_phone", "row_phone_1", "area_phone"} {
@@ -672,7 +673,7 @@ func TestRenderReadability(t *testing.T) {
 // TestQuittingAfterTheFallKeepsTheResult pauses in the moment between the hero's fall and the result: quitting then shows the result and records it, as the run is over, not given up.
 func TestQuittingAfterTheFallKeepsTheResult(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(time.Second)
 	rival := overwhelm(g)
 	for range 600 {

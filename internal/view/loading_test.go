@@ -72,7 +72,7 @@ func TestTitleArtIsNotRequired(t *testing.T) {
 	if g.progress() != 1 || g.percent() != 100 {
 		t.Errorf("after the load the progress is %v (%d%%)", g.progress(), g.percent())
 	}
-	tap(t, app, g.ui.title, "start")
+	tapStart(t, app, g)
 	if g.run == nil {
 		t.Fatal("the start button did not start a run without the title art")
 	}

@@ -20,7 +20,7 @@ type mapScene struct {
 // minimapScene starts a run for the radar: it finds a run whose world has a chest around its start, starts the same world again with the hero beside it, adds three students who stand still (they are not bots, so the render is the same from run to run) and plays until a boss and an elite, brought forward on the timeline, have come.
 func minimapScene(t *testing.T, app *nsgotest.App, g *orbitGame) mapScene {
 	t.Helper()
-	ev := g.data.Events
+	ev, tl := g.data.Events, g.data.Chapters[0].Timeline
 	g.data.Events.WarnSeconds = 0.5
 	g.data.Chapters[0].Timeline = []sim.TimedEvent{{At: 1, Kind: sim.EventBoss, Monster: "bigblob"}, {At: 1, Kind: sim.EventElite, Monster: "shroom", Count: 1}}
 	if err := g.data.Validate(); err != nil {
@@ -28,7 +28,7 @@ func minimapScene(t *testing.T, app *nsgotest.App, g *orbitGame) mapScene {
 	}
 	// Back to the real timeline once they have come, so later runs meet it as usual.
 	defer func() {
-		g.data.Events = ev
+		g.data.Events, g.data.Chapters[0].Timeline = ev, tl
 		if err := g.data.Validate(); err != nil {
 			t.Error(err)
 		}

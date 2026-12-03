@@ -2,16 +2,6 @@
 version: 1
 locale: tr
 strings:
-  result.unlocked: 'Bölüm açıldı: {name}'
-  result.saved: 'Akademi kurtarıldı!'
-  monster.sporequeen: Spor Ana
-  monster.blobking: Balçık Kral
-  hint.chapterUnlocked: 'Yeni bir bölüm açıldı: buradan seç'
-  chapter.title: Bölüm Seç
-  chapter.number: 'Bölüm {n}'
-  chapter.locked: 'Açmak için bitir: {name}'
-  chapter.cleared: Tamamlandı
-  chapter.boss: 'Son boss: {name}'
   area.courtyard: Akademi Avlusu
   area.forest: Büyülü Orman
   area.ruins: Kristal Harabeler
@@ -68,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Son boss: {name}'
+  chapter.cleared: Tamamlandı
+  chapter.locked: 'Açmak için bitir: {name}'
+  chapter.number: Bölüm {n}
+  chapter.title: Bölüm Seç
   confirm.body: Bu tur en iyi skoruna sayılmaz
   confirm.cancel: Devam Et
   confirm.quit: Vazgeç
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: Yıldız mührü
   hint.altar: 'Yıldız Sunağı: yakmak için halkasına gir, sonra 3 ödülden birini seç ve Yıldız Işığı kazan'
   hint.boss: 'Bir boss çıktı: hareket etmeye devam et, onu yenersen sandık kazanırsın'
+  hint.chapterUnlocked: 'Yeni bir bölüm açıldı: buradan seç'
   hint.clash: Aynı seviyedeki silahlar çarpışınca birbirinden seker
   hint.evolve: Maksimum seviye silah katalizörle evrimleşir
-  hint.final: 'Yıldız Işığın ne kadar çoksa, {name} o kadar çok hasar alır'
+  hint.final: Yıldız Işığın ne kadar çoksa, {name} o kadar çok hasar alır
   hint.linger: Tek yerde kalmak sürüyü kızdırır; hareket etmeye devam et
   hint.lowhp: 'Canın az: canavarlardan kaç ve bir Şifa İksiri bul'
   hint.move.keys: Silahların yakındaki canavarlara kendiliğinden saldırır
@@ -149,11 +145,13 @@ strings:
   language.title: Dil
   monster.bigblob: Dev Gölge Balçığı
   monster.blob: Gölge Balçığı
+  monster.blobking: Balçık Kral
   monster.colossus: Tutulma Devi
   monster.jelly: Kanatlı Cin
   monster.phantom: Hortlak Lordu
   monster.puff: Hayalet
   monster.shroom: Rün Golemi
+  monster.sporequeen: Spor Ana
   name.body: '3–20 karakter: A–Z, 0–9, _ veya -'
   name.cancel: İptal
   name.cooldown: Ad az önce değişti. Sonra tekrar dene.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Puan gönderiliyor…
   result.rank: 'Sıra #{rank} / {of}'
   result.retry: Tekrar Oyna
+  result.saved: Akademi kurtarıldı!
   result.score: Puan {score}
   result.slain: 'Yendiğin: {name}'
   result.stat.clearTime: Bitiş süresi
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Mini haritadaki kırmızı noktalar daha güçlü: uzak dur'
   result.tip.sigil: 'Kırmızı çemberler belirdikten hemen sonra patlar: hemen dışına çık'
   result.title: Tur Bitti
+  result.unlocked: 'Bölüm açıldı: {name}'
   settings.back: Geri
   settings.haptics: 'Titreşim: {state}'
   settings.language: 'Dil: {name}'

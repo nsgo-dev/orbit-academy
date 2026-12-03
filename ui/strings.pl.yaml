@@ -2,16 +2,6 @@
 version: 1
 locale: pl
 strings:
-  result.unlocked: 'Odblokowano rozdział: {name}'
-  result.saved: 'Akademia uratowana!'
-  monster.sporequeen: Matka Zarodników
-  monster.blobking: Król Szlamów
-  hint.chapterUnlocked: 'Nowy rozdział jest otwarty: wybierz go tutaj'
-  chapter.title: Wybierz rozdział
-  chapter.number: 'Rozdział {n}'
-  chapter.locked: 'Ukończ: {name}, aby odblokować'
-  chapter.cleared: Ukończony
-  chapter.boss: 'Ostatni boss: {name}'
   area.courtyard: Dziedziniec Akademii
   area.forest: Zaczarowany Las
   area.ruins: Kryształowe Ruiny
@@ -68,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Ostatni boss: {name}'
+  chapter.cleared: Ukończony
+  chapter.locked: 'Ukończ: {name}, aby odblokować'
+  chapter.number: Rozdział {n}
+  chapter.title: Wybierz rozdział
   confirm.body: Ta rozgrywka nie wliczy się do rekordu
   confirm.cancel: Graj dalej
   confirm.quit: Poddaj się
@@ -83,6 +78,7 @@ strings:
   hazard.sigil: Gwiezdna pieczęć
   hint.altar: 'Gwiezdny Ołtarz: stań w jego kręgu, by go zapalić, potem wybierz 1 z 3 i zdobądź blask gwiazd'
   hint.boss: 'Pojawił się boss: nie stój w miejscu i pokonaj go, by zdobyć skrzynię'
+  hint.chapterUnlocked: 'Nowy rozdział jest otwarty: wybierz go tutaj'
   hint.clash: Bronie tego samego poziomu odbijają się od siebie
   hint.evolve: Broń na maks. poziomie ewoluuje z katalizatorem
   hint.final: 'Im więcej blasku gwiazd, tym mocniej ranisz przeciwnika: {name}'
@@ -149,11 +145,13 @@ strings:
   language.title: Język
   monster.bigblob: Olbrzymi Szlam Cienia
   monster.blob: Szlam Cienia
+  monster.blobking: Król Szlamów
   monster.colossus: Kolos Zaćmienia
   monster.jelly: Skrzydlaty Chochlik
   monster.phantom: Władca Widm
   monster.puff: Duszek
   monster.shroom: Golem Run
+  monster.sporequeen: Matka Zarodników
   name.body: '3–20 znaków: A–Z, 0–9, _ lub -'
   name.cancel: Anuluj
   name.cooldown: Nazwę zmieniono niedawno. Spróbuj później.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Wysyłanie wyniku…
   result.rank: Miejsce {rank}/{of}
   result.retry: Zagraj znów
+  result.saved: Akademia uratowana!
   result.score: Wynik {score}
   result.slain: 'Pokonano: {name}'
   result.stat.clearTime: Czas przejścia
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Czerwone kropki na minimapie są silniejsze: unikaj ich'
   result.tip.sigil: 'Czerwone kręgi wybuchają chwilę po pojawieniu się: od razu wyjdź'
   result.title: Koniec rozgrywki
+  result.unlocked: 'Odblokowano rozdział: {name}'
   settings.back: Wstecz
   settings.haptics: 'Wibracje: {state}'
   settings.language: 'Język: {name}'

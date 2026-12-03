@@ -2,16 +2,6 @@
 version: 1
 locale: zh-Hant
 strings:
-  result.unlocked: '解鎖新章節：{name}'
-  result.saved: 學院得救了！
-  monster.sporequeen: 孢子女王
-  monster.blobking: 史萊姆之王
-  hint.chapterUnlocked: 新章節已開放：在這裡選擇
-  chapter.title: 選擇章節
-  chapter.number: '第 {n} 章'
-  chapter.locked: '通關{name}後解鎖'
-  chapter.cleared: 已通關
-  chapter.boss: '最終首領：{name}'
   area.courtyard: 學院中庭
   area.forest: 魔法森林
   area.ruins: 水晶遺跡
@@ -68,6 +58,11 @@ strings:
   bot.vin: 維恩
   bot.vivi: 薇薇
   bot.yiyi: 伊伊
+  chapter.boss: 最終首領：{name}
+  chapter.cleared: 已通關
+  chapter.locked: 通關{name}後解鎖
+  chapter.number: 第 {n} 章
+  chapter.title: 選擇章節
   confirm.body: 本局不會計入最佳紀錄
   confirm.cancel: 繼續冒險
   confirm.quit: 放棄本局
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: 星印
   hint.altar: 星輝祭壇：站進光圈守住它，點亮後三選一，還能獲得星輝
   hint.boss: 首領出現：保持移動，擊敗它可得寶箱
+  hint.chapterUnlocked: 新章節已開放：在這裡選擇
   hint.clash: 同等級的法器相撞會互相彈開
   hint.evolve: 滿級法器集齊催化物即可進化
-  hint.final: '星輝越多，你對{name}的傷害越高'
+  hint.final: 星輝越多，你對{name}的傷害越高
   hint.linger: 待在一處不動會激怒魔物群，保持移動
   hint.lowhp: 生命危險：先避開魔物，找治癒藥水
   hint.move.keys: 法器會自動攻擊靠近的魔物
@@ -149,11 +145,13 @@ strings:
   language.title: 語言
   monster.bigblob: 巨型暗影史萊姆
   monster.blob: 暗影史萊姆
+  monster.blobking: 史萊姆之王
   monster.colossus: 星蝕巨像
   monster.jelly: 翼魔
   monster.phantom: 幽冥領主
   monster.puff: 幽靈
   monster.shroom: 符文魔像
+  monster.sporequeen: 孢子女王
   name.body: 3–20 個英文字母、數字、_ 或 -
   name.cancel: 取消
   name.cooldown: 剛改過名字，請稍後再試
@@ -239,6 +237,7 @@ strings:
   result.online.sending: 正在提交成績…
   result.rank: '名次 #{rank} / {of}'
   result.retry: 再來一局
+  result.saved: 學院得救了！
   result.score: 得分 {score}
   result.slain: 你擊敗了 {name}
   result.stat.clearTime: 通關時間
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 小地圖上的紅點比你強，先遠離他們
   result.tip.sigil: 紅圈出現片刻就會爆開：一看到就走出去
   result.title: 挑戰結束
+  result.unlocked: 解鎖新章節：{name}
   settings.back: 返回
   settings.haptics: 震動：{state}
   settings.language: 語言：{name}

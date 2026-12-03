@@ -2,16 +2,6 @@
 version: 1
 locale: id
 strings:
-  result.unlocked: 'Bab terbuka: {name}'
-  result.saved: 'Akademi selamat!'
-  monster.sporequeen: Ratu Spora
-  monster.blobking: Raja Slime
-  hint.chapterUnlocked: 'Bab baru terbuka: pilih di sini'
-  chapter.title: Pilih Bab
-  chapter.number: 'Bab {n}'
-  chapter.locked: 'Selesaikan {name} untuk membuka'
-  chapter.cleared: Selesai
-  chapter.boss: 'Bos terakhir: {name}'
   area.courtyard: Halaman Akademi
   area.forest: Hutan Ajaib
   area.ruins: Reruntuhan Kristal
@@ -68,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Bos terakhir: {name}'
+  chapter.cleared: Selesai
+  chapter.locked: Selesaikan {name} untuk membuka
+  chapter.number: Bab {n}
+  chapter.title: Pilih Bab
   confirm.body: Ronde ini tak masuk rekor terbaikmu
   confirm.cancel: Lanjut
   confirm.quit: Menyerah
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: Segel bintang
   hint.altar: 'Altar Bintang: berdiri di lingkarannya untuk menyalakannya, lalu pilih 1 dari 3 dan dapatkan Starlight'
   hint.boss: 'Bos muncul: terus bergerak, kalahkan untuk dapat peti'
+  hint.chapterUnlocked: 'Bab baru terbuka: pilih di sini'
   hint.clash: Senjata dengan level sama saling memantul saat bertabrakan
   hint.evolve: Senjata level maksimal berevolusi dengan katalis
-  hint.final: 'Makin banyak Starlight, makin keras seranganmu ke {name}'
+  hint.final: Makin banyak Starlight, makin keras seranganmu ke {name}
   hint.linger: Diam di satu tempat membuat gerombolan marah; terus bergerak
   hint.lowhp: 'Nyawa tipis: hindari monster dan cari Ramuan Penyembuh'
   hint.move.keys: Senjatamu otomatis menyerang monster di dekatmu
@@ -149,11 +145,13 @@ strings:
   language.title: Bahasa
   monster.bigblob: Slime Bayangan Raksasa
   monster.blob: Slime Bayangan
+  monster.blobking: Raja Slime
   monster.colossus: Kolosus Gerhana
   monster.jelly: Imp Bersayap
   monster.phantom: Raja Arwah
   monster.puff: Hantu
   monster.shroom: Golem Rune
+  monster.sporequeen: Ratu Spora
   name.body: '3–20 karakter: A–Z, 0–9, _ atau -'
   name.cancel: Batal
   name.cooldown: Kamu baru saja ganti nama. Coba lagi nanti.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Mengirim poin…
   result.rank: 'Peringkat #{rank} / {of}'
   result.retry: Main Lagi
+  result.saved: Akademi selamat!
   result.score: Skor {score}
   result.slain: Kamu mengalahkan {name}
   result.stat.clearTime: Waktu lulus
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Titik merah di peta mini lebih kuat: jauhi mereka'
   result.tip.sigil: 'Lingkaran merah meledak sesaat setelah muncul: segera keluar'
   result.title: Ronde Selesai
+  result.unlocked: 'Bab terbuka: {name}'
   settings.back: Kembali
   settings.haptics: 'Getar: {state}'
   settings.language: 'Bahasa: {name}'

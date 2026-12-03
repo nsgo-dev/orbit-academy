@@ -2,16 +2,6 @@
 version: 1
 locale: pt-BR
 strings:
-  result.unlocked: 'Capítulo desbloqueado: {name}'
-  result.saved: 'Academia salva!'
-  monster.sporequeen: Matriarca dos Esporos
-  monster.blobking: Rei Gosma
-  hint.chapterUnlocked: 'Um novo capítulo foi aberto: escolha-o aqui'
-  chapter.title: Escolha um capítulo
-  chapter.number: 'Capítulo {n}'
-  chapter.locked: 'Conclua {name} para desbloquear'
-  chapter.cleared: Concluído
-  chapter.boss: 'Chefe final: {name}'
   area.courtyard: Pátio da Academia
   area.forest: Floresta Encantada
   area.ruins: Ruínas de Cristal
@@ -68,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Chefe final: {name}'
+  chapter.cleared: Concluído
+  chapter.locked: Conclua {name} para desbloquear
+  chapter.number: Capítulo {n}
+  chapter.title: Escolha um capítulo
   confirm.body: Esta partida não conta para o seu recorde
   confirm.cancel: Continuar
   confirm.quit: Desistir
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: Selo estelar
   hint.altar: 'Altar Estelar: fique no anel para acendê-lo, escolha 1 de 3 e ganhe Luz Astral'
   hint.boss: Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú
+  hint.chapterUnlocked: 'Um novo capítulo foi aberto: escolha-o aqui'
   hint.clash: Armas do mesmo nível ricocheteiam quando se chocam
   hint.evolve: Armas no nível máximo evoluem com o catalisador
-  hint.final: 'Quanto mais Luz Astral você tiver, mais dano causa a {name}'
+  hint.final: Quanto mais Luz Astral você tiver, mais dano causa a {name}
   hint.linger: Ficar parado no mesmo lugar enfurece o enxame; continue se movendo
   hint.lowhp: 'Vida baixa: desvie dos monstros e encontre uma Poção de Cura'
   hint.move.keys: Suas armas atacam sozinhas os monstros por perto
@@ -149,11 +145,13 @@ strings:
   language.title: Idioma
   monster.bigblob: Gosma Sombria Gigante
   monster.blob: Gosma Sombria
+  monster.blobking: Rei Gosma
   monster.colossus: Colosso do Eclipse
   monster.jelly: Diabrete Alado
   monster.phantom: Lorde Espectral
   monster.puff: Fantasma
   monster.shroom: Golem Rúnico
+  monster.sporequeen: Matriarca dos Esporos
   name.body: '3–20 caracteres: A–Z, 0–9, _ ou -'
   name.cancel: Cancelar
   name.cooldown: Nome alterado há pouco. Tente mais tarde.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Enviando pontuação…
   result.rank: Posição {rank} / {of}
   result.retry: Jogar de novo
+  result.saved: Academia salva!
   result.score: Pontos {score}
   result.slain: Você derrotou {name}
   result.stat.clearTime: Tempo final
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Pontos vermelhos no minimapa são mais fortes: fique longe'
   result.tip.sigil: 'Os círculos vermelhos estouram logo depois de surgir: saia na hora'
   result.title: Fim da partida
+  result.unlocked: 'Capítulo desbloqueado: {name}'
   settings.back: Voltar
   settings.haptics: 'Vibração: {state}'
   settings.language: 'Idioma: {name}'

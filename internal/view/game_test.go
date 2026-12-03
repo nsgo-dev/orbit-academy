@@ -202,6 +202,20 @@ func tap(t *testing.T, app *nsgotest.App, s *gameui.BuiltScreen, id string) {
 	app.Advance(stepTime)
 }
 
+// tapStart taps the title's start, which opens the chapter menu, and then the menu's start, which plays the chosen chapter.
+func tapStart(t *testing.T, app *nsgotest.App, g *orbitGame) {
+	t.Helper()
+	tap(t, app, g.ui.title, "start")
+	tap(t, app, g.ui.chapters, "chapter_go")
+}
+
+// playFromTitle presses Enter on the title, which opens the chapter menu, and Enter again, which plays the chosen chapter.
+func playFromTitle(app *nsgotest.App) {
+	app.Key("enter")
+	app.Advance(stepTime)
+	app.Key("enter")
+}
+
 // hero returns the human player.
 func hero(t *testing.T, g *orbitGame) sim.PlayerState {
 	t.Helper()
@@ -252,7 +266,7 @@ func TestKeyboardPlaysAndTheHUDFollowsTheWorld(t *testing.T) {
 	if g.class != gameui.DeviceDesktop {
 		t.Fatalf("a 1440x900 desktop window uses the %s layout", g.class)
 	}
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	if g.screen != screenPlay {
 		t.Fatal("Enter did not start a run")
@@ -296,7 +310,7 @@ func TestTouchJoystickPauseAndLeaderboard(t *testing.T) {
 	if g.class != gameui.DevicePhone || g.cam.Height != phoneCameraHeight {
 		t.Fatalf("a phone uses the %s layout and a %v-unit camera", g.class, g.cam.Height)
 	}
-	tap(t, app, g.ui.title, "start")
+	tapStart(t, app, g)
 	if g.screen != screenPlay {
 		t.Fatal("the start button did not start a run")
 	}
@@ -356,6 +370,10 @@ func TestGamepadPlaysAndPauses(t *testing.T) {
 		app.Advance(2 * stepTime)
 	}
 	press(gamepad.ButtonSouth)
+	if !g.chapterOpen {
+		t.Fatal("South on the title did not open the chapter menu")
+	}
+	press(gamepad.ButtonSouth)
 	if g.screen != screenPlay {
 		t.Fatal("South did not start a run")
 	}
@@ -380,7 +398,7 @@ func TestGamepadPlaysAndPauses(t *testing.T) {
 // TestMouseHoldWalksTowardTheCursor holds the left button right of the hero on a desktop.
 func TestMouseHoldWalksTowardTheCursor(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	tap(t, app, g.ui.title, "start")
+	tapStart(t, app, g)
 	start := hero(t, g).Pos
 	at := core.Point{X: desktopDev.w/2 + 300, Y: desktopDev.h / 2}
 	app.MouseDownAt("game-view", at, core.MouseButtonLeft)
@@ -399,7 +417,7 @@ func TestMouseHoldWalksTowardTheCursor(t *testing.T) {
 // TestEscapePausesTheWorld pauses with Escape on a desktop and opens the settings from the HUD's button.
 func TestEscapePausesTheWorld(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(time.Second)
 	app.Key("escape")
 	app.Advance(stepTime)
@@ -501,7 +519,7 @@ func playToTheEnd(t *testing.T, app *nsgotest.App, g *orbitGame, rival sim.Playe
 // TestTheRunEndsWithAResultAndKeepsTheBest ends a run, checks the result against the hero's last state, and that the best run outlives the app; Enter then plays again.
 func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 	h := hero(t, g)
@@ -531,7 +549,7 @@ func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
 	if g2.prof.Runs != 1 {
 		t.Errorf("the profile counts %d runs", g2.prof.Runs)
 	}
-	again.Key("enter")
+	playFromTitle(again)
 	again.Advance(stepTime)
 	if g2.run == nil || g2.run.firstRun {
 		t.Error("the second run counts as the first")
@@ -598,7 +616,7 @@ func TestSettingsAreSaved(t *testing.T) {
 // TestFightingMakesFeedback plays a stretch of a run and checks that the world's events turned into the view's feedback: damage numbers, sparks and level-up rings, with the hit-stop and shake heavy hits ask for.
 func TestFightingMakesFeedback(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	var popups, sparks, rings, hits int
 	for range 60 * 40 {
@@ -641,7 +659,7 @@ func drawnFacesRight(a *animated, right bool) (faces, sideways bool) {
 // TestCharactersFaceWhereTheyMove walks the hero left and then right and checks that the drawn sprite faces each way, then lets the bots and monsters move and checks every student and every sideways monster on the screen faces the way it goes.
 func TestCharactersFaceWhereTheyMove(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	for _, key := range []string{"left", "right"} {
 		app.KeyDown(key)
@@ -706,7 +724,7 @@ func TestCharactersFaceWhereTheyMove(t *testing.T) {
 // TestMonsterHealthBars fights for a while and checks the monster health bars: a hurt monster shows one, a monster at full health shows none, a bar fades and goes a few seconds after the last hit, and gathering the bars allocates nothing once warm.
 func TestMonsterHealthBars(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	var shown, fading, onScreen int
 	for range 60 * 40 {
@@ -799,7 +817,7 @@ func TestDesktopDrawRateFollowsFocus(t *testing.T) {
 	if g.loop.DrawRate != stepRate {
 		t.Fatalf("a desktop window draws at most %d frames a second, want %d", g.loop.DrawRate, stepRate)
 	}
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	if n := draws(time.Second); n < stepRate*9/10 || n > stepRate {
 		t.Errorf("a focused desktop window drew %d frames in a second", n)
@@ -830,7 +848,7 @@ func TestDesktopDrawRateFollowsFocus(t *testing.T) {
 	if g.loop.DrawRate != 0 {
 		t.Errorf("a phone caps its drawing at %d frames a second", g.loop.DrawRate)
 	}
-	tap(t, app, g.ui.title, "start")
+	tapStart(t, app, g)
 	app.SetEnvironment(core.Environment{SafeArea: phone.safe, Locale: testLocale, Lifecycle: core.LifecycleInactive})
 	if g.paused {
 		t.Error("a phone paused the run while only inactive")
@@ -845,7 +863,7 @@ func TestDesktopDrawRateFollowsFocus(t *testing.T) {
 func TestHitsLandWithImpact(t *testing.T) {
 	for _, reduce := range []bool{false, true} {
 		app, g := startGame(t, desktopDev, nsgotest.Environment(core.Environment{Locale: testLocale, ReduceMotion: reduce}))
-		app.Key("enter")
+		playFromTitle(app)
 		app.Advance(stepTime)
 		var impacts, kills, smears, recoils, pops, shakes, freezes int
 		lastShake := -1.0
@@ -911,7 +929,7 @@ func TestHitsLandWithImpact(t *testing.T) {
 // TestHitStopFollowsHowOftenEventsCome pins the hit-stop lengths: light hits never stop the world, the hero's kills stop it for freezeKill steps, heavy hits for freezeHeavy, and clashes, shatters the hero takes part in and boss kills for freezeDecide.
 func TestHitStopFollowsHowOftenEventsCome(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	r := g.run
 	h, ok := r.view.Player(r.human)
@@ -944,7 +962,7 @@ func TestHitStopFollowsHowOftenEventsCome(t *testing.T) {
 // TestShatterSplintersAndHints: a rival's weapon shattering one of the hero's items throws splinters in the broken weapon's colour where it broke and shows the shatter's hint once; a shatter between two other students shows no hint.
 func TestShatterSplintersAndHints(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	r := g.run
 	h, ok := r.view.Player(r.human)

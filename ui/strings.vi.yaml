@@ -2,16 +2,6 @@
 version: 1
 locale: vi
 strings:
-  result.unlocked: 'Đã mở chương: {name}'
-  result.saved: 'Học viện đã được cứu!'
-  monster.sporequeen: Mẫu Hậu Bào Tử
-  monster.blobking: Vua Slime
-  hint.chapterUnlocked: 'Chương mới đã mở: chọn tại đây'
-  chapter.title: Chọn chương
-  chapter.number: 'Chương {n}'
-  chapter.locked: 'Vượt qua {name} để mở khóa'
-  chapter.cleared: Đã vượt qua
-  chapter.boss: 'Trùm cuối: {name}'
   area.courtyard: Sân Học Viện
   area.forest: Rừng Phép Thuật
   area.ruins: Tàn Tích Pha Lê
@@ -68,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Trùm cuối: {name}'
+  chapter.cleared: Đã vượt qua
+  chapter.locked: Vượt qua {name} để mở khóa
+  chapter.number: Chương {n}
+  chapter.title: Chọn chương
   confirm.body: Lượt này sẽ không tính vào kỷ lục
   confirm.cancel: Chơi tiếp
   confirm.quit: Bỏ cuộc
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: Ấn sao
   hint.altar: 'Tế Đàn Sao: đứng trong vòng sáng để thắp, rồi chọn 1 trong 3 và nhận Tinh Quang'
   hint.boss: 'Trùm xuất hiện: liên tục di chuyển, hạ nó để nhận rương'
+  hint.chapterUnlocked: 'Chương mới đã mở: chọn tại đây'
   hint.clash: Vũ khí cùng cấp va nhau sẽ bật ra
   hint.evolve: Vũ khí cấp tối đa tiến hóa nhờ chất xúc tác
-  hint.final: 'Càng nhiều Tinh Quang, càng đánh mạnh {name}'
+  hint.final: Càng nhiều Tinh Quang, càng đánh mạnh {name}
   hint.linger: Đứng yên một chỗ khiến bầy quái nổi giận; hãy tiếp tục di chuyển
   hint.lowhp: 'Sắp hết máu: né quái và tìm Bình Hồi Máu'
   hint.move.keys: Vũ khí tự tấn công quái ở gần
@@ -149,11 +145,13 @@ strings:
   language.title: Ngôn ngữ
   monster.bigblob: Slime Bóng Tối Khổng Lồ
   monster.blob: Slime Bóng Tối
+  monster.blobking: Vua Slime
   monster.colossus: Cự Thần Nhật Thực
   monster.jelly: Tiểu Quỷ Cánh
   monster.phantom: Chúa Tể U Minh
   monster.puff: Bóng Ma
   monster.shroom: Golem Phù Văn
+  monster.sporequeen: Mẫu Hậu Bào Tử
   name.body: '3–20 ký tự: A–Z, 0–9, _ hoặc -'
   name.cancel: Hủy
   name.cooldown: Bạn vừa đổi tên. Hãy thử lại sau.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Đang gửi điểm…
   result.rank: 'Hạng #{rank} / {of}'
   result.retry: Chơi lại
+  result.saved: Học viện đã được cứu!
   result.score: Điểm {score}
   result.slain: Bạn đã hạ {name}
   result.stat.clearTime: Thời gian vượt
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Chấm đỏ trên bản đồ nhỏ mạnh hơn bạn: tránh xa'
   result.tip.sigil: 'Vòng đỏ nổ ngay sau khi xuất hiện: hãy ra khỏi ngay'
   result.title: Kết thúc
+  result.unlocked: 'Đã mở chương: {name}'
   settings.back: Quay lại
   settings.haptics: 'Rung: {state}'
   settings.language: 'Ngôn ngữ: {name}'

@@ -88,7 +88,7 @@ func TestFutureProfileIsNeverOverwritten(t *testing.T) {
 	if g.prof.Sound != 0 {
 		t.Fatal("the sound slider does not work for the session")
 	}
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 	if g.run.newBest {
@@ -178,7 +178,7 @@ func TestProfileMigratesFromVersion1(t *testing.T) {
 	if err := json.Unmarshal([]byte(keep(app)[profileKey]), &saved); err != nil {
 		t.Fatal(err)
 	}
-	if saved.Version != profileVersion || profileVersion != 4 || !slices.Equal(saved.Data.LegacyBest, want) || len(saved.Data.Best) != 0 {
+	if saved.Version != profileVersion || profileVersion != 5 || !slices.Equal(saved.Data.LegacyBest, want) || len(saved.Data.Best) != 0 {
 		t.Fatalf("the profile saved as version %d with %+v and %+v", saved.Version, saved.Data.Best, saved.Data.LegacyBest)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
@@ -209,10 +209,10 @@ func TestVersionTwoProfileMigrates(t *testing.T) {
 			if got := g.sounds.mixer.Volume(musicBus); (got == 0) != (c.volume == 0) {
 				t.Errorf("the music bus plays at %v", got)
 			}
-			app.Key("enter")
+			playFromTitle(app)
 			app.Advance(stepTime)
 			saved := keep(app)[profileKey]
-			if !strings.Contains(saved, `"version":4`) || strings.Contains(saved, "soundOff") {
+			if !strings.Contains(saved, `"version":5`) || strings.Contains(saved, "soundOff") {
 				t.Fatalf("the next save wrote %s", saved)
 			}
 			_, g2 := startGame(t, phone, nsgotest.Storage(keep(app)))
@@ -223,7 +223,7 @@ func TestVersionTwoProfileMigrates(t *testing.T) {
 	}
 }
 
-// TestVersionThreeProfileMigrates loads a profile version 3 of the game wrote, from the fifteen-minute runs: the settings and the hints carry over, the best runs move to LegacyBest, kept but not shown, so the title shows no best run and a new run of any score becomes the best; the next save writes version 4 and keeps the old runs.
+// TestVersionThreeProfileMigrates loads a profile version 3 of the game wrote, from the fifteen-minute runs: the settings and the hints carry over, the best runs move to LegacyBest, kept but not shown, so the title shows no best run and a new run of any score becomes the best; the next save writes version 5 and keeps the old runs.
 func TestVersionThreeProfileMigrates(t *testing.T) {
 	v3 := `{"version":3,"data":{"music":40,"sound":70,"hapticsOff":true,"locale":"fr","runs":9,"hints":5,"best":[` +
 		`{"ticks":54000,"kills":900,"tier":5,"weapon":"star","level":8,"cleared":true,"score":36000},` +
@@ -253,7 +253,7 @@ func TestVersionThreeProfileMigrates(t *testing.T) {
 	tap(t, app, g.ui.settings, "motion")
 	tap(t, app, g.ui.settings, "settings_back")
 	saved := keep(app)[profileKey]
-	if !strings.Contains(saved, `"version":4`) || !strings.Contains(saved, `"legacyBest"`) {
+	if !strings.Contains(saved, `"version":5`) || !strings.Contains(saved, `"legacyBest"`) {
 		t.Fatalf("the next save wrote %s", saved)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))

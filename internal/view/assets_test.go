@@ -282,6 +282,7 @@ func TestChapterWaitsForItsSet(t *testing.T) {
 	})
 	app.Settle()
 	waitBaked(t, app, g)
+	app.Advance(stepTime)
 	if g.pick != 1 || g.load.chapters[1].state != loadReady || g.prof.Chapter != "forest" {
 		t.Fatalf("choosing the forest picked %d, its set is %v, the profile keeps %q", g.pick, g.load.chapters[1].state, g.prof.Chapter)
 	}

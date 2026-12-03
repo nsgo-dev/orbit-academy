@@ -32,7 +32,7 @@ func TestPipsFitTheSlot(t *testing.T) {
 // TestPauseFreezesPlayTimers pauses a run for longer than the boss banner shows and checks the banner, a slot's glow and a tooltip are still due when play resumes.
 func TestPauseFreezesPlayTimers(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(time.Second)
 	now := g.playClock.Seconds()
 	g.banner, g.bannerUntil = "boss", now+3
@@ -53,7 +53,7 @@ func TestPauseFreezesPlayTimers(t *testing.T) {
 // TestResizeWhilePausedFillsHUD pauses a run and narrows the window into the tablet layout, and checks the tablet HUD shows the run at once rather than its templates, and that the settings still hide the haptics switch on a mouse-driven machine.
 func TestResizeWhilePausedFillsHUD(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(3 * time.Second)
 	g.setPaused(true)
 	app.Resize(1000, 800)
@@ -80,7 +80,7 @@ func TestResizeWhilePausedFillsHUD(t *testing.T) {
 // TestClassChangeKeepsHiddenNodes opens the settings on a mouse-driven machine and narrows the window into the tablet layout and back, and checks that a device-class change keeps what the game hid or showed: the haptics switch stays hidden and the title's list of other runs stays shown.
 func TestClassChangeKeepsHiddenNodes(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	g.prof.Best = []score{{Ticks: 200 * stepRate}, {Ticks: 130 * stepRate}}
+	g.prof.Best = []score{{Ticks: 200 * stepRate, Chapter: "courtyard"}, {Ticks: 130 * stepRate, Chapter: "courtyard"}}
 	g.fillBest()
 	g.openSettings()
 	for _, want := range []gameui.DeviceClass{gameui.DeviceTablet, gameui.DeviceDesktop} {
@@ -108,7 +108,7 @@ func TestTitleListsSavedRuns(t *testing.T) {
 	if !label(g.ui.title, "best_more").Hidden {
 		t.Error("the title lists other runs before any run")
 	}
-	g.prof.Best = []score{{Ticks: 200 * stepRate, Points: 2000}, {Ticks: 130 * stepRate, Points: 1300}, {Ticks: 75 * stepRate, Points: 750}}
+	g.prof.Best = []score{{Ticks: 200 * stepRate, Points: 2000, Chapter: "courtyard"}, {Ticks: 130 * stepRate, Points: 1300, Chapter: "courtyard"}, {Ticks: 75 * stepRate, Points: 750, Chapter: "courtyard"}}
 	g.fillBest()
 	more := label(g.ui.title, "best_more")
 	if more.Hidden || !strings.Contains(more.Text, g.ui.num(1300)) || !strings.Contains(more.Text, "750") {
@@ -119,7 +119,7 @@ func TestTitleListsSavedRuns(t *testing.T) {
 // TestLandmarksStaySparse thins many generated chunks and checks no chunk shows a landmark kind twice or two landmarks on top of each other, that most chunks show no magic circle, and that nothing stands on the run's star altars and sealed vaults while filler elsewhere always shows.
 func TestLandmarksStaySparse(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	kinds := g.data.Chunks.Kinds
 	index := map[string]int{}

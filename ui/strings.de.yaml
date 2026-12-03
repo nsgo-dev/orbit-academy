@@ -2,16 +2,6 @@
 version: 1
 locale: de
 strings:
-  result.unlocked: 'Kapitel freigeschaltet: {name}'
-  result.saved: 'Akademie gerettet!'
-  monster.sporequeen: Sporenmatriarchin
-  monster.blobking: Schleimkönig
-  hint.chapterUnlocked: 'Ein neues Kapitel ist offen: Wähle es hier'
-  chapter.title: Kapitel wählen
-  chapter.number: 'Kapitel {n}'
-  chapter.locked: 'Schließe {name} ab, um es freizuschalten'
-  chapter.cleared: Geschafft
-  chapter.boss: 'Endgegner: {name}'
   area.courtyard: Akademiehof
   area.forest: Zauberwald
   area.ruins: Kristallruinen
@@ -68,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Endgegner: {name}'
+  chapter.cleared: Geschafft
+  chapter.locked: Schließe {name} ab, um es freizuschalten
+  chapter.number: Kapitel {n}
+  chapter.title: Kapitel wählen
   confirm.body: Diese Runde zählt nicht für deinen Rekord
   confirm.cancel: Weiterspielen
   confirm.quit: Aufgeben
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: Sternsiegel
   hint.altar: 'Sternaltar: Stell dich in seinen Ring, um ihn zu entzünden, dann wähle 1 von 3 und erhalte Sternlicht'
   hint.boss: 'Ein Boss ist da: Bleib in Bewegung und besiege ihn für eine Truhe'
+  hint.chapterUnlocked: 'Ein neues Kapitel ist offen: Wähle es hier'
   hint.clash: Waffen gleicher Stufe prallen voneinander ab
   hint.evolve: Waffen auf Höchststufe entwickeln sich mit Katalysator
-  hint.final: 'Je mehr Sternlicht du hast, desto mehr Schaden nimmt {name}'
+  hint.final: Je mehr Sternlicht du hast, desto mehr Schaden nimmt {name}
   hint.linger: Wer an einem Ort bleibt, reizt den Schwarm; bleib in Bewegung
   hint.lowhp: 'Wenig Leben: Weich den Monstern aus und finde einen Heiltrank'
   hint.move.keys: Deine Waffen greifen Monster in der Nähe von selbst an
@@ -149,11 +145,13 @@ strings:
   language.title: Sprache
   monster.bigblob: Riesen-Schattenschleim
   monster.blob: Schattenschleim
+  monster.blobking: Schleimkönig
   monster.colossus: Finsterkoloss
   monster.jelly: Flügelkobold
   monster.phantom: Phantomfürst
   monster.puff: Gespenst
   monster.shroom: Runengolem
+  monster.sporequeen: Sporenmatriarchin
   name.body: '3–20 Zeichen: A–Z, 0–9, _ oder -'
   name.cancel: Abbrechen
   name.cooldown: Name gerade geändert. Versuch es später.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Punktzahl wird gesendet…
   result.rank: Platz {rank}/{of}
   result.retry: Neue Runde
+  result.saved: Akademie gerettet!
   result.score: Punkte {score}
   result.slain: Du hast {name} besiegt
   result.stat.clearTime: Siegeszeit
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Rote Punkte auf der Minikarte sind stärker: Abstand!'
   result.tip.sigil: 'Rote Kreise bersten kurz nach dem Erscheinen: sofort hinaus'
   result.title: Runde vorbei
+  result.unlocked: 'Kapitel freigeschaltet: {name}'
   settings.back: Zurück
   settings.haptics: 'Vibration: {state}'
   settings.language: 'Sprache: {name}'

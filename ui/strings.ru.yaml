@@ -2,16 +2,6 @@
 version: 1
 locale: ru
 strings:
-  result.unlocked: 'Открыта глава: {name}'
-  result.saved: 'Академия спасена!'
-  monster.sporequeen: Матриарх спор
-  monster.blobking: Король слизней
-  hint.chapterUnlocked: 'Открыта новая глава: выбери её здесь'
-  chapter.title: Выбери главу
-  chapter.number: 'Глава {n}'
-  chapter.locked: 'Пройди «{name}», чтобы открыть'
-  chapter.cleared: Пройдено
-  chapter.boss: 'Финальный босс: {name}'
   area.courtyard: Двор академии
   area.forest: Зачарованный лес
   area.ruins: Хрустальные руины
@@ -68,6 +58,11 @@ strings:
   bot.vin: Вин
   bot.vivi: Виви
   bot.yiyi: Айви
+  chapter.boss: 'Финальный босс: {name}'
+  chapter.cleared: Пройдено
+  chapter.locked: Пройди «{name}», чтобы открыть
+  chapter.number: Глава {n}
+  chapter.title: Выбери главу
   confirm.body: Этот забег не попадёт в рекорды
   confirm.cancel: Продолжить
   confirm.quit: Сдаться
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: Звёздная печать
   hint.altar: 'Звёздный алтарь: встань в круг, чтобы зажечь его, затем выбери 1 из 3 и получи свет звёзд'
   hint.boss: 'Появился босс: не стой на месте и победи его, чтобы получить сундук'
+  hint.chapterUnlocked: 'Открыта новая глава: выбери её здесь'
   hint.clash: Оружие одного уровня отскакивает при столкновении
   hint.evolve: Оружие макс. уровня эволюционирует с катализатором
-  hint.final: 'Чем больше света звёзд, тем больше урона получает {name}'
+  hint.final: Чем больше света звёзд, тем больше урона получает {name}
   hint.linger: Если стоять на месте, рой свирепеет; не останавливайся
   hint.lowhp: 'Мало здоровья: уклоняйся от монстров и найди зелье лечения'
   hint.move.keys: Твоё оружие само атакует ближайших монстров
@@ -149,11 +145,13 @@ strings:
   language.title: Язык
   monster.bigblob: Большой теневой слизень
   monster.blob: Теневой слизень
+  monster.blobking: Король слизней
   monster.colossus: Колосс Затмения
   monster.jelly: Крылатый бес
   monster.phantom: Призрачный владыка
   monster.puff: Призрак
   monster.shroom: Рунный голем
+  monster.sporequeen: Матриарх спор
   name.body: '3–20 символов: A–Z, 0–9, _ или -'
   name.cancel: Отмена
   name.cooldown: Имя недавно менялось. Попробуй позже.
@@ -239,6 +237,7 @@ strings:
   result.online.sending: Отправка результата…
   result.rank: Место {rank} из {of}
   result.retry: Ещё раз
+  result.saved: Академия спасена!
   result.score: Очки {score}
   result.slain: 'Твоя победа: {name}'
   result.stat.clearTime: Финиш
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 'Красные точки на миникарте сильнее тебя: держись подальше'
   result.tip.sigil: 'Красные круги взрываются вскоре после появления: сразу выходи'
   result.title: Забег окончен
+  result.unlocked: 'Открыта глава: {name}'
   settings.back: Назад
   settings.haptics: 'Вибрация: {state}'
   settings.language: 'Язык: {name}'

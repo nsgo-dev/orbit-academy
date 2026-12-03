@@ -369,7 +369,7 @@ func TestStalePendingRunsAreDroppedNotRetried(t *testing.T) {
 	}
 }
 
-// TestOnlineStateMigratesFromVersion1 loads the online state version 1 of the game wrote, from the fifteen-minute runs: the name and the prompt carry over, the runs still waiting are dropped rather than sent to the ten-minute boards, and the next save writes version 2.
+// TestOnlineStateMigratesFromVersion1 loads the online state version 1 of the game wrote, from the fifteen-minute runs: the name and the prompt carry over, the runs still waiting are dropped rather than sent to the ten-minute boards, and the next save writes version 3.
 func TestOnlineStateMigratesFromVersion1(t *testing.T) {
 	ts := startTestServer(t)
 	v1 := `{"version":1,"data":{"prompted":true,"name":"comet","pending":[{"score":30000,"ticks":54000,"tier":5,"kills":900,"seed":"3","at":"2026-11-01T10:00:00Z"}]}}`
@@ -381,7 +381,7 @@ func TestOnlineStateMigratesFromVersion1(t *testing.T) {
 	finishShortRun(app, g)
 	waitOnline(t, app, g)
 	saved := keep(app)[onlineKey]
-	if !strings.Contains(saved, `"version":2`) || strings.Contains(saved, "30000") {
+	if !strings.Contains(saved, `"version":3`) || strings.Contains(saved, "30000") {
 		t.Fatalf("the next save wrote %s", saved)
 	}
 	page, err := ts.Leaderboard.Top(context.Background(), server.BoardAllTime, "", 0, 5)

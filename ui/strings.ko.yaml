@@ -2,16 +2,6 @@
 version: 1
 locale: ko
 strings:
-  result.unlocked: '챕터 해금: {name}'
-  result.saved: '학원을 구했어요!'
-  monster.sporequeen: 포자 여왕
-  monster.blobking: 슬라임 킹
-  hint.chapterUnlocked: '새 챕터가 열렸어요: 여기서 선택하세요'
-  chapter.title: 챕터 선택
-  chapter.number: '챕터 {n}'
-  chapter.locked: '{name} 클리어 시 해금'
-  chapter.cleared: 클리어
-  chapter.boss: '최종 보스: {name}'
   area.courtyard: 학원 안뜰
   area.forest: 마법의 숲
   area.ruins: 수정 유적
@@ -68,6 +58,11 @@ strings:
   bot.vin: 빈
   bot.vivi: 비비
   bot.yiyi: 아이비
+  chapter.boss: '최종 보스: {name}'
+  chapter.cleared: 클리어
+  chapter.locked: '{name} 클리어 시 해금'
+  chapter.number: 챕터 {n}
+  chapter.title: 챕터 선택
   confirm.body: 이번 판은 최고 기록에 반영되지 않아요
   confirm.cancel: 계속하기
   confirm.quit: 포기하기
@@ -83,9 +78,10 @@ strings:
   hazard.sigil: 별의 인장
   hint.altar: '별빛 제단: 빛의 원 안에 서서 밝히면 3개 중 1개를 고르고 별빛도 얻어요'
   hint.boss: '보스 등장: 계속 움직이세요. 물리치면 보물상자를 얻어요'
+  hint.chapterUnlocked: '새 챕터가 열렸어요: 여기서 선택하세요'
   hint.clash: 같은 레벨의 무기끼리 부딪히면 서로 튕겨 나가요
   hint.evolve: 최대 레벨 무기는 촉매로 진화합니다
-  hint.final: '별빛이 많을수록 {name}에게 더 큰 피해를 줘요'
+  hint.final: 별빛이 많을수록 {name}에게 더 큰 피해를 줘요
   hint.linger: 한곳에 머무르면 무리가 성난다. 계속 움직이자
   hint.lowhp: '체력 위험: 몬스터를 피해 회복 물약을 찾으세요'
   hint.move.keys: 무기가 가까운 몬스터를 자동으로 공격해요
@@ -149,11 +145,13 @@ strings:
   language.title: 언어
   monster.bigblob: 거대 그림자 슬라임
   monster.blob: 그림자 슬라임
+  monster.blobking: 슬라임 킹
   monster.colossus: 일식 거상
   monster.jelly: 날개 임프
   monster.phantom: 망령 군주
   monster.puff: 유령
   monster.shroom: 룬 골렘
+  monster.sporequeen: 포자 여왕
   name.body: 영문자, 숫자, _, - 로 3~20자
   name.cancel: 취소
   name.cooldown: 방금 이름을 바꿨어요. 잠시 후 다시 시도하세요
@@ -239,6 +237,7 @@ strings:
   result.online.sending: 점수 제출 중…
   result.rank: 순위 {rank}위 / {of}
   result.retry: 다시 하기
+  result.saved: 학원을 구했어요!
   result.score: 점수 {score}
   result.slain: '{name} 처치!'
   result.stat.clearTime: 클리어 시간
@@ -259,6 +258,7 @@ strings:
   result.tip.rival: 미니맵의 빨간 점은 더 강한 학생이에요. 피하세요
   result.tip.sigil: 붉은 원은 나타나고 곧 터져요. 보이면 바로 밖으로
   result.title: 도전 종료
+  result.unlocked: '챕터 해금: {name}'
   settings.back: 뒤로
   settings.haptics: '진동: {state}'
   settings.language: '언어: {name}'
