@@ -428,7 +428,7 @@ func TestChapterCardsShowTheirGrounds(t *testing.T) {
 		t.Helper()
 		app.Post(func() {
 			for ch := range g.data.Chapters {
-				if got := g.art.ground.tile(ch); got != g.art.ground.asset[ch] {
+				if got := g.art.ground.tile(ch); got.URI != g.art.ground.asset[ch].URI {
 					t.Errorf("%s, the card of chapter %d draws %v, not its ground", when, ch+1, got.URI)
 				}
 			}

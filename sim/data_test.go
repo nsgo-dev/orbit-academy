@@ -163,7 +163,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"horde count/courtyard":    {"kind: horde, monster: blob, count: 18}", "kind: horde, monster: blob}"},
 		"objective tier/forest":    {"kind: reach, tier: 2,", "kind: reach, tier: 3,"},
 		"objective kind/ruins":     {"kind: vault, tier: 2,", "kind: chest, tier: 2,"},
-		"objective order/ruins":    {"{at: 140, kind: vault", "{at: 10, kind: vault"},
+		"objective order/ruins":    {"{at: 150, kind: vault", "{at: 10, kind: vault"},
 		"objective reward/ruins":   {"kind: altar, reward: o_reward}", "kind: altar, reward: o_none}"},
 		"tier scale/forest":        {"    hpScale: 1.7\n", "    hpScale: 0\n"},
 		"tier loot/ruins":          {"    chunkLoot: chunk2\n", "    chunkLoot: chunk9\n"},

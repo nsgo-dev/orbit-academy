@@ -845,6 +845,7 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 		alive[0], alive[1] = alive[0]+live[0], alive[1]+live[1]
 	}
 	t.Logf("in every chapter, %d of the %d runs that live to 6:30 evolve by then (%d wanted) and %d of the %d that live to 8:30 twice by then (%d wanted)", first, alive[0], alive[0]*16/24, second, alive[1], alive[1]*12/24)
+	// Courtyard, forest and ruins by 6:30 and twice by 8:30, arm64: 28 of 41 and 24 of 41, 41 of 45 and 39 of 43, 32 of 41 and 30 of 41, together 101 of 127 (84 wanted) and 93 of 125 (62); amd64: 34 of 41 and 27 of 39, 38 of 45 and 35 of 45, 37 of 43 and 39 of 42, together 109 of 129 (86) and 101 of 126 (63).
 	if first < alive[0]*16/24 {
 		t.Errorf("only %d of the %d runs that live to 6:30 evolve by then, want at least %d", first, alive[0], alive[0]*16/24)
 	}
@@ -887,6 +888,7 @@ func TestBalanceChapters(t *testing.T) {
 			}
 			followScore[ch] += score(ch, st) / chapterSeeds
 		}
+		// Courtyard, forest and ruins, met and beat: arm64 22 and 12, 19 and 9, 18 and 6; amd64 21 and 13, 19 and 7, 15 and 7.
 		b := chapterBands[ch]
 		t.Logf("%s: %d of %d runs following the objectives meet the final boss (want %d or more), %d beat it (want %d to %d), mean score %.0f", id, met, chapterSeeds, b.met, won[ch], b.minWon, b.maxWon, followScore[ch])
 		if met < b.met {
@@ -913,6 +915,7 @@ func TestBalanceChapters(t *testing.T) {
 			homeScore += score(ch, st) / chapterSeeds
 		}
 		t.Logf("%s: staying home meets the final boss in %d of %d runs and beats it in %d, following the objectives in %d; mean score %.0f staying home, %.0f following (%.2f)", id, met, chapterSeeds, homeWon, won[ch], homeScore, followScore[ch], homeScore/followScore[ch])
+		// Courtyard, forest and ruins, staying home beats it and scores against following the objectives: arm64 7 and 0.60, 1 and 0.63, 2 and 0.50; amd64 5 and 0.63, 1 and 0.64, 0 and 0.53.
 		if homeWon >= won[ch] || homeWon*2 >= chapterSeeds {
 			t.Errorf("%s: staying home beats the final boss in %d runs, following the objectives in %d; want fewer, and fewer than half", id, homeWon, won[ch])
 		}
@@ -967,6 +970,7 @@ func testStandingStillLoses(t *testing.T, ch int) {
 	if m := median(deaths); m > 7.5*60 {
 		t.Errorf("runs standing still from minute 5 fall at %.0f s at the median, want by 7:30", m)
 	}
+	// The moving fighter lives to minute 9 in the courtyard, the forest and the ruins, arm64: 40, 37 and 39 of 48; amd64: 39, 40 and 38.
 	if lived < seeds*11/16 {
 		t.Errorf("only %d of %d moving runs live to minute 9, want at least %d", lived, seeds, seeds*11/16)
 	}
@@ -1260,7 +1264,7 @@ func testLastMinutesStayTense(t *testing.T, ch int) {
 	crowd /= float64(max(lasted9, 1))
 	mid, late := hurtRate(runs, 5, 7), hurtRate(runs, 8, 10)
 	t.Logf("damage a minute: %.1f in minutes 5 to 7, %.1f in the climax; %d of %d runs fall below 60%% of their health in the climax, %d fall in it; %.1f monsters near in minute 9", mid, late, low, seeds, fell, crowd)
-	// Courtyard, forest and ruins, arm64: 41.1 and 93.3 a minute, 34 of 48 below 60%, 7 fall, 106 near; 36.9 and 91.6, 30, 9 and 86; 40.1 and 98.0, 40, 15 and 84. amd64: 35.3 and 100.2, 37, 7 and 101; 30.5 and 102.3, 29, 8 and 82; 48.2 and 106.2, 35, 8 and 88. On the single map, with the evolutions and the climax's scales 1 and 1 raised by 0.06 and 0.15 for each evolved weapon, arm64: 52.4 and 105.0 a minute (2.0 times), 30 of 48 below 60%, 8 fall, 100 near; amd64: 40.2 and 120.0 (2.99 times), 33, 14 and 105.
+	// Courtyard, forest and ruins, arm64: 41.1 and 93.3 a minute, 34 of 48 below 60%, 7 fall, 106 near; 22.3 and 118.8, 39, 12 and 87; 56.4 and 125.0, 37, 13 and 94. amd64: 35.3 and 100.2, 37, 7 and 101; 27.9 and 90.5, 35, 12 and 87; 44.9 and 125.3, 35, 17 and 84. Before the forest's and the ruins' climax scales were raised (2.31 and 1.7, 2.18 and 1.63), the ruins' climax ended no more runs than the courtyard's on amd64: 8 against 7. On the single map, with the evolutions and the climax's scales 1 and 1 raised by 0.06 and 0.15 for each evolved weapon, arm64: 52.4 and 105.0 a minute (2.0 times), 30 of 48 below 60%, 8 fall, 100 near; amd64: 40.2 and 120.0 (2.99 times), 33, 14 and 105.
 	if late < 1.5*mid || late < 15 {
 		t.Errorf("the climax deals %.1f damage a minute, minutes 5 to 7 %.1f; want at least 1.5 times as much and at least 15", late, mid)
 	}
