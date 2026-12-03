@@ -34,7 +34,7 @@ type guideShown struct {
 	index               int
 	waiting             bool
 	wait, countdown     int
-	area                int
+	area, chapter       int
 	power, starlight    int
 	finalShown, glowing bool
 }
@@ -85,7 +85,7 @@ func (g *orbitGame) syncGuidance(h sim.PlayerState) {
 	v := g.run.view
 	oid, fid, pid := s.guideIDs()
 	o := v.Objective()
-	sh := guideShown{valid: true, index: o.Index, waiting: o.Waiting, area: h.Tier, power: h.Power, starlight: h.Starlight}
+	sh := guideShown{valid: true, index: o.Index, waiting: o.Waiting, area: h.Tier, chapter: g.chapter(), power: h.Power, starlight: h.Starlight}
 	if o.Waiting {
 		sh.wait = int(math.Ceil(o.At - v.Seconds()))
 	}
@@ -97,7 +97,7 @@ func (g *orbitGame) syncGuidance(h sim.PlayerState) {
 	sh.glowing = g.playClock.Seconds() < g.objectiveGlow
 	old := g.guide
 	if l := label(s.hud, oid); l != nil {
-		if !old.valid || sh.index != old.index || sh.waiting != old.waiting || sh.wait != old.wait || o.Done() && sh.area != old.area {
+		if !old.valid || sh.index != old.index || sh.waiting != old.waiting || sh.wait != old.wait || sh.chapter != old.chapter || o.Done() && sh.area != old.area {
 			l.Text = g.objectiveText(o, h)
 		}
 		l.Color = colorObjective
@@ -107,8 +107,8 @@ func (g *orbitGame) syncGuidance(h sim.PlayerState) {
 	}
 	if l := label(s.hud, fid); l != nil {
 		l.Hidden = !sh.finalShown
-		if sh.finalShown && (!old.valid || sh.countdown != old.countdown || !old.finalShown) {
-			l.Text = s.t("hud.final", l10n.Param("time", formatClock(float64(sh.countdown))))
+		if sh.finalShown && (!old.valid || sh.countdown != old.countdown || sh.chapter != old.chapter || !old.finalShown) {
+			l.Text = s.t("hud.final", l10n.Param("name", s.monsterName(g.data, g.finalBoss())), l10n.Param("time", formatClock(float64(sh.countdown))))
 		}
 	}
 	if l := label(s.hud, pid); l != nil {

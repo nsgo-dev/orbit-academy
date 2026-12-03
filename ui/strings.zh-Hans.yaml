@@ -113,7 +113,7 @@ strings:
   hud.dash: 冲刺
   hud.dashKey: 空格
   hud.evolved: 进化为{weapon}！
-  hud.final: 星蚀巨像将在 {time} 后降临
+  hud.final: '{name}将在 {time} 后降临'
   hud.hint: WASD / 方向键 移动
   hud.hp: 生命 {hp}/{max}
   hud.kills: 击败 {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 首领出手很重：保持移动，用冲刺闪开
   result.tip.cleared: 试炼通关！下一局换个构筑再挑战
   result.tip.early: 被围住就冲刺突围，宝箱奖励能让你变强
-  result.tip.final: 先点亮星辉祭坛收集星辉，再迎战星蚀巨像
+  result.tip.final: 先点亮星辉祭坛收集星辉，再迎战最终首领
   result.tip.objective: 跟着青色箭头完成目标，奖励更丰厚
   result.tip.rival: 小地图上的红点比你强，先远离他们
   result.tip.sigil: 红圈出现片刻就会爆开：一看到就走出去

@@ -117,8 +117,8 @@ func TestCountdownSetsPowerBesideTheBoss(t *testing.T) {
 	app.Advance(10 * time.Second)
 	final, shown := hudText(g, "final")
 	left := int(math.Ceil(length - g.run.view.Seconds()))
-	if !shown || !strings.Contains(final, "星蚀巨像") || !strings.Contains(final, formatClock(float64(left))) {
-		t.Fatalf("the countdown reads %q (shown %v), want %s left", final, shown, formatClock(float64(left)))
+	if !shown || !strings.Contains(final, g.ui.monsterName(g.data, g.finalBoss())) || !strings.Contains(final, formatClock(float64(left))) {
+		t.Fatalf("the countdown reads %q (shown %v), want the chapter's final boss and %s left", final, shown, formatClock(float64(left)))
 	}
 	power, shown := hudText(g, "power")
 	h := hero(t, g)

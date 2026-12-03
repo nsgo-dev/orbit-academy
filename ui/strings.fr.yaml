@@ -113,7 +113,7 @@ strings:
   hud.dash: Ruée
   hud.dashKey: Espace
   hud.evolved: 'Évolution : {weapon} !'
-  hud.final: Le Colosse de l'Éclipse arrive dans {time}
+  hud.final: '{name} arrive dans {time}'
   hud.hint: ZQSD / flèches pour bouger
   hud.hp: Vie {hp}/{max}
   hud.kills: Vaincus {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'Les boss frappent fort : bouge et esquive avec la ruée'
   result.tip.cleared: Réussi ! Essaie une autre combinaison ensuite
   result.tip.early: Fuis la foule avec la ruée et prends des améliorations
-  result.tip.final: Allume des autels pour des étoiles avant le Colosse
+  result.tip.final: Allume des autels pour des étoiles avant le boss final
   result.tip.objective: 'Suis la flèche cyan : les objectifs rapportent gros'
   result.tip.rival: 'Points rouges sur la minicarte : plus forts que toi'
   result.tip.sigil: 'Les cercles rouges éclatent peu après leur apparition : sors-en vite'

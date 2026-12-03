@@ -113,7 +113,7 @@ strings:
   hud.dash: พุ่ง
   hud.dashKey: Space
   hud.evolved: วิวัฒนาการเป็น{weapon}!
-  hud.final: ยักษ์สุริยคราสจะมาใน {time}
+  hud.final: '{name}จะมาใน {time}'
   hud.hint: WASD / ลูกศร เพื่อเดิน
   hud.hp: เลือด {hp}/{max}
   hud.kills: ล้ม {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'บอสตีแรง: เคลื่อนที่ไว้แล้วพุ่งหลบ'
   result.tip.cleared: ผ่านแล้ว! รอบหน้าลองชุดอุปกรณ์แบบอื่น
   result.tip.early: โดนล้อมให้พุ่งหนี แล้วเก็บรางวัลจากหีบให้แกร่งขึ้น
-  result.tip.final: จุดแท่นดาราเก็บแสงดาวก่อนสู้ยักษ์สุริยคราส
+  result.tip.final: จุดแท่นดาราเก็บแสงดาวก่อนสู้บอสสุดท้าย
   result.tip.objective: 'ตามลูกศรสีฟ้า: ภารกิจให้รางวัลดีที่สุด'
   result.tip.rival: 'จุดแดงบนแผนที่เล็กแข็งแกร่งกว่า: อยู่ห่างไว้'
   result.tip.sigil: 'วงสีแดงจะระเบิดไม่นานหลังปรากฏ: รีบออกทันที'

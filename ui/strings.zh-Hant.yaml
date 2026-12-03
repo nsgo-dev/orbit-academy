@@ -113,7 +113,7 @@ strings:
   hud.dash: 衝刺
   hud.dashKey: 空白鍵
   hud.evolved: 進化為{weapon}！
-  hud.final: 星蝕巨像將在 {time} 後降臨
+  hud.final: '{name}將在 {time} 後降臨'
   hud.hint: WASD / 方向鍵 移動
   hud.hp: 生命 {hp}/{max}
   hud.kills: 擊敗 {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 首領出手很重：保持移動，用衝刺閃開
   result.tip.cleared: 試煉通關！下一局換個構築再挑戰
   result.tip.early: 被圍住就衝刺突圍，寶箱獎勵能讓你變強
-  result.tip.final: 先點亮星輝祭壇收集星輝，再迎戰星蝕巨像
+  result.tip.final: 先點亮星輝祭壇收集星輝，再迎戰最終首領
   result.tip.objective: 跟著青色箭頭完成目標，獎勵更豐厚
   result.tip.rival: 小地圖上的紅點比你強，先遠離他們
   result.tip.sigil: 紅圈出現片刻就會爆開：一看到就走出去

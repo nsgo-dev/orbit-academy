@@ -113,7 +113,7 @@ strings:
   hud.dash: Sprint
   hud.dashKey: Leertaste
   hud.evolved: Entwickelt zu {weapon}!
-  hud.final: Finsterkoloss kommt in {time}
+  hud.final: '{name} kommt in {time}'
   hud.hint: 'WASD / Pfeiltasten: Laufen'
   hud.hp: Leben {hp}/{max}
   hud.kills: Besiegt {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'Bosse schlagen hart zu: bleib in Bewegung, sprinte weg'
   result.tip.cleared: Geschafft! Probier mal eine andere Ausrüstung
   result.tip.early: Sprinte aus Gedränge und hol dir Truhen-Upgrades
-  result.tip.final: Entzünde Sternaltäre für Sternlicht vor dem Koloss
+  result.tip.final: Entzünde Sternaltäre für Sternlicht vor dem Endgegner
   result.tip.objective: 'Folge dem türkisen Pfeil: Ziele geben die beste Beute'
   result.tip.rival: 'Rote Punkte auf der Minikarte sind stärker: Abstand!'
   result.tip.sigil: 'Rote Kreise bersten kurz nach dem Erscheinen: sofort hinaus'

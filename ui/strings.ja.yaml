@@ -113,7 +113,7 @@ strings:
   hud.dash: ダッシュ
   hud.dashKey: スペース
   hud.evolved: '{weapon}に進化！'
-  hud.final: 星蝕の巨像まで {time}
+  hud.final: '{name}まで {time}'
   hud.hint: WASD / 矢印キーで移動
   hud.hp: 体力 {hp}/{max}
   hud.kills: 撃破 {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: ボスの一撃は重い。動き続けてダッシュでかわそう
   result.tip.cleared: 試練クリア！次は別のビルドで挑もう
   result.tip.early: 囲まれたらダッシュで抜け出し、宝箱で強くなろう
-  result.tip.final: 星光の祭壇を灯して星光を集めてから巨像に挑もう
+  result.tip.final: 星光の祭壇を灯して星光を集めてから最終ボスに挑もう
   result.tip.objective: 水色の矢印をたどろう。目標の報酬はいちばん豪華
   result.tip.rival: ミニマップの赤い点は格上の生徒。近づかないで
   result.tip.sigil: 赤い円は現れてすぐ弾ける。見えたらすぐ外へ

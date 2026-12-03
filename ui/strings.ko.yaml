@@ -113,7 +113,7 @@ strings:
   hud.dash: 대시
   hud.dashKey: 스페이스
   hud.evolved: '{weapon}(으)로 진화!'
-  hud.final: '{time} 후 일식 거상 등장'
+  hud.final: '{time} 후 {name} 등장'
   hud.hint: WASD / 방향키로 이동
   hud.hp: 체력 {hp}/{max}
   hud.kills: 처치 {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 보스는 한 방이 커요. 계속 움직이고 대시로 피하세요
   result.tip.cleared: 시련 클리어! 다음엔 다른 빌드로 도전해 보세요
   result.tip.early: 포위되면 대시로 빠져나가고 보물상자로 강해지세요
-  result.tip.final: 별빛 제단을 밝혀 별빛을 모은 뒤 거상에 맞서세요
+  result.tip.final: 별빛 제단을 밝혀 별빛을 모은 뒤 최종 보스에 맞서세요
   result.tip.objective: 청록색 화살표를 따라가세요. 목표 보상이 가장 좋아요
   result.tip.rival: 미니맵의 빨간 점은 더 강한 학생이에요. 피하세요
   result.tip.sigil: 붉은 원은 나타나고 곧 터져요. 보이면 바로 밖으로

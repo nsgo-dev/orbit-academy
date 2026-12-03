@@ -113,7 +113,7 @@ strings:
   hud.dash: Lari
   hud.dashKey: Spasi
   hud.evolved: Berevolusi menjadi {weapon}!
-  hud.final: Kolosus Gerhana tiba dalam {time}
+  hud.final: '{name} tiba dalam {time}'
   hud.hint: WASD / panah untuk bergerak
   hud.hp: Nyawa {hp}/{max}
   hud.kills: Tumbang {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'Bos memukul keras: terus bergerak dan menghindar'
   result.tip.cleared: Lulus! Coba susunan lain di ronde berikutnya
   result.tip.early: Lari keluar dari kerumunan dan ambil upgrade dari peti
-  result.tip.final: Nyalakan Altar Bintang untuk Starlight sebelum Kolosus
+  result.tip.final: Nyalakan Altar Bintang untuk Starlight sebelum bos terakhir
   result.tip.objective: 'Ikuti panah biru: misi memberi hadiah terbaik'
   result.tip.rival: 'Titik merah di peta mini lebih kuat: jauhi mereka'
   result.tip.sigil: 'Lingkaran merah meledak sesaat setelah muncul: segera keluar'

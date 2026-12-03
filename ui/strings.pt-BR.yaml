@@ -113,7 +113,7 @@ strings:
   hud.dash: Investida
   hud.dashKey: Espaço
   hud.evolved: Evoluiu para {weapon}!
-  hud.final: O Colosso do Eclipse chega em {time}
+  hud.final: '{name} chega em {time}'
   hud.hint: WASD / setas para mover
   hud.hp: Vida {hp}/{max}
   hud.kills: Abates {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'Chefes batem forte: mova-se e desvie com a investida'
   result.tip.cleared: Concluído! Tente outra combinação na próxima
   result.tip.early: Saia das multidões com a investida e melhore com baús
-  result.tip.final: Acenda Altares Estelares por Luz Astral antes do Colosso
+  result.tip.final: Acenda Altares Estelares por Luz Astral antes do chefe final
   result.tip.objective: 'Siga a seta ciano: os objetivos dão os melhores itens'
   result.tip.rival: 'Pontos vermelhos no minimapa são mais fortes: fique longe'
   result.tip.sigil: 'Os círculos vermelhos estouram logo depois de surgir: saia na hora'

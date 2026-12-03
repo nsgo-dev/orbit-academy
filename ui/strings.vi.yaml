@@ -113,7 +113,7 @@ strings:
   hud.dash: Lướt
   hud.dashKey: Space
   hud.evolved: Tiến hóa thành {weapon}!
-  hud.final: Cự Thần Nhật Thực đến sau {time}
+  hud.final: '{name} đến sau {time}'
   hud.hint: WASD / mũi tên để di chuyển
   hud.hp: Máu {hp}/{max}
   hud.kills: Hạ {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'Trùm đánh rất đau: di chuyển liên tục và lướt để né'
   result.tip.cleared: Đã vượt! Lần sau thử một bộ trang bị khác
   result.tip.early: Bị vây thì lướt thoát ra, mở rương để mạnh hơn
-  result.tip.final: Thắp Tế Đàn Sao lấy Tinh Quang trước khi đấu Cự Thần
+  result.tip.final: Thắp Tế Đàn Sao lấy Tinh Quang trước khi đấu trùm cuối
   result.tip.objective: 'Theo mũi tên xanh: mục tiêu cho phần thưởng tốt nhất'
   result.tip.rival: 'Chấm đỏ trên bản đồ nhỏ mạnh hơn bạn: tránh xa'
   result.tip.sigil: 'Vòng đỏ nổ ngay sau khi xuất hiện: hãy ra khỏi ngay'

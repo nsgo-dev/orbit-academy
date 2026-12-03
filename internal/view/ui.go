@@ -138,12 +138,13 @@ type hudRow struct {
 
 // hudShown is what the HUD labels were last given; a zero value forces every label to be filled in.
 type hudShown struct {
-	valid bool
-	ticks int64
-	kills int
-	tier  int
-	rows  [boardRows]hudRow
-	you   hudRow
+	valid   bool
+	ticks   int64
+	kills   int
+	tier    int
+	chapter int
+	rows    [boardRows]hudRow
+	you     hudRow
 }
 
 // slotActions are the actions of the weapon slot keys, and slotKeys the keys' labels.
@@ -624,7 +625,7 @@ func (g *orbitGame) syncHUD() {
 	if !s.shown.valid || h.Kills != s.shown.kills {
 		setText(s.ids.kills, s.t("hud.kills", l10n.Param("kills", h.Kills)))
 	}
-	if !s.shown.valid || h.Tier != s.shown.tier {
+	if !s.shown.valid || h.Tier != s.shown.tier || g.chapter() != s.shown.chapter {
 		setText(s.ids.area, g.areaText(h.Tier))
 	}
 
@@ -679,7 +680,7 @@ func (g *orbitGame) syncHUD() {
 			s.shown.you = you
 		}
 	}
-	s.shown.valid, s.shown.ticks, s.shown.kills, s.shown.tier = true, ticks, h.Kills, h.Tier
+	s.shown.valid, s.shown.ticks, s.shown.kills, s.shown.tier, s.shown.chapter = true, ticks, h.Kills, h.Tier, g.chapter()
 	g.syncGuidance(h)
 	if l := label(s.hud, "hint_desktop"); l != nil {
 		l.Hidden = s.class != gameui.DeviceDesktop && s.class != gameui.DeviceUltrawide || !r.firstRun || r.view.Seconds() > hintSeconds

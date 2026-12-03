@@ -113,7 +113,7 @@ strings:
   hud.dash: Scatto
   hud.dashKey: Spazio
   hud.evolved: 'Evoluzione: {weapon}!'
-  hud.final: Il Colosso dell'Eclissi arriva tra {time}
+  hud.final: '{name} arriva tra {time}'
   hud.hint: WASD / frecce per muoverti
   hud.hp: Vita {hp}/{max}
   hud.kills: Sconfitti {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'I boss picchiano duro: muoviti e schiva con lo scatto'
   result.tip.cleared: Superata! La prossima volta prova un'altra build
   result.tip.early: Esci dalla calca con lo scatto e potenziati coi forzieri
-  result.tip.final: Accendi gli Altari per le Stelle prima del Colosso
+  result.tip.final: Accendi gli Altari per le Stelle prima del boss finale
   result.tip.objective: 'Segui la freccia azzurra: gli obiettivi danno più bottino'
   result.tip.rival: 'I punti rossi sulla minimappa sono più forti: stai lontano'
   result.tip.sigil: 'I cerchi rossi esplodono poco dopo essere apparsi: esci subito'

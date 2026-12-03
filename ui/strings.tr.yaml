@@ -113,7 +113,7 @@ strings:
   hud.dash: Atılma
   hud.dashKey: Boşluk
   hud.evolved: '{weapon} olarak evrimleşti!'
-  hud.final: Tutulma Devi {time} sonra geliyor
+  hud.final: '{name} {time} sonra geliyor'
   hud.hint: 'WASD / ok tuşları: hareket'
   hud.hp: Can {hp}/{max}
   hud.kills: Yenilen {kills}
@@ -253,7 +253,7 @@ strings:
   result.tip.boss: 'Bosslar sert vurur: hareket et ve atılmayla kaç'
   result.tip.cleared: Geçtin! Bir dahaki sefere başka bir dizilim dene
   result.tip.early: Kalabalıktan atılmayla çık, sandıklarla güçlen
-  result.tip.final: Devden önce Yıldız Sunaklarını yakıp Yıldız Işığı topla
+  result.tip.final: Son bosstan önce Yıldız Sunaklarını yakıp Yıldız Işığı topla
   result.tip.objective: 'Turkuaz oku izle: görevler en iyi ganimeti verir'
   result.tip.rival: 'Mini haritadaki kırmızı noktalar daha güçlü: uzak dur'
   result.tip.sigil: 'Kırmızı çemberler belirdikten hemen sonra patlar: hemen dışına çık'
