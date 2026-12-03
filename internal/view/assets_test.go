@@ -256,6 +256,7 @@ func TestStartWaitsForTheWorld(t *testing.T) {
 		t.Errorf("while the world loads again the start button reads %q (want %q), disabled %v, waiting %v, from %d KiB", text, want, disabled, waiting, g.load.world.done)
 	}
 	waitBaked(t, app, g)
+	app.Advance(stepTime)
 	if g.load.world.state != loadReady || g.run == nil || g.screen != screenPlay {
 		t.Fatalf("once the world came in the world set is %v and the run did not start", g.load.world.state)
 	}
@@ -283,5 +284,60 @@ func TestStartWaitsForTheWorld(t *testing.T) {
 	}
 	if g.load.world.state != loadIdle || g.art.ground.tex[0] != nil || g.art.monsters["blob"].white.Pixels != nil || g.art.chars["hero"].white.Pixels == nil {
 		t.Error("releasing the world set keeps its ground or silhouettes, or drops the shared set's")
+	}
+}
+
+// TestWaitedStartNeedsAnIdleTitle checks the run a start press waits for: it waits for the hit flashes to bake as well as for the world set, and a menu opened over the waiting title ends the wait rather than letting the run start under it.
+func TestWaitedStartNeedsAnIdleTitle(t *testing.T) {
+	app, g := startGame(t, desktopDev, imagesLoad(t, projectFS(t)))
+	waitBaked(t, app, g)
+	start := button(g.ui.title, "start")
+	// state reads, on the app's graph, whether the start waits, the button's text and whether it is disabled.
+	state := func(f func()) (waiting bool, text string, disabled bool) {
+		app.Post(func() {
+			if f != nil {
+				f()
+			}
+			waiting, text, disabled = g.load.waitWorld, start.Text, start.Disabled
+		})
+		app.Settle()
+		return
+	}
+	// A bake still running stands in for the world's atlases being baked as the set comes in.
+	if waiting, text, disabled := state(func() { g.art.baking++; g.startFromTitle() }); !waiting || !disabled || text == g.ui.t("title.start") {
+		t.Fatalf("a start pressed while the hit flashes bake: waiting %v, the button reads %q, disabled %v", waiting, text, disabled)
+	}
+	app.Advance(4 * stepTime)
+	if g.run != nil || g.screen != screenTitle {
+		t.Fatal("the run started before the hit flashes were baked")
+	}
+	state(func() { g.art.baking-- })
+	app.Advance(stepTime)
+	if g.run == nil || g.screen != screenPlay || g.load.waitWorld {
+		t.Fatal("the run did not start once the hit flashes were baked")
+	}
+
+	for _, menu := range []struct {
+		name string
+		open func()
+	}{
+		{"settings", g.openSettings},
+		{"leaderboard", g.openBoard},
+		{"name prompt", func() { g.online.prompt.open = true }},
+	} {
+		state(func() {
+			g.online.prompt.open = false
+			g.showTitle()
+			g.art.baking++
+			g.startFromTitle()
+			menu.open()
+		})
+		app.Advance(stepTime)
+		state(func() { g.art.baking-- })
+		app.Advance(4 * stepTime)
+		waiting, text, disabled := state(nil)
+		if g.screen != screenTitle || waiting || text != g.ui.t("title.start") || disabled {
+			t.Errorf("with the %s opened over a waiting title the screen is %v, waiting %v, and the button reads %q, disabled %v", menu.name, g.screen, waiting, text, disabled)
+		}
 	}
 }

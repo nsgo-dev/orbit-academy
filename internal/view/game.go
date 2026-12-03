@@ -648,6 +648,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.cam.Height = heightFor(g.class)
 	g.cam.snap(h.Pos)
 	g.screen = screenPlay
+	g.load.waitWorld = false
 	g.paused = false
 	g.settingsOpen, g.languageOpen = false, false
 	g.confirmOpen = false
@@ -817,6 +818,7 @@ func (g *orbitGame) update(dt time.Duration) {
 				g.closeSettings()
 			}
 		}
+		g.startWaited()
 	case screenResult:
 		g.fx.update(dt.Seconds())
 		g.stepResult()

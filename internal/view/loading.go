@@ -79,7 +79,7 @@ func (s *assetSet) progress() float64 {
 type titleLoad struct {
 	// shared holds what the title and every run draw: the title art, the students, the weapons, the pickups and the effects. world holds what a run's map draws: the monsters, the decorations, the landmarks and the ground textures.
 	shared, world assetSet
-	// waitWorld is whether a start was pressed before world was in: the run starts once it is.
+	// waitWorld is whether a start was pressed before world was in, or before the hit flashes were baked: startWaited starts the run once they are.
 	waitWorld bool
 	// startedAt is when the first attempt began on the view clock. titleIn and bladeIn are whether the title art and the star blade's sprite have loaded, and titleAt and bladeAt when. They time the fades from the stand-ins to the art and the start button's highlight.
 	startedAt        time.Duration
@@ -460,12 +460,11 @@ func (g *orbitGame) loadTitle() {
 	l.world.finished = func() {
 		g.art.bake(g.cx, l.world.in)
 		g.loadRest()
-		wait := l.waitWorld
-		l.waitWorld = false
-		if wait && l.world.state == loadReady && g.screen == screenTitle {
-			g.startRun()
+		if l.world.state != loadReady {
+			l.waitWorld = false
 		}
 		g.fillStart()
+		g.startWaited()
 	}
 	g.styleStart()
 	g.loadSet(&l.shared)
@@ -486,7 +485,7 @@ func (g *orbitGame) startSet() *assetSet {
 	switch {
 	case l.shared.state != loadReady:
 		return &l.shared
-	case l.world.state == loadFailed || l.waitWorld && l.world.state != loadReady:
+	case l.world.state == loadFailed || l.waitWorld:
 		return &l.world
 	}
 	return nil
@@ -529,22 +528,39 @@ func (g *orbitGame) fillStart() {
 	}
 }
 
-// startFromTitle starts a run from the title once both asset sets are in. Before the world set is in it waits for it, loading it again after a failure, and starts the run once it is; after a failure of the shared set it loads that again; while the shared set loads it does nothing.
+// startFromTitle starts a run from the title once both asset sets are in and their hit flashes are baked. Before then it waits for them (startWaited), loading the world set again after a failure; after a failure of the shared set it loads that again; while the shared set loads it does nothing.
 func (g *orbitGame) startFromTitle() {
 	l := &g.load
 	switch {
 	case l.shared.state == loadFailed:
 		g.loadSet(&l.shared)
 	case l.shared.state != loadReady:
-	case l.world.state == loadReady:
+	case l.world.state == loadReady && g.art.baking == 0:
 		g.startRun()
 	default:
 		l.waitWorld = true
-		if l.world.state != loadPending {
+		if l.world.state != loadPending && l.world.state != loadReady {
 			g.loadSet(&l.world)
 		}
 		g.fillStart()
 	}
+}
+
+// startWaited starts the run a start press is waiting for once the world set is in and every hit flash is baked, so the first hits of the run flash and no decoding competes with its first frames. A settings, language, leaderboard or name overlay opened over the waiting title ends the wait instead, and the button reads Start again: a run never starts under a menu the player opened.
+func (g *orbitGame) startWaited() {
+	l := &g.load
+	switch {
+	case !l.waitWorld:
+		return
+	case g.screen != screenTitle || g.settingsOpen || g.languageOpen || g.online.board.open || g.online.prompt.open:
+		l.waitWorld = false
+	case l.world.state != loadReady || g.art.baking > 0:
+		return
+	default:
+		l.waitWorld = false
+		g.startRun()
+	}
+	g.fillStart()
 }
 
 // fade returns how far the fade of something that came in at `at` has gone, from 0 to 1: 0 while it is not in, and 1 at once for what came in within instantLoad of the title's first frame.
