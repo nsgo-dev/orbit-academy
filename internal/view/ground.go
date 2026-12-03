@@ -35,7 +35,7 @@ const groundKeep = 1.0
 const groundFade = 0.25
 
 // groundAverage is the average colour of each area's ground texture, by area, as 0xRRGGBB: the ground draws an area's tiles in it until the texture has loaded with the world's asset set. TestGroundAveragesMatchFiles checks them against the files.
-var groundAverage = [sim.NumAreas]uint32{0x000000, 0x000000, 0x000000}
+var groundAverage = [sim.NumAreas]uint32{0xf3eae3, 0xabc679, 0xc0c7df}
 
 // ground draws the tiled ground of the three areas, with the tiles that an area border crosses baked into pixels that fade from one area into the next, a few a frame.
 type ground struct {
