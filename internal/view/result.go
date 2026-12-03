@@ -97,7 +97,7 @@ func (g *orbitGame) fillResult() {
 	g.hideResult("result_rank", h.RankOf == 0)
 	g.setResultText("result_rank", ui.t("result.rank", l10n.Param("rank", h.Rank), l10n.Param("of", h.RankOf)))
 	r.tiles[1] = tileText{ui.t("result.stat.rank"), ui.t("result.stat.rankValue", l10n.Param("rank", ui.num(h.Rank)), l10n.Param("of", ui.num(h.RankOf)))}
-	g.setResultText("result_tier", ui.t("result.tier", l10n.Param("area", ui.areaName(s.Tier)), l10n.Param("tier", s.Tier+1)))
+	g.setResultText("result_tier", ui.t("result.tier", l10n.Param("area", ui.areaName(g.data, s.Tier)), l10n.Param("tier", s.Tier+1)))
 	r.tiles[4] = tileText{ui.t("result.stat.tier"), g.areaText(s.Tier)}
 	killer := ""
 	switch {

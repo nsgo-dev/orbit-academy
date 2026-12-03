@@ -198,7 +198,7 @@ func (s *screens) monsterName(d *sim.Data, k sim.MonsterKind) string {
 	return s.t("monster." + d.Monsters[k].ID)
 }
 
-func (s *screens) areaName(tier int) string { return s.t("area." + areas[areaOf(tier)]) }
+func (s *screens) areaName(d *sim.Data, tier int) string { return s.t("area." + areas[d.AreaOf(tier)]) }
 
 // botName says a student's name, which the sim keeps as the ID of a name in the string tables ("lia", "lulu"), in the screens' language; a name that is no such ID, as tests give, shows as it is.
 func (s *screens) botName(name string) string {

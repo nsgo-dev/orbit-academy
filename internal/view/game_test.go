@@ -134,14 +134,14 @@ func imagesLoad(t testing.TB, files fs.FS) nsgotest.Option {
 	return func(a *nsgotest.App) { a.ImageSizes = sizes }
 }
 
-// waitBaked waits, for a few real seconds at most, until the art has baked its hit-flash silhouettes and faded portrait, which it does on another goroutine, so renders show them, and the core images have answered.
+// waitBaked waits, for a few real seconds at most, until the art has baked its hit-flash silhouettes and faded portrait, which it does on another goroutine, so renders show them, and both asset sets have answered.
 func waitBaked(t testing.TB, app *nsgotest.App, g *orbitGame) {
 	t.Helper()
 	// The art belongs to the app's graph; read it there.
 	state := func() (n int, err error) {
 		app.Post(func() {
 			n, err = g.art.baking, g.art.bakeErr
-			if g.core.state == loadPending {
+			if g.load.shared.state == loadPending || g.load.world.state == loadPending {
 				n++
 			}
 		})
