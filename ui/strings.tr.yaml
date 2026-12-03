@@ -2,6 +2,16 @@
 version: 1
 locale: tr
 strings:
+  result.unlocked: 'Bölüm açıldı: {name}'
+  result.saved: 'Akademi kurtarıldı!'
+  monster.sporequeen: Spor Ana
+  monster.blobking: Balçık Kral
+  hint.chapterUnlocked: 'Yeni bir bölüm açıldı: buradan seç'
+  chapter.title: Bölüm Seç
+  chapter.number: 'Bölüm {n}'
+  chapter.locked: 'Açmak için bitir: {name}'
+  chapter.cleared: Tamamlandı
+  chapter.boss: 'Son boss: {name}'
   area.courtyard: Akademi Avlusu
   area.forest: Büyülü Orman
   area.ruins: Kristal Harabeler
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'Bir boss çıktı: hareket etmeye devam et, onu yenersen sandık kazanırsın'
   hint.clash: Aynı seviyedeki silahlar çarpışınca birbirinden seker
   hint.evolve: Maksimum seviye silah katalizörle evrimleşir
-  hint.final: Yıldız Işığın ne kadar çoksa Tutulma Devi'ne o kadar sert vurursun
+  hint.final: 'Yıldız Işığın ne kadar çoksa, {name} o kadar çok hasar alır'
   hint.linger: Tek yerde kalmak sürüyü kızdırır; hareket etmeye devam et
   hint.lowhp: 'Canın az: canavarlardan kaç ve bir Şifa İksiri bul'
   hint.move.keys: Silahların yakındaki canavarlara kendiliğinden saldırır

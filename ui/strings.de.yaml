@@ -2,6 +2,16 @@
 version: 1
 locale: de
 strings:
+  result.unlocked: 'Kapitel freigeschaltet: {name}'
+  result.saved: 'Akademie gerettet!'
+  monster.sporequeen: Sporenmatriarchin
+  monster.blobking: Schleimkönig
+  hint.chapterUnlocked: 'Ein neues Kapitel ist offen: Wähle es hier'
+  chapter.title: Kapitel wählen
+  chapter.number: 'Kapitel {n}'
+  chapter.locked: 'Schließe {name} ab, um es freizuschalten'
+  chapter.cleared: Geschafft
+  chapter.boss: 'Endgegner: {name}'
   area.courtyard: Akademiehof
   area.forest: Zauberwald
   area.ruins: Kristallruinen
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'Ein Boss ist da: Bleib in Bewegung und besiege ihn für eine Truhe'
   hint.clash: Waffen gleicher Stufe prallen voneinander ab
   hint.evolve: Waffen auf Höchststufe entwickeln sich mit Katalysator
-  hint.final: Je mehr Sternlicht du hast, desto härter triffst du den Finsterkoloss
+  hint.final: 'Je mehr Sternlicht du hast, desto mehr Schaden nimmt {name}'
   hint.linger: Wer an einem Ort bleibt, reizt den Schwarm; bleib in Bewegung
   hint.lowhp: 'Wenig Leben: Weich den Monstern aus und finde einen Heiltrank'
   hint.move.keys: Deine Waffen greifen Monster in der Nähe von selbst an

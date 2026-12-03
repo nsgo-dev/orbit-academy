@@ -2,6 +2,16 @@
 version: 1
 locale: vi
 strings:
+  result.unlocked: 'Đã mở chương: {name}'
+  result.saved: 'Học viện đã được cứu!'
+  monster.sporequeen: Mẫu Hậu Bào Tử
+  monster.blobking: Vua Slime
+  hint.chapterUnlocked: 'Chương mới đã mở: chọn tại đây'
+  chapter.title: Chọn chương
+  chapter.number: 'Chương {n}'
+  chapter.locked: 'Vượt qua {name} để mở khóa'
+  chapter.cleared: Đã vượt qua
+  chapter.boss: 'Trùm cuối: {name}'
   area.courtyard: Sân Học Viện
   area.forest: Rừng Phép Thuật
   area.ruins: Tàn Tích Pha Lê
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'Trùm xuất hiện: liên tục di chuyển, hạ nó để nhận rương'
   hint.clash: Vũ khí cùng cấp va nhau sẽ bật ra
   hint.evolve: Vũ khí cấp tối đa tiến hóa nhờ chất xúc tác
-  hint.final: Càng nhiều Tinh Quang, càng đánh mạnh Cự Thần Nhật Thực
+  hint.final: 'Càng nhiều Tinh Quang, càng đánh mạnh {name}'
   hint.linger: Đứng yên một chỗ khiến bầy quái nổi giận; hãy tiếp tục di chuyển
   hint.lowhp: 'Sắp hết máu: né quái và tìm Bình Hồi Máu'
   hint.move.keys: Vũ khí tự tấn công quái ở gần

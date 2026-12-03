@@ -31,12 +31,11 @@ const (
 	loadFailed
 )
 
-// assetSet is images that load, stay and are released together. On the web every "asset:" image is fetched the first time it is drawn, so the game loads a set before it draws from it rather than show bodies, decorations and ground popping in. The images the platform loads are kept from its caches' eviction (Scope.KeepImage) while the set is loaded; the ground textures are read and decoded by the game itself (ground).
+// assetSet is images that load, stay and are released together. On the web every "asset:" image is fetched the first time it is drawn, so the game loads a set before it draws from it rather than show bodies, decorations and ground popping in. The images the platform loads are kept from its caches' eviction (Scope.KeepImage) while the set is loaded.
 type assetSet struct {
 	name string
-	// lead load first, alone, and may fail without failing the set: the title's own images, so its art has the whole connection. images and grounds load after them, and the set is ready once every one has loaded; grounds are the areas whose ground textures the set holds.
+	// lead load first, alone, and may fail without failing the set: the title's own images, so its art has the whole connection. images load after them, and the set is ready once every one has loaded.
 	lead, images []core.ImageSource
-	grounds      []int
 	state        loadState
 	// pending counts the files still loading in the current attempt; failed lists the required ones that did not load.
 	pending int
@@ -56,13 +55,10 @@ type assetSet struct {
 }
 
 // uris returns the "asset:" URI of every file in the set, in the order they load.
-func (s *assetSet) uris(gr *ground) []string {
+func (s *assetSet) uris() []string {
 	var out []string
 	for _, src := range append(slices.Clone(s.lead), s.images...) {
 		out = append(out, src.URI)
-	}
-	for _, a := range s.grounds {
-		out = append(out, gr.asset[a].URI)
 	}
 	return out
 }
@@ -75,11 +71,12 @@ func (s *assetSet) progress() float64 {
 	return min(1, float64(s.done)/float64(s.total))
 }
 
-// titleLoad follows the loading of the title's asset sets: shared, which the title waits for before its start button starts a run, and world, which it loads behind the title once shared is in. On the web the title fetches its own art first, then the rest of shared, about 2 MB, and keeps its start button showing their progress, disabled, until they are in, rather than opening a run of invisible students. A start pressed before world is in waits for it, the button showing its progress, and starts the run once it is.
+// titleLoad follows the loading of the title's asset sets: shared, which the title waits for before its start button opens the chapter menu, and one set for each chapter, of which it loads the chosen chapter's behind the title once shared is in, and another's as the chapter menu chooses it. On the web the title fetches its own art first, then the rest of shared, about 2 MB, and keeps its start button showing their progress, disabled, until they are in, rather than opening a run of invisible students. A chapter's start pressed before its set is in waits for it, the button showing its progress, and starts the run once it is.
 type titleLoad struct {
-	// shared holds what the title and every run draw: the title art, the students, the weapons, the pickups and the effects. world holds what a run's map draws: the monsters, the decorations, the landmarks and the ground textures.
-	shared, world assetSet
-	// waitWorld is whether a start was pressed before world was in, or before the hit flashes were baked: startWaited starts the run once they are.
+	// shared holds what the title and every run draw: the title art, the students, the weapons, the pickups and the effects. chapters hold, by chapter index, what each chapter's map draws: its monsters, its decorations, the landmarks and its ground.
+	shared   assetSet
+	chapters []assetSet
+	// waitWorld is whether a chapter's start was pressed before its set was in, or before the hit flashes were baked: startWaited starts the run once they are.
 	waitWorld bool
 	// startedAt is when the first attempt began on the view clock. titleIn and bladeIn are whether the title art and the star blade's sprite have loaded, and titleAt and bladeAt when. They time the fades from the stand-ins to the art and the start button's highlight.
 	startedAt        time.Duration
@@ -271,9 +268,10 @@ func (a *art) sharedSet() assetSet {
 	return s
 }
 
-// worldSet returns the asset set a run's map draws from: every monster's atlas, every decoration, the landmarks and the ground textures. The title loads it behind itself once the shared set is in.
-func (a *art) worldSet() assetSet {
-	s := assetSet{name: "world"}
+// chapterSet returns the asset set chapter ch of d draws from: the atlases of its monsters, those it borrows for its bosses among them, its decorations, the landmarks and its ground. The title loads the chosen chapter's behind itself once the shared set is in.
+func (a *art) chapterSet(d *sim.Data, ch int) assetSet {
+	c := d.Chapter(ch)
+	s := assetSet{name: c.ID}
 	seen := map[string]bool{}
 	add := func(src core.ImageSource) {
 		if !seen[src.URI] {
@@ -281,20 +279,18 @@ func (a *art) worldSet() assetSet {
 			s.images = append(s.images, src)
 		}
 	}
-	for _, id := range slices.Sorted(maps.Keys(a.monsters)) {
-		add(a.monsters[id].src)
+	for _, k := range d.ChapterKinds(ch) {
+		add(a.monsters[d.Monster(k).ID].src)
 	}
-	for _, id := range slices.Sorted(maps.Keys(a.decor)) {
-		for _, img := range a.decor[id] {
-			add(img.src)
+	for _, k := range d.Chunks.Kinds {
+		if c.Decorations[k.ID] > 0 {
+			add(a.decor[k.ID][ch].src)
 		}
 	}
 	for _, img := range [...]imageRef{a.altar, a.vault, a.vaultOpen} {
 		add(img.src)
 	}
-	for i := range a.ground.asset {
-		s.grounds = append(s.grounds, i)
-	}
+	add(a.ground.asset[ch])
 	return s
 }
 
@@ -307,7 +303,7 @@ func (g *orbitGame) loadSet(s *assetSet) {
 	}
 	s.state, s.failed = loadPending, nil
 	s.done, s.total = 0, 0
-	for _, uri := range s.uris(g.art.ground) {
+	for _, uri := range s.uris() {
 		s.total += loadWeight(uri)
 		if s.in[uri] {
 			s.done += loadWeight(uri)
@@ -321,11 +317,6 @@ func (g *orbitGame) loadSet(s *assetSet) {
 	}
 	for _, src := range s.images {
 		if !s.in[src.URI] {
-			rest = append(rest, src)
-		}
-	}
-	for _, a := range s.grounds {
-		if src := g.art.ground.asset[a]; !s.in[src.URI] {
 			rest = append(rest, src)
 		}
 	}
@@ -400,49 +391,66 @@ func (g *orbitGame) loadSet(s *assetSet) {
 	})
 }
 
-// fetch loads one file of s and tells done, on the engine's goroutine, whether it loaded: a ground texture is read and decoded into the ground, and any other image is prefetched by the platform and kept while s is loaded.
+// fetch loads one file of s and tells done, on the engine's goroutine, whether it loaded: the platform prefetches it and keeps it while s is loaded, and a chapter's ground draws its texture from then on.
 func (g *orbitGame) fetch(s *assetSet, src core.ImageSource, done func(ok bool)) {
 	attempt := s.attempt
-	if a := g.art.ground.area(src.URI); a >= 0 {
-		decodeAsset(g.cx, src.URI, checkGround, func(img *image.RGBA, err error) {
-			if err != nil {
-				log.Printf("orbitacademy: %s: %v", src.URI, err)
-			} else if attempt == s.attempt {
-				g.art.ground.loaded(a, img)
-			}
-			done(err == nil)
-		})
-		return
-	}
 	g.cx.PrefetchImage(src, func(ok bool) {
 		if ok && attempt == s.attempt {
 			s.keeps = append(s.keeps, g.cx.KeepImage(src))
+			if ch := g.art.ground.chapter(src.URI); ch >= 0 {
+				g.art.ground.loaded(ch)
+			}
 		}
 		done(ok)
 	})
 }
 
-// releaseSet lets the platform evict s's images again, drops its ground textures and its atlases' silhouettes, and ignores the answers of an attempt under way: the set is idle until loaded again.
+// releaseSet lets the platform evict s's images again, drops the ground and the atlases' silhouettes no other loaded set holds, and ignores the answers of an attempt under way: the set is idle until loaded again.
 func (g *orbitGame) releaseSet(s *assetSet) {
 	s.attempt++
 	for _, release := range s.keeps {
 		release()
 	}
-	for _, a := range s.grounds {
-		g.art.ground.unload(a)
+	held := map[string]bool{}
+	for _, o := range g.load.sets() {
+		if o != s {
+			maps.Copy(held, o.in)
+		}
 	}
-	g.art.unbake(s.uris(g.art.ground))
+	var drop []string
+	for _, uri := range s.uris() {
+		if !s.in[uri] || held[uri] {
+			continue
+		}
+		drop = append(drop, uri)
+		if ch := g.art.ground.chapter(uri); ch >= 0 {
+			g.art.ground.unload(ch)
+		}
+	}
+	g.art.unbake(drop)
 	s.keeps, s.in, s.failed = nil, nil, nil
 	s.state, s.pending, s.done = loadIdle, 0, 0
 	g.fillStart()
 }
 
-// loadTitle starts loading the shared set, the title's own art first, and, once it is in, the world set behind the title.
+// sets returns every asset set the title loads: the shared one and each chapter's.
+func (l *titleLoad) sets() []*assetSet {
+	out := []*assetSet{&l.shared}
+	for i := range l.chapters {
+		out = append(out, &l.chapters[i])
+	}
+	return out
+}
+
+// loadTitle starts loading the shared set, the title's own art first, and, once it is in, the chosen chapter's set behind the title.
 func (g *orbitGame) loadTitle() {
 	l := &g.load
 	l.startedAt = g.clock
 	l.shared = g.art.sharedSet()
-	l.world = g.art.worldSet()
+	l.chapters = nil
+	for ch := range g.data.Chapters {
+		l.chapters = append(l.chapters, g.art.chapterSet(g.data, ch))
+	}
 	blade := g.art.weapons[sim.WeaponStar].src.URI
 	l.shared.loaded = func(src core.ImageSource, ok bool) {
 		switch {
@@ -459,27 +467,45 @@ func (g *orbitGame) loadTitle() {
 			l.portraitBaked = true
 			g.art.bakePortrait(g.cx)
 		}
-		switch {
-		case l.shared.state == loadFailed:
+		if l.shared.state == loadFailed {
 			g.loadRest()
-		case l.world.state == loadIdle:
-			g.loadSet(&l.world)
+			return
 		}
+		g.prefetchChapter(g.pick)
 	}
-	l.world.finished = func() {
-		g.art.bake(g.cx, l.world.in)
-		g.loadRest()
-		if l.world.state != loadReady {
-			l.waitWorld = false
+	for ch := range l.chapters {
+		s := &l.chapters[ch]
+		s.finished = func() {
+			g.art.bake(g.cx, s.in)
+			g.loadRest()
+			if s.state != loadReady && ch == g.pick {
+				l.waitWorld = false
+			}
+			g.fillChapters()
+			g.startWaited()
 		}
-		g.fillStart()
-		g.startWaited()
 	}
 	g.styleStart()
 	g.loadSet(&l.shared)
 }
 
-// loadRest starts loading what the title does not wait for, the sound effects, once, after the first attempt at the world set has finished, or one at the shared set has failed, so it does not slow them.
+// prefetchChapter starts loading chapter ch's asset set behind the title or the chapter menu, unless it is loading or in already. A set that failed loads again only when its start is pressed.
+func (g *orbitGame) prefetchChapter(ch int) {
+	if s := &g.load.chapters[ch]; s.state == loadIdle && g.load.shared.state == loadReady {
+		g.loadSet(s)
+	}
+}
+
+// releaseOtherChapters lets go of the asset sets of every chapter but ch, as a run of ch starts: the chapters left behind load again when they are chosen.
+func (g *orbitGame) releaseOtherChapters(ch int) {
+	for i := range g.load.chapters {
+		if s := &g.load.chapters[i]; i != ch && s.state != loadIdle {
+			g.releaseSet(s)
+		}
+	}
+}
+
+// loadRest starts loading what the title does not wait for, the sound effects, once, after the first attempt at a chapter's set has finished, or one at the shared set has failed, so it does not slow them.
 func (g *orbitGame) loadRest() {
 	if g.load.restStarted {
 		return
@@ -488,17 +514,16 @@ func (g *orbitGame) loadRest() {
 	g.sounds.loadEffects(g.cx)
 }
 
-// startSet returns the asset set the title's start button is waiting on, or nil when it starts a run: the shared set until it is in, then the world set after a start pressed before it was in or when it failed.
+// startSet returns the asset set the title's start button is waiting on, the shared set until it is in, or nil when it opens the chapter menu.
 func (g *orbitGame) startSet() *assetSet {
-	l := &g.load
-	switch {
-	case l.shared.state != loadReady:
-		return &l.shared
-	case l.world.state == loadFailed || l.waitWorld:
-		return &l.world
+	if g.load.shared.state != loadReady {
+		return &g.load.shared
 	}
 	return nil
 }
+
+// goSet returns the asset set of the chapter the chapter menu has chosen, which its start button waits on.
+func (g *orbitGame) goSet() *assetSet { return &g.load.chapters[g.pick] }
 
 // startLoading reports whether the start button shows a set's progress: it waits on one (startSet) that has not failed.
 func (g *orbitGame) startLoading() bool {
@@ -515,9 +540,15 @@ func (g *orbitGame) progress() float64 {
 }
 
 // percent returns the progress as the whole percent the start button shows, which reaches 100 only once everything has loaded.
-func (g *orbitGame) percent() int {
-	p := int(g.progress() * 100)
-	if g.startLoading() {
+func (g *orbitGame) percent() int { return setPercent(g.startSet()) }
+
+// setPercent returns how much of s has loaded as the whole percent a start button shows, which reaches 100 only once s is in; 100 for no set.
+func setPercent(s *assetSet) int {
+	if s == nil {
+		return 100
+	}
+	p := int(s.progress() * 100)
+	if s.state != loadReady {
 		p = min(p, 99)
 	}
 	return p
@@ -535,41 +566,54 @@ func (g *orbitGame) fillStart() {
 	default:
 		b.Text, b.Disabled = g.ui.t("title.loading", l10n.Param("percent", g.percent())), true
 	}
+	g.fillChapters()
 }
 
-// startFromTitle starts a run from the title once both asset sets are in and their hit flashes are baked. Before then it waits for them (startWaited), loading the world set again after a failure; after a failure of the shared set it loads that again; while the shared set loads it does nothing.
+// startFromTitle opens the chapter menu once the shared set is in. After a failure of the shared set it loads that again; while it loads it does nothing.
 func (g *orbitGame) startFromTitle() {
 	l := &g.load
 	switch {
 	case l.shared.state == loadFailed:
 		g.loadSet(&l.shared)
 	case l.shared.state != loadReady:
-	case l.world.state == loadReady && g.art.baking == 0:
-		g.startRun()
 	default:
-		l.waitWorld = true
-		if l.world.state != loadPending && l.world.state != loadReady {
-			g.loadSet(&l.world)
-		}
-		g.fillStart()
+		g.openChapters()
 	}
 }
 
-// startWaited starts the run a start press is waiting for once the world set is in and every hit flash is baked, so the first hits of the run flash and no decoding competes with its first frames. A settings, language, leaderboard or name overlay opened over the waiting title ends the wait instead, and the button reads Start again: a run never starts under a menu the player opened.
+// goChapter starts a run of the chapter the chapter menu has chosen, once it is open, its set is in and the hit flashes are baked. Before then it waits for them (startWaited), loading the set again after a failure.
+func (g *orbitGame) goChapter() {
+	if !g.prof.unlocked(g.data, g.pick) {
+		return
+	}
+	s := g.goSet()
+	switch {
+	case s.state == loadReady && g.art.baking == 0:
+		g.startChapter()
+	default:
+		g.load.waitWorld = true
+		if s.state != loadPending && s.state != loadReady {
+			g.loadSet(s)
+		}
+		g.fillChapters()
+	}
+}
+
+// startWaited starts the run a chapter's start press is waiting for once the chapter's set is in and every hit flash is baked, so the first hits of the run flash and no decoding competes with its first frames. Leaving the chapter menu, or a settings, language, leaderboard or name overlay opened over it, ends the wait instead, and the button reads Start again: a run never starts under a menu the player opened.
 func (g *orbitGame) startWaited() {
 	l := &g.load
 	switch {
 	case !l.waitWorld:
 		return
-	case g.screen != screenTitle || g.settingsOpen || g.languageOpen || g.online.board.open || g.online.prompt.open:
+	case g.screen != screenTitle || !g.chapterOpen || g.settingsOpen || g.languageOpen || g.online.board.open || g.online.prompt.open:
 		l.waitWorld = false
-	case l.world.state != loadReady || g.art.baking > 0:
+	case g.goSet().state != loadReady || g.art.baking > 0:
 		return
 	default:
 		l.waitWorld = false
-		g.startRun()
+		g.startChapter()
 	}
-	g.fillStart()
+	g.fillChapters()
 }
 
 // fade returns how far the fade of something that came in at `at` has gone, from 0 to 1: 0 while it is not in, and 1 at once for what came in within instantLoad of the title's first frame.

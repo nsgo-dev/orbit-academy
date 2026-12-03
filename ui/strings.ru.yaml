@@ -2,6 +2,16 @@
 version: 1
 locale: ru
 strings:
+  result.unlocked: 'Открыта глава: {name}'
+  result.saved: 'Академия спасена!'
+  monster.sporequeen: Матриарх спор
+  monster.blobking: Король слизней
+  hint.chapterUnlocked: 'Открыта новая глава: выбери её здесь'
+  chapter.title: Выбери главу
+  chapter.number: 'Глава {n}'
+  chapter.locked: 'Пройди «{name}», чтобы открыть'
+  chapter.cleared: Пройдено
+  chapter.boss: 'Финальный босс: {name}'
   area.courtyard: Двор академии
   area.forest: Зачарованный лес
   area.ruins: Хрустальные руины
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'Появился босс: не стой на месте и победи его, чтобы получить сундук'
   hint.clash: Оружие одного уровня отскакивает при столкновении
   hint.evolve: Оружие макс. уровня эволюционирует с катализатором
-  hint.final: Чем больше света звёзд, тем сильнее ты бьёшь Колосса Затмения
+  hint.final: 'Чем больше света звёзд, тем больше урона получает {name}'
   hint.linger: Если стоять на месте, рой свирепеет; не останавливайся
   hint.lowhp: 'Мало здоровья: уклоняйся от монстров и найди зелье лечения'
   hint.move.keys: Твоё оружие само атакует ближайших монстров

@@ -2,6 +2,16 @@
 version: 1
 locale: zh-Hans
 strings:
+  result.unlocked: '解锁新章节：{name}'
+  result.saved: 学院得救了！
+  monster.sporequeen: 孢子女王
+  monster.blobking: 史莱姆之王
+  hint.chapterUnlocked: 新章节已开放：在这里选择
+  chapter.title: 选择章节
+  chapter.number: '第 {n} 章'
+  chapter.locked: '通关{name}后解锁'
+  chapter.cleared: 已通关
+  chapter.boss: '最终首领：{name}'
   area.courtyard: 学院中庭
   area.forest: 魔法森林
   area.ruins: 水晶遗迹
@@ -75,7 +85,7 @@ strings:
   hint.boss: 首领出现：保持移动，击败它可得宝箱
   hint.clash: 同等级的法器相撞会互相弹开
   hint.evolve: 满级法器集齐催化物即可进化
-  hint.final: 星辉越多，你对星蚀巨像的伤害越高
+  hint.final: '星辉越多，你对{name}的伤害越高'
   hint.linger: 待在一处不动会激怒魔物群，保持移动
   hint.lowhp: 生命危险：先避开魔物，找治愈药水
   hint.move.keys: 法器会自动攻击靠近的魔物

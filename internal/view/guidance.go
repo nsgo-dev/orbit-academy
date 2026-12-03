@@ -48,7 +48,7 @@ func (s *screens) guideIDs() (objective, final, power string) {
 func (g *orbitGame) objectiveText(o sim.ObjectiveState, h sim.PlayerState) string {
 	s := g.ui
 	if o.Done() {
-		return s.t("hud.objectiveDone", l10n.Param("area", s.areaName(g.data, h.Tier)))
+		return s.t("hud.objectiveDone", l10n.Param("area", g.areaText(h.Tier)))
 	}
 	if o.Waiting {
 		return s.t("hud.objectiveWait", l10n.Param("time", formatClock(math.Ceil(o.At-g.run.view.Seconds()))))
@@ -56,10 +56,10 @@ func (g *orbitGame) objectiveText(o sim.ObjectiveState, h sim.PlayerState) strin
 	return s.t("hud.objective", l10n.Param("n", o.Index+1), l10n.Param("total", o.Count), l10n.Param("text", g.objectiveName(o)))
 }
 
-// objectiveName names an objective: "前往魔法森林", "激活魔法森林的星辉祭坛", "击败一只精英".
+// objectiveName names an objective, a tier of the chapter's map by the HUD's area line: "前往魔法森林 · 危险 2", "激活魔法森林 · 危险 3的星辉祭坛", "击败一只精英".
 func (g *orbitGame) objectiveName(o sim.ObjectiveState) string {
 	s := g.ui
-	area := s.areaName(g.data, o.Tier)
+	area := g.areaText(o.Tier)
 	switch o.Kind {
 	case sim.ObjectiveReach:
 		return s.t("objective.reach", l10n.Param("area", area))
@@ -85,7 +85,7 @@ func (g *orbitGame) syncGuidance(h sim.PlayerState) {
 	v := g.run.view
 	oid, fid, pid := s.guideIDs()
 	o := v.Objective()
-	sh := guideShown{valid: true, index: o.Index, waiting: o.Waiting, area: g.data.AreaOf(h.Tier), power: h.Power, starlight: h.Starlight}
+	sh := guideShown{valid: true, index: o.Index, waiting: o.Waiting, area: h.Tier, power: h.Power, starlight: h.Starlight}
 	if o.Waiting {
 		sh.wait = int(math.Ceil(o.At - v.Seconds()))
 	}

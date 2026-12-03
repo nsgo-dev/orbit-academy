@@ -2,6 +2,16 @@
 version: 1
 locale: ja
 strings:
+  result.unlocked: 'チャプター解放：{name}'
+  result.saved: 学院を救った！
+  monster.sporequeen: 胞子の女王
+  monster.blobking: スライムキング
+  hint.chapterUnlocked: 新しいチャプターが解放されました：ここで選べます
+  chapter.title: チャプターを選ぶ
+  chapter.number: 'チャプター {n}'
+  chapter.locked: '{name}をクリアで解放'
+  chapter.cleared: クリア済み
+  chapter.boss: '最終ボス：{name}'
   area.courtyard: 学院の中庭
   area.forest: 魔法の森
   area.ruins: 水晶の遺跡
@@ -75,7 +85,7 @@ strings:
   hint.boss: ボス出現：動き続けよう。倒すと宝箱がもらえる
   hint.clash: 同じレベルの武器どうしがぶつかると弾き合う
   hint.evolve: 最大レベルの武器は触媒で進化する
-  hint.final: 星光が多いほど、星蝕の巨像に大ダメージ
+  hint.final: '星光が多いほど、{name}に大ダメージ'
   hint.linger: 同じ場所に留まると群れが怒り出す。動き続けよう
   hint.lowhp: 体力ピンチ：モンスターを避けて回復ポーションを探そう
   hint.move.keys: 武器が近くのモンスターを自動で攻撃

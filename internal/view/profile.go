@@ -18,9 +18,10 @@ const (
 	// profileSlot is the save slot that holds the player's settings and best runs.
 	profileSlot = "profile"
 	// profileVersion is the version of profile's saved form; bump it and register a save.Migration in newProfileStore when the form changes.
-	profileVersion = 4
-	// maxBest is how many best runs the profile keeps.
-	maxBest = 5
+	profileVersion = 5
+	// maxBest is how many best runs the profile keeps for each chapter, and maxLegacy how many of the runs from before the chapters (legacyBest).
+	maxBest   = 5
+	maxLegacy = 2 * maxBest
 )
 
 // score is one finished run.
@@ -34,8 +35,10 @@ type score struct {
 	Level     int    `json:"level"`
 	// Cleared marks a run won by defeating the final boss; Ticks is then the time it fell.
 	Cleared bool `json:"cleared,omitempty"`
-	// Points is the run's score, sim.Data.RunScore of Ticks and Tier; version 2 added it, and migrateProfile1 scores the runs saved before.
+	// Points is the run's score, sim.Data.RunScore of Chapter, Ticks and Tier; version 2 added it, and migrateProfile1 scores the runs saved before.
 	Points int `json:"score"`
+	// Chapter is the id of the chapter the run played (sim.ChapterData.ID); version 5 added it, and the runs saved before have none and live in legacyBest.
+	Chapter string `json:"chapter,omitempty"`
 }
 
 // better reports whether a beats b: a clear beats any fall, then the higher score, then a faster clear or a longer survival, then more students and monsters defeated.
@@ -83,10 +86,48 @@ type profile struct {
 	Runs int `json:"runs"`
 	// Hints are the one-time hints already shown.
 	Hints hintSet `json:"hints,omitempty"`
-	// Best holds the best runs, best first.
+	// Best holds the best runs of each chapter, up to maxBest of each, best first.
 	Best []score `json:"best,omitempty"`
-	// LegacyBest holds the best runs of the fifteen-minute runs (sim data version 1), best first, as the version 4 migration moved them out of Best: they are kept but not shown, since they cannot be compared with the ten-minute runs' scores.
+	// LegacyBest holds the best runs from before the chapters, as the version 4 and 5 migrations moved them out of Best: the fifteen-minute runs (sim data version 1), then the ten-minute runs of the single map (sim data versions 2 and 3). They are kept but not shown, since they cannot be compared with a chapter's scores.
 	LegacyBest []score `json:"legacyBest,omitempty"`
+	// Chapter is the id of the chapter the player last picked, which the chapter menu shows first; "" picks the first.
+	Chapter string `json:"chapter,omitempty"`
+	// Cleared holds the chapters whose final boss the player has beaten, by chapter id, each with the highest danger level it was beaten at (0 for now); a chapter missing has not been cleared. Clearing a chapter opens the next.
+	Cleared map[string]int `json:"cleared,omitempty"`
+}
+
+// cleared reports whether the player has beaten chapter id's final boss.
+func (p *profile) cleared(id string) bool {
+	_, ok := p.Cleared[id]
+	return ok
+}
+
+// unlocked reports whether chapter ch of d is open: the first always is, and each other once the one before it is cleared.
+func (p *profile) unlocked(d *sim.Data, ch int) bool {
+	return ch <= 0 || ch < len(d.ChapterIDs) && p.cleared(d.ChapterIDs[ch-1])
+}
+
+// clear marks chapter id cleared, keeping a higher level it was cleared at before, and reports whether this is its first clear.
+func (p *profile) clear(id string) bool {
+	if p.cleared(id) {
+		return false
+	}
+	if p.Cleared == nil {
+		p.Cleared = map[string]int{}
+	}
+	p.Cleared[id] = 0
+	return true
+}
+
+// bestOf returns the best runs of chapter id, best first.
+func (p *profile) bestOf(id string) []score {
+	var out []score
+	for _, s := range p.Best {
+		if s.Chapter == id {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // fullVolume is the volume a new profile starts with, in percent.
@@ -116,15 +157,23 @@ func migrateProfile2(data json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(m)
 }
 
-// record adds s to the best runs and reports whether it is the new best.
+// record adds s to the best runs of its chapter and reports whether it is that chapter's new best.
 func (p *profile) record(s score) bool {
-	first := len(p.Best) == 0 || s.better(p.Best[0])
+	mine := p.bestOf(s.Chapter)
+	first := len(mine) == 0 || s.better(mine[0])
 	p.Best = append(p.Best, s)
 	sortBest(p.Best)
-	if len(p.Best) > maxBest {
-		p.Best = p.Best[:maxBest]
-	}
+	p.Best = trimBest(p.Best, maxBest)
 	return first
+}
+
+// trimBest keeps the first n runs of each chapter in best, which is in order, best first.
+func trimBest(best []score, n int) []score {
+	kept := map[string]int{}
+	return slices.DeleteFunc(best, func(s score) bool {
+		kept[s.Chapter]++
+		return kept[s.Chapter] > n
+	})
 }
 
 // profileUnreadableSlot is the slot an unreadable profile's raw copies are kept in before the game starts afresh, so the player's data can still be recovered by hand; its backup copy, if any, goes to profileUnreadableSlot + "-backup".
@@ -143,7 +192,36 @@ type profileStore struct {
 
 func newProfileStore(storage core.Storage, d *sim.Data) *profileStore {
 	backend := save.StorageBackend(storage, profilePrefix)
-	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)), save.WithMigration(2, migrateProfile2), save.WithMigration(3, migrateProfile3))}
+	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)), save.WithMigration(2, migrateProfile2), save.WithMigration(3, migrateProfile3), save.WithMigration(4, migrateProfile4))}
+}
+
+// migrateProfile4 upgrades a version 4 profile to version 5. Version 4's best runs were runs of the single map, before the chapters, which no chapter's scores can be compared with: they join legacyBest after the fifteen-minute runs, kept but not shown. A player with a clear among them, or among the fifteen-minute runs, beat the colossus at the end of that map, so every chapter opens for them: the courtyard and the forest count as cleared, the ruins, whose final boss is still the colossus, not. The settings and the hints carry over untouched.
+func migrateProfile4(data json.RawMessage) (json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	var legacy, best []score
+	for key, to := range map[string]*[]score{"legacyBest": &legacy, "best": &best} {
+		if raw, ok := m[key]; ok {
+			if err := json.Unmarshal(raw, to); err != nil {
+				return nil, err
+			}
+		}
+	}
+	delete(m, "best")
+	if len(best) > 0 {
+		legacy = append(legacy, best...)
+		raw, err := json.Marshal(legacy)
+		if err != nil {
+			return nil, err
+		}
+		m["legacyBest"] = raw
+	}
+	if slices.ContainsFunc(legacy, func(s score) bool { return s.Cleared }) {
+		m["cleared"] = json.RawMessage(`{"courtyard":0,"forest":0}`)
+	}
+	return json.Marshal(m)
 }
 
 // migrateProfile3 upgrades a version 3 profile to version 4. Version 3's best runs were runs of fifteen minutes, scored up to 36000; version 4's are runs of ten, scored up to 24000, so the old ones would sit above every new run for good: they move to legacyBest, kept but not shown. The settings and the hints carry over untouched.
@@ -159,7 +237,7 @@ func migrateProfile3(data json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(m)
 }
 
-// migrateProfile1 upgrades a version 1 profile to version 2: it scores the best runs saved before runs had a score, from their survival time and furthest tier as d scores them now, and puts them in the order scores give. The other fields pass through untouched.
+// migrateProfile1 upgrades a version 1 profile to version 2: it scores the best runs saved before runs had a score, from their survival time and furthest tier as d scores them now in its first chapter, and puts them in the order scores give. Later migrations move them to legacyBest, where their scores are not shown. The other fields pass through untouched.
 func migrateProfile1(d *sim.Data) save.Migration {
 	return func(raw json.RawMessage) (json.RawMessage, error) {
 		var doc map[string]json.RawMessage
@@ -175,7 +253,7 @@ func migrateProfile1(d *sim.Data) save.Migration {
 			return nil, err
 		}
 		for i := range best {
-			best[i].Points = d.RunScore(best[i].Ticks, best[i].Tier)
+			best[i].Points = d.RunScore(0, best[i].Ticks, best[i].Tier)
 		}
 		sortBest(best)
 		out, err := json.Marshal(best)
@@ -213,13 +291,10 @@ func (s *profileStore) load() (profile, error) {
 	// A save edited by hand may hold anything: keep the volumes in range and only plausible runs.
 	p.Music, p.Sound = min(max(p.Music, 0), fullVolume), min(max(p.Sound, 0), fullVolume)
 	implausible := func(s score) bool { return s.Ticks < 0 || s.Kills < 0 || s.Knockouts < 0 || s.Tier < 0 || s.Points < 0 }
-	p.Best = slices.DeleteFunc(p.Best, implausible)
+	p.Best = trimBest(slices.DeleteFunc(p.Best, implausible), maxBest)
 	p.LegacyBest = slices.DeleteFunc(p.LegacyBest, implausible)
-	if len(p.Best) > maxBest {
-		p.Best = p.Best[:maxBest]
-	}
-	if len(p.LegacyBest) > maxBest {
-		p.LegacyBest = p.LegacyBest[:maxBest]
+	if len(p.LegacyBest) > maxLegacy {
+		p.LegacyBest = p.LegacyBest[:maxLegacy]
 	}
 	return p, err
 }

@@ -2,6 +2,16 @@
 version: 1
 locale: id
 strings:
+  result.unlocked: 'Bab terbuka: {name}'
+  result.saved: 'Akademi selamat!'
+  monster.sporequeen: Ratu Spora
+  monster.blobking: Raja Slime
+  hint.chapterUnlocked: 'Bab baru terbuka: pilih di sini'
+  chapter.title: Pilih Bab
+  chapter.number: 'Bab {n}'
+  chapter.locked: 'Selesaikan {name} untuk membuka'
+  chapter.cleared: Selesai
+  chapter.boss: 'Bos terakhir: {name}'
   area.courtyard: Halaman Akademi
   area.forest: Hutan Ajaib
   area.ruins: Reruntuhan Kristal
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'Bos muncul: terus bergerak, kalahkan untuk dapat peti'
   hint.clash: Senjata dengan level sama saling memantul saat bertabrakan
   hint.evolve: Senjata level maksimal berevolusi dengan katalis
-  hint.final: Makin banyak Starlight, makin keras seranganmu ke Kolosus Gerhana
+  hint.final: 'Makin banyak Starlight, makin keras seranganmu ke {name}'
   hint.linger: Diam di satu tempat membuat gerombolan marah; terus bergerak
   hint.lowhp: 'Nyawa tipis: hindari monster dan cari Ramuan Penyembuh'
   hint.move.keys: Senjatamu otomatis menyerang monster di dekatmu

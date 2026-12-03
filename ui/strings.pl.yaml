@@ -2,6 +2,16 @@
 version: 1
 locale: pl
 strings:
+  result.unlocked: 'Odblokowano rozdział: {name}'
+  result.saved: 'Akademia uratowana!'
+  monster.sporequeen: Matka Zarodników
+  monster.blobking: Król Szlamów
+  hint.chapterUnlocked: 'Nowy rozdział jest otwarty: wybierz go tutaj'
+  chapter.title: Wybierz rozdział
+  chapter.number: 'Rozdział {n}'
+  chapter.locked: 'Ukończ: {name}, aby odblokować'
+  chapter.cleared: Ukończony
+  chapter.boss: 'Ostatni boss: {name}'
   area.courtyard: Dziedziniec Akademii
   area.forest: Zaczarowany Las
   area.ruins: Kryształowe Ruiny
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'Pojawił się boss: nie stój w miejscu i pokonaj go, by zdobyć skrzynię'
   hint.clash: Bronie tego samego poziomu odbijają się od siebie
   hint.evolve: Broń na maks. poziomie ewoluuje z katalizatorem
-  hint.final: Im więcej blasku gwiazd, tym mocniej ranisz Kolosa Zaćmienia
+  hint.final: 'Im więcej blasku gwiazd, tym mocniej ranisz przeciwnika: {name}'
   hint.linger: Stanie w miejscu rozwściecza rój; ruszaj się
   hint.lowhp: 'Mało zdrowia: unikaj potworów i znajdź Miksturę Leczenia'
   hint.move.keys: Twoje bronie same atakują pobliskie potwory

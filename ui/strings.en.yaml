@@ -2,6 +2,16 @@
 version: 1
 locale: en
 strings:
+  result.unlocked: 'Chapter unlocked: {name}'
+  result.saved: 'Academy saved!'
+  monster.sporequeen: Spore Matriarch
+  monster.blobking: Slime King
+  hint.chapterUnlocked: 'A new chapter is open: choose it here'
+  chapter.title: Choose a Chapter
+  chapter.number: 'Chapter {n}'
+  chapter.locked: 'Clear {name} to unlock'
+  chapter.cleared: Cleared
+  chapter.boss: 'Final boss: {name}'
   area.courtyard: Academy Courtyard
   area.forest: Enchanted Forest
   area.ruins: Crystal Ruins
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
   hint.clash: Weapons of the same level bounce off each other
   hint.evolve: Max-level weapons evolve with their catalyst
-  hint.final: The more Starlight you have, the harder you hit the Eclipse Colossus
+  hint.final: 'The more Starlight you have, the harder you hit {name}'
   hint.linger: Staying in one place angers the swarm; keep moving
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'
   hint.move.keys: Your weapons attack nearby monsters on their own

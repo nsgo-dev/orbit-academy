@@ -327,13 +327,13 @@ func (g *orbitGame) drawCardScore(d *core.Drawing, p gameui.TextDrawParams, cent
 	textOutlined(d, r.score, ax, ny, numFont, colorGold, colorNavy, 5)
 }
 
-// drawCardBest draws how the run compares to the best: a new record as a gold badge with a star that pops in and shines, else the best and the gap on a quiet pill.
+// drawCardBest draws how the run compares to the best: a new record, or a chapter's first clear with what it opened, as a gold badge with a star that pops in and shines, else the best and the gap on a quiet pill.
 func (g *orbitGame) drawCardBest(d *core.Drawing, p gameui.TextDrawParams) {
 	r := g.run
 	if r == nil {
 		return
 	}
-	if r.newBest {
+	if r.newBest || r.firstClear {
 		g.drawBadge(d, p, badgeAt, true, drawStar)
 		return
 	}

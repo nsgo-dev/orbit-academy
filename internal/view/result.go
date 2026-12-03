@@ -97,12 +97,12 @@ func (g *orbitGame) fillResult() {
 	g.hideResult("result_rank", h.RankOf == 0)
 	g.setResultText("result_rank", ui.t("result.rank", l10n.Param("rank", h.Rank), l10n.Param("of", h.RankOf)))
 	r.tiles[1] = tileText{ui.t("result.stat.rank"), ui.t("result.stat.rankValue", l10n.Param("rank", ui.num(h.Rank)), l10n.Param("of", ui.num(h.RankOf)))}
-	g.setResultText("result_tier", ui.t("result.tier", l10n.Param("area", ui.areaName(g.data, s.Tier)), l10n.Param("tier", s.Tier+1)))
+	g.setResultText("result_tier", ui.t("result.tier", l10n.Param("area", ui.chapterName(g.data, g.chapter())), l10n.Param("tier", s.Tier+1)))
 	r.tiles[4] = tileText{ui.t("result.stat.tier"), g.areaText(s.Tier)}
 	killer := ""
 	switch {
 	case s.Cleared:
-		killer = ui.t("result.slain", l10n.Param("name", ui.monsterName(g.data, g.data.FinalBoss())))
+		killer = ui.t("result.slain", l10n.Param("name", ui.monsterName(g.data, g.finalBoss())))
 	case h.KilledBy.Kind == sim.RefPlayer:
 		killer = ui.t("result.killer", l10n.Param("name", ui.botName(h.KilledBy.Name)))
 	case h.KilledBy.Kind == sim.RefMonster:
@@ -118,11 +118,15 @@ func (g *orbitGame) fillResult() {
 	g.countResult()
 }
 
-// bestText says how the run compares to the best: a new record by how much it beat the last one, or the best and how far short of it the run fell.
+// bestText says what the run opened, on a chapter's first clear: the next chapter, or for the last one the academy saved. Otherwise it says how the run compares to the chapter's best: a new record by how much it beat the last one, or the best and how far short of it the run fell.
 func (g *orbitGame) bestText() string {
 	r, ui := g.run, g.ui
-	s, best := r.result, g.prof.Best[0]
-	switch {
+	s, best := r.result, g.prof.bestOf(r.result.Chapter)[0]
+	switch next := g.chapter() + 1; {
+	case r.firstClear && next >= len(g.data.Chapters):
+		return ui.t("result.saved")
+	case r.firstClear:
+		return ui.t("result.unlocked", l10n.Param("name", ui.chapterName(g.data, next)))
 	case r.newBest && r.hadBest && s.Points > r.before.Points:
 		return ui.t("result.newBestBy", l10n.Param("diff", ui.num(s.Points-r.before.Points)))
 	case r.newBest:
@@ -146,7 +150,7 @@ func (g *orbitGame) tipKey() string {
 		return "result.tip.rival"
 	case k.Kind == sim.RefSigil:
 		return "result.tip.sigil"
-	case k.Kind == sim.RefMonster && k.Monster == g.data.FinalBoss():
+	case k.Kind == sim.RefMonster && k.Monster == g.finalBoss():
 		return "result.tip.final"
 	case k.Kind == sim.RefMonster && g.isBoss(k.Monster):
 		return "result.tip.boss"
@@ -159,7 +163,7 @@ func (g *orbitGame) tipKey() string {
 // isBoss reports whether a kind of monster comes as a boss on the run's timeline.
 func (g *orbitGame) isBoss(k sim.MonsterKind) bool {
 	id := g.data.Monsters[k].ID
-	for _, e := range g.data.Events.Timeline {
+	for _, e := range g.data.Chapter(g.chapter()).Timeline {
 		if e.Kind == sim.EventBoss && e.Monster == id {
 			return true
 		}
@@ -419,7 +423,7 @@ func (g *orbitGame) drawKiller(d *core.Drawing) {
 	monster, student, sigil := sim.MonsterKind(0), "", false
 	switch {
 	case r.result.Cleared:
-		monster = g.data.FinalBoss()
+		monster = g.finalBoss()
 	case k.Kind == sim.RefPlayer:
 		student = k.Skin
 	case k.Kind == sim.RefMonster:

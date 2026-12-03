@@ -90,7 +90,7 @@ func standing(d *sim.Data, hero, rival *sim.PlayerState) blipKind {
 // monsterBlip returns the radar mark of a monster, and false for the swarm, which the radar leaves out.
 func (g *orbitGame) monsterBlip(m *sim.MonsterState) (blipKind, bool) {
 	switch {
-	case m.Kind == g.data.FinalBoss():
+	case m.Kind == g.finalBoss():
 		return blipFinal, true
 	case m.Boss:
 		return blipBoss, true
@@ -255,19 +255,15 @@ func (g *orbitGame) drawMinimap(d *core.Drawing, p projection, h sim.PlayerState
 	// North up: a cross through the hero and a ring at half the range.
 	d.SetStrokeColor(colorMapGrid).SetLineWidth(1)
 	d.BeginPath().MoveTo(cx-rad, cy).LineTo(cx+rad, cy).MoveTo(cx, cy-rad).LineTo(cx, cy+rad).Ellipse(cx, cy, rad/2, rad/2).Stroke()
-	// The danger tiers' edges, rings round the origin; where the area changes, in gold.
+	// The danger tiers' edges, rings round the origin.
 	ox, oy := cx-float32(c.X*scale), cy-float32(c.Y*scale)
 	dist := math.Hypot(c.X, c.Y)
-	for k := 1; k <= g.data.World.MaxTier; k++ {
+	for k := 1; k <= g.data.Chapter(g.chapter()).MaxTier(); k++ {
 		r := float64(k) * g.data.World.TierDistance
 		if math.Abs(dist-r) > minimapRange {
 			continue
 		}
-		col, lw := colorMapTier, 1.25*u
-		if g.data.AreaOf(k) != g.data.AreaOf(k-1) {
-			col, lw = colorMapArea, 2*u
-		}
-		d.SetStrokeColor(col).SetLineWidth(lw).BeginPath().Ellipse(ox, oy, float32(r*scale), float32(r*scale)).Stroke()
+		d.SetStrokeColor(colorMapTier).SetLineWidth(1.25*u).BeginPath().Ellipse(ox, oy, float32(r*scale), float32(r*scale)).Stroke()
 	}
 	// What the screen shows.
 	view := p.worldRect()

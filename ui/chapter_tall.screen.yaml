@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: ChaptersTall
+designWidth: 360
+designHeight: 640
+nodes:
+  - id: chapter_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 14
+      right: 18
+      bottom: 16
+      left: 18
+    spacing: 8
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: chapter_title
+        type: label
+        width: 300
+        textKey: chapter.title
+        fontSize: 20
+        textColor: '#ffd76a'
+      - id: chapter_cards
+        type: vbox
+        spacing: 8
+        children:
+          - id: chapter_1
+            type: button
+            width: 300
+            height: 112
+            textKey: area.courtyard
+            focusOrder: 1
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: chapter_2
+            type: button
+            width: 300
+            height: 112
+            textKey: area.forest
+            focusOrder: 2
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+          - id: chapter_3
+            type: button
+            width: 300
+            height: 112
+            textKey: area.ruins
+            focusOrder: 3
+            touchHitSize: 48
+            fontSize: 13
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 14
+      - id: chapter_hint
+        type: label
+        width: 300
+        height: 34
+        textKey: hint.chapterUnlocked
+        fontSize: 13
+        textColor: '#6ee7ff'
+      - id: chapter_buttons
+        type: vbox
+        spacing: 10
+        children:
+          - id: chapter_go
+            type: button
+            width: 300
+            height: 44
+            textKey: title.start
+            focusOrder: 4
+            touchHitSize: 44
+            fontSize: 16
+            textColor: '#14213d'
+            background: '#f2c14e'
+            cornerRadius: 12
+          - id: chapter_back
+            type: button
+            width: 300
+            height: 44
+            textKey: board.back
+            focusOrder: 5
+            touchHitSize: 44
+            fontSize: 16
+            textColor: '#ffffff'
+            background: '#22305a'
+            cornerRadius: 12

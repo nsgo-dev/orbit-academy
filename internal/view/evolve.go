@@ -255,7 +255,7 @@ func (g *orbitGame) drawEffectSolid(d *core.Drawing, p projection, alpha float64
 		if img.h > img.w {
 			w = size * img.w / img.h
 		}
-		g.drawGlow(d, colorGold, x, y, vx, vy, size*1.9, 0.8)
+		g.drawGlow(d, colorGold, vx, vy, size*1.9, 0.8)
 		drawImage(d, img, vx, vy, w, float32(spin), false)
 	}
 }

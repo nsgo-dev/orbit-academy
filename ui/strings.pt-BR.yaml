@@ -2,6 +2,16 @@
 version: 1
 locale: pt-BR
 strings:
+  result.unlocked: 'Capítulo desbloqueado: {name}'
+  result.saved: 'Academia salva!'
+  monster.sporequeen: Matriarca dos Esporos
+  monster.blobking: Rei Gosma
+  hint.chapterUnlocked: 'Um novo capítulo foi aberto: escolha-o aqui'
+  chapter.title: Escolha um capítulo
+  chapter.number: 'Capítulo {n}'
+  chapter.locked: 'Conclua {name} para desbloquear'
+  chapter.cleared: Concluído
+  chapter.boss: 'Chefe final: {name}'
   area.courtyard: Pátio da Academia
   area.forest: Floresta Encantada
   area.ruins: Ruínas de Cristal
@@ -75,7 +85,7 @@ strings:
   hint.boss: Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú
   hint.clash: Armas do mesmo nível ricocheteiam quando se chocam
   hint.evolve: Armas no nível máximo evoluem com o catalisador
-  hint.final: Quanto mais Luz Astral você tiver, mais dano causa ao Colosso do Eclipse
+  hint.final: 'Quanto mais Luz Astral você tiver, mais dano causa a {name}'
   hint.linger: Ficar parado no mesmo lugar enfurece o enxame; continue se movendo
   hint.lowhp: 'Vida baixa: desvie dos monstros e encontre uma Poção de Cura'
   hint.move.keys: Suas armas atacam sozinhas os monstros por perto

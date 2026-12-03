@@ -2,6 +2,16 @@
 version: 1
 locale: th
 strings:
+  result.unlocked: 'ปลดล็อกบท: {name}'
+  result.saved: 'กอบกู้สถาบันได้แล้ว!'
+  monster.sporequeen: ราชินีสปอร์
+  monster.blobking: ราชาสไลม์
+  hint.chapterUnlocked: 'บทใหม่เปิดแล้ว: เลือกได้ที่นี่'
+  chapter.title: เลือกบท
+  chapter.number: 'บทที่ {n}'
+  chapter.locked: 'ผ่าน{name}เพื่อปลดล็อก'
+  chapter.cleared: ผ่านแล้ว
+  chapter.boss: 'บอสสุดท้าย: {name}'
   area.courtyard: ลานวิทยาลัย
   area.forest: ป่ามนตรา
   area.ruins: ซากคริสตัล
@@ -75,7 +85,7 @@ strings:
   hint.boss: 'บอสปรากฏ: เคลื่อนที่ไว้ ชนะแล้วได้หีบ'
   hint.clash: อาวุธเลเวลเท่ากันที่ชนกันจะกระเด็นออก
   hint.evolve: อาวุธเลเวลสูงสุดวิวัฒนาการได้ด้วยตัวเร่ง
-  hint.final: ยิ่งมีแสงดาวมาก ยิ่งตียักษ์สุริยคราสแรง
+  hint.final: 'ยิ่งมีแสงดาวมาก ยิ่งตี{name}แรง'
   hint.linger: อยู่ที่เดิมนาน ๆ ฝูงมอนสเตอร์จะยิ่งดุ เคลื่อนที่ต่อไป
   hint.lowhp: 'เลือดน้อย: หลบมอนสเตอร์แล้วหายารักษา'
   hint.move.keys: อาวุธจะโจมตีมอนสเตอร์ใกล้ๆ เอง
