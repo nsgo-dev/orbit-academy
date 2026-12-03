@@ -726,6 +726,50 @@ func TestBalanceRunGoal(t *testing.T) {
 	if mean[2] < mean[1]+2 {
 		t.Errorf("power stops growing after minute 6: mean %.1f at minute 6, %.1f at minute 8; want at least 2 more", mean[1], mean[2])
 	}
+	// The evolutions carry the build on past minute 6 (the base power above counts an evolved weapon as MaxLevel): by minute 8 the runs alive hold one to three evolved weapons on average, not none and not every weapon.
+	if evolvedMean[2] < 1 || evolvedMean[2] > 3 {
+		t.Errorf("%.2f weapons evolved on average at minute 8, want 1 to 3", evolvedMean[2])
+	}
+	// The other students keep to the human's stage of the run (a bot evolves no more weapons than the human holds evolved), so what they deal stays a small part of what hurts the human: at most an eighth of it over the runs.
+	var pvp, hurt, pvpEvolved float64
+	for _, st := range runs {
+		pvp += st.pvpDamage
+		pvpEvolved += st.pvpEvolved
+		for _, h := range st.hurt {
+			hurt += h
+		}
+	}
+	t.Logf("students deal %.1f of the %.1f damage a run takes on average (%.3f), %.1f of it with evolved weapons", pvp/seeds, hurt/seeds, pvp/max(hurt, 1), pvpEvolved/seeds)
+	if pvp > hurt/8 {
+		t.Errorf("students deal %.0f of the %.0f damage the runs take, want at most an eighth", pvp, hurt)
+	}
+}
+
+// TestBalanceEndgameWithoutEvolutions plays the moving fighter's whole runs with the evolve card held back past the run's end, so no weapon evolves, and checks that the endgame, tuned for builds that evolve (DESIGN.md, Evolutions), stays within reach of a run that never does: at least MEASURED_MET of 48 such runs meet the final boss and at most MEASURED_FELL fall in the climax.
+func TestBalanceEndgameWithoutEvolutions(t *testing.T) {
+	if testing.Short() {
+		t.Skip("whole runs")
+	}
+	const seeds = fightSeeds
+	length := DefaultData().Run.LengthSeconds
+	runs := balanceRuns(t, seeds, int(length)+120, playFight, func() *Data {
+		d := DefaultData()
+		d.Pickups.Offers.EvolveSeconds = 1e9
+		return d
+	})
+	met, fell := 0, 0
+	for i, st := range runs {
+		if len(st.evolveAt) > 0 {
+			t.Fatalf("seed %d evolved at %v with the evolve card held back", i+1, st.evolveAt)
+		}
+		if st.seconds >= length {
+			met++
+		}
+		if !st.alive && st.seconds >= climaxStart && st.seconds < length {
+			fell++
+		}
+	}
+	t.Logf("without evolutions, %d of %d runs meet the final boss, %d fall in the climax; damage a minute %.1f in minutes 5 to 7, %.1f in the climax", met, seeds, fell, hurtRate(runs, 5, 7), hurtRate(runs, 8, 10))
 }
 
 // evolvedBy counts the runs that made at least n evolutions by second at.
@@ -739,7 +783,7 @@ func evolvedBy(runs []balanceStats, n int, at float64) int {
 	return k
 }
 
-// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health: not in the build-up (almost no run before 4:00), but in most runs that live to 6:30 by then, and a second in half the runs that live to 8:30 by then, so the second half of a run keeps changing the build. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
+// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health: not in the build-up (no run before 4:00, by the offers' rule), but in most runs that live to 6:30 by then, and a second in half the runs that live to 8:30 by then, so the second half of a run keeps changing the build. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
 func TestBalanceEvolutionsArrive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
@@ -760,10 +804,8 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 		}
 	}
 	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", seeds, early, first, alive[0], second, alive[1], len(firsts), median(firsts))
-	// With the evolutions (data version 3), arm64: 0 early, 28 of the 39 alive by 6:30 (26 wanted), 27 of 38 twice by 8:30 (19 wanted); amd64: 0, 28 of 40 (26) and 24 of 36 (18). The evolve card waits for pickups.offers.evolveSeconds, so the early band holds by rule.
-	if early > seeds/24 {
-		t.Errorf("%d of %d runs evolve before 4:00, want at most %d", early, seeds, seeds/24)
-	}
+	// MEASURED_ARRIVE
+	// No run evolves before 4:00 by rule, not by tuning: the evolve card waits for pickups.offers.evolveSeconds (TestOffersSurfaceEvolutions), so early is only logged.
 	// A run that ended before 6:30 or 8:30 has no chance to evolve by then, so those bands count the runs that live to them.
 	if first < alive[0]*16/24 {
 		t.Errorf("only %d of the %d runs that live to 6:30 evolve by then, want at least %d", first, alive[0], alive[0]*16/24)

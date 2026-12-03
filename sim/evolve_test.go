@@ -378,6 +378,42 @@ func TestMeteorPicksTheToughest(t *testing.T) {
 	t.Fatal("no meteor landed")
 }
 
+// TestMeteorsAndFieldsHitStudents checks that a meteor and a tempest field strike another student within their radius as an orbit does, by the PvP damage scale, and never their own player.
+func TestMeteorsAndFieldsHitStudents(t *testing.T) {
+	d := quietData(t)
+	pvp := d.Combat.PvPDamageScale
+	for _, k := range []WeaponKind{WeaponLolly, WeaponZap} {
+		w := newWorld(t, d, 1, false)
+		id := addAt(t, w, Vec{}, false, evolved(k)).ID
+		oid := addAt(t, w, Vec{230, 20}, true).ID
+		p, other := w.playerByID(id), w.playerByID(oid)
+		other.NumWeapons = 0
+		other.MaxHP, other.HP = 1e9, 1e9
+		w.collectItems()
+		e, _ := d.Evolution(k)
+		m := still(spawnAt(t, w, "blob", Vec{230, 0}))
+		m.HP, m.MaxHP = 1e6, 1e6
+		if k == WeaponZap {
+			p.addField(other.Pos, w.tick)
+		}
+		want := float64(e.Pattern.Damage * pvp)
+		hits, self := 0, 0
+		for n := 0; n < 3*d.World.TickRate && hits == 0; n++ {
+			w.Step(nil)
+			hits += countEvents(w, EventHit, func(ev Event) bool {
+				return ev.Target == PlayerRef(oid) && ev.Source == id && near(ev.Amount, want, 1e-6)
+			})
+			self += countEvents(w, EventHit, func(ev Event) bool { return ev.Target == PlayerRef(id) })
+		}
+		if hits == 0 {
+			t.Errorf("%s: the other student in reach took no hit of %.2f", e.ID, want)
+		}
+		if self > 0 {
+			t.Errorf("%s: its own player was hit %d times", e.ID, self)
+		}
+	}
+}
+
 // TestTempestRespectsMaxZapTargets checks the tempest crown: in a crowd, no strike chains past MaxZapTargets, every strike leaves a field where it struck, and the fields strike the monsters standing in them.
 func TestTempestRespectsMaxZapTargets(t *testing.T) {
 	d := quietData(t)

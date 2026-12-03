@@ -349,6 +349,49 @@ func TestLingerAngersTheSwarm(t *testing.T) {
 	}
 }
 
+// TestLingerGrowsWithEvolutions checks that each weapon the human holds evolved adds the linger's evolved scales to the health and damage of the monsters spawned for a lingering human and to the sigils' scale, and brings the hunters sooner, while a human with none evolved meets the base scales.
+func TestLingerGrowsWithEvolutions(t *testing.T) {
+	d := lingerData(t)
+	l := d.Hazards.Linger
+	rate := float64(d.World.TickRate)
+	w := newWorld(t, d, 6, false)
+	h := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: MaxLevel}, WeaponState{Kind: WeaponBubble, Level: MaxLevel}, WeaponState{Kind: WeaponZap, Level: 3})
+	invulnerable(h)
+	blob, _ := d.MonsterKindByID("blob")
+	w.linger.frac = 1
+	spawn := func() monster {
+		if !w.spawnMonster(blob, Vec{400, 0}, rankNormal, h.ID) {
+			t.Fatal("world full")
+		}
+		return w.monsters[len(w.monsters)-1]
+	}
+	if ls := w.lingerScales(h); ls != (lingerScale{l.HPScale, l.DamageScale, l.SigilDamageScale, int64(math.Round(l.HunterEvery * rate))}) {
+		t.Fatalf("no weapon evolved: %+v, want the base scales", ls)
+	}
+	calm := spawn()
+	h.Weapons[0].Evolved, h.Weapons[1].Evolved = true, true
+	ls := w.lingerScales(h)
+	wantLS := lingerScale{
+		hp:          l.HPScale + 2*l.EvolvedHPScale,
+		damage:      l.DamageScale + 2*l.EvolvedDamageScale,
+		sigil:       l.SigilDamageScale + 2*l.EvolvedSigilDamageScale,
+		hunterEvery: int64(math.Round(l.HunterEvery * rate / (1 + 2*l.EvolvedHunterRate))),
+	}
+	if !near(ls.hp, wantLS.hp, 1e-9) || !near(ls.damage, wantLS.damage, 1e-9) || !near(ls.sigil, wantLS.sigil, 1e-9) || ls.hunterEvery != wantLS.hunterEvery {
+		t.Fatalf("two weapons evolved: %+v, want %+v", ls, wantLS)
+	}
+	if l.EvolvedHPScale <= 0 || l.EvolvedDamageScale <= 0 || l.EvolvedSigilDamageScale <= 0 || l.EvolvedHunterRate <= 0 {
+		t.Fatalf("the evolutions add nothing to the linger: %+v", l)
+	}
+	angry := spawn()
+	if got, want := angry.MaxHP/calm.MaxHP, (1+wantLS.hp)/(1+l.HPScale); !near(got, want, 1e-9) {
+		t.Fatalf("with two evolutions a blob has %v times the health, want %v", got, want)
+	}
+	if got, want := angry.Damage/calm.Damage, (1+wantLS.damage)/(1+l.DamageScale); !near(got, want, 1e-9) {
+		t.Fatalf("with two evolutions a blob deals %v times the damage, want %v", got, want)
+	}
+}
+
 // TestClimaxAndTimelineScales checks the timeline's scales: a boss's hpScale, an elite's massScale, and the climax, which raises the live cap's ceiling and toughens what spawns after it, the swarm of the inner tiers up to its minTier, their elites up to its eliteMinTier and their bosses not at all.
 func TestClimaxAndTimelineScales(t *testing.T) {
 	d := eventData(t,
