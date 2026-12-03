@@ -393,14 +393,10 @@ func (g *orbitGame) loadSet(s *assetSet) {
 	})
 }
 
-// fetch loads one file of s and tells done, on the engine's goroutine, whether it loaded: the platform prefetches it and keeps it while s is loaded, and a chapter's ground draws its texture from then on. A mini game reads the file first (readThenPrefetch).
+// fetch loads one file of s and tells done, on the engine's goroutine, whether it loaded: the platform prefetches it and keeps it while s is loaded, and a chapter's ground draws its texture from then on.
 func (g *orbitGame) fetch(s *assetSet, src core.ImageSource, done func(ok bool)) {
 	attempt := s.attempt
-	prefetch := g.cx.PrefetchImage
-	if miniGame {
-		prefetch = func(src core.ImageSource, done func(ok bool)) { readThenPrefetch(g.cx, src, done) }
-	}
-	prefetch(src, func(ok bool) {
+	g.cx.PrefetchImage(src, func(ok bool) {
 		if ok && attempt == s.attempt {
 			s.keeps = append(s.keeps, g.cx.KeepImage(src))
 			if ch := g.art.ground.chapter(src.URI); ch >= 0 {
@@ -408,17 +404,6 @@ func (g *orbitGame) fetch(s *assetSet, src core.ImageSource, done func(ok bool))
 			}
 		}
 		done(ok)
-	})
-}
-
-// readThenPrefetch reads src's file with Scope.ReadAsset and, once it reads, prefetches the image; a file that does not read answers false without asking for the image. A mini game's backend asks the host to load the subpackage holding a file again on every ReadAsset, but answers a PrefetchImage of an image whose subpackage failed with the cached failure, without loading the subpackage again, until a backoff of 2 seconds doubling to 2 minutes has passed (nsgo f3e862e internal/platform/miniprogram/miniprogram.go canvasImage and retryDue, minigame_images.go imageInfo). Reading first makes each Retry load the subpackage again, and once it loads the backend's retryDue lets the image load at once. Remove it once NSGo retries the subpackage on an explicit prefetch.
-func readThenPrefetch(cx *core.Scope, src core.ImageSource, done func(ok bool)) {
-	cx.ReadAsset(src.URI, func(_ []byte, err error) {
-		if err != nil {
-			done(false)
-			return
-		}
-		cx.PrefetchImage(src, done)
 	})
 }
 
