@@ -1,8 +1,8 @@
 package sim
 
-// Score returns a player's score so far (Data.RunScore of its survival time and furthest tier): the in-run standings rank by it, and the human's final one is the run's score.
+// Score returns a player's score so far (Data.RunScore of the world's chapter, its survival time and furthest tier): the in-run standings rank by it, and the human's final one is the run's score.
 func (w *World) Score(p *PlayerState) int {
-	return w.data.RunScore(p.SurvivalTicks(w.tick), p.FurthestTier)
+	return w.data.RunScore(w.chapter, p.SurvivalTicks(w.tick), p.FurthestTier)
 }
 
 // Score returns a player's score so far, as World.Score does.

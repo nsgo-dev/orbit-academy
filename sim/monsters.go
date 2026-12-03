@@ -40,9 +40,9 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	}
 	md := &w.data.Monsters[k]
 	tier := w.TierAt(pos)
-	td := &w.data.Tiers[tier]
+	td := &w.ch.Tiers[tier]
 	sp := &w.data.Spawning
-	climax = climax && w.climax && k != w.data.c.finalKind
+	climax = climax && w.climax && k != w.cc.finalKind
 	if climax {
 		floor := tier
 		switch r {
@@ -52,12 +52,12 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 			floor = sp.Climax.EliteMinTier
 		}
 		if tier < floor {
-			td = &w.data.Tiers[floor]
+			td = &w.ch.Tiers[floor]
 		}
 	}
 	mins := w.growth()
 	tierHP, dmgScale, speedScale := td.HPScale, td.DamageScale, td.SpeedScale
-	if k == w.data.c.finalKind {
+	if k == w.cc.finalKind {
 		// The final boss's data is its strength wherever and whenever it comes, so the hero faces the same colossus however far they went, and the power the HUD recommends for it holds.
 		mins, tierHP, dmgScale, speedScale = 0, 1, 1, 1
 	}
@@ -72,10 +72,10 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 		mass *= el.SizeScale
 	}
 	if climax {
-		hp *= w.climaxScale(sp.Climax.HPScale, sp.Climax.EvolvedHPScale)
-		dmg *= w.climaxScale(sp.Climax.DamageScale, sp.Climax.EvolvedDamageScale)
+		hp *= float64(w.ch.Climax.HPScale * w.climaxScale(sp.Climax.HPScale, sp.Climax.EvolvedHPScale))
+		dmg *= float64(w.ch.Climax.DamageScale * w.climaxScale(sp.Climax.DamageScale, sp.Climax.EvolvedDamageScale))
 	}
-	if k != w.data.c.finalKind {
+	if k != w.cc.finalKind {
 		if f := w.linger.frac; f > 0 && owner != 0 && owner == w.human {
 			ls := w.lingerScales(w.humanPlayer())
 			hp *= 1 + float64(ls.hp*f)
@@ -101,6 +101,9 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	}
 	if m.behavior == behaviorHop {
 		m.ModeTicks = int(md.HopInterval*w.t.rate) / 2
+	}
+	if md.Summon != nil {
+		m.summonTicks = w.summonTicks(md.Summon)
 	}
 	w.monsters = append(w.monsters, m)
 	w.emit(Event{Kind: EventSpawn, Target: MonsterRef(id), Pos: pos, Monster: k, Boss: m.Boss, Elite: m.Elite})
@@ -137,7 +140,7 @@ func (w *World) chaseTarget(m *monster) (int, bool) {
 	if m.Owner != 0 {
 		if oi := w.playerIndex(m.Owner); oi >= 0 {
 			// The final boss hunts its owner, the human, wherever they run: the run is won only by facing it.
-			if o := &w.players[oi]; o.Alive && !o.removed && (m.Kind == w.data.c.finalKind || m.Pos.DistSq(o.Pos) <= w.t.chaseRadius*w.t.chaseRadius) {
+			if o := &w.players[oi]; o.Alive && !o.removed && (m.Kind == w.cc.finalKind || m.Pos.DistSq(o.Pos) <= w.t.chaseRadius*w.t.chaseRadius) {
 				return oi, true
 			}
 		}
@@ -208,6 +211,45 @@ func (w *World) moveMonsters() {
 			w.separate(i)
 		}
 		m.Pos = m.Pos.AddScaled(m.Vel, dt)
+		if md.Summon != nil {
+			w.summonStep(i, md.Summon)
+		}
+	}
+}
+
+// summonTicks is how many steps a summoning monster waits between its summons.
+func (w *World) summonTicks(s *SummonData) int { return max(1, int(math.Round(s.Every*w.t.rate))) }
+
+// summonStep counts down monster i's summoning and, when it comes due, calls its ring of monsters around it, turned a little further each time. The monster i stays where it is in w.monsters: the summoned are appended behind it.
+func (w *World) summonStep(i int, s *SummonData) {
+	m := &w.monsters[i]
+	if m.summonTicks--; m.summonTicks > 0 {
+		return
+	}
+	m.summonTicks = w.summonTicks(s)
+	base := float64(float64(w.tick)*0.013) + float64(uint64(m.ID)%628)/100
+	kind := MonsterKind(w.data.c.summonKinds[m.Kind])
+	pos, owner := m.Pos, m.Owner
+	w.ringSpawn([]MonsterKind{kind}, pos, base, s.Count, s.Radius, owner)
+}
+
+// splitAt splits monster mi, whose health was before ahead of the hit it just took, for each share of its SplitAt the hit took its health down to or past: each time SplitCount monsters of its SplitInto, scattered around it, as a monster without SplitAt splits as it falls.
+func (w *World) splitAt(mi int, before float64) {
+	m := &w.monsters[mi]
+	at := w.data.Monsters[m.Kind].SplitAt
+	for m.splits < len(at) && m.HP <= float64(at[m.splits]*m.MaxHP) && before > 0 {
+		m.splits++
+		w.spawnSplit(m.Kind, m.ID, m.Pos, m.Owner, m.splits)
+	}
+}
+
+// spawnSplit spawns what a monster of kind k, id, splits into at pos for owner, turned by turn so successive splits of one monster scatter differently.
+func (w *World) spawnSplit(k MonsterKind, id MonsterID, pos Vec, owner PlayerID, turn int) {
+	sk := w.data.c.splitKinds[k]
+	n := w.data.Monsters[k].SplitCount
+	for i := 0; i < n; i++ {
+		off, _ := itemOffset(float64(id%7)+float64(turn)*0.7, i, n, w.data.Spawning.SplitScatter)
+		w.spawnMonster(MonsterKind(sk), pos.Add(off), rankNormal, owner)
 	}
 }
 
@@ -345,15 +387,12 @@ func (w *World) killMonster(mi int, src *player) {
 		w.guardFell(id, src)
 		w.objectiveEvent(ObjectiveElite, tier, src)
 	}
-	if kind == w.data.c.finalKind {
+	if kind == w.cc.finalKind {
 		w.winRun(id, pos, src)
 	}
-	if sk := w.data.c.splitKinds[kind]; sk >= 0 {
-		n := w.data.Monsters[kind].SplitCount
-		for i := 0; i < n; i++ {
-			off, _ := itemOffset(float64(id%7), i, n, w.data.Spawning.SplitScatter)
-			w.spawnMonster(MonsterKind(sk), pos.Add(off), rankNormal, owner)
-		}
+	// A monster with SplitAt has split as its health fell (splitAt); the others split as they fall.
+	if w.data.c.splitKinds[kind] >= 0 && len(w.data.Monsters[kind].SplitAt) == 0 {
+		w.spawnSplit(kind, id, pos, owner, 0)
 	}
 }
 
@@ -365,7 +404,7 @@ func (w *World) winRun(id MonsterID, pos Vec, src *player) {
 	}
 	w.won = true
 	w.recordRank(w.playerIndex(h.ID))
-	ev := Event{Kind: EventVictory, Target: PlayerRef(h.ID), Pos: pos, Monster: w.data.c.finalKind, Boss: true}
+	ev := Event{Kind: EventVictory, Target: PlayerRef(h.ID), Pos: pos, Monster: w.cc.finalKind, Boss: true}
 	if src != nil {
 		ev.Source = src.ID
 	}
@@ -441,7 +480,7 @@ func (w *World) spawnMonsters() {
 			centre := h.Pos.Add(w.viewOffset)
 			p := spawn.RingPosition(w.eventRand, spawn.Vec2{X: centre.X, Y: centre.Y}, w.viewRect(centre), w.data.Events.RingMargin)
 			// A world full of monsters tries again next tick.
-			w.finalSpawned = w.spawnMonster(w.data.c.finalKind, Vec{p.X, p.Y}, rankBoss, h.ID)
+			w.finalSpawned = w.spawnMonster(w.cc.finalKind, Vec{p.X, p.Y}, rankBoss, h.ID)
 		}
 		return
 	}
@@ -480,7 +519,7 @@ func (w *World) spawnMonsters() {
 
 // runTimeline fires the timeline's entries that have come due and lands the bosses whose warning has run out, around the human h whose camera, centred on centre, shows view.
 func (w *World) runTimeline(h *player, centre Vec, view spawn.Rect) {
-	c := w.data.c
+	c := w.cc
 	target := spawn.Vec2{X: centre.X, Y: centre.Y}
 	margin := w.data.Events.RingMargin
 	for w.eventNext < len(c.schedule) {
@@ -566,7 +605,7 @@ func (w *World) localSpawns(h *player) {
 		if near >= l.Cap || len(w.monsters) >= room {
 			continue
 		}
-		local := w.data.c.tierLocal[w.TierAt(p.Pos)]
+		local := w.cc.tierLocal[w.TierAt(p.Pos)]
 		k := local[w.localRand.Intn(len(local))]
 		pos := spawn.RingPosition(w.localRand, spawn.Vec2{X: p.Pos.X, Y: p.Pos.Y}, w.viewRect(p.Pos), l.RingMargin)
 		w.spawnMonster(k, Vec{pos.X, pos.Y}, rankNormal, p.ID)
@@ -579,7 +618,7 @@ func (w *World) despawnMonsters() {
 	r := w.data.Combat.DespawnDistance
 	for i := range w.monsters {
 		m := &w.monsters[i]
-		if !m.alive || m.Kind == w.data.c.finalKind || (int64(m.ID)+w.tick)%every != 0 {
+		if !m.alive || m.Kind == w.cc.finalKind || (int64(m.ID)+w.tick)%every != 0 {
 			continue
 		}
 		if _, ok := w.nearestPlayer(m.Pos, r); !ok {

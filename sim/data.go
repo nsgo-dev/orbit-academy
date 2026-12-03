@@ -3,10 +3,9 @@ package sim
 import (
 	"bytes"
 	"cmp"
-	_ "embed"
+	"embed"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"slices"
 	"strings"
@@ -17,7 +16,7 @@ import (
 )
 
 // DataVersion is the only accepted version of sim/data.yaml.
-const DataVersion = 3
+const DataVersion = 4
 
 // Fixed array sizes. Data values are validated against them so the world can keep every entity in flat, pre-sized storage.
 const (
@@ -36,7 +35,7 @@ const (
 	MaxDecorations = 16
 	// MaxChunkPickups is the most pickups one chunk can generate.
 	MaxChunkPickups = 8
-	// MaxTiers is the number of danger tiers the world can have storage for.
+	// MaxTiers is the number of danger tiers a chapter can have storage for.
 	MaxTiers = 8
 	// EvolvedLevel is the level an evolved weapon counts as in a player's power (PlayerState.Power): two above MaxLevel.
 	EvolvedLevel = 10
@@ -47,14 +46,26 @@ const (
 //go:embed data.yaml
 var embeddedData []byte
 
+//go:embed chapters/*.yaml
+var embeddedChapters embed.FS
+
 // EmbeddedData returns the raw bytes of the embedded sim/data.yaml.
 func EmbeddedData() []byte { return bytes.Clone(embeddedData) }
 
-// DefaultData parses the embedded sim/data.yaml. Each call returns a fresh copy the caller may modify before passing it to New.
+// EmbeddedChapter returns the raw bytes of the embedded sim/chapters/<id>.yaml.
+func EmbeddedChapter(id string) ([]byte, error) {
+	b, err := embeddedChapters.ReadFile("chapters/" + id + ".yaml")
+	if err != nil {
+		return nil, fmt.Errorf("sim: chapter %q: %w", id, err)
+	}
+	return b, nil
+}
+
+// DefaultData parses the embedded sim/data.yaml and the chapters it names. Each call returns a fresh copy the caller may modify before passing it to New.
 func DefaultData() *Data {
 	d, err := ParseData(embeddedData)
 	if err != nil {
-		panic(fmt.Sprintf("sim: embedded data.yaml is invalid: %v", err))
+		panic(fmt.Sprintf("sim: embedded data is invalid: %v", err))
 	}
 	return d
 }
@@ -71,37 +82,36 @@ type Data struct {
 	Monsters   []MonsterData   `yaml:"monsters"`
 	Events     EventsData      `yaml:"events"`
 	Run        RunData         `yaml:"run"`
-	// Landmarks are the star altars and sealed vaults chunk generation places; Objectives the run's path outward, in order.
-	Landmarks  LandmarkData    `yaml:"landmarks"`
-	Objectives []ObjectiveData `yaml:"objectives"`
-	Spawning   SpawnData       `yaml:"spawning"`
+	// Landmarks are the star altars and sealed vaults chunk generation places.
+	Landmarks LandmarkData `yaml:"landmarks"`
+	Spawning  SpawnData    `yaml:"spawning"`
 	// Hazards are the threats that make standing still a losing plan once a build has formed: the sigils that fall on every player and the linger pressure on a human who stays in one place.
 	Hazards HazardData    `yaml:"hazards"`
 	Pickups PickupData    `yaml:"pickups"`
 	Chunks  ChunkData     `yaml:"chunks"`
-	Tiers   []TierData    `yaml:"tiers"`
 	Bots    BotData       `yaml:"bots"`
 	Loot    loot.Document `yaml:"loot"`
 	Score   ScoreData     `yaml:"score"`
+	// ChapterIDs name the chapters in the order they unlock, each read from sim/chapters/<id>.yaml into Chapters (DESIGN.md, Chapters).
+	ChapterIDs []string `yaml:"chapters,flow"`
+	// Chapters are the chapters ChapterIDs name, in their order: each its own map, roster, timeline, objectives and final boss. A World plays one (Config.Chapter).
+	Chapters []ChapterData `yaml:"-"`
 
 	c *compiled
 }
 
-// ScoreData sets how a run is scored: every whole second survived, up to the run's length, is worth PointsPerSecond, multiplied by the factor of the furthest danger tier reached.
+// ScoreData sets how a run is scored: every whole second survived, up to the run's length, is worth PointsPerSecond, multiplied by the chapter's factor for the furthest danger tier reached (ChapterData.ScoreMultipliers).
 type ScoreData struct {
 	PointsPerSecond int `yaml:"pointsPerSecond"`
-	// TierMultipliers has one factor per danger tier, from tier 0 to world.maxTier, none below the one before.
-	TierMultipliers []float64 `yaml:"tierMultipliers"`
 }
 
-// WorldData sizes the endless map and the camera the spawner places monsters around.
+// WorldData sizes the endless map and the camera the spawner places monsters around. A chapter's danger tiers are rings TierDistance wide around the origin, the last one reaching out for ever.
 type WorldData struct {
 	TickRate     int     `yaml:"tickRate"`
 	ChunkSize    float64 `yaml:"chunkSize"`
 	LoadRadius   int     `yaml:"loadRadius"`
 	KeepRadius   int     `yaml:"keepRadius"`
 	TierDistance float64 `yaml:"tierDistance"`
-	MaxTier      int     `yaml:"maxTier"`
 	CameraWidth  float64 `yaml:"cameraWidth"`
 	CameraHeight float64 `yaml:"cameraHeight"`
 	MaxPlayers   int     `yaml:"maxPlayers"`
@@ -294,8 +304,32 @@ type MonsterData struct {
 	ChargeCooldown float64 `yaml:"chargeCooldown,omitempty"`
 	Wobble         float64 `yaml:"wobble,omitempty"`
 	WobbleSpeed    float64 `yaml:"wobbleSpeed,omitempty"`
-	SplitInto      string  `yaml:"splitInto,omitempty"`
-	SplitCount     int     `yaml:"splitCount,omitempty"`
+	// SplitInto and SplitCount make the monster split into SplitCount monsters of kind SplitInto as it falls or, when SplitAt is set, each time its health first drops to one of SplitAt's shares of its most, in falling order, and not as it falls.
+	SplitInto  string    `yaml:"splitInto,omitempty"`
+	SplitCount int       `yaml:"splitCount,omitempty"`
+	SplitAt    []float64 `yaml:"splitAt,omitempty,flow"`
+	// Summon, when set, makes the monster call monsters to its side as it lives.
+	Summon *SummonData `yaml:"summon,omitempty"`
+}
+
+// SummonData is a monster's summoning: every Every seconds of its life, Count monsters of kind Kind on a ring Radius around it, as a star altar's wave comes, on top of the live cap.
+type SummonData struct {
+	Kind   string  `yaml:"kind"`
+	Count  int     `yaml:"count"`
+	Every  float64 `yaml:"every"`
+	Radius float64 `yaml:"radius"`
+}
+
+type summonDataYAML SummonData
+
+// MarshalYAML writes a summoning on one line.
+func (s SummonData) MarshalYAML() (any, error) {
+	var n yaml.Node
+	if err := n.Encode(summonDataYAML(s)); err != nil {
+		return nil, err
+	}
+	n.Style = yaml.FlowStyle
+	return &n, nil
 }
 
 // Timeline event kinds.
@@ -312,15 +346,13 @@ const (
 	EventArmory = "armory"
 )
 
-// EventsData is the run's timeline of peaks around the human: hordes, elites and bosses, each at a fixed match time, so a run has the same rhythm every time.
+// EventsData tunes the events of a chapter's timeline (ChapterData.Timeline), the peaks around the human: hordes, elites and bosses, each at a fixed match time, so a run has the same rhythm every time.
 type EventsData struct {
 	// WarnSeconds is how long before a boss arrives its warning shows.
 	WarnSeconds float64 `yaml:"warnSeconds"`
 	// RingMargin is how far beyond the human's camera the events' monsters appear (and the final boss).
 	RingMargin float64   `yaml:"ringMargin"`
 	Elite      EliteData `yaml:"elite"`
-	// Timeline lists the events in order of their time.
-	Timeline []TimedEvent `yaml:"timeline"`
 }
 
 // EliteData tunes every elite variant against its monster: its health, size (radius and mass) and damage multipliers, and the loot table it drops on top of its monster's, which should hold a chest.
@@ -353,11 +385,9 @@ func (e TimedEvent) MarshalYAML() (any, error) {
 	return &n, nil
 }
 
-// RunData sets the run's goal: after LengthSeconds of match time every spawn stops and FinalBoss appears near the human; defeating it wins the run.
+// RunData sets the run's goal: after LengthSeconds of match time every spawn stops and the chapter's final boss (ChapterData.FinalBoss) appears near the human; defeating it wins the run.
 type RunData struct {
 	LengthSeconds float64 `yaml:"lengthSeconds"`
-	// FinalBoss is the monster that ends the run. It is not meant for the spawn waves: it grows with the danger tier it appears in but not with match time (its data is its strength at the run's end), always chases the human and never despawns.
-	FinalBoss string `yaml:"finalBoss"`
 	// CountdownSeconds is how long before the final boss the HUD counts down to it, beside the hero's power and starlight and RecommendedPower and RecommendedStarlight, the power (the sum of weapon levels) and the starlight (altars lit) a hero should hold to face it.
 	CountdownSeconds     float64 `yaml:"countdownSeconds"`
 	RecommendedPower     int     `yaml:"recommendedPower"`
@@ -685,15 +715,14 @@ type RangeInt struct {
 	Max int `yaml:"max"`
 }
 
-// DecorationKind is one visual-only decoration kind.
+// DecorationKind is one visual-only decoration kind; how often it comes is each chapter's (ChapterData.Decorations).
 type DecorationKind struct {
 	ID       string  `yaml:"id"`
-	Weight   float64 `yaml:"weight"`
 	ScaleMin float64 `yaml:"scaleMin"`
 	ScaleMax float64 `yaml:"scaleMax"`
 }
 
-// TierData is one danger tier: ground tint, monster scaling, chunk pickups and the spawn document the director plays while the human stands in it.
+// TierData is one danger tier of a chapter: ground tint, monster scaling, chunk pickups and the spawn document the director plays while the human stands in it.
 type TierData struct {
 	Tint        string         `yaml:"tint"`
 	HPScale     float64        `yaml:"hpScale"`
@@ -754,20 +783,19 @@ type compiled struct {
 	monsterIndex map[string]MonsterKind
 	behaviors    []behavior
 	pickupItems  map[string]pickupItem
-	decorWeights []float64
 	names        []string
-	finalKind    MonsterKind
+	// final marks the monster kinds that are some chapter's final boss; chapters are the chapters' lookups, in the order of Data.Chapters.
+	final    []bool
+	chapters []chapterCompiled
 	// vaultGuard is the kind of the sealed vaults' guards.
 	vaultGuard MonsterKind
-	// timeline is Data.Events.Timeline as monster kinds, and schedule its entries in the order they fire: a boss's at its warning, WarnSeconds early.
-	timeline []timedEvent
-	schedule []int
 	// hunterKind is the kind of the linger's hunters.
 	hunterKind MonsterKind
 	// hazardCap is how many sigils the world stores, sized from the curve (compileHazards).
-	hazardCap   int
-	splitKinds  []int
-	tierLocal   [MaxTiers][]MonsterKind
+	hazardCap  int
+	splitKinds []int
+	// summonKinds is the kind each monster summons, -1 for none.
+	summonKinds []int
 	maxMonsterR float64
 	// maxRingMargin is the widest margin any spawn ring adds beyond the camera.
 	maxRingMargin float64
@@ -806,25 +834,7 @@ type pickupItem struct {
 	drop   bool
 }
 
-// ParseData decodes a data document, refusing unknown fields, any version but DataVersion and invalid values.
-func ParseData(b []byte) (*Data, error) {
-	dec := yaml.NewDecoder(bytes.NewReader(b))
-	dec.KnownFields(true)
-	var d Data
-	if err := dec.Decode(&d); err != nil {
-		return nil, fmt.Errorf("sim: data: %w", err)
-	}
-	var extra any
-	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
-		return nil, errors.New("sim: data: keep one YAML document")
-	}
-	if err := d.Validate(); err != nil {
-		return nil, err
-	}
-	return &d, nil
-}
-
-// Encode validates d and writes it as canonical YAML: parsing the output and encoding again gives the same bytes.
+// Encode validates d and writes its sim/data.yaml as canonical YAML, without the chapters (EncodeChapter): parsing the output and encoding again gives the same bytes.
 func (d *Data) Encode() ([]byte, error) {
 	if err := d.Validate(); err != nil {
 		return nil, err
@@ -883,9 +893,6 @@ func (d *Data) compile() (*compiled, error) {
 	if w.LoadRadius < 0 || w.KeepRadius < w.LoadRadius {
 		return nil, errors.New("world.keepRadius must be >= loadRadius >= 0")
 	}
-	if w.MaxTier < 0 || w.MaxTier >= MaxTiers {
-		return nil, fmt.Errorf("world.maxTier must be in [0, %d]", MaxTiers-1)
-	}
 	if w.MaxPlayers < 1 || w.MaxMonsters < 1 || w.MaxPickups < 1 {
 		return nil, errors.New("world capacities must be positive")
 	}
@@ -941,7 +948,7 @@ func (d *Data) compile() (*compiled, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &compiled{monsterIndex: map[string]MonsterKind{}, pickupItems: map[string]pickupItem{}}
+	c := &compiled{monsterIndex: map[string]MonsterKind{}, pickupItems: map[string]pickupItem{}, final: make([]bool, len(d.Monsters))}
 	if err := c.compileEvolutions(d, float64(w.TickRate)); err != nil {
 		return nil, err
 	}
@@ -989,29 +996,33 @@ func (d *Data) compile() (*compiled, error) {
 			c.maxMonsterR = m.Radius
 		}
 	}
-	c.splitKinds = make([]int, len(d.Monsters))
-	for i, m := range d.Monsters {
-		c.splitKinds[i] = -1
-		if m.SplitInto == "" {
-			continue
-		}
-		k, ok := c.monsterIndex[m.SplitInto]
-		if !ok || m.SplitCount < 1 {
-			return nil, fmt.Errorf("monster %s: splitInto needs a known monster and a positive splitCount", m.ID)
-		}
-		if d.Monsters[k].SplitInto != "" {
-			return nil, fmt.Errorf("monster %s: splits into %s, which splits again", m.ID, m.SplitInto)
-		}
-		c.splitKinds[i] = int(k)
+	if err := c.compileSplits(d); err != nil {
+		return nil, err
 	}
-	fk, ok := c.monsterIndex[d.Run.FinalBoss]
-	if !ok || !positive(d.Run.LengthSeconds) {
-		return nil, errors.New("run needs a positive lengthSeconds and a known finalBoss monster")
+	if len(d.ChapterIDs) == 0 || len(d.Chapters) != len(d.ChapterIDs) {
+		return nil, errors.New("chapters must name at least one chapter, each read into Data.Chapters")
 	}
-	if d.Monsters[fk].SplitInto != "" {
-		return nil, errors.New("run.finalBoss must not split")
+	for i, id := range d.ChapterIDs {
+		if d.Chapters[i].ID != id || slices.Index(d.ChapterIDs, id) != i {
+			return nil, fmt.Errorf("chapters[%d]: chapter %q is listed twice or not read from its file (got %q)", i, id, d.Chapters[i].ID)
+		}
+		k, ok := c.monsterIndex[d.Chapters[i].FinalBoss]
+		if !ok {
+			return nil, fmt.Errorf("chapter %s: finalBoss %q is not a monster", id, d.Chapters[i].FinalBoss)
+		}
+		c.final[k] = true
 	}
-	c.finalKind = fk
+	for k, m := range d.Monsters {
+		if c.final[k] && m.SplitInto != "" && len(m.SplitAt) == 0 {
+			return nil, fmt.Errorf("monster %s is a final boss and must not split as it falls (use splitAt)", m.ID)
+		}
+		if sk := c.summonKinds[k]; sk >= 0 && c.final[sk] || c.splitKinds[k] >= 0 && c.final[c.splitKinds[k]] {
+			return nil, fmt.Errorf("monster %s: a final boss is never summoned or split into", m.ID)
+		}
+	}
+	if !positive(d.Run.LengthSeconds) {
+		return nil, errors.New("run needs a positive lengthSeconds")
+	}
 	if d.Run.RecommendedPower < 1 || d.Run.RecommendedPower > d.maxPower() || d.Run.RecommendedStarlight < 0 || !nonNegative(d.Run.CountdownSeconds) {
 		return nil, fmt.Errorf("run: recommendedPower must be in [1, %d], recommendedStarlight and countdownSeconds not negative", d.maxPower())
 	}
@@ -1031,8 +1042,8 @@ func (d *Data) compile() (*compiled, error) {
 	if !nonNegative(s.PaceAfterSeconds) || !positive(s.Pace) {
 		return nil, errors.New("spawning: paceAfterSeconds must not be negative and pace must be positive")
 	}
-	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) || !nonNegative(cl.EvolvedHPScale, cl.EvolvedDamageScale) || cl.MinTier < 0 || cl.MinTier > w.MaxTier || cl.EliteMinTier < 0 || cl.EliteMinTier > w.MaxTier {
-		return nil, errors.New("spawning.climax: need capMax <= climax.capMax <= world.maxMonsters, positive scales, and minTier and eliteMinTier in [0, world.maxTier]")
+	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) || !nonNegative(cl.EvolvedHPScale, cl.EvolvedDamageScale) || cl.MinTier < 0 || cl.EliteMinTier < 0 {
+		return nil, errors.New("spawning.climax: need capMax <= climax.capMax <= world.maxMonsters, positive scales, and minTier and eliteMinTier not negative")
 	}
 	if err := c.compileHazards(d); err != nil {
 		return nil, err
@@ -1099,52 +1110,19 @@ func (d *Data) compile() (*compiled, error) {
 	if len(ch.Kinds) == 0 || !nonNegative(ch.Margin, ch.PickupMargin) || 2*ch.Margin >= w.ChunkSize || 2*ch.PickupMargin >= w.ChunkSize {
 		return nil, errors.New("chunks need decoration kinds and margins below half a chunk")
 	}
+	seenKind := map[string]bool{}
 	for _, k := range ch.Kinds {
-		if k.ID == "" || !positive(k.Weight, k.ScaleMin) || k.ScaleMax < k.ScaleMin {
-			return nil, fmt.Errorf("chunks: decoration %q needs a positive weight and scale range", k.ID)
+		if k.ID == "" || seenKind[k.ID] || !positive(k.ScaleMin) || k.ScaleMax < k.ScaleMin {
+			return nil, fmt.Errorf("chunks: decoration %q needs a positive scale range and an id of its own", k.ID)
 		}
-		c.decorWeights = append(c.decorWeights, k.Weight)
+		seenKind[k.ID] = true
 	}
-	if len(d.Tiers) != w.MaxTier+1 {
-		return nil, fmt.Errorf("tiers must list %d entries (maxTier + 1)", w.MaxTier+1)
-	}
-	for ti := range d.Tiers {
-		t := &d.Tiers[ti]
-		if !positive(t.HPScale, t.DamageScale, t.SpeedScale) {
-			return nil, fmt.Errorf("tier %d: scales must be positive", ti)
+	for i := range d.Chapters {
+		cc, err := c.compileChapter(d, &d.Chapters[i], lib)
+		if err != nil {
+			return nil, fmt.Errorf("chapter %s: %w", d.Chapters[i].ID, err)
 		}
-		if !lib.Has(t.ChunkLoot) {
-			return nil, fmt.Errorf("tier %d: chunk loot table %q does not exist", ti, t.ChunkLoot)
-		}
-		for _, tb := range d.Loot.Tables {
-			if tb.Name == t.ChunkLoot && len(tb.Pity) > 0 {
-				return nil, fmt.Errorf("tier %d: chunk loot table %q must not use pity, chunks regenerate", ti, t.ChunkLoot)
-			}
-		}
-		if len(t.Local) == 0 {
-			return nil, fmt.Errorf("tier %d: local must list monsters", ti)
-		}
-		for _, id := range t.Local {
-			k, ok := c.monsterIndex[id]
-			if !ok || k == c.finalKind {
-				return nil, fmt.Errorf("tier %d: local monster %q does not exist or is the final boss", ti, id)
-			}
-			c.tierLocal[ti] = append(c.tierLocal[ti], k)
-		}
-		if err := spawn.Validate(&t.Spawn); err != nil {
-			return nil, fmt.Errorf("tier %d: %w", ti, err)
-		}
-		if t.Spawn.MaxLive < s.Climax.CapMax {
-			return nil, fmt.Errorf("tier %d: spawn.maxLive must be at least spawning.climax.capMax", ti)
-		}
-		for _, wv := range t.Spawn.Waves {
-			for _, g := range wv.Groups {
-				if k, ok := c.monsterIndex[g.Enemy]; !ok || k == c.finalKind {
-					return nil, fmt.Errorf("tier %d: spawn enemy %q does not exist or is the final boss", ti, g.Enemy)
-				}
-				c.maxRingMargin = max(c.maxRingMargin, g.RingRadius)
-			}
-		}
+		c.chapters = append(c.chapters, cc)
 	}
 	b := d.Bots
 	if b.Target < 0 || b.Target >= w.MaxPlayers || !positive(b.KeepRadius, b.SpawnMin, b.VisionRadius) || b.SpawnMax < b.SpawnMin || !nonNegative(b.ReplaceSeconds, b.InitialSeconds, b.StaggerSeconds, b.PowerJitter, b.ReactionSeconds, b.Noise) || b.PowerJitter >= 1 || b.TierPower < 0 || b.PowerPerWeapon < 1 {
@@ -1180,26 +1158,30 @@ func (d *Data) compile() (*compiled, error) {
 	if len(c.names) < w.MaxPlayers {
 		return nil, fmt.Errorf("bots: names and syllables must give at least %d distinct names", w.MaxPlayers)
 	}
-	sc := d.Score
-	if sc.PointsPerSecond < 1 || len(sc.TierMultipliers) != w.MaxTier+1 {
-		return nil, fmt.Errorf("score: need a positive pointsPerSecond and %d tierMultipliers, one per danger tier", w.MaxTier+1)
-	}
-	for i, m := range sc.TierMultipliers {
-		if !positive(m) || i > 0 && m < sc.TierMultipliers[i-1] {
-			return nil, errors.New("score.tierMultipliers must be positive and never fall from one tier to the next")
-		}
+	if d.Score.PointsPerSecond < 1 {
+		return nil, errors.New("score: need a positive pointsPerSecond")
 	}
 	return c, nil
 }
 
-// RunScore returns a run's score: the whole seconds survived, at most the run's length (Run.LengthSeconds), times Score.PointsPerSecond, times the multiplier of the furthest danger tier reached (clamped to the tiers there are). A clear's time past the run's length, spent on the final boss, adds nothing, so clears differ by the tier they reached.
-func (d *Data) RunScore(survivalTicks int64, furthestTier int) int {
+// RunScore returns the score of a run in chapter ch: the whole seconds survived, at most the run's length (Run.LengthSeconds), times Score.PointsPerSecond, times the chapter's multiplier for the furthest danger tier reached (ChapterData.ScoreMultipliers, clamped to the tiers there are, and ch to the chapters there are). A clear's time past the run's length, spent on the final boss, adds nothing, so clears differ by the tier they reached.
+func (d *Data) RunScore(ch int, survivalTicks int64, furthestTier int) int {
+	mul := d.Chapters[min(max(ch, 0), len(d.Chapters)-1)].ScoreMultipliers
 	secs := min(max(survivalTicks, 0)/int64(d.World.TickRate), int64(d.Run.LengthSeconds))
-	m := d.Score.TierMultipliers[min(max(furthestTier, 0), len(d.Score.TierMultipliers)-1)]
+	m := mul[min(max(furthestTier, 0), len(mul)-1)]
 	return int(math.Round(float64(float64(secs*int64(d.Score.PointsPerSecond)) * m)))
 }
 
-// compileEvents checks the timeline and looks up its monsters.
+// MaxRunScore returns the highest score a run can make in any chapter: the whole run survived in the furthest tier of the chapter that pays the most.
+func (d *Data) MaxRunScore() int {
+	best := 0
+	for ch := range d.Chapters {
+		best = max(best, d.RunScore(ch, int64(d.Run.LengthSeconds)*int64(d.World.TickRate), MaxTiers))
+	}
+	return best
+}
+
+// compileEvents checks the events' shared tuning; each chapter's timeline is compileTimeline's.
 func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 	ev := &d.Events
 	el := &ev.Elite
@@ -1209,14 +1191,21 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 	if !lib.Has(el.Loot) {
 		return fmt.Errorf("events.elite: loot table %q does not exist", el.Loot)
 	}
+	return nil
+}
+
+// compileTimeline checks a chapter's timeline and looks up its monsters into cc.
+func (c *compiled) compileTimeline(d *Data, ch *ChapterData, cc *chapterCompiled) error {
+	ev := &d.Events
+	el := &ev.Elite
 	last := 0.0
-	for i, e := range ev.Timeline {
+	for i, e := range ch.Timeline {
 		if !nonNegative(e.At) || e.At < last {
-			return fmt.Errorf("events.timeline[%d]: at must not be negative and the timeline must be in order", i)
+			return fmt.Errorf("timeline[%d]: at must not be negative and the timeline must be in order", i)
 		}
 		last = e.At
 		if !nonNegative(e.HPScale, e.MassScale) || e.HPScale != 0 && e.Kind != EventBoss || e.MassScale != 0 && e.Kind != EventElite {
-			return fmt.Errorf("events.timeline[%d]: hpScale belongs to a boss and massScale to an elite, neither negative", i)
+			return fmt.Errorf("timeline[%d]: hpScale belongs to a boss and massScale to an elite, neither negative", i)
 		}
 		te := timedEvent{kind: e.Kind, count: e.Count, fire: e.At, hpScale: 1, massScale: 1}
 		if e.HPScale > 0 {
@@ -1227,46 +1216,46 @@ func (c *compiled) compileEvents(d *Data, lib *loot.Library) error {
 		}
 		if e.Kind == EventClimax {
 			if e.Monster != "" || e.Count != 0 {
-				return fmt.Errorf("events.timeline[%d]: a climax names no monster and takes no count", i)
+				return fmt.Errorf("timeline[%d]: a climax names no monster and takes no count", i)
 			}
-			c.timeline = append(c.timeline, te)
-			c.schedule = append(c.schedule, i)
+			cc.timeline = append(cc.timeline, te)
+			cc.schedule = append(cc.schedule, i)
 			continue
 		}
 		if e.Kind == EventArmory {
 			if e.Monster != "" || e.Count < 2 || e.Count > d.Player.MaxWeapons {
-				return fmt.Errorf("events.timeline[%d]: an armory names no monster and takes a count from 2 to player.maxWeapons", i)
+				return fmt.Errorf("timeline[%d]: an armory names no monster and takes a count from 2 to player.maxWeapons", i)
 			}
-			c.timeline = append(c.timeline, te)
-			c.schedule = append(c.schedule, i)
+			cc.timeline = append(cc.timeline, te)
+			cc.schedule = append(cc.schedule, i)
 			continue
 		}
 		k, ok := c.monsterIndex[e.Monster]
-		if !ok || k == c.finalKind {
-			return fmt.Errorf("events.timeline[%d]: monster %q does not exist or is the final boss", i, e.Monster)
+		if !ok || c.final[k] {
+			return fmt.Errorf("timeline[%d]: monster %q does not exist or is a final boss", i, e.Monster)
 		}
 		te.monster = k
 		switch e.Kind {
 		case EventHorde, EventElite:
 			if e.Count < 1 {
-				return fmt.Errorf("events.timeline[%d]: a %s needs a positive count", i, e.Kind)
+				return fmt.Errorf("timeline[%d]: a %s needs a positive count", i, e.Kind)
 			}
 		case EventBoss:
 			if e.Count != 0 || e.At < ev.WarnSeconds {
-				return fmt.Errorf("events.timeline[%d]: a boss takes no count and comes no sooner than warnSeconds", i)
+				return fmt.Errorf("timeline[%d]: a boss takes no count and comes no sooner than events.warnSeconds", i)
 			}
 			te.fire = e.At - ev.WarnSeconds
 		default:
-			return fmt.Errorf("events.timeline[%d]: unknown kind %q (use horde, elite, boss, climax or armory)", i, e.Kind)
+			return fmt.Errorf("timeline[%d]: unknown kind %q (use horde, elite, boss, climax or armory)", i, e.Kind)
 		}
 		if e.Kind == EventElite {
 			c.maxMonsterR = max(c.maxMonsterR, d.Monsters[k].Radius*el.SizeScale)
 		}
-		c.timeline = append(c.timeline, te)
-		c.schedule = append(c.schedule, i)
+		cc.timeline = append(cc.timeline, te)
+		cc.schedule = append(cc.schedule, i)
 	}
 	// A boss fires at its warning, so the order of firing can differ from the timeline's; keep the timeline's among ties.
-	slices.SortStableFunc(c.schedule, func(a, b int) int { return cmp.Compare(c.timeline[a].fire, c.timeline[b].fire) })
+	slices.SortStableFunc(cc.schedule, func(a, b int) int { return cmp.Compare(cc.timeline[a].fire, cc.timeline[b].fire) })
 	return nil
 }
 
@@ -1299,15 +1288,15 @@ func (c *compiled) compileHazards(d *Data) error {
 		return fmt.Errorf("hazards.linger: returnSeconds and trailSeconds must be whole seconds, returnSeconds at least 1 and trailSeconds past it and at most %d", MaxTrail)
 	}
 	hk, ok := c.monsterIndex[l.HunterKind]
-	if !ok || hk == c.finalKind {
-		return fmt.Errorf("hazards.linger: hunterKind %q does not exist or is the final boss", l.HunterKind)
+	if !ok || c.final[hk] {
+		return fmt.Errorf("hazards.linger: hunterKind %q does not exist or is a final boss", l.HunterKind)
 	}
 	c.hunterKind = hk
 	c.maxMonsterR = max(c.maxMonsterR, d.Monsters[hk].Radius*d.Events.Elite.SizeScale)
 	return nil
 }
 
-// compileLandmarks checks the landmarks and the objectives.
+// compileLandmarks checks the landmarks; each chapter's objectives are compileObjectives'.
 func (c *compiled) compileLandmarks(d *Data, lib *loot.Library) error {
 	l := &d.Landmarks
 	if l.CellChunks < 1 || !nonNegative(l.ClearRadius, l.Margin) || 2*l.Margin >= d.World.ChunkSize {
@@ -1325,28 +1314,33 @@ func (c *compiled) compileLandmarks(d *Data, lib *loot.Library) error {
 		return errors.New("landmarks.vault: wakeRadius and hpScale must be positive, and the altar's and vault's weights not negative with a positive sum")
 	}
 	gk, ok := c.monsterIndex[v.Guard]
-	if !ok || gk == c.finalKind {
-		return fmt.Errorf("landmarks.vault: guard %q does not exist or is the final boss", v.Guard)
+	if !ok || c.final[gk] {
+		return fmt.Errorf("landmarks.vault: guard %q does not exist or is a final boss", v.Guard)
 	}
 	c.vaultGuard = gk
 	c.maxMonsterR = max(c.maxMonsterR, d.Monsters[gk].Radius*d.Events.Elite.SizeScale)
 	if !lib.Has(v.Loot) {
 		return fmt.Errorf("landmarks.vault: loot table %q does not exist", v.Loot)
 	}
-	last := 0.0
-	for i, o := range d.Objectives {
+	return nil
+}
+
+// compileObjectives checks a chapter's objectives: in order, each of a known kind, aiming at one of the chapter's tiers, with a reward that exists.
+func compileObjectives(ch *ChapterData, lib *loot.Library) error {
+	last, maxTier := 0.0, ch.MaxTier()
+	for i, o := range ch.Objectives {
 		if !nonNegative(o.At) || o.At < last {
 			return fmt.Errorf("objectives[%d]: at must not be negative and the objectives must be in order", i)
 		}
 		last = o.At
 		switch o.Kind {
 		case ObjectiveReach:
-			if o.Tier < 1 || o.Tier > d.World.MaxTier {
-				return fmt.Errorf("objectives[%d]: reach needs a tier in [1, %d]", i, d.World.MaxTier)
+			if o.Tier < 1 || o.Tier > maxTier {
+				return fmt.Errorf("objectives[%d]: reach needs a tier in [1, %d]", i, maxTier)
 			}
 		case ObjectiveAltar, ObjectiveVault, ObjectiveElite:
-			if o.Tier < 0 || o.Tier > d.World.MaxTier {
-				return fmt.Errorf("objectives[%d]: tier must be in [0, %d]", i, d.World.MaxTier)
+			if o.Tier < 0 || o.Tier > maxTier {
+				return fmt.Errorf("objectives[%d]: tier must be in [0, %d]", i, maxTier)
 			}
 		default:
 			return fmt.Errorf("objectives[%d]: unknown kind %q (use reach, altar, vault or elite)", i, o.Kind)
@@ -1406,29 +1400,6 @@ func (d *Data) StarlightScale(n int) float64 {
 	sl := d.Landmarks.Altar.Starlight
 	return 1 + sl.Step*float64(min(max(n, 0), sl.Max))
 }
-
-// NumAreas is how many areas the world's danger tiers make: the academy courtyard, the enchanted forest and the crystal ruins, from the origin out (the view names and paints them).
-const NumAreas = 3
-
-// areaTiers returns how many danger tiers each area spans: a third of them, rounded up, so the last area may be shorter.
-func (d *Data) areaTiers() int { return max(1, (d.World.MaxTier+3)/NumAreas) }
-
-// AreaOf returns the area, from 0 to NumAreas-1, that danger tier t lies in; tiers outside [0, World.MaxTier] count as the nearest one.
-func (d *Data) AreaOf(t int) int {
-	return min(max(t, 0), d.World.MaxTier) / d.areaTiers()
-}
-
-// AreaStart returns the first danger tier of area a, which may lie beyond World.MaxTier when the world has too few tiers for every area.
-func (d *Data) AreaStart(a int) int { return a * d.areaTiers() }
-
-// AreaTiers returns the first and last danger tiers of the area tier t lies in (AreaOf).
-func (d *Data) AreaTiers(t int) (first, last int) {
-	first = d.AreaStart(d.AreaOf(t))
-	return first, min(first+d.areaTiers()-1, d.World.MaxTier)
-}
-
-// FinalBoss returns the kind of the monster that ends the run (Data.Run.FinalBoss).
-func (d *Data) FinalBoss() MonsterKind { return d.c.finalKind }
 
 // Monster returns the data of a monster kind.
 func (d *Data) Monster(k MonsterKind) *MonsterData { return &d.Monsters[k] }

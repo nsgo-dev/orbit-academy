@@ -42,7 +42,7 @@ func (w *World) cellOf(k ChunkKey) ChunkKey {
 func (w *World) landmarkOfCell(c ChunkKey) (LandmarkState, bool) {
 	ld := &w.data.Landmarks
 	n := int32(ld.CellChunks)
-	h := chunkSeed(w.seed^landmarkSalt, c)
+	h := chunkSeed(w.seed^landmarkSalt^chapterSalt(w.chapter), c)
 	h = mix64(h)
 	k := ChunkKey{X: c.X*n + int32(h%uint64(n)), Y: c.Y*n + int32((h>>16)%uint64(n))}
 	s := w.t.chunkSize
@@ -228,11 +228,15 @@ func (w *World) resetAltar(l *landmark) {
 // altarWave sends a burst of WaveCount monsters of the altar's tier's local kinds at its holder h, evenly spaced on a ring WaveRadius around the altar, turned a little further each burst.
 func (w *World) altarWave(l *landmark, h *player) {
 	ad := &w.data.Landmarks.Altar
-	kinds := w.data.c.tierLocal[l.Tier]
 	base := float64(float64(l.Held)*0.013) + float64(mix64(uint64(uint32(l.Key.X))<<32|uint64(uint32(l.Key.Y)))%628)/100
-	for i := range ad.WaveCount {
-		off, _ := itemOffset(base, i, ad.WaveCount, ad.WaveRadius)
-		if w.spawnMonster(kinds[i%len(kinds)], l.Pos.Add(off), rankNormal, h.ID) {
+	w.ringSpawn(w.cc.tierLocal[l.Tier], l.Pos, base, ad.WaveCount, ad.WaveRadius, h.ID)
+}
+
+// ringSpawn spawns count monsters, of kinds in turn, evenly spaced on a ring of radius around centre starting at angle base, for owner and on top of the live cap: an altar's wave and a boss's summoning.
+func (w *World) ringSpawn(kinds []MonsterKind, centre Vec, base float64, count int, radius float64, owner PlayerID) {
+	for i := range count {
+		off, _ := itemOffset(base, i, count, radius)
+		if w.spawnMonster(kinds[i%len(kinds)], centre.Add(off), rankNormal, owner) {
 			w.monsters[len(w.monsters)-1].extra = true
 		}
 	}
@@ -292,10 +296,10 @@ func (w *World) guardFell(id MonsterID, src *player) {
 
 // objectiveEvent counts something the player did towards the human's current objective: lighting an altar, opening a vault or defeating an elite, in danger tier tier. Only the human's own deeds count, and only for the objective showing.
 func (w *World) objectiveEvent(kind string, tier int, by *player) {
-	if by == nil || by.ID != w.human || w.objNext >= len(w.data.Objectives) {
+	if by == nil || by.ID != w.human || w.objNext >= len(w.ch.Objectives) {
 		return
 	}
-	if o := &w.data.Objectives[w.objNext]; o.Kind == kind && tier >= o.Tier && w.objectiveGiven() {
+	if o := &w.ch.Objectives[w.objNext]; o.Kind == kind && tier >= o.Tier && w.objectiveGiven() {
 		w.completeObjective(by)
 	}
 }
@@ -306,8 +310,8 @@ func (w *World) updateObjectives() {
 	if h == nil {
 		return
 	}
-	for w.objNext < len(w.data.Objectives) && w.objectiveGiven() {
-		o := &w.data.Objectives[w.objNext]
+	for w.objNext < len(w.ch.Objectives) && w.objectiveGiven() {
+		o := &w.ch.Objectives[w.objNext]
 		if o.Kind != ObjectiveReach || h.Tier < o.Tier {
 			return
 		}
@@ -317,7 +321,7 @@ func (w *World) updateObjectives() {
 
 // completeObjective completes the human h's current objective: its reward drops at h's feet and the next objective shows.
 func (w *World) completeObjective(h *player) {
-	o := &w.data.Objectives[w.objNext]
+	o := &w.ch.Objectives[w.objNext]
 	w.emit(Event{Kind: EventObjective, Source: h.ID, Pos: h.Pos, Level: w.objNext})
 	w.dropLoot(o.Reward, h.Pos)
 	w.objNext++
@@ -325,22 +329,21 @@ func (w *World) completeObjective(h *player) {
 
 // objectiveGiven reports whether the current objective is given yet: its At has come.
 func (w *World) objectiveGiven() bool {
-	return w.objNext < len(w.data.Objectives) && w.tick >= int64(math.Round(w.data.Objectives[w.objNext].At*w.t.rate))
+	return w.objNext < len(w.ch.Objectives) && w.tick >= int64(math.Round(w.ch.Objectives[w.objNext].At*w.t.rate))
 }
 
 // objectiveSearch is how far from the human the objective's arrow looks for a landmark or an elite.
 const objectiveSearch = 6000
 
-// Objective returns the human's current objective and where it is: for a reach the nearest point of its danger tier straight out from the origin; for an altar or a vault the nearest of that kind not done yet in its tier or further, in the objective's own area when it has one; for an elite the nearest elite, or else the nearest vault in the area or nearer, whose guard is one. While the objective is not given yet, and once every objective is done, the target is the nearest landmark not done yet in the area the human stands in.
+// Objective returns the human's current objective and where it is: for a reach the nearest point of its danger tier straight out from the origin; for an altar or a vault the nearest of that kind not done yet in its tier or further, in its own tier when it has one; for an elite the nearest elite, or else the nearest vault in its tier or nearer than the human stands, whose guard is one. While the objective is not given yet, and once every objective is done, the target is the nearest landmark not done yet in the tier the human stands in or nearer.
 func (w *World) Objective() ObjectiveState {
-	st := ObjectiveState{Index: w.objNext, Count: len(w.data.Objectives)}
+	st := ObjectiveState{Index: w.objNext, Count: len(w.ch.Objectives)}
 	var pos Vec
 	if p := w.playerByID(w.human); p != nil {
 		pos = p.Pos
 	}
 	explore := func() {
-		lo, hi := w.data.AreaTiers(w.TierAt(pos))
-		if l, ok := w.nearestLandmark(pos, objectiveSearch, 0, lo, hi); ok {
+		if l, ok := w.nearestLandmark(pos, objectiveSearch, 0, 0, w.TierAt(pos)); ok {
 			st.Target, st.HasTarget, st.Landmark = l.Pos, true, l.Kind
 		}
 	}
@@ -348,7 +351,7 @@ func (w *World) Objective() ObjectiveState {
 		explore()
 		return st
 	}
-	o := &w.data.Objectives[w.objNext]
+	o := &w.ch.Objectives[w.objNext]
 	st.Kind, st.Tier, st.At = o.Kind, o.Tier, o.At
 	if !w.objectiveGiven() {
 		st.Waiting = true
@@ -363,9 +366,8 @@ func (w *World) Objective() ObjectiveState {
 		if o.Kind == ObjectiveVault {
 			kind = LandmarkVault
 		}
-		// The nearest in the objective's own area first, so the arrow does not send the hero further out than the objective asks.
-		_, last := w.data.AreaTiers(o.Tier)
-		l, ok := w.nearestLandmark(pos, objectiveSearch, kind, o.Tier, last)
+		// The nearest in the objective's own tier first, so the arrow does not send the hero further out than the objective asks.
+		l, ok := w.nearestLandmark(pos, objectiveSearch, kind, o.Tier, o.Tier)
 		if !ok {
 			l, ok = w.nearestLandmark(pos, objectiveSearch, kind, o.Tier, MaxTiers)
 		}
@@ -385,8 +387,7 @@ func (w *World) Objective() ObjectiveState {
 			}
 		}
 		if !st.HasTarget {
-			_, last := w.data.AreaTiers(max(o.Tier, w.TierAt(pos)))
-			if l, ok := w.nearestLandmark(pos, objectiveSearch, LandmarkVault, o.Tier, last); ok {
+			if l, ok := w.nearestLandmark(pos, objectiveSearch, LandmarkVault, o.Tier, max(o.Tier, w.TierAt(pos))); ok {
 				st.Target, st.HasTarget, st.Landmark = l.Pos, true, l.Kind
 			}
 		}
