@@ -186,12 +186,18 @@ func migrateOnline2(data json.RawMessage) (json.RawMessage, error) {
 	if err := json.Unmarshal(raw, &pending); err != nil {
 		return nil, err
 	}
+	// A null entry, which only hand-edited or damaged storage holds, is no run: it is dropped rather than failing the whole state, name and all.
+	runs := make([]map[string]json.RawMessage, 0, len(pending))
 	for _, p := range pending {
+		if p == nil {
+			continue
+		}
 		if _, ok := p["chapter"]; !ok {
 			p["chapter"] = json.RawMessage(`"courtyard"`)
 		}
+		runs = append(runs, p)
 	}
-	out, err := json.Marshal(pending)
+	out, err := json.Marshal(runs)
 	if err != nil {
 		return nil, err
 	}

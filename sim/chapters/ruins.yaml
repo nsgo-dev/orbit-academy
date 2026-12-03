@@ -4,39 +4,40 @@ ground: ground/ruins.jpg
 decor: ruins
 decorations: {flowers: 2, mushroom: 1, puddle: 2, rock: 4, tree: 1}
 finalBoss: colossus
-scoreMultipliers: [3, 3.5, 4]
-climax: {hpScale: 2.18, damageScale: 1.63}
+scoreMultipliers: [1.8, 1.9, 4]
+climax: {hpScale: 2.9, damageScale: 2}
 timeline:
-  - {at: 60, kind: armory, count: 2}
-  - {at: 120, kind: boss, monster: bigblob}
-  - {at: 140, kind: elite, monster: shroom, count: 1}
-  - {at: 175, kind: horde, monster: blob, count: 18}
-  - {at: 210, kind: elite, monster: blob, count: 2}
-  - {at: 240, kind: boss, monster: phantom, hpScale: 1.5}
-  - {at: 265, kind: horde, monster: jelly, count: 24}
-  - {at: 315, kind: elite, monster: shroom, count: 2, massScale: 3}
-  - {at: 345, kind: boss, monster: bigblob, hpScale: 2.5}
-  - {at: 390, kind: horde, monster: puff, count: 24}
-  - {at: 405, kind: elite, monster: puff, count: 2, massScale: 3}
-  - {at: 450, kind: boss, monster: phantom, hpScale: 4}
+  - {at: 50, kind: armory, count: 2}
+  - {at: 100, kind: boss, monster: bigblob}
+  - {at: 135, kind: horde, monster: blob, count: 16}
+  - {at: 170, kind: elite, monster: shroom, count: 1}
+  - {at: 205, kind: boss, monster: phantom, hpScale: 1.4}
+  - {at: 240, kind: elite, monster: blob, count: 2, massScale: 2}
+  - {at: 275, kind: horde, monster: jelly, count: 22}
+  - {at: 305, kind: boss, monster: bigblob, hpScale: 2.2}
+  - {at: 340, kind: elite, monster: shroom, count: 2, massScale: 3}
+  - {at: 375, kind: horde, monster: puff, count: 24}
+  - {at: 410, kind: boss, monster: phantom, hpScale: 3.2}
+  - {at: 445, kind: elite, monster: blob, count: 3, massScale: 3}
   - {at: 480, kind: climax}
-  - {at: 510, kind: horde, monster: blob, count: 30}
-  - {at: 540, kind: elite, monster: shroom, count: 3, massScale: 4}
-  - {at: 570, kind: horde, monster: jelly, count: 30}
+  - {at: 505, kind: boss, monster: bigblob, hpScale: 4.5}
+  - {at: 535, kind: horde, monster: blob, count: 30}
+  - {at: 565, kind: elite, monster: shroom, count: 3, massScale: 4}
 objectives:
   - {at: 20, kind: altar, reward: o_reward}
-  - {at: 140, kind: vault, reward: o_reward}
-  - {at: 175, kind: reach, tier: 1, reward: o_reward}
-  - {at: 210, kind: elite, reward: o_reward}
-  - {at: 270, kind: altar, tier: 1, reward: o_reward}
-  - {at: 325, kind: reach, tier: 2, reward: o_reward}
-  - {at: 360, kind: vault, tier: 2, reward: o_reward}
-  - {at: 435, kind: altar, tier: 2, reward: o_reward}
-  - {at: 470, kind: vault, tier: 2, reward: o_reward}
+  - {at: 100, kind: reach, tier: 1, reward: o_reward}
+  - {at: 150, kind: vault, tier: 1, reward: o_reward}
+  - {at: 200, kind: elite, tier: 1, reward: o_reward}
+  - {at: 245, kind: altar, tier: 1, reward: o_reward}
+  - {at: 290, kind: reach, tier: 2, reward: o_reward}
+  - {at: 330, kind: vault, tier: 2, reward: o_reward}
+  - {at: 380, kind: elite, tier: 2, reward: o_reward}
+  - {at: 420, kind: altar, tier: 2, reward: o_reward}
+  - {at: 460, kind: vault, tier: 2, reward: o_reward}
 tiers:
   - tint: '#fde3c8'
-    hpScale: 1
-    damageScale: 1
+    hpScale: 1.2
+    damageScale: 1.1
     speedScale: 1
     chunkLoot: chunk2
     local: [blob, shroom, puff]
