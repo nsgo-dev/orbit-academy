@@ -123,7 +123,7 @@ func (g *orbitGame) describeCard(h sim.PlayerState, c sim.OfferCard) offerCard {
 	switch c.Kind {
 	case sim.OfferEvolve:
 		ws := sim.WeaponState{Kind: c.Weapon, Level: sim.MaxLevel, Evolved: true}
-		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.evolvedName(g.data, ws), change: t("offer.evolve"), effect: t("offer.evolve." + g.data.WeaponID(ws)), weapon: &ws}
+		return offerCard{img: g.art.weaponImage(c.Weapon, true), name: g.ui.evolvedName(g.data, ws), change: t("offer.evolve"), effect: t("offer.evolve." + g.data.WeaponID(ws)), weapon: &ws}
 	case sim.OfferWeapon:
 		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.weaponName(g.data, c.Weapon), change: t("offer.new"), effect: t("offer.weapon." + c.Weapon.String())}
 	case sim.OfferLevel:

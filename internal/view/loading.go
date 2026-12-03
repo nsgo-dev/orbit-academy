@@ -27,7 +27,7 @@ const (
 	loadFailed
 )
 
-// coreLoad follows the loading of the title art and of the core images: every student's and monster's atlas, the weapons and the pickups, which a run draws from its first frame. On the web every "asset:" image is fetched the first time it is drawn, about 6 MB for these, so the title fetches its own art first, then the core images, and keeps its start button showing their progress, disabled, until they are in, rather than opening a run of invisible bodies.
+// coreLoad follows the loading of the title art and of the core images: every student's and monster's atlas, the weapons, their evolved forms and the pickups, which a run draws from its first frame. On the web every "asset:" image is fetched the first time it is drawn, about 6 MB for these, so the title fetches its own art first, then the core images, and keeps its start button showing their progress, disabled, until they are in, rather than opening a run of invisible bodies.
 type coreLoad struct {
 	state loadState
 	// pending counts the core images still loading in the current attempt; failed lists the ones that did not load.
@@ -149,6 +149,11 @@ var loadKiB = map[string]int{
 	"sprites/weapons/star.png":     28,
 	"sprites/weapons/yoyo.png":     56,
 	"sprites/weapons/zap.png":      31,
+	"sprites/weapons/comet.png":    36,
+	"sprites/weapons/tide.png":     57,
+	"sprites/weapons/vortex.png":   71,
+	"sprites/weapons/meteor.png":   63,
+	"sprites/weapons/tempest.png":  38,
 	"sprites/pickups/box.png":      43,
 	"sprites/pickups/candy.png":    26,
 	"sprites/pickups/haste.png":    35,
@@ -179,7 +184,7 @@ func (a *art) titleImages() []core.ImageSource {
 	return []core.ImageSource{a.title.src, a.mote.src}
 }
 
-// coreImages returns the images a run draws from its first frame, each once, the weapons first: the star blade is also the title logo's.
+// coreImages returns the images a run draws from its first frame, each once, the weapons and their evolved forms first: the star blade is also the title logo's.
 func (a *art) coreImages() []core.ImageSource {
 	var out []core.ImageSource
 	seen := map[string]bool{}
@@ -190,6 +195,10 @@ func (a *art) coreImages() []core.ImageSource {
 		}
 	}
 	for _, w := range a.weapons {
+		add(w.src)
+	}
+	// The evolved forms show from the first offer that leads to one, which may come early, and the other students may hold them.
+	for _, w := range a.evolved {
 		add(w.src)
 	}
 	for _, set := range [...]map[string]*animated{a.chars, a.monsters} {

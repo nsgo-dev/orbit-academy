@@ -814,7 +814,7 @@ func (g *orbitGame) drawItem(d *core.Drawing, p projection, it sim.ItemState, al
 	vx, vy := p.toView(x, y)
 	z := float32(p.zoom)
 	look := weaponArt[it.Kind]
-	img := g.art.weapons[it.Kind]
+	img := g.art.weaponImage(it.Kind, it.Evolved)
 	size := float32(it.Radius*look.size) * z
 	if it.Evolved {
 		// An evolved weapon's items glow gold under their own light.
@@ -837,7 +837,7 @@ func (g *orbitGame) drawRegrowing(d *core.Drawing, p projection, it sim.ItemStat
 	vx, vy := p.toView(x, y)
 	k := float32(it.Regrow)
 	look := weaponArt[it.Kind]
-	img := g.art.weapons[it.Kind]
+	img := g.art.weaponImage(it.Kind, it.Evolved)
 	size := float32(it.Radius*look.size) * float32(p.zoom) * (0.45 + 0.55*k)
 	w := size
 	if img.h > img.w {

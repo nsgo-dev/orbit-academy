@@ -130,3 +130,22 @@ func evolvedShots(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 		shoot(t, app, g, dev, "evolved_"+e.ID)
 	}
 }
+
+// TestEvolvedWeaponsHaveTheirOwnArt checks that every evolution has its own picture, named by its id, which weaponImage gives an evolved weapon of its kind in the world, on the offer's cards and in the build tiles, and that a weapon not evolved keeps its kind's.
+func TestEvolvedWeaponsHaveTheirOwnArt(t *testing.T) {
+	_, g := startGame(t, desktopDev)
+	for k := range sim.NumWeaponKinds {
+		base := g.art.weapons[k]
+		if got := g.art.weaponImage(k, false); got.src.URI != base.src.URI {
+			t.Errorf("%s not evolved draws %q, want its own %q", k, got.src.URI, base.src.URI)
+		}
+		e, ok := g.data.Evolution(k)
+		if !ok {
+			continue
+		}
+		want := "asset:sprites/weapons/" + e.ID + ".png"
+		if got := g.art.weaponImage(k, true); got.src.URI != want || got.w == 0 || got.h == 0 {
+			t.Errorf("%s evolved draws %q (%vx%v), want %q", k, got.src.URI, got.w, got.h, want)
+		}
+	}
+}
