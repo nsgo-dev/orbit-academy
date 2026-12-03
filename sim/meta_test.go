@@ -259,8 +259,8 @@ func TestBotsPlayBySameRules(t *testing.T) {
 			if p.Meta != hp.Meta {
 				t.Errorf("a bot has upgrades %+v, the human %+v", p.Meta, hp.Meta)
 			}
-			if k, _ := d.Signature(p.Skin); !slices.ContainsFunc(p.Weapons, func(s WeaponState) bool { return s.Kind == k }) {
-				t.Errorf("a %s bot holds %v, want its weapon %v among them", p.Skin, p.Weapons, k)
+			if k, _ := d.Signature(p.Skin); !slices.ContainsFunc(p.Weapons[:p.NumWeapons], func(s WeaponState) bool { return s.Kind == k }) {
+				t.Errorf("a %s bot holds %v, want its weapon %v among them", p.Skin, p.Weapons[:p.NumWeapons], k)
 			}
 			if p.mods != w.playerMods(p.Skin, hp.Meta) {
 				t.Errorf("a %s bot plays with %+v", p.Skin, p.mods)
