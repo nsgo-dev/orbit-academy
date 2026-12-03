@@ -1212,12 +1212,30 @@ func TestBalanceMaxedBuildMustRoam(t *testing.T) {
 	}
 }
 
-// TestBalanceLastMinutesStayTense plays the moving fighter through whole runs and checks that the climax, the last two minutes, is the hardest stretch: more damage a minute than in minutes 5 to 7, most runs brought low, some but not most falling, and a crowd on screen.
+// TestBalanceLastMinutesStayTense plays the moving fighter through whole runs and checks that the climax, the last two minutes, is the hardest stretch: more damage a minute than in minutes 5 to 7, most runs brought low, some but not most falling, and a crowd on screen. The last chapter's climax is the hardest of all: more runs fall in the ruins' than in the courtyard's.
 func TestBalanceLastMinutesStayTense(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
 	eachChapter(t, testLastMinutesStayTense)
+	last := len(DefaultData().Chapters) - 1
+	first, final := climaxFalls(t, 0), climaxFalls(t, last)
+	t.Logf("%d of %d runs fall in the courtyard's climax, %d in the ruins'", first, fightSeeds, final)
+	if final <= first {
+		t.Errorf("%d of %d runs fall in the ruins' climax, %d in the courtyard's; want more in the ruins'", final, fightSeeds, first)
+	}
+}
+
+// climaxFalls counts the moving fighter's runs in chapter ch that fall in the climax.
+func climaxFalls(t *testing.T, ch int) int {
+	length := DefaultData().Run.LengthSeconds
+	n := 0
+	for _, st := range fightRuns(t, ch) {
+		if !st.alive && st.seconds >= climaxStart && st.seconds < length {
+			n++
+		}
+	}
+	return n
 }
 
 func testLastMinutesStayTense(t *testing.T, ch int) {

@@ -37,8 +37,8 @@ objectives:
   - {at: 475, kind: vault, tier: 2, reward: o_reward}
 tiers:
   - tint: '#dcf0c0'
-    hpScale: 1.1
-    damageScale: 1.05
+    hpScale: 1.05
+    damageScale: 1.02
     speedScale: 1
     chunkLoot: chunk1
     local: [jelly, puff]
