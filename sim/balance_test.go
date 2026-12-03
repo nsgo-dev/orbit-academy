@@ -726,6 +726,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	if mean[2] < mean[1]+2 {
 		t.Errorf("power stops growing after minute 6: mean %.1f at minute 6, %.1f at minute 8; want at least 2 more", mean[1], mean[2])
 	}
+	// arm64: 1.50 evolved at minute 8, students 0.098 of the damage; amd64: 1.61 and 0.072.
 	// The evolutions carry the build on past minute 6 (the base power above counts an evolved weapon as MaxLevel): by minute 8 the runs alive hold one to three evolved weapons on average, not none and not every weapon.
 	if evolvedMean[2] < 1 || evolvedMean[2] > 3 {
 		t.Errorf("%.2f weapons evolved on average at minute 8, want 1 to 3", evolvedMean[2])
@@ -745,7 +746,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	}
 }
 
-// TestBalanceEndgameWithoutEvolutions plays the moving fighter's whole runs with the evolve card held back past the run's end, so no weapon evolves, and checks that the endgame, tuned for builds that evolve (DESIGN.md, Evolutions), stays within reach of a run that never does: at least MEASURED_MET of 48 such runs meet the final boss and at most MEASURED_FELL fall in the climax.
+// TestBalanceEndgameWithoutEvolutions plays the moving fighter's whole runs with the evolve card held back past the run's end, so no weapon evolves, and checks that the endgame, tuned for builds that evolve (DESIGN.md, Evolutions), stays within reach of a run that never does: at least half of such runs meet the final boss, as at most 10 in 24 may fall in the climax as the fighter's band allows (TestBalanceLastMinutesStayTense). The climax and the linger grow with the evolutions a hero holds, so a run that never evolves meets them as it did before the evolutions.
 func TestBalanceEndgameWithoutEvolutions(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
@@ -770,6 +771,13 @@ func TestBalanceEndgameWithoutEvolutions(t *testing.T) {
 		}
 	}
 	t.Logf("without evolutions, %d of %d runs meet the final boss, %d fall in the climax; damage a minute %.1f in minutes 5 to 7, %.1f in the climax", met, seeds, fell, hurtRate(runs, 5, 7), hurtRate(runs, 8, 10))
+	// arm64: 31 meet it and 10 fall in the climax; amd64: 30 and 12 (before the evolutions, arm64: 33 and 8).
+	if met < seeds/2 {
+		t.Errorf("without evolutions only %d of %d runs meet the final boss, want at least %d", met, seeds, seeds/2)
+	}
+	if fell > seeds*10/24 {
+		t.Errorf("without evolutions %d of %d runs fall in the climax, want at most %d", fell, seeds, seeds*10/24)
+	}
 }
 
 // evolvedBy counts the runs that made at least n evolutions by second at.
@@ -804,7 +812,7 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 		}
 	}
 	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", seeds, early, first, alive[0], second, alive[1], len(firsts), median(firsts))
-	// MEASURED_ARRIVE
+	// With the evolutions (data version 3), the linger and the climax growing with them, arm64: 0 early, 29 of the 41 alive by 6:30 (27 wanted), 27 of 38 twice by 8:30 (19 wanted); amd64: 0, 28 of 41 (27) and 23 of 41 (20).
 	// No run evolves before 4:00 by rule, not by tuning: the evolve card waits for pickups.offers.evolveSeconds (TestOffersSurfaceEvolutions), so early is only logged.
 	// A run that ended before 6:30 or 8:30 has no chance to evolve by then, so those bands count the runs that live to them.
 	if first < alive[0]*16/24 {
@@ -861,7 +869,7 @@ func TestBalanceObjectives(t *testing.T) {
 	if won <= seeds/2 {
 		t.Errorf("only %d of %d runs following the objectives beat the final boss, want most", won, seeds)
 	}
-	// With the evolutions and the colossus at 24500 health and 17 damage, arm64: 83 in the ruins, 77 meet it and 54 beat it (49 to 61 pass); amd64: 75, 73 and 54 (49 to 58). The colossus's damage moves both architectures alike where its health barely moved amd64's (60 wins at 23500 and 24500, 58 at 25500, while arm64 went from 59 to 50); kept in the courtyard, 6 of 32 win on arm64 and 5 on amd64.
+	// With the evolutions, the climax growing with them and the colossus at 23000 health and 16 damage, arm64: 83 in the ruins, 78 meet it and 56 beat it (49 to 62 pass); amd64: 76, 77 and 60 (49 to 61). Kept in the courtyard, 6 of 32 win on arm64 and 8 on amd64.
 	if won > met*4/5 {
 		t.Errorf("%d of the %d runs following the objectives that met the final boss beat it, want at most four in five", won, met)
 	}
@@ -1169,7 +1177,7 @@ func TestBalanceLastMinutesStayTense(t *testing.T) {
 	crowd /= float64(max(lasted9, 1))
 	mid, late := hurtRate(runs, 5, 7), hurtRate(runs, 8, 10)
 	t.Logf("damage a minute: %.1f in minutes 5 to 7, %.1f in the climax; %d of %d runs fall below 60%% of their health in the climax, %d fall in it; %.1f monsters near in minute 9", mid, late, low, seeds, fell, crowd)
-	// With the evolutions and the climax's hpScale 1.15 and damageScale 1.35, arm64: 48.4 and 101.0 a minute (2.09 times), 27 of 48 below 60%, 9 fall, 104 near; amd64: 59.3 and 110.2 (1.86 times), 26, 8 and 95.
+	// With the evolutions and the climax's scales 1 and 1 raised by 0.06 and 0.15 for each evolved weapon, arm64: 52.4 and 105.0 a minute (2.0 times), 30 of 48 below 60%, 8 fall, 100 near; amd64: 40.2 and 120.0 (2.99 times), 33, 14 and 105.
 	if late < 1.5*mid || late < 15 {
 		t.Errorf("the climax deals %.1f damage a minute, minutes 5 to 7 %.1f; want at least 1.5 times as much and at least 15", late, mid)
 	}
