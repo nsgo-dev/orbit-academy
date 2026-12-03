@@ -2,21 +2,31 @@ package sim
 
 import (
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/game/pkg/random"
 )
 
-// botSpec draws a bot's name, skin, tint, personality and a weapon set worth about power levels from the bot stream, evolving at most maxEvolved of its weapons.
+// botSpec draws a bot's name, skin, tint, personality and a weapon set worth about power levels from the bot stream, evolving at most maxEvolved of its weapons. The bot plays by the rules the human does: its skin is never the human's, it starts its set with its character's weapon, plays with its character's trait (by its skin) and gets the human's upgrades (MetaBonus).
 func (w *World) botSpec(pos Vec, power, maxEvolved int) PlayerSpec {
 	b := &w.data.Bots
 	r := w.botRand
+	var meta MetaBonus
+	skins := b.Skins
+	if h := w.playerByID(w.human); h != nil {
+		meta = h.Meta
+		if i := slices.Index(skins, h.Skin); i >= 0 && len(skins) > 1 {
+			skins = slices.Delete(slices.Clone(skins), i, i+1)
+		}
+	}
 	spec := PlayerSpec{
 		Name:        w.freeName(),
-		Skin:        b.Skins[r.Intn(len(b.Skins))],
+		Skin:        skins[r.Intn(len(skins))],
 		Tint:        r.Intn(b.Tints),
 		Bot:         true,
 		Personality: r.Intn(len(b.Personalities)),
 		Pos:         pos,
+		Meta:        meta,
 	}
 	maxW := min(int(NumWeaponKinds), w.data.Player.MaxWeapons)
 	evolved := EvolvedLevel - MaxLevel
@@ -27,6 +37,11 @@ func (w *World) botSpec(pos Vec, power, maxEvolved int) PlayerSpec {
 		kinds[i] = WeaponKind(i)
 	}
 	random.Shuffle(r, kinds[:])
+	// The character's own weapon leads the set, as the human's does.
+	if sig, ok := w.data.Signature(spec.Skin); ok {
+		i := slices.Index(kinds[:], sig)
+		kinds[0], kinds[i] = kinds[i], kinds[0]
+	}
 	var set [MaxWeapons]WeaponState
 	for i := 0; i < n; i++ {
 		set[i] = WeaponState{Kind: kinds[i], Level: 1}

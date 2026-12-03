@@ -21,9 +21,12 @@ func (w *World) grantWeapon(p *player, k WeaponKind, level int) int {
 }
 
 // setLevel changes a weapon's level and lays out its items again; new items appear without a trail.
-// stats returns what p's weapon in slot does now, with p's boosts.
+// stats returns what p's weapon in slot does now, with p's boosts and its Might (Data.PlayerStats).
 func (w *World) stats(p *player, slot int) WeaponLevel {
-	return w.data.Stats(p.Weapons[slot], p.Boosts)
+	lv := w.data.Stats(p.Weapons[slot], p.Boosts)
+	lv.Damage *= p.mods.damage
+	lv.ZapDamage *= p.mods.damage
+	return lv
 }
 
 func (w *World) setLevel(p *player, slot, level int) {

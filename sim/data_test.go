@@ -76,7 +76,7 @@ func parseEdited(t *testing.T, name, file, old, new string) error {
 }
 
 func TestDataRefusesUnknownFields(t *testing.T) {
-	if _, err := ParseData([]byte("version: 4\nsurprise: 3\n")); err == nil {
+	if _, err := ParseData([]byte("version: 5\nsurprise: 3\n")); err == nil {
 		t.Error("top level: unknown field accepted")
 	}
 	for name, c := range map[string][3]string{
@@ -87,6 +87,8 @@ func TestDataRefusesUnknownFields(t *testing.T) {
 		"chapter":        {"courtyard", "id: courtyard\n", "id: courtyard\nsurprise: 3\n"},
 		"chapter climax": {"forest", "climax: {", "climax: {capMax: 3, "},
 		"spawn":          {"ruins", "      maxLive: 180\n", "      maxLive: 180\n      extra: 1\n"},
+		"trait":          {"", "      altarScale: 0.75\n", "      altarScale: 0.75\n      luck: 2\n"},
+		"upgrade":        {"", "    - id: vitality\n", "    - id: vitality\n      refund: true\n"},
 	} {
 		if err := parseEdited(t, name, c[0], c[1], c[2]); err == nil {
 			t.Errorf("%s: unknown field accepted", name)
@@ -97,14 +99,14 @@ func TestDataRefusesUnknownFields(t *testing.T) {
 func TestDataRefusesBadValues(t *testing.T) {
 	// Each case replaces its first string with its second, once, in the file the key names after a slash (a chapter's id), or else in sim/data.yaml.
 	cases := map[string][2]string{
-		"version":                  {"version: 4\n", "version: 3\n"},
+		"version":                  {"version: 5\n", "version: 3\n"},
 		"weapon order":             {"  - id: star\n", "  - id: comet\n"},
 		"count":                    {"{count: 2, damage: 11,", "{count: 9, damage: 11,"},
 		"behavior":                 {"behavior: hop", "behavior: teleport"},
 		"loot item":                {"        - item: magnet\n", "        - item: rocket\n"},
 		"cap":                      {"capMax: 140", "capMax: 900"},
 		"start weapon":             {"startWeapon: star", "startWeapon: sword"},
-		"second doc":               {"version: 4\n", "version: 4\n"},
+		"second doc":               {"version: 5\n", "version: 5\n"},
 		"chunk pity":               {"    - name: chunk0\n", "    - name: chunk0\n      pity:\n        - name: x\n          item: candy\n          guaranteeAt: 3\n"},
 		"split twice":              {"splitInto: blob", "splitInto: bigblob"},
 		"split at rises":           {"splitAt: [0.75, 0.5, 0.25]", "splitAt: [0.5, 0.75]"},
@@ -136,7 +138,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"twice a chapter":          {"chapters: [courtyard, forest, ruins]", "chapters: [courtyard, forest, courtyard]"},
 		"no chapter":               {"chapters: [courtyard, forest, ruins]", "chapters: []"},
 		"points":                   {"pointsPerSecond: 10", "pointsPerSecond: 0"},
-		"chapter version/forest":   {"version: 4\n", "version: 3\n"},
+		"chapter version/forest":   {"version: 5\n", "version: 3\n"},
 		"chapter id/forest":        {"id: forest\n", "id: woods\n"},
 		"ground/forest":            {"ground: ground/forest.jpg\n", "ground: ''\n"},
 		"decoration/courtyard":     {"decorations: {flowers: 5,", "decorations: {cactus: 5,"},
@@ -167,6 +169,24 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"objective reward/ruins":   {"kind: altar, reward: o_reward}", "kind: altar, reward: o_none}"},
 		"tier scale/forest":        {"    hpScale: 1.7\n", "    hpScale: 0\n"},
 		"tier loot/ruins":          {"    chunkLoot: chunk2\n", "    chunkLoot: chunk9\n"},
+		"clear starlight/forest":   {"clearStarlight: 30\n", "clearStarlight: -1\n"},
+		"character weapon":         {"  - skin: frog\n    weapon: bubble\n", "  - skin: frog\n    weapon: sword\n"},
+		"character weapon twice":   {"  - skin: frog\n    weapon: bubble\n", "  - skin: frog\n    weapon: star\n"},
+		"character twice":          {"  - skin: frog\n", "  - skin: hero\n"},
+		"first character costs":    {"      altarScale: 0.75\n    cost: 0\n", "      altarScale: 0.75\n    cost: 10\n"},
+		"character free":           {"    cost: 100\n", "    cost: 0\n"},
+		"bot skin no character":    {"skins: [frog, bear, cat, bunny]", "skins: [frog, bear, cat, fox]"},
+		"trait scale":              {"      dashScale: 0.75\n", "      dashScale: 3\n"},
+		"trait speed":              {"      speed: 0.08\n", "      speed: -0.6\n"},
+		"earn per":                 {"    survivalSeconds: 20\n", "    survivalSeconds: 0\n"},
+		"earn negative":            {"    altar: 3\n", "    altar: -3\n"},
+		"upgrade kind":             {"      kind: maxHP\n", "      kind: luck\n"},
+		"upgrade kind twice":       {"      kind: speed\n", "      kind: maxHP\n"},
+		"upgrade id twice":         {"    - id: swiftness\n", "    - id: vitality\n"},
+		"upgrade cost":             {"      costs: [20, 40, 70]\n", "      costs: [20, 0, 70]\n"},
+		"upgrade no ranks":         {"      costs: [20, 40, 70]\n", "      costs: []\n"},
+		"upgrade step":             {"      kind: damage\n      step: 0.05\n", "      kind: damage\n      step: 0\n"},
+		"head start ranks":         {"      costs: [80, 160]\n", "      costs: [80, 160, 320]\n"},
 	}
 	for name, c := range cases {
 		file := ""
@@ -174,7 +194,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 			file = name[i+1:]
 		}
 		if name == "second doc" {
-			if _, err := ParseData(append(EmbeddedData(), "---\nversion: 4\n"...)); err == nil {
+			if _, err := ParseData(append(EmbeddedData(), "---\nversion: 5\n"...)); err == nil {
 				t.Errorf("%s: invalid data accepted", name)
 			}
 			continue

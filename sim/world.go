@@ -37,9 +37,11 @@ type PlayerSpec struct {
 	Boosts Boosts
 	// Passives are the passive item stacks the player starts with, each kept to its most.
 	Passives Passives
+	// Meta is what the player's permanent upgrades add to it (Data.MetaBonus); the bots the world keeps get the human's.
+	Meta MetaBonus
 }
 
-// HumanSpec returns the spec of the human hero: at the origin with the starter weapon.
+// HumanSpec returns the spec of the human hero with no upgrades, at the origin with its character's weapon: the first character's loadout with nothing bought (Data.LoadoutSpec), as tests and tools start a run.
 func HumanSpec(name string) PlayerSpec {
 	return PlayerSpec{Name: name, Skin: "hero", Personality: -1}
 }
@@ -77,6 +79,8 @@ type player struct {
 	rt         [MaxWeapons]weaponRuntime
 	localTicks int
 	removed    bool
+	// mods are what the player's character and upgrades change in its rules (playerMods).
+	mods mods
 	// sigilNext is the tick the player's next volley of sigils falls on, 0 until the bombardment first reaches it.
 	sigilNext int64
 	// The evolved patterns' state (evolve.go): each pattern belongs to one weapon kind, so a player has at most one of each.
@@ -236,7 +240,6 @@ type tuned struct {
 	cellPlayer     float32
 	cellPickup     float32
 	cellItem       float32
-	collectRadius  float64
 	ticksPerMinute float64
 	// The hazards' times in ticks, and anchorPull the share of the way the linger's anchor drifts towards the human each tick.
 	sigilWarn   int64
@@ -322,7 +325,6 @@ func New(cfg Config) (*World, error) {
 		cellPlayer:     512,
 		cellPickup:     64,
 		cellItem:       64,
-		collectRadius:  d.Player.PickupRadius + d.Pickups.Radius,
 		ticksPerMinute: 60 * rate,
 		sigilWarn:      int64(ticks(d.Hazards.Sigils.WarnSeconds)),
 		lingerStart:    int64(ticks(d.Hazards.Linger.StartSeconds)),
@@ -463,7 +465,9 @@ func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
 		InvulnTicks: w.t.invuln,
 		SpawnTick:   w.tick,
 		Tier:        w.TierAt(spec.Pos),
+		Meta:        spec.Meta,
 	}}
+	p.mods = w.playerMods(spec.Skin, spec.Meta)
 	p.FurthestTier = p.Tier
 	p.localTicks = w.t.localInterval
 	for k := range p.Boosts {
@@ -472,10 +476,14 @@ func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
 	for k := range p.Passives {
 		p.Passives[k] = min(max(spec.Passives[k], 0), d.Pickups.Passives.Passive(PassiveKind(k)).Max)
 	}
-	p.MaxHP = w.maxHP(p.Passives)
+	p.MaxHP = w.maxHP(&p)
 	p.HP = p.MaxHP
 	if len(spec.Weapons) == 0 {
-		k, _ := WeaponKindByID(d.Player.StartWeapon)
+		// A character starts with its own weapon, anyone else with the starter weapon.
+		k, ok := d.Signature(spec.Skin)
+		if !ok {
+			k, _ = WeaponKindByID(d.Player.StartWeapon)
+		}
 		w.grantWeapon(&p, k, d.Player.StartLevel)
 	}
 	for _, ws := range spec.Weapons {
@@ -692,7 +700,7 @@ func (w *World) movePlayers(inputs []PlayerInput) {
 			p.DashTicks--
 			continue
 		}
-		speed := d.Speed * (1 + w.data.PassiveTotal(PassiveSwift, p.Passives[PassiveSwift]))
+		speed := w.speed(p)
 		target := m.Scale(speed)
 		rate := d.Accel
 		if m.LenSq() == 0 || p.Vel.LenSq() > speed*speed {
@@ -706,6 +714,11 @@ func (w *World) movePlayers(inputs []PlayerInput) {
 	}
 }
 
+// speed returns how fast p walks: player.speed raised by its swift passive, its character's trait and its upgrades, each a share of it.
+func (w *World) speed(p *player) float64 {
+	return w.data.Player.Speed * (1 + w.data.PassiveTotal(PassiveSwift, p.Passives[PassiveSwift]) + p.mods.speed)
+}
+
 // startDash starts p's dash along move, or the way p faces when move is zero, and its cooldown.
 func (w *World) startDash(p *player, move Vec) {
 	dir := move.Normalize()
@@ -715,8 +728,8 @@ func (w *World) startDash(p *player, move Vec) {
 	if dir.LenSq() == 0 {
 		dir = Vec{0, 1}
 	}
-	dash, cooldown := w.data.DashTicks()
-	p.DashTicks, p.DashCooldown, p.DashDir = dash, dash+cooldown, dir
+	dash, _ := w.data.DashTicks()
+	p.DashTicks, p.DashCooldown, p.DashDir = dash, dash+p.mods.dashCooldown, dir
 	w.emit(Event{Kind: EventDash, Source: p.ID, Pos: p.Pos})
 }
 

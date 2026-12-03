@@ -115,7 +115,7 @@ func TestAltarHoldGivesAnOffer(t *testing.T) {
 		}
 	}
 	lit := 0
-	for n := 0; n < w.altarTicks()+5 && lit == 0; n++ {
+	for n := 0; n < w.altarTicks(0)+5 && lit == 0; n++ {
 		w.playerByID(p.ID).Pos = l.Pos
 		w.Step(nil)
 		lit = countEvents(w, EventLandmark, func(e Event) bool { return e.Phase == LandmarkDone && e.Source == p.ID })
@@ -133,7 +133,7 @@ func TestAltarHoldGivesAnOffer(t *testing.T) {
 	// A lit altar stays lit: standing in it again gives nothing, and so does coming back after its chunk was gone.
 	w.unloadLandmark(l.Key)
 	w.loadLandmark(l.Key)
-	steps(w, w.altarTicks()+5)
+	steps(w, w.altarTicks(0)+5)
 	if st, _ = w.LandmarkOf(l.Key); st.Phase != LandmarkDone || w.playerByID(p.ID).NumOffers != 1 {
 		t.Fatalf("the lit altar is %+v and the player holds %d offers", st, w.playerByID(p.ID).NumOffers)
 	}
@@ -263,7 +263,7 @@ func TestObjectivesWalkARun(t *testing.T) {
 		pickups := len(w.pickups)
 		hero().Pos = o.Target
 		completed := 0
-		for n := 0; n < w.altarTicks()+120 && completed == 0; n++ {
+		for n := 0; n < w.altarTicks(0)+120 && completed == 0; n++ {
 			// Strike down any elite that woke for the hero, such as a vault's guard.
 			for i := range w.monsters {
 				if m := &w.monsters[i]; m.alive && m.Elite {
@@ -312,7 +312,7 @@ func TestObjectiveCountsOnlyTheHumansDeeds(t *testing.T) {
 	h := addAt(t, w, Vec{}, false)
 	l := findLandmark(t, w, LandmarkAltar)
 	addAt(t, w, l.Pos, true)
-	steps(w, w.altarTicks()+5)
+	steps(w, w.altarTicks(0)+5)
 	if st, _ := w.LandmarkOf(l.Key); st.Phase != LandmarkDone {
 		t.Fatalf("the bot did not light the altar: %+v", st)
 	}

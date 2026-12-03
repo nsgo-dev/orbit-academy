@@ -373,6 +373,14 @@ func (w *World) killMonster(mi int, src *player) {
 	pos, kind, boss, elite, id, owner, tier := m.Pos, m.Kind, m.Boss, m.Elite, m.ID, m.Owner, m.Tier
 	if src != nil {
 		src.Kills++
+		// A human's timeline bosses and elites earn starlight at the run's end; the final boss is the clear's, and a hunter the linger sent earns nothing.
+		switch {
+		case src.Bot:
+		case boss && kind != w.cc.finalKind:
+			src.BossKills++
+		case elite && !m.hunter:
+			src.EliteKills++
+		}
 	}
 	ev := Event{Kind: EventKill, Target: MonsterRef(id), Pos: pos, Monster: kind, Boss: boss, Elite: elite}
 	if src != nil {
