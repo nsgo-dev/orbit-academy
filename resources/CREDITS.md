@@ -50,6 +50,36 @@ Background: transparent. References: ref.png. Kept still: work/static/keep/zap.p
 
 > A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a storm crystal: a sharp elongated double-pointed crystal of bright electric cyan and white, with small crackling lightning arcs wrapping around it, a thin gold band around its middle. Vertical, compact, readable at small size. 
 
+#### `resources/sprites/weapons/comet.png`
+
+The evolved form of `star` (Comet Blade). Background: transparent. Quality: high, size 1024x1024. References: the in-repository weapon it evolves from, `resources/sprites/weapons/star.png` (the evolved forms were added after the first pass, so each takes its base weapon as its style and shape reference instead of ref.png). Post-processing as above. The first take kept the base blade's cyan and read as the same blade at icon size, so the prompt asks for gold and white; this is the second take.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a comet blade, the evolved form of the crystal blade in the reference: a broad floating crystal sword blade of radiant white and pale gold crystal, its tip crowned by a large bright gold four-pointed star, a wide sweeping comet tail of cyan and white light trailing back from the star along both sides of the blade, an ornate gold winged cross-guard with a large cyan gem, no hand. Drawn pointing diagonally up-right, seen from above. Same outline weight and rendering as the reference weapon, clearly a grander, different object than it: gold and white where the reference is cyan. Readable at small size.
+
+#### `resources/sprites/weapons/tide.png`
+
+The evolved form of `bubble` (Tidal Orb). Background: transparent. Quality: high, size 1024x1024. References: the in-repository weapon it evolves from, `resources/sprites/weapons/bubble.png` (the evolved forms were added after the first pass, so each takes its base weapon as its style and shape reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a tidal orb, the evolved form of the arcane orb in the reference: a glowing sphere of swirling deep teal and aqua sea water with a white-foam wave curling around inside it, held by three thin gold armillary rings set with small white pearls, a few water droplets circling it. Round, symmetrical. Same outline weight and rendering as the reference weapon, clearly a grander, different object than it. Readable at small size.
+
+#### `resources/sprites/weapons/vortex.png`
+
+The evolved form of `yoyo` (Gravity Wheel). Background: transparent. Quality: high, size 1024x1024. References: the in-repository weapon it evolves from, `resources/sprites/weapons/yoyo.png` (the evolved forms were added after the first pass, so each takes its base weapon as its style and shape reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a gravity wheel, the evolved form of the golden chakram in the reference: a heavier round gold wheel with six curved hooked blades swept in a spiral like a pinwheel, its centre a deep violet and navy swirling vortex with a bright white core, faint violet spiral glow between the blades, seen flat from directly above. Circular, symmetrical. Same outline weight and rendering as the reference weapon, clearly a grander, different object than it. Readable at small size.
+
+#### `resources/sprites/weapons/meteor.png`
+
+The evolved form of `lolly` (Meteor Tome). Background: transparent. Quality: high, size 1024x1024. References: the in-repository weapon it evolves from, `resources/sprites/weapons/lolly.png` (the evolved forms were added after the first pass, so each takes its base weapon as its style and shape reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a meteor tome, the evolved form of the floating grimoire in the reference: an open magic spellbook with a deep navy cover, heavier ornate gold corner fittings and clasps and a gold star emblem, a blazing orange-gold meteor with a short fiery tail bursting up out of its open pages, small embers and gold sparkles around it. Seen from slightly above, three-quarter view. The pages show only abstract glowing swirls, no writing. Same outline weight and rendering as the reference weapon, clearly a grander, different object than it. Readable at small size.
+
+#### `resources/sprites/weapons/tempest.png`
+
+The evolved form of `zap` (Tempest Crystal). Background: transparent. Quality: high, size 1024x1024. References: the in-repository weapon it evolves from, `resources/sprites/weapons/zap.png` (the evolved forms were added after the first pass, so each takes its base weapon as its style and shape reference instead of ref.png). Post-processing as above.
+
+> A single isolated object, centered, fully visible with margin, on a fully transparent background. Nothing else in the image. Subject: a tempest crystal, the evolved form of the storm crystal in the reference: a tall central double-pointed crystal of electric violet-blue and white flanked by two smaller crystal shards, a ring of dark navy storm cloud wrapped around its middle with a gold band, thick bright white-cyan lightning bolts crackling around it. Vertical, compact. Same outline weight and rendering as the reference weapon, clearly a grander, different object than it. Readable at small size.
+
 #### `resources/sprites/pickups/candy.png`
 
 Background: transparent. References: ref.png. Kept still: work/static/keep/candy.png.
