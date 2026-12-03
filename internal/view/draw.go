@@ -174,7 +174,7 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	// Flat decorations lie on the ground under everything.
 	for i := range v.ChunkCount() {
 		c := v.ChunkAt(i)
-		area := areaOf(c.Tier)
+		area := g.data.AreaOf(c.Tier)
 		hidden := g.hiddenLandmarks(&c)
 		for j, dec := range c.DecorationList() {
 			id := g.data.Chunks.Kinds[dec.Kind].ID
@@ -531,7 +531,7 @@ func (g *orbitGame) hiddenLandmarks(c *sim.ChunkState) uint32 {
 // drawDecor draws one upright decoration standing on its position.
 func (g *orbitGame) drawDecor(d *core.Drawing, p projection, tier int, dec sim.Decoration) {
 	id := g.data.Chunks.Kinds[dec.Kind].ID
-	img := g.art.decor[id][areaOf(tier)]
+	img := g.art.decor[id][g.data.AreaOf(tier)]
 	h := float32(float64(decorKinds[id].height)*dec.Scale) * float32(p.zoom)
 	w := h * img.w / img.h
 	x, y := p.toView(dec.Pos.X, dec.Pos.Y)

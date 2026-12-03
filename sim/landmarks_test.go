@@ -40,7 +40,7 @@ func TestLandmarksAreDeterministic(t *testing.T) {
 	}
 	same := 0
 	var kinds [3]int
-	var areas [3]int
+	var areas [NumAreas]int
 	cells := map[ChunkKey]bool{}
 	for i := range la {
 		if la[i] != lb[i] {
@@ -59,8 +59,7 @@ func TestLandmarksAreDeterministic(t *testing.T) {
 			cells[cell] = true
 		}
 		kinds[l.Kind]++
-		first, _ := d.AreaTiers(l.Tier)
-		areas[first/2]++
+		areas[d.AreaOf(l.Tier)]++
 		for _, o := range lc {
 			if o.Pos == l.Pos {
 				same++

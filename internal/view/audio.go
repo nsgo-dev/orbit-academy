@@ -120,7 +120,7 @@ func newSounds(cx *core.Scope, proj *project.File) *sounds {
 	return s
 }
 
-// loadEffects loads every effect under cx. A sound that fails to load is logged and stays silent; the game plays on without it. The title loads them after the core images, which a run cannot start without (loadCore).
+// loadEffects loads every effect under cx. A sound that fails to load is logged and stays silent; the game plays on without it. The title loads them after its asset sets, which a run cannot start without (loadRest).
 func (s *sounds) loadEffects(cx *core.Scope) {
 	for i := range numSfx {
 		spec := effectSpecs[i]

@@ -135,3 +135,31 @@ func TestDataLookups(t *testing.T) {
 		t.Fatal("too few bot names")
 	}
 }
+
+// TestAreaOf checks the one mapping from danger tiers to areas: the default world's six tiers make three areas of two, every world's tiers fill the areas in order without a gap, and AreaTiers agrees with AreaOf and AreaStart.
+func TestAreaOf(t *testing.T) {
+	d := DefaultData()
+	for tier, want := range []int{0, 0, 1, 1, 2, 2} {
+		if got := d.AreaOf(tier); got != want {
+			t.Errorf("tier %d lies in area %d, want %d", tier, got, want)
+		}
+	}
+	if d.AreaOf(-1) != 0 || d.AreaOf(d.World.MaxTier+3) != NumAreas-1 {
+		t.Error("tiers outside the world do not count as the nearest one")
+	}
+	for maxTier := range MaxTiers {
+		w := d
+		w.World.MaxTier = maxTier
+		last := 0
+		for tier := 0; tier <= maxTier; tier++ {
+			a := w.AreaOf(tier)
+			if a < last || a > last+1 || a >= NumAreas {
+				t.Fatalf("maxTier %d: tier %d lies in area %d after area %d", maxTier, tier, a, last)
+			}
+			if first, end := w.AreaTiers(tier); first != w.AreaStart(a) || first > tier || end < tier || w.AreaOf(first) != a || w.AreaOf(end) != a {
+				t.Fatalf("maxTier %d: tier %d spans [%d, %d] in area %d, which starts at %d", maxTier, tier, first, end, a, w.AreaStart(a))
+			}
+			last = a
+		}
+	}
+}

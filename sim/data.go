@@ -1407,12 +1407,24 @@ func (d *Data) StarlightScale(n int) float64 {
 	return 1 + sl.Step*float64(min(max(n, 0), sl.Max))
 }
 
-// AreaTiers returns the first and last danger tiers of the area tier t lies in: the world's tiers make three areas, the academy courtyard, the enchanted forest and the crystal ruins, each a third of them (the view names and paints them).
+// NumAreas is how many areas the world's danger tiers make: the academy courtyard, the enchanted forest and the crystal ruins, from the origin out (the view names and paints them).
+const NumAreas = 3
+
+// areaTiers returns how many danger tiers each area spans: a third of them, rounded up, so the last area may be shorter.
+func (d *Data) areaTiers() int { return max(1, (d.World.MaxTier+3)/NumAreas) }
+
+// AreaOf returns the area, from 0 to NumAreas-1, that danger tier t lies in; tiers outside [0, World.MaxTier] count as the nearest one.
+func (d *Data) AreaOf(t int) int {
+	return min(max(t, 0), d.World.MaxTier) / d.areaTiers()
+}
+
+// AreaStart returns the first danger tier of area a, which may lie beyond World.MaxTier when the world has too few tiers for every area.
+func (d *Data) AreaStart(a int) int { return a * d.areaTiers() }
+
+// AreaTiers returns the first and last danger tiers of the area tier t lies in (AreaOf).
 func (d *Data) AreaTiers(t int) (first, last int) {
-	n := d.World.MaxTier + 1
-	per := max(1, (n+2)/3)
-	first = min(t, d.World.MaxTier) / per * per
-	return first, min(first+per-1, d.World.MaxTier)
+	first = d.AreaStart(d.AreaOf(t))
+	return first, min(first+d.areaTiers()-1, d.World.MaxTier)
 }
 
 // FinalBoss returns the kind of the monster that ends the run (Data.Run.FinalBoss).

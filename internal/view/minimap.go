@@ -264,7 +264,7 @@ func (g *orbitGame) drawMinimap(d *core.Drawing, p projection, h sim.PlayerState
 			continue
 		}
 		col, lw := colorMapTier, 1.25*u
-		if areaOf(k) != areaOf(k-1) {
+		if g.data.AreaOf(k) != g.data.AreaOf(k-1) {
 			col, lw = colorMapArea, 2*u
 		}
 		d.SetStrokeColor(col).SetLineWidth(lw).BeginPath().Ellipse(ox, oy, float32(r*scale), float32(r*scale)).Stroke()

@@ -13,7 +13,6 @@ import (
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/l10n"
-	"github.com/nsgo-dev/game/pkg/mcp"
 	"github.com/nsgo-dev/game/pkg/project"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
@@ -119,7 +118,7 @@ type orbitGame struct {
 	project *project.File
 	data    *sim.Data
 	art     *art
-	core    coreLoad
+	load    titleLoad
 	ui      *screens
 	store   *profileStore
 	prof    profile
@@ -245,9 +244,7 @@ func root(cx *core.Scope, opts gameOptions, ready func(*orbitGame)) core.Node {
 			Style:   core.Style{Color: core.RGB(0xf87171), FontSize: 14, Padding: core.All(16)},
 		}
 	}
-	if _, err := mcp.Attach(cx, mcp.Config{Loop: g.loop}); err != nil {
-		panic(err)
-	}
+	attachMCP(cx, g)
 	// Back (Escape on a keyboard, Android's back button and gesture, the browser's back) pauses a run and leaves the menus; on the title it is the platform's, which closes the app. Escape is not bound to the pause action as well, or one press would pause and go back at once.
 	cx.OnBackPressWith(g.systemBack, core.BackOptions{Takes: g.takesBack})
 	if ready != nil {
@@ -332,7 +329,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	}
 	g.applySettings()
 	g.showTitle()
-	g.loadCore()
+	g.loadTitle()
 	// The game follows the system's or the browser's language as it changes, until the player chooses one.
 	cx.Effect(func() {
 		_ = cx.Env().Locale()
@@ -1046,7 +1043,7 @@ func (g *orbitGame) followHero(sec float64) {
 
 // areaText names a danger tier's area and the tier, counted from 1: "魔法森林 · 危险 3".
 func (g *orbitGame) areaText(tier int) string {
-	return g.ui.t("hud.area", l10n.Param("area", g.ui.areaName(tier)), l10n.Param("tier", tier+1))
+	return g.ui.t("hud.area", l10n.Param("area", g.ui.areaName(g.data, tier)), l10n.Param("tier", tier+1))
 }
 
 // finishRun records the run and shows the result.

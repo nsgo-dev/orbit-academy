@@ -1,9 +1,7 @@
 package view
 
 import (
-	"io/fs"
-	"path"
-	"strings"
+	"slices"
 	"testing"
 	"time"
 
@@ -12,16 +10,19 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
-// TestStartWaitsForTheCoreImages starts where no image loads: the start button offers to try again and starts no run; once the images load, trying again enables it and it starts a run. While they load the button is disabled.
-func TestStartWaitsForTheCoreImages(t *testing.T) {
+// TestStartWaitsForTheSharedSet starts where no image loads: the start button offers to try again and starts no run, and the world set does not start; once the images load, trying again enables it and it starts a run. While they load the button is disabled.
+func TestStartWaitsForTheSharedSet(t *testing.T) {
 	files := projectFS(t)
 	app, g := startGame(t, desktopDev, func(a *nsgotest.App) { a.ImageSizes = nil })
 	start := button(g.ui.title, "start")
-	if g.core.state != loadFailed || start.Text != g.ui.t("title.retry") || start.Disabled {
-		t.Fatalf("with no images the core load is %v and the start button reads %q, disabled %v", g.core.state, start.Text, start.Disabled)
+	if g.load.shared.state != loadFailed || start.Text != g.ui.t("title.retry") || start.Disabled {
+		t.Fatalf("with no images the shared set is %v and the start button reads %q, disabled %v", g.load.shared.state, start.Text, start.Disabled)
 	}
-	if len(g.core.failed) != len(g.art.coreImages()) {
-		t.Errorf("%d failed images listed, want %d", len(g.core.failed), len(g.art.coreImages()))
+	if len(g.load.shared.failed) != len(g.load.shared.images) {
+		t.Errorf("%d failed images listed, want %d", len(g.load.shared.failed), len(g.load.shared.images))
+	}
+	if g.load.world.state != loadIdle {
+		t.Errorf("the world set is %v while the shared set failed", g.load.world.state)
 	}
 	app.Key("enter")
 	app.Advance(stepTime)
@@ -42,8 +43,8 @@ func TestStartWaitsForTheCoreImages(t *testing.T) {
 		t.Errorf("while loading the start button reads %q, disabled %v", pendingText, pendingDisabled)
 	}
 	waitBaked(t, app, g)
-	if g.core.state != loadReady || start.Text != g.ui.t("title.start") || start.Disabled {
-		t.Fatalf("after the images loaded the core load is %v and the start button reads %q, disabled %v", g.core.state, start.Text, start.Disabled)
+	if g.load.shared.state != loadReady || g.load.world.state != loadReady || start.Text != g.ui.t("title.start") || start.Disabled {
+		t.Fatalf("after the images loaded the shared set is %v, the world %v, and the start button reads %q, disabled %v", g.load.shared.state, g.load.world.state, start.Text, start.Disabled)
 	}
 	tap(t, app, g.ui.title, "start")
 	if g.run == nil || g.screen != screenPlay {
@@ -58,8 +59,8 @@ func TestTitleArtIsNotRequired(t *testing.T) {
 		imagesLoad(t, files)(a)
 		delete(a.ImageSizes, "asset:ui/title.jpg")
 	})
-	if g.core.state != loadReady || g.core.titleIn || !g.core.bladeIn {
-		t.Fatalf("without the title art the core load is %v, title in %v, blade in %v", g.core.state, g.core.titleIn, g.core.bladeIn)
+	if g.load.shared.state != loadReady || g.load.titleIn || !g.load.bladeIn {
+		t.Fatalf("without the title art the shared set is %v, title in %v, blade in %v", g.load.shared.state, g.load.titleIn, g.load.bladeIn)
 	}
 	if g.titleFade() != 0 {
 		t.Error("the title fades in art that did not load")
@@ -73,11 +74,11 @@ func TestTitleArtIsNotRequired(t *testing.T) {
 	}
 }
 
-// TestStartShowsProgress checks that while the core images load the start button reads the share of their bytes loaded and names itself to screen readers as a progress bar, and that it is a button again once they are in.
+// TestStartShowsProgress checks that while the shared set loads the start button reads the share of its bytes loaded and names itself to screen readers as a progress bar, and that it is a button again once they are in.
 func TestStartShowsProgress(t *testing.T) {
 	app, g := startGame(t, phone)
 	app.Post(func() {
-		g.core.state, g.core.done, g.core.total = loadPending, 420, 1000
+		g.load.shared.state, g.load.shared.done, g.load.shared.total = loadPending, 420, 1000
 		g.fillStart()
 	})
 	app.Settle()
@@ -91,7 +92,7 @@ func TestStartShowsProgress(t *testing.T) {
 	}
 	// Everything answered but one image: the button does not claim 100%.
 	app.Post(func() {
-		g.core.done = 999
+		g.load.shared.done = 999
 		g.fillStart()
 	})
 	app.Settle()
@@ -99,7 +100,7 @@ func TestStartShowsProgress(t *testing.T) {
 		t.Errorf("one image short the button shows %d%%", g.percent())
 	}
 	app.Post(func() {
-		g.core.state, g.core.done, g.core.readyAt = loadReady, 1000, g.clock
+		g.load.shared.state, g.load.shared.done, g.load.shared.readyAt = loadReady, 1000, g.clock
 		g.fillStart()
 	})
 	app.Settle()
@@ -109,41 +110,19 @@ func TestStartShowsProgress(t *testing.T) {
 	}
 }
 
-// TestLoadWeightsMatchFiles checks that loadKiB lists every image the title loads, at its file's size.
-func TestLoadWeightsMatchFiles(t *testing.T) {
-	files := projectFS(t)
-	_, g := startGame(t, desktopDev)
-	for _, src := range append(g.art.titleImages(), g.art.coreImages()...) {
-		p := strings.TrimPrefix(src.URI, "asset:")
-		info, err := fs.Stat(files, path.Join("resources", p))
-		if err != nil {
-			t.Error(err)
-			continue
-		}
-		kib, ok := loadKiB[p]
-		want := int((info.Size() + 512) / 1024)
-		switch {
-		case !ok:
-			t.Errorf("loadKiB does not list %s, %d KiB", p, want)
-		case kib < want*3/4 || kib > want*5/4:
-			t.Errorf("loadKiB lists %s at %d KiB; the file is %d KiB", p, kib, want)
-		}
-	}
-}
-
-// TestRenderScreensWhileLoading renders the title while it loads, into .game/shots for review with TestRenderScreens's: the art's stand-in at 0% and at half way, the art in while the core images load, and the start button's highlight the moment they are in, on every device.
+// TestRenderScreensWhileLoading renders the title while it loads, into .game/shots for review with TestRenderScreens's: the art's stand-in at 0% and at half way, the art in while the shared set loads, the start button's highlight the moment it is in, and a start pressed before the world set is in waiting for it, on every device and on a phone held upright.
 func TestRenderScreensWhileLoading(t *testing.T) {
-	for _, dev := range devices {
+	for _, dev := range append(slices.Clone(devices), upright) {
 		t.Run(dev.name, func(t *testing.T) {
 			app, g := startGame(t, dev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
 			app.Advance(700 * time.Millisecond)
 			set := func(titleIn, bladeIn bool, progress float64) {
 				app.Post(func() {
-					g.core.startedAt = g.clock - 10*time.Second
-					g.core.titleIn, g.core.bladeIn = titleIn, bladeIn
-					g.core.titleAt, g.core.bladeAt = g.clock-time.Second, g.clock-time.Second
-					g.core.state, g.core.total = loadPending, 1000
-					g.core.done = int(progress * 1000)
+					g.load.startedAt = g.clock - 10*time.Second
+					g.load.titleIn, g.load.bladeIn = titleIn, bladeIn
+					g.load.titleAt, g.load.bladeAt = g.clock-time.Second, g.clock-time.Second
+					g.load.shared.state, g.load.shared.total = loadPending, 1000
+					g.load.shared.done = int(progress * 1000)
 					g.fillStart()
 				})
 				app.Settle()
@@ -154,14 +133,23 @@ func TestRenderScreensWhileLoading(t *testing.T) {
 			shoot(t, app, g, dev, "loading_half")
 			set(true, true, 0.72)
 			shoot(t, app, g, dev, "loading_art")
-			// The core images in a moment ago: the start button's highlight, a quarter of the way through.
+			// The shared set in a moment ago: the start button's highlight, a quarter of the way through.
 			app.Post(func() {
-				g.core.state, g.core.done = loadReady, g.core.total
-				g.core.readyAt = g.clock - readyGlow/4
+				g.load.shared.state, g.load.shared.done = loadReady, g.load.shared.total
+				g.load.shared.readyAt = g.clock - readyGlow/4
 				g.fillStart()
 			})
 			app.Settle()
 			shoot(t, app, g, dev, "loading_ready")
+			// A start pressed with the world set a third of the way in: the button waits on it.
+			app.Post(func() {
+				g.load.world.state, g.load.world.total = loadPending, 1000
+				g.load.world.done = 330
+				g.load.waitWorld = true
+				g.fillStart()
+			})
+			app.Settle()
+			shoot(t, app, g, dev, "loading_world")
 		})
 	}
 }

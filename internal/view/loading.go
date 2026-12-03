@@ -8,7 +8,9 @@ import (
 	"image/jpeg"
 	"io/fs"
 	"log"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,37 +20,78 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// loadState is how far the images a run cannot start without have loaded.
+// loadState is how far an asset set has loaded.
 type loadState uint8
 
 const (
-	loadPending loadState = iota
+	// loadIdle is a set that has not started loading, or has been released.
+	loadIdle loadState = iota
+	loadPending
 	loadReady
 	loadFailed
 )
 
-// coreLoad follows the loading of the title art and of the core images: every student's and monster's atlas, the weapons and the pickups, which a run draws from its first frame. On the web every "asset:" image is fetched the first time it is drawn, about 6 MB for these, so the title fetches its own art first, then the core images, and keeps its start button showing their progress, disabled, until they are in, rather than opening a run of invisible bodies.
-type coreLoad struct {
-	state loadState
-	// pending counts the core images still loading in the current attempt; failed lists the ones that did not load.
+// assetSet is images that load, stay and are released together. On the web every "asset:" image is fetched the first time it is drawn, so the game loads a set before it draws from it rather than show bodies, decorations and ground popping in. The images the platform loads are kept from its caches' eviction (Scope.KeepImage) while the set is loaded; the ground textures are read and decoded by the game itself (ground).
+type assetSet struct {
+	name string
+	// lead load first, alone, and may fail without failing the set: the title's own images, so its art has the whole connection. images and grounds load after them, and the set is ready once every one has loaded; grounds are the areas whose ground textures the set holds.
+	lead, images []core.ImageSource
+	grounds      []int
+	state        loadState
+	// pending counts the files still loading in the current attempt; failed lists the required ones that did not load.
 	pending int
 	failed  []string
-	// attempt numbers the attempts, so an answer from an earlier one is ignored.
+	// attempt numbers the attempts, so an answer from an earlier one, or one from before a release, is ignored.
 	attempt int
-	// done and total weigh the images answered so far in this attempt and all of them, in KiB (loadKiB), for the start button's progress.
+	// done and total weigh the set's files loaded so far and all of them, in KiB (loadKiB), for the start button's progress.
 	done, total int
-	// startedAt is when the first attempt began on the view clock. titleIn and bladeIn are whether the title art and the star blade's sprite have loaded, and titleAt and bladeAt when; readyAt is when the core images came in. They time the fades from the stand-ins to the art and the start button's highlight.
+	// readyAt is when the set came in, on the view clock.
+	readyAt time.Duration
+	// in is every file of the set, by its "asset:" URI, that has loaded, so another attempt loads only the rest; keeps release their pins.
+	in    map[string]bool
+	keeps []func()
+	// loaded, when not nil, is told of each file that answers, whether it loaded; finished, when not nil, of the end of each attempt.
+	loaded   func(src core.ImageSource, ok bool)
+	finished func()
+}
+
+// uris returns the "asset:" URI of every file in the set, in the order they load.
+func (s *assetSet) uris(gr *ground) []string {
+	var out []string
+	for _, src := range append(slices.Clone(s.lead), s.images...) {
+		out = append(out, src.URI)
+	}
+	for _, a := range s.grounds {
+		out = append(out, gr.asset[a].URI)
+	}
+	return out
+}
+
+// progress returns how much of the set has loaded, from 0 to 1.
+func (s *assetSet) progress() float64 {
+	if s.total == 0 {
+		return 1
+	}
+	return min(1, float64(s.done)/float64(s.total))
+}
+
+// titleLoad follows the loading of the title's asset sets: shared, which the title waits for before its start button starts a run, and world, which it loads behind the title once shared is in. On the web the title fetches its own art first, then the rest of shared, about 2 MB, and keeps its start button showing their progress, disabled, until they are in, rather than opening a run of invisible students. A start pressed before world is in waits for it, the button showing its progress, and starts the run once it is.
+type titleLoad struct {
+	// shared holds what the title and every run draw: the title art, the students, the weapons, the pickups and the effects. world holds what a run's map draws: the monsters, the decorations, the landmarks and the ground textures.
+	shared, world assetSet
+	// waitWorld is whether a start was pressed before world was in: the run starts once it is.
+	waitWorld bool
+	// startedAt is when the first attempt began on the view clock. titleIn and bladeIn are whether the title art and the star blade's sprite have loaded, and titleAt and bladeAt when. They time the fades from the stand-ins to the art and the start button's highlight.
 	startedAt        time.Duration
 	titleIn, bladeIn bool
 	titleAt, bladeAt time.Duration
-	readyAt          time.Duration
 	// styled is whether the start button draws its progress (styleStart).
 	styled bool
-	// restStarted is whether what the title does not wait for has started loading (loadRest).
-	restStarted bool
+	// portraitBaked and restStarted are whether the portrait's fade and what the title does not wait for have started (loadRest).
+	portraitBaked, restStarted bool
 }
 
-// Loading fades: the title art and the blade sprites fade in over artFade from their stand-ins, and the start button glows for readyGlow once the core images are in. What comes in within instantLoad of the title's first frame, as from a disk or a warm cache, shows at once without either.
+// Loading fades: the title art and the blade sprites fade in over artFade from their stand-ins, and the start button glows for readyGlow once the shared asset set is in. What comes in within instantLoad of the title's first frame, as from a disk or a warm cache, shows at once without either.
 const (
 	artFade     = 600 * time.Millisecond
 	readyGlow   = 900 * time.Millisecond
@@ -130,200 +173,377 @@ func boxBlur(img *image.RGBA, r int, horizontal bool) {
 	}
 }
 
-// loadKiB is the size in KiB of each image the title loads, by its path under resources/, so the start button's progress follows the bytes: the platform reports only whether an image has loaded, and the core images range from 2 KiB to 1.3 MiB. TestLoadWeightsMatchFiles checks them against the files.
+// loadKiB is the size in KiB of each file an asset set loads, by its path under resources/, so the start button's progress follows the bytes: the platform reports only whether an image has loaded, and the files range from 2 KiB to 1.3 MiB. TestLoadWeightsMatchFiles checks them against the files.
 var loadKiB = map[string]int{
-	"ui/title.jpg":                 442,
-	"sprites/fx/mote.png":          2,
-	"sprites/chars/hero.png":       250,
-	"sprites/chars/bot_bear.png":   184,
-	"sprites/chars/bot_bunny.png":  132,
-	"sprites/chars/bot_cat.png":    143,
-	"sprites/chars/bot_frog.png":   157,
-	"sprites/monsters/bigblob.png": 1316,
-	"sprites/monsters/blob.png":    527,
-	"sprites/monsters/jelly.png":   687,
-	"sprites/monsters/puff.png":    649,
-	"sprites/monsters/shroom.png":  872,
-	"sprites/weapons/bubble.png":   47,
-	"sprites/weapons/lolly.png":    54,
-	"sprites/weapons/star.png":     28,
-	"sprites/weapons/yoyo.png":     56,
-	"sprites/weapons/zap.png":      31,
-	"sprites/pickups/box.png":      43,
-	"sprites/pickups/candy.png":    26,
-	"sprites/pickups/haste.png":    35,
-	"sprites/pickups/heart.png":    34,
-	"sprites/pickups/magnet.png":   33,
-	"sprites/pickups/might.png":    28,
-	"sprites/pickups/multi.png":    29,
-	"sprites/pickups/vigor.png":    33,
-	"sprites/pickups/swift.png":    33,
-	"sprites/pickups/guard.png":    36,
-	"sprites/pickups/regen.png":    24,
-	"sprites/pickups/reach.png":    29,
+	"ui/title.jpg":                         442,
+	"sprites/fx/mote.png":                  2,
+	"sprites/fx/spark.png":                 3,
+	"sprites/fx/ring.png":                  14,
+	"sprites/chars/hero.png":               250,
+	"sprites/chars/bot_bear.png":           184,
+	"sprites/chars/bot_bunny.png":          132,
+	"sprites/chars/bot_cat.png":            143,
+	"sprites/chars/bot_frog.png":           157,
+	"sprites/monsters/bigblob.png":         1316,
+	"sprites/monsters/blob.png":            527,
+	"sprites/monsters/jelly.png":           687,
+	"sprites/monsters/puff.png":            649,
+	"sprites/monsters/shroom.png":          872,
+	"sprites/weapons/bubble.png":           47,
+	"sprites/weapons/lolly.png":            54,
+	"sprites/weapons/star.png":             28,
+	"sprites/weapons/yoyo.png":             56,
+	"sprites/weapons/zap.png":              31,
+	"sprites/pickups/box.png":              43,
+	"sprites/pickups/candy.png":            26,
+	"sprites/pickups/haste.png":            35,
+	"sprites/pickups/heart.png":            34,
+	"sprites/pickups/magnet.png":           33,
+	"sprites/pickups/might.png":            28,
+	"sprites/pickups/multi.png":            29,
+	"sprites/pickups/vigor.png":            33,
+	"sprites/pickups/swift.png":            33,
+	"sprites/pickups/guard.png":            36,
+	"sprites/pickups/regen.png":            24,
+	"sprites/pickups/reach.png":            29,
+	"sprites/landmarks/altar.png":          159,
+	"sprites/landmarks/vault.png":          211,
+	"sprites/landmarks/vault_open.png":     199,
+	"sprites/decor/flowers_courtyard.png":  213,
+	"sprites/decor/flowers_forest.png":     133,
+	"sprites/decor/flowers_ruins.png":      135,
+	"sprites/decor/mushroom_courtyard.png": 47,
+	"sprites/decor/mushroom_forest.png":    196,
+	"sprites/decor/mushroom_ruins.png":     98,
+	"sprites/decor/puddle_courtyard.png":   198,
+	"sprites/decor/puddle_forest.png":      142,
+	"sprites/decor/puddle_ruins.png":       190,
+	"sprites/decor/rock_courtyard.png":     217,
+	"sprites/decor/rock_forest.png":        182,
+	"sprites/decor/rock_ruins.png":         171,
+	"sprites/decor/tree_courtyard.png":     184,
+	"sprites/decor/tree_forest.png":        183,
+	"sprites/decor/tree_ruins.png":         155,
+	"ground/courtyard.jpg":                 42,
+	"ground/forest.jpg":                    50,
+	"ground/ruins.jpg":                     44,
 }
 
-// defaultLoadKiB weighs an image loadKiB does not list, about the size of a weapon or pickup.
+// defaultLoadKiB weighs a file loadKiB does not list, about the size of a weapon or pickup.
 const defaultLoadKiB = 48
 
-// loadWeight returns the weight of src in the start button's progress.
-func loadWeight(src core.ImageSource) int {
-	if kib, ok := loadKiB[strings.TrimPrefix(src.URI, "asset:")]; ok {
+// loadWeight returns the weight of the file at uri in the start button's progress.
+func loadWeight(uri string) int {
+	if kib, ok := loadKiB[strings.TrimPrefix(uri, "asset:")]; ok {
 		return kib
 	}
 	return defaultLoadKiB
 }
 
-// titleImages returns the images the title draws itself, which load before the core images: its art and the glow of the logo's blades.
-func (a *art) titleImages() []core.ImageSource {
-	return []core.ImageSource{a.title.src, a.mote.src}
-}
-
-// coreImages returns the images a run draws from its first frame, each once, the weapons first: the star blade is also the title logo's.
-func (a *art) coreImages() []core.ImageSource {
-	var out []core.ImageSource
-	seen := map[string]bool{}
+// sharedSet returns the asset set the title waits for: its own art and the glow of the logo's blades first, then what every run draws from its first frame, the weapons first (the star blade is also the title logo's), the students, the pickups and the effects. The portraits load when the result screen first draws them.
+func (a *art) sharedSet() assetSet {
+	s := assetSet{name: "shared", lead: []core.ImageSource{a.title.src, a.mote.src}}
 	add := func(src core.ImageSource) {
-		if src.URI != "" && !seen[src.URI] {
-			seen[src.URI] = true
-			out = append(out, src)
+		if src.URI != "" && !slices.ContainsFunc(append(slices.Clone(s.lead), s.images...), func(o core.ImageSource) bool { return o.URI == src.URI }) {
+			s.images = append(s.images, src)
 		}
 	}
 	for _, w := range a.weapons {
 		add(w.src)
 	}
-	for _, set := range [...]map[string]*animated{a.chars, a.monsters} {
-		for _, an := range set {
-			add(an.src)
-		}
+	for _, id := range slices.Sorted(maps.Keys(a.chars)) {
+		add(a.chars[id].src)
 	}
 	for _, p := range a.pickups {
 		add(p.src)
 	}
-	return out
+	add(a.spark.src)
+	add(a.ring.src)
+	return s
 }
 
-// loadCore loads the title art, unless it is already in, then the core images, and shows the start button's progress until they are in; then it starts loading the rest (loadRest). A failed core image is logged and leaves the start button offering to try again; a title art that fails is logged and leaves its stand-in.
-func (g *orbitGame) loadCore() {
-	g.core.attempt++
-	attempt := g.core.attempt
-	if attempt == 1 {
-		g.core.startedAt = g.clock
+// worldSet returns the asset set a run's map draws from: every monster's atlas, every decoration, the landmarks and the ground textures. The title loads it behind itself once the shared set is in.
+func (a *art) worldSet() assetSet {
+	s := assetSet{name: "world"}
+	seen := map[string]bool{}
+	add := func(src core.ImageSource) {
+		if !seen[src.URI] {
+			seen[src.URI] = true
+			s.images = append(s.images, src)
+		}
 	}
-	g.styleStart()
-	var first []core.ImageSource
-	if !g.core.titleIn {
-		first = g.art.titleImages()
+	for _, id := range slices.Sorted(maps.Keys(a.monsters)) {
+		add(a.monsters[id].src)
 	}
-	images := g.art.coreImages()
-	g.core.state, g.core.pending, g.core.failed = loadPending, len(images), nil
-	g.core.done, g.core.total = 0, 0
-	for _, src := range append(first, images...) {
-		g.core.total += loadWeight(src)
+	for _, id := range slices.Sorted(maps.Keys(a.decor)) {
+		for _, img := range a.decor[id] {
+			add(img.src)
+		}
 	}
+	for _, img := range [...]imageRef{a.altar, a.vault, a.vaultOpen} {
+		add(img.src)
+	}
+	for i := range a.ground.asset {
+		s.grounds = append(s.grounds, i)
+	}
+	return s
+}
+
+// loadSet starts an attempt at loading what of s has not loaded: the lead images alone first, then the others. Each image the platform loads is kept until the set is released; each ground texture is read and decoded. Once every file has answered the set is ready, or failed when a file other than a lead did not load, and s.finished is told.
+func (g *orbitGame) loadSet(s *assetSet) {
+	s.attempt++
+	attempt := s.attempt
+	if s.in == nil {
+		s.in = map[string]bool{}
+	}
+	s.state, s.failed = loadPending, nil
+	s.done, s.total = 0, 0
+	for _, uri := range s.uris(g.art.ground) {
+		s.total += loadWeight(uri)
+		if s.in[uri] {
+			s.done += loadWeight(uri)
+		}
+	}
+	var lead, rest []core.ImageSource
+	for _, src := range s.lead {
+		if !s.in[src.URI] {
+			lead = append(lead, src)
+		}
+	}
+	for _, src := range s.images {
+		if !s.in[src.URI] {
+			rest = append(rest, src)
+		}
+	}
+	for _, a := range s.grounds {
+		if src := g.art.ground.asset[a]; !s.in[src.URI] {
+			rest = append(rest, src)
+		}
+	}
+	s.pending = len(rest)
 	g.fillStart()
-	blade := g.art.weapons[sim.WeaponStar].src.URI
-	loadImages := func() {
-		for _, src := range images {
-			g.cx.PrefetchImage(src, func(ok bool) {
-				if attempt != g.core.attempt {
+	// answer counts the file src in, or not; it returns false for an answer from an earlier attempt.
+	answer := func(src core.ImageSource, ok bool) bool {
+		if attempt != s.attempt {
+			return false
+		}
+		s.done += loadWeight(src.URI)
+		if ok {
+			s.in[src.URI] = true
+		}
+		if s.loaded != nil {
+			s.loaded(src, ok)
+		}
+		return true
+	}
+	finish := func() {
+		s.state, s.readyAt = loadReady, g.clock
+		if len(s.failed) > 0 {
+			s.state = loadFailed
+			log.Printf("orbitacademy: %d images of the %s asset set did not load: %s", len(s.failed), s.name, strings.Join(s.failed, ", "))
+		}
+		g.fillStart()
+		if s.finished != nil {
+			s.finished()
+		}
+	}
+	loadRest := func() {
+		if len(rest) == 0 {
+			finish()
+			return
+		}
+		for _, src := range rest {
+			g.fetch(s, src, func(ok bool) {
+				if !answer(src, ok) {
 					return
 				}
-				g.core.done += loadWeight(src)
-				g.core.pending--
 				if !ok {
-					g.core.failed = append(g.core.failed, src.URI)
-				} else if src.URI == blade && !g.core.bladeIn {
-					g.core.bladeIn, g.core.bladeAt = true, g.clock
+					s.failed = append(s.failed, src.URI)
 				}
-				if g.core.pending == 0 {
-					g.core.state = loadReady
-					g.core.readyAt = g.clock
-					if len(g.core.failed) > 0 {
-						g.core.state = loadFailed
-						log.Printf("orbitacademy: %d core images did not load: %s", len(g.core.failed), strings.Join(g.core.failed, ", "))
-					}
-					g.loadRest()
+				if s.pending--; s.pending == 0 {
+					finish()
+					return
 				}
 				g.fillStart()
 			})
 		}
 	}
 	g.cx.Run(func() {
-		if len(first) == 0 {
-			loadImages()
+		if len(lead) == 0 {
+			loadRest()
 			return
 		}
-		// The title's own images load alone first, so the art has the whole connection; the core images follow once they have answered.
-		left := len(first)
-		for _, src := range first {
-			g.cx.PrefetchImage(src, func(ok bool) {
-				if attempt != g.core.attempt {
+		left := len(lead)
+		for _, src := range lead {
+			g.fetch(s, src, func(ok bool) {
+				if !answer(src, ok) {
 					return
 				}
-				g.core.done += loadWeight(src)
-				switch {
-				case !ok:
+				if !ok {
 					log.Printf("orbitacademy: the title image %s did not load", src.URI)
-				case src.URI == g.art.title.src.URI:
-					g.core.titleIn, g.core.titleAt = true, g.clock
 				}
 				g.fillStart()
 				if left--; left == 0 {
-					loadImages()
+					loadRest()
 				}
 			})
 		}
 	})
 }
 
-// loadRest starts loading what the title does not wait for, once the first attempt at the core images has finished, so it does not slow them: the sound effects, and the atlases and the portrait bake reads, which the platform's cache then mostly has.
-func (g *orbitGame) loadRest() {
-	if g.core.restStarted {
+// fetch loads one file of s and tells done, on the engine's goroutine, whether it loaded: a ground texture is read and decoded into the ground, and any other image is prefetched by the platform and kept while s is loaded.
+func (g *orbitGame) fetch(s *assetSet, src core.ImageSource, done func(ok bool)) {
+	attempt := s.attempt
+	if a := g.art.ground.area(src.URI); a >= 0 {
+		decodeAsset(g.cx, src.URI, checkGround, func(img *image.RGBA, err error) {
+			if err != nil {
+				log.Printf("orbitacademy: %s: %v", src.URI, err)
+			} else if attempt == s.attempt {
+				g.art.ground.loaded(a, img)
+			}
+			done(err == nil)
+		})
 		return
 	}
-	g.core.restStarted = true
-	g.art.bake(g.cx)
+	g.cx.PrefetchImage(src, func(ok bool) {
+		if ok && attempt == s.attempt {
+			s.keeps = append(s.keeps, g.cx.KeepImage(src))
+		}
+		done(ok)
+	})
+}
+
+// releaseSet lets the platform evict s's images again, drops its ground textures and its atlases' silhouettes, and ignores the answers of an attempt under way: the set is idle until loaded again.
+func (g *orbitGame) releaseSet(s *assetSet) {
+	s.attempt++
+	for _, release := range s.keeps {
+		release()
+	}
+	for _, a := range s.grounds {
+		g.art.ground.unload(a)
+	}
+	g.art.unbake(s.uris(g.art.ground))
+	s.keeps, s.in, s.failed = nil, nil, nil
+	s.state, s.pending, s.done = loadIdle, 0, 0
+	g.fillStart()
+}
+
+// loadTitle starts loading the shared set, the title's own art first, and, once it is in, the world set behind the title.
+func (g *orbitGame) loadTitle() {
+	l := &g.load
+	l.startedAt = g.clock
+	l.shared = g.art.sharedSet()
+	l.world = g.art.worldSet()
+	blade := g.art.weapons[sim.WeaponStar].src.URI
+	l.shared.loaded = func(src core.ImageSource, ok bool) {
+		switch {
+		case !ok:
+		case src.URI == g.art.title.src.URI && !l.titleIn:
+			l.titleIn, l.titleAt = true, g.clock
+		case src.URI == blade && !l.bladeIn:
+			l.bladeIn, l.bladeAt = true, g.clock
+		}
+	}
+	l.shared.finished = func() {
+		g.art.bake(g.cx, l.shared.in)
+		if !l.portraitBaked {
+			l.portraitBaked = true
+			g.art.bakePortrait(g.cx)
+		}
+		switch {
+		case l.shared.state == loadFailed:
+			g.loadRest()
+		case l.world.state == loadIdle:
+			g.loadSet(&l.world)
+		}
+	}
+	l.world.finished = func() {
+		g.art.bake(g.cx, l.world.in)
+		g.loadRest()
+		wait := l.waitWorld
+		l.waitWorld = false
+		if wait && l.world.state == loadReady && g.screen == screenTitle {
+			g.startRun()
+		}
+		g.fillStart()
+	}
+	g.styleStart()
+	g.loadSet(&l.shared)
+}
+
+// loadRest starts loading what the title does not wait for, the sound effects, once, after the first attempt at the world set has finished, or one at the shared set has failed, so it does not slow them.
+func (g *orbitGame) loadRest() {
+	if g.load.restStarted {
+		return
+	}
+	g.load.restStarted = true
 	g.sounds.loadEffects(g.cx)
 }
 
-// progress returns how much of the current attempt has loaded, from 0 to 1.
-func (g *orbitGame) progress() float64 {
-	if g.core.total == 0 {
-		return 1
+// startSet returns the asset set the title's start button is waiting on, or nil when it starts a run: the shared set until it is in, then the world set after a start pressed before it was in or when it failed.
+func (g *orbitGame) startSet() *assetSet {
+	l := &g.load
+	switch {
+	case l.shared.state != loadReady:
+		return &l.shared
+	case l.world.state == loadFailed || l.waitWorld && l.world.state != loadReady:
+		return &l.world
 	}
-	return min(1, float64(g.core.done)/float64(g.core.total))
+	return nil
+}
+
+// startLoading reports whether the start button shows a set's progress: it waits on one (startSet) that has not failed.
+func (g *orbitGame) startLoading() bool {
+	s := g.startSet()
+	return s != nil && s.state != loadFailed
+}
+
+// progress returns how much of the set the start button waits on has loaded, from 0 to 1.
+func (g *orbitGame) progress() float64 {
+	if s := g.startSet(); s != nil {
+		return s.progress()
+	}
+	return 1
 }
 
 // percent returns the progress as the whole percent the start button shows, which reaches 100 only once everything has loaded.
 func (g *orbitGame) percent() int {
 	p := int(g.progress() * 100)
-	if g.core.state == loadPending {
+	if g.startLoading() {
 		p = min(p, 99)
 	}
 	return p
 }
 
-// fillStart shows the title's start button for the core images' state: disabled and reading the progress while they load, offering to try again when they failed.
+// fillStart shows the title's start button for the asset sets' state: disabled and reading the progress while the set it waits on loads, offering to try again when that failed.
 func (g *orbitGame) fillStart() {
 	b := button(g.ui.title, "start")
-	switch g.core.state {
-	case loadPending:
-		b.Text, b.Disabled = g.ui.t("title.loading", l10n.Param("percent", g.percent())), true
-	case loadFailed:
+	s := g.startSet()
+	switch {
+	case s == nil:
+		b.Text, b.Disabled = g.ui.t("title.start"), false
+	case s.state == loadFailed:
 		b.Text, b.Disabled = g.ui.t("title.retry"), false
 	default:
-		b.Text, b.Disabled = g.ui.t("title.start"), false
+		b.Text, b.Disabled = g.ui.t("title.loading", l10n.Param("percent", g.percent())), true
 	}
 }
 
-// startFromTitle starts a run from the title once the core images are in, tries loading them again after a failure, and does nothing while they load.
+// startFromTitle starts a run from the title once both asset sets are in. Before the world set is in it waits for it, loading it again after a failure, and starts the run once it is; after a failure of the shared set it loads that again; while the shared set loads it does nothing.
 func (g *orbitGame) startFromTitle() {
-	switch g.core.state {
-	case loadReady:
+	l := &g.load
+	switch {
+	case l.shared.state == loadFailed:
+		g.loadSet(&l.shared)
+	case l.shared.state != loadReady:
+	case l.world.state == loadReady:
 		g.startRun()
-	case loadFailed:
-		g.loadCore()
+	default:
+		l.waitWorld = true
+		if l.world.state != loadPending {
+			g.loadSet(&l.world)
+		}
+		g.fillStart()
 	}
 }
 
@@ -332,15 +552,15 @@ func (g *orbitGame) fade(in bool, at, length time.Duration) float32 {
 	switch {
 	case !in:
 		return 0
-	case at-g.core.startedAt < instantLoad:
+	case at-g.load.startedAt < instantLoad:
 		return 1
 	}
 	return float32(min(1, max(0, float64(g.clock-at)/float64(length))))
 }
 
 // titleFade and bladeFade are how far the title art and the blade sprites have faded in over their stand-ins.
-func (g *orbitGame) titleFade() float32 { return g.fade(g.core.titleIn, g.core.titleAt, artFade) }
-func (g *orbitGame) bladeFade() float32 { return g.fade(g.core.bladeIn, g.core.bladeAt, artFade) }
+func (g *orbitGame) titleFade() float32 { return g.fade(g.load.titleIn, g.load.titleAt, artFade) }
+func (g *orbitGame) bladeFade() float32 { return g.fade(g.load.bladeIn, g.load.bladeAt, artFade) }
 
 // loadingVeil is the navy veil over the blurred stand-in of the title art: deep at the top, where the logo sits, and at the bottom, under the menu, lighter across the middle.
 var loadingVeil = func() *image.RGBA {
@@ -460,27 +680,27 @@ func drawCodeBlade(d *core.Drawing, x, y, size, angle float32) {
 	d.Restore()
 }
 
-// styleStart makes the title's start button draw the loading's progress while the core images load, and glow for a moment when they are in.
+// styleStart makes the title's start button draw the progress of the asset set it waits on (startSet), and glow for a moment when the shared set is in.
 func (g *orbitGame) styleStart() {
-	if g.core.styled {
+	if g.load.styled {
 		return
 	}
-	g.core.styled = true
+	g.load.styled = true
 	b := button(g.ui.title, "start")
 	frame, textColor := b.FrameDrawer, b.TextColor
 	b.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
-		if g.core.state == loadPending {
+		if g.startLoading() {
 			g.drawStartProgress(d, bounds, b.CornerRadius)
 			return
 		}
 		frame(d, bounds, st)
-		if g.core.state == loadReady {
+		if g.startSet() == nil {
 			g.drawReadyGlow(d, bounds, b.CornerRadius)
 		}
 	}
 	b.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) {
 		d.SetTextAlign(p.Align).SetTextBaseline(p.Baseline)
-		if g.core.state != loadPending {
+		if !g.startLoading() {
 			d.SetFillColor(textColor).FillText(p.Text, p.X, p.Y, p.Font)
 			return
 		}
@@ -521,12 +741,13 @@ func (g *orbitGame) drawStartProgress(d *core.Drawing, b core.Bounds, radius flo
 	d.Restore()
 }
 
-// drawReadyGlow lights the start button up for a moment once the core images are in: a gold halo that fades, and, unless motion is reduced, a sheen sweeping across it.
+// drawReadyGlow lights the start button up for a moment once the shared asset set is in: a gold halo that fades, and, unless motion is reduced, a sheen sweeping across it.
 func (g *orbitGame) drawReadyGlow(d *core.Drawing, b core.Bounds, radius float32) {
-	if g.core.readyAt-g.core.startedAt < instantLoad {
+	readyAt := g.load.shared.readyAt
+	if readyAt-g.load.startedAt < instantLoad {
 		return
 	}
-	t := float32(g.clock-g.core.readyAt) / float32(readyGlow)
+	t := float32(g.clock-readyAt) / float32(readyGlow)
 	if t < 0 || t >= 1 {
 		return
 	}
@@ -544,9 +765,9 @@ func (g *orbitGame) drawReadyGlow(d *core.Drawing, b core.Bounds, radius float32
 	d.Restore()
 }
 
-// startNode names the start button for screen readers as a progress bar while the core images load.
+// startNode names the start button for screen readers as a progress bar while the asset set it waits on loads.
 func (g *orbitGame) startNode(d *core.Drawing) {
-	if g.core.state != loadPending {
+	if !g.startLoading() {
 		return
 	}
 	for i := range d.Nodes {

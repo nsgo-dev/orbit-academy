@@ -78,9 +78,22 @@ func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name strin
 	// The canvas's own drawing, measured with the app's text engine; a copy, as the images are swapped below.
 	d := *canvas.Drawing
 	d.Images = slices.Clone(d.Images)
+	// What a frame draws is in an asset set, which loads it before the frame, or a portrait, which the result screen loads as it first draws it.
+	inSet := map[string]bool{}
+	for _, s := range []*assetSet{&g.load.shared, &g.load.world} {
+		for _, uri := range s.uris(g.art.ground) {
+			inSet[uri] = true
+		}
+	}
+	for _, img := range g.art.portraits {
+		inSet[img.src.URI] = true
+	}
 	for _, src := range d.Images {
 		if src.URI != "" && imgs[src.URI] == nil {
 			t.Errorf("%s on %s draws %s, which is not in resources/", name, dev.name, src.URI)
+		}
+		if src.URI != "" && !inSet[src.URI] {
+			t.Errorf("%s on %s draws %s, which is in no asset set", name, dev.name, src.URI)
 		}
 	}
 	img := gametest.RenderOps(int(dev.w), int(dev.h), &d, gametest.RenderOptions{Images: imgs, Background: color.RGBA{0x10, 0x1a, 0x33, 0xff}})

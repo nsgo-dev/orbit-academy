@@ -8,7 +8,9 @@ import (
 	_ "image/png"
 	"io/fs"
 	"log"
+	"maps"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/sprite"
@@ -73,11 +75,8 @@ var staticSizes = map[string][2]float32{
 	"ui/title.jpg":                         {1920, 1080},
 }
 
-// areas are the three map areas, in the order of danger tiers: tiers 0-1 are the academy courtyard, 2-3 the enchanted forest, 4-5 the crystal ruins.
-var areas = [3]string{"courtyard", "forest", "ruins"}
-
-// areaOf returns the index in areas of the area a danger tier belongs to.
-func areaOf(tier int) int { return min(max(tier, 0)/2, len(areas)-1) }
+// areas name the map areas, by the index sim.Data.AreaOf gives a danger tier, in their files and strings: the academy courtyard, the enchanted forest and the crystal ruins.
+var areas = [sim.NumAreas]string{"courtyard", "forest", "ruins"}
 
 // decorKinds are the decoration ids of sim/data.yaml's chunk kinds that have art, each with its height in world units at scale 1 and whether it lies flat on the ground.
 var decorKinds = map[string]struct {
@@ -181,7 +180,8 @@ type art struct {
 	portraitFaded core.ImageSource
 	// titleSmall is the embedded, blurred thumbnail of the title art, shown until the art has loaded.
 	titleSmall *image.RGBA
-	// baking counts the images bake is still making; bakeErr is the first one that failed.
+	// baked is every atlas, by its "asset:" URI, whose silhouette bake has made or is making. baking counts the images bake and bakePortrait are still making; bakeErr is the first one that failed.
+	baked   map[string]bool
 	baking  int
 	bakeErr error
 }
@@ -345,12 +345,9 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 		}
 		a.decor[k.ID] = set
 	}
-	gr, err := loadGround(files, d.World.TierDistance)
-	if err != nil {
-		return nil, err
-	}
-	a.ground = gr
+	a.ground = newGround(d)
 	a.title = loadImage("ui/title.jpg")
+	var err error
 	if a.titleSmall, err = loadTitleSmall(files); err != nil {
 		return nil, err
 	}
@@ -365,13 +362,20 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 // silhouetteDiv is how many times smaller than its atlas a hit-flash silhouette is baked: a flash shows for a tenth of a second, where half the resolution reads the same and holds a quarter of the memory (about 6 MB for every atlas).
 const silhouetteDiv = 2
 
-// bake reads every atlas and the hero's portrait once and, off the engine's goroutine, makes the hit-flash silhouettes and the faded portrait from their pixels. A tint multiplies an image's colours and so cannot turn a dark sprite white, and adding copies of a sprite over itself turns a dark crimson monster pink rather than white. Until an image is baked it is drawn without: a hit in the first moments after launch shows no flash.
-func (a *art) bake(cx *core.Scope) {
+// bake reads the atlases among loaded, the "asset:" URIs of an asset set's files that have loaded, which have no hit-flash silhouette yet and, off the engine's goroutine, makes their silhouettes from their pixels. A tint multiplies an image's colours and so cannot turn a dark sprite white, and adding copies of a sprite over itself turns a dark crimson monster pink rather than white. Until an atlas is baked it is drawn without: a hit in the first moments after its set loads shows no flash.
+func (a *art) bake(cx *core.Scope, loaded map[string]bool) {
+	if a.baked == nil {
+		a.baked = map[string]bool{}
+	}
 	// An atlas two monsters share is baked once.
 	byURI := map[string][]*animated{}
 	var uris []string
 	for _, set := range [...]map[string]*animated{a.chars, a.monsters} {
-		for _, an := range set {
+		for _, id := range slices.Sorted(maps.Keys(set)) {
+			an := set[id]
+			if !loaded[an.uri] || a.baked[an.uri] {
+				continue
+			}
 			if byURI[an.uri] == nil {
 				uris = append(uris, an.uri)
 			}
@@ -379,46 +383,74 @@ func (a *art) bake(cx *core.Scope) {
 		}
 	}
 	for _, uri := range uris {
+		a.baked[uri] = true
 		users := byURI[uri]
 		a.bakeAsset(cx, uri, silhouette, func(img *image.RGBA) {
+			// An atlas released before its silhouette came keeps none.
+			if !a.baked[uri] {
+				return
+			}
 			for _, an := range users {
 				an.white = core.ImageSource{Pixels: img}
 			}
 		})
 	}
+}
+
+// unbake drops the hit-flash silhouettes of the atlases among uris, as their asset set is released.
+func (a *art) unbake(uris []string) {
+	for _, uri := range uris {
+		delete(a.baked, uri)
+	}
+	for _, set := range [...]map[string]*animated{a.chars, a.monsters} {
+		for _, an := range set {
+			if !a.baked[an.uri] {
+				an.white = core.ImageSource{}
+			}
+		}
+	}
+}
+
+// bakePortrait reads the hero's portrait and, off the engine's goroutine, fades it for the result screen.
+func (a *art) bakePortrait(cx *core.Scope) {
 	a.bakeAsset(cx, a.portrait.src.URI, fadePortrait, func(img *image.RGBA) { a.portraitFaded = core.ImageSource{Pixels: img} })
 }
 
-// bakeAsset reads the image at uri, turns it into pixels with bake on another goroutine, and hands them to done on the engine's.
+// bakeAsset reads the image at uri, turns it into pixels with bake on another goroutine, and hands them to done on the engine's. A failure is logged and kept in bakeErr: the files baked are ones already loaded.
 func (a *art) bakeAsset(cx *core.Scope, uri string, bake func(*image.RGBA) *image.RGBA, done func(*image.RGBA)) {
 	a.baking++
-	fail := func(err error) {
+	decodeAsset(cx, uri, func(img *image.RGBA) (*image.RGBA, error) { return bake(img), nil }, func(img *image.RGBA, err error) {
 		a.baking--
+		if err == nil {
+			done(img)
+			return
+		}
 		if a.bakeErr == nil {
 			// Only the first failure is logged: a missing image would otherwise be reported once per atlas.
 			a.bakeErr = fmt.Errorf("%s: %w", uri, err)
 			log.Printf("orbitacademy: baking the hit flashes and portrait: %v", a.bakeErr)
 		}
-	}
+	})
+}
+
+// decodeAsset reads the image at uri and, on another goroutine, decodes it to RGBA pixels and turns them into others with convert; it hands the result, or the first error, to done on the engine's goroutine.
+func decodeAsset(cx *core.Scope, uri string, convert func(*image.RGBA) (*image.RGBA, error), done func(*image.RGBA, error)) {
 	cx.ReadAsset(uri, func(data []byte, err error) {
 		if err != nil {
-			fail(err)
+			done(nil, err)
 			return
 		}
 		go func() {
 			img, _, err := image.Decode(bytes.NewReader(data))
 			if err != nil {
-				cx.Post(func() { fail(err) })
+				cx.Post(func() { done(nil, fmt.Errorf("%s: %w", uri, err)) })
 				return
 			}
 			b := img.Bounds()
 			rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 			draw.Draw(rgba, rgba.Bounds(), img, b.Min, draw.Src)
-			out := bake(rgba)
-			cx.Post(func() {
-				a.baking--
-				done(out)
-			})
+			out, err := convert(rgba)
+			cx.Post(func() { done(out, err) })
 		}()
 	})
 }

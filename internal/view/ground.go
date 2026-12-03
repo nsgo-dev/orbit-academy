@@ -1,15 +1,13 @@
 package view
 
 import (
-	"bytes"
 	"fmt"
 	"image"
-	"image/draw"
 	_ "image/jpeg"
-	"io/fs"
 	"math"
 
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // groundTexels is the side of a ground texture, in pixels.
@@ -36,12 +34,17 @@ const groundKeep = 1.0
 // groundFade is how long, in seconds, a border tile that came into view before it was baked takes to fade in over the plain ground drawn in its place.
 const groundFade = 0.25
 
+// groundAverage is the average colour of each area's ground texture, by area, as 0xRRGGBB: the ground draws an area's tiles in it until the texture has loaded with the world's asset set. TestGroundAveragesMatchFiles checks them against the files.
+var groundAverage = [sim.NumAreas]uint32{0x000000, 0x000000, 0x000000}
+
 // ground draws the tiled ground of the three areas, with the tiles that an area border crosses baked into pixels that fade from one area into the next, a few a frame.
 type ground struct {
-	tex [len(areas)]*image.RGBA
-	src [len(areas)]core.ImageSource
-	// edges are the distances from the origin where each area meets the next.
-	edges  [len(areas) - 1]float64
+	// asset is each area's texture file, which the world's asset set reads and decodes (loaded); tex is its pixels, nil until then; src is what a tile of the area draws, the texture or, until it has loaded, a pixel of its average colour.
+	asset [sim.NumAreas]core.ImageSource
+	tex   [sim.NumAreas]*image.RGBA
+	src   [sim.NumAreas]core.ImageSource
+	// edges are the distances from the origin where each area meets the next: the first tier of the next area (sim.Data.AreaStart).
+	edges  [sim.NumAreas - 1]float64
 	blends map[[2]int]*groundBlendTile
 	// now is the view's clock, in seconds, of the frame being drawn; budget is how many tiles the frame may still bake.
 	now    float64
@@ -57,33 +60,63 @@ type groundBlendTile struct {
 	// late is set when the tile came into view before it was baked; it then fades in from baked, when it was.
 	late  bool
 	baked float64
+	// area is the area the tile fades from into the next.
+	area int
 }
 
-// loadGround decodes the three ground textures from files; tierDistance places the area borders, every second tier. The game decodes them itself so it can bake the tiles where one area fades into the next: the drawing API has no masks or image patterns, and a fade drawn as many translucent sub-rectangles leaves a visible grid.
-func loadGround(files fs.FS, tierDistance float64) (*ground, error) {
+// newGround makes the ground for d's world, every area drawn in its average colour until its texture has loaded. The game decodes the textures itself, off the engine's goroutine as the world's asset set loads, so it can bake the tiles where one area fades into the next: the drawing API has no masks or image patterns, and a fade drawn as many translucent sub-rectangles leaves a visible grid.
+func newGround(d *sim.Data) *ground {
 	gr := &ground{blends: map[[2]int]*groundBlendTile{}}
 	for i, area := range areas {
-		name := "resources/ground/" + area + ".jpg"
-		data, err := fs.ReadFile(files, name)
-		if err != nil {
-			return nil, err
-		}
-		img, _, err := image.Decode(bytes.NewReader(data))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
-		}
-		if b := img.Bounds(); b.Dx() != groundTexels || b.Dy() != groundTexels {
-			return nil, fmt.Errorf("%s is %dx%d, not %dx%d", name, b.Dx(), b.Dy(), groundTexels, groundTexels)
-		}
-		rgba := image.NewRGBA(image.Rect(0, 0, groundTexels, groundTexels))
-		draw.Draw(rgba, rgba.Bounds(), img, img.Bounds().Min, draw.Src)
-		gr.tex[i] = rgba
-		gr.src[i] = core.ImageSource{Pixels: rgba}
+		gr.asset[i] = core.Src("asset:ground/" + area + ".jpg")
+		gr.src[i] = core.ImageSource{Pixels: solidPixel(groundAverage[i])}
 	}
 	for i := range gr.edges {
-		gr.edges[i] = float64(2*(i+1)) * tierDistance
+		gr.edges[i] = float64(d.AreaStart(i+1)) * d.World.TierDistance
 	}
-	return gr, nil
+	return gr
+}
+
+// solidPixel returns a one-pixel opaque image of the colour rgb, 0xRRGGBB.
+func solidPixel(rgb uint32) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	img.Pix[0], img.Pix[1], img.Pix[2], img.Pix[3] = uint8(rgb>>16), uint8(rgb>>8), uint8(rgb), 0xff
+	return img
+}
+
+// area returns the area whose texture the file at uri is, or -1.
+func (gr *ground) area(uri string) int {
+	for i, src := range gr.asset {
+		if src.URI == uri {
+			return i
+		}
+	}
+	return -1
+}
+
+// checkGround returns img, a decoded ground texture, after checking that it is groundTexels square.
+func checkGround(img *image.RGBA) (*image.RGBA, error) {
+	if b := img.Bounds(); b.Dx() != groundTexels || b.Dy() != groundTexels {
+		return nil, fmt.Errorf("the ground texture is %dx%d, not %dx%d", b.Dx(), b.Dy(), groundTexels, groundTexels)
+	}
+	return img, nil
+}
+
+// loaded makes area a draw its decoded texture img.
+func (gr *ground) loaded(a int, img *image.RGBA) {
+	gr.tex[a] = img
+	gr.src[a] = core.ImageSource{Pixels: img}
+}
+
+// unload makes area a draw its average colour again and drops the border tiles baked from its texture.
+func (gr *ground) unload(a int) {
+	gr.tex[a] = nil
+	gr.src[a] = core.ImageSource{Pixels: solidPixel(groundAverage[a])}
+	for k, bt := range gr.blends {
+		if bt.area == a || bt.area+1 == a {
+			delete(gr.blends, k)
+		}
+	}
 }
 
 // mix returns the area the ground at distance dist from the origin belongs to and how much of the next area shows over it: 0 away from a border, rising smoothly to 1 across the band centred on it.
@@ -152,16 +185,16 @@ func (gr *ground) ahead(tx, ty int) {
 	}
 }
 
-// want returns border tile (tx, ty), which fades from area a into the next, marked as wanted now, baked when it was not and the frame's budget allows.
+// want returns border tile (tx, ty), which fades from area a into the next, marked as wanted now, baked when it was not, both areas' textures have loaded and the frame's budget allows.
 func (gr *ground) want(tx, ty, a int) *groundBlendTile {
 	key := [2]int{tx, ty}
 	bt := gr.blends[key]
 	if bt == nil {
-		bt = &groundBlendTile{}
+		bt = &groundBlendTile{area: a}
 		gr.blends[key] = bt
 	}
 	bt.used = gr.now
-	if bt.src.Pixels == nil && gr.budget > 0 {
+	if bt.src.Pixels == nil && gr.budget > 0 && gr.tex[a] != nil && gr.tex[a+1] != nil {
 		gr.budget--
 		gr.bakes++
 		bt.src = core.ImageSource{Pixels: gr.bake(a, float64(tx*groundTile), float64(ty*groundTile))}
