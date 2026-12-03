@@ -1,8 +1,12 @@
 package sim
 
 import (
+	"slices"
 	"testing"
 )
+
+// charSeeds is how many seeds TestBalanceMeta plays each character on in the courtyard.
+const charSeeds = 48
 
 // fullMeta returns the loadout of a player who has bought every rank of every upgrade, playing character skin with the first weapon that is not its own as the head start's second.
 func fullMeta(d *Data, skin string) Loadout {
@@ -48,8 +52,16 @@ func TestBalanceMeta(t *testing.T) {
 
 	// Earnings: a clear earns 91 on arm64 and 88 on amd64 on average without the first-clear bonus, a fall 66 and 62 (at 10:21 and 9:35 on average). Issue #59 estimated 71 and 29: the follower lights more altars and kills more bosses and elites than that estimate counted, and its falls come late.
 	var clearSum, lossSum, lossSecs float64
+	var parts [2][3]float64
 	nLoss := 0
 	for _, st := range fresh {
+		k := 0
+		if !st.won {
+			k = 1
+		}
+		parts[k][0] += float64(st.summary.Altars)
+		parts[k][1] += float64(st.summary.Bosses)
+		parts[k][2] += float64(st.summary.Elites)
 		if st.won {
 			clearSum += float64(st.earned)
 			continue
@@ -58,24 +70,38 @@ func TestBalanceMeta(t *testing.T) {
 		lossSecs += st.seconds
 		nLoss++
 	}
+	price := 0
+	for _, u := range d.Meta.Upgrades {
+		for _, c := range u.Costs {
+			price += c
+		}
+	}
+	for _, c := range d.Characters {
+		price += c.Cost
+	}
+	perRun := (clearSum + lossSum) / float64(len(fresh))
+	t.Logf("a courtyard run earns %.1f starlight on average, so the shop and every character (%d) take %.0f runs", perRun, price, float64(price)/perRun)
 	if won > 0 {
 		mean := clearSum / float64(won)
-		t.Logf("a courtyard clear earns %.1f starlight on average; %d falls earn %.1f at %.0f s on average", mean, nLoss, lossSum/float64(max(nLoss, 1)), lossSecs/float64(max(nLoss, 1)))
+		c, l := float64(won), float64(max(nLoss, 1))
+		t.Logf("a courtyard clear earns %.1f starlight on average (%.1f altars, %.1f bosses, %.1f elites); %d falls earn %.1f at %.0f s on average (%.1f altars, %.1f bosses, %.1f elites)", mean, parts[0][0]/c, parts[0][1]/c, parts[0][2]/c, nLoss, lossSum/l, lossSecs/l, parts[1][0]/l, parts[1][1]/l, parts[1][2]/l)
 		if mean < 60 || mean > 100 {
 			t.Errorf("a courtyard clear earns %.1f starlight on average, want 60 to 100", mean)
 		}
 	}
 
-	// Every character clears the courtyard about as often as the hero, within 5 runs in 24 (issue #59 asked for 4). A character's runs differ from the hero's in more than its trait and weapon: its bots never wear its skin, so they draw other students, and one character's count alone swings by about 4 in 24 between versions of the sim; on 48 seeds the hero cleared 26 to 29 and bunny 19 to 24, about 5 in 24 apart. Arm64: the hero 12, frog 16, cat 14, bear 16, bunny 10; amd64: 11, 12, 10, 16 and 11.
-	const charBand = 5
+	// Every character clears the courtyard about as often as the hero, within the issue's 4 runs in 24, on charSeeds seeds. One character's count over 24 runs swings by about 4 between versions of the sim, as much as the band, so the band is the same share of 48 runs: a character's runs differ from the hero's in more than its trait and weapon, since its bots never wear its skin and draw other students, and on 24 seeds a band of 4 left the counts' chaos about as wide as the band. ARM64_CHARS
+	hero := append(slices.Clone(fresh), balanceRunsFrom(t, "hero", 0, chapterSeeds+1, charSeeds-chapterSeeds, length+120, playFollow, DefaultData, func(*Data) PlayerSpec { return HumanSpec("me") })...)
+	heroWon := clears(hero)
+	const charBand = charSeeds * 4 / 24
 	for _, c := range d.Characters[1:] {
-		runs := balanceRunsAs(t, c.Skin, 0, chapterSeeds, length+120, playFollow, DefaultData, func(d *Data) PlayerSpec {
+		runs := balanceRunsAs(t, c.Skin, 0, charSeeds, length+120, playFollow, DefaultData, func(d *Data) PlayerSpec {
 			return d.LoadoutSpec("me", Loadout{Hero: c.Skin})
 		})
 		n := clears(runs)
-		t.Logf("no meta, %s: the courtyard cleared in %d of %d runs, the hero in %d", c.Skin, n, chapterSeeds, won)
-		if n < won-charBand || n > won+charBand {
-			t.Errorf("%s clears the courtyard in %d of %d runs, the hero in %d; want within %d", c.Skin, n, chapterSeeds, won, charBand)
+		t.Logf("no meta, %s: the courtyard cleared in %d of %d runs, the hero in %d", c.Skin, n, charSeeds, heroWon)
+		if n < heroWon-charBand || n > heroWon+charBand {
+			t.Errorf("%s clears the courtyard in %d of %d runs, the hero in %d; want within %d", c.Skin, n, charSeeds, heroWon, charBand)
 		}
 	}
 

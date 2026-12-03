@@ -209,11 +209,10 @@ func (d *Data) Starlight(r RunSummary) int {
 	return n
 }
 
-// mods are what a player's character and permanent upgrades change in its rules, worked out as it joins: base max health, the factor on its speed beside the swift passive's share, the factor on its weapons' damage, its collect radius, the steps an altar takes it to light, its dash's cooldown in steps and the factor on its rune shards' cost.
+// mods are what a player's character and permanent upgrades change in its rules, worked out as it joins: base max health, the factor on its speed beside the swift passive's share, the factor on its weapons' damage, its collect radius, the steps an altar takes it to light and its dash's cooldown in steps. The rune shards' cost is read from the character as the cost is paid (Data.ShardCostFor), since the view shows it too.
 type mods struct {
 	baseHP, speed, damage, collect float64
 	altar, dashCooldown            int
-	shards                         float64
 }
 
 // playerMods works out the mods of a player wearing skin with meta bonus m.
@@ -230,7 +229,6 @@ func (w *World) playerMods(skin string, m MetaBonus) mods {
 		collect:      d.Player.PickupRadius + m.PickupRadius + d.Pickups.Radius,
 		altar:        max(1, int(math.Round(float64(d.Landmarks.Altar.HoldSeconds*scale(t.AltarScale))*w.t.rate))),
 		dashCooldown: d.DashCooldown(skin),
-		shards:       scale(t.ShardScale),
 	}
 }
 
@@ -242,12 +240,15 @@ func (d *Data) DashCooldown(skin string) int {
 	return d.c.dashCooldown
 }
 
-// PlayerStats returns what weapon ws does for player p: Stats with p's boosts, its damage (orbit and zap) multiplied by p's Might (MetaBonus.Damage) as a factor of its own.
+// PlayerStats returns what weapon ws does for player p: Stats with p's boosts, its damage (orbit and zap) multiplied by p's Might (MetaBonus.Damage) as a factor of its own, as the world deals it (World.stats).
 func (d *Data) PlayerStats(p *PlayerState, ws WeaponState) WeaponLevel {
-	lv := d.Stats(ws, p.Boosts)
-	f := 1 + p.Meta.Damage
-	lv.Damage *= f
-	lv.ZapDamage *= f
+	return withMight(d.Stats(ws, p.Boosts), 1+p.Meta.Damage)
+}
+
+// withMight returns lv with its damage (orbit and zap) multiplied by might, a player's Might factor.
+func withMight(lv WeaponLevel, might float64) WeaponLevel {
+	lv.Damage *= might
+	lv.ZapDamage *= might
 	return lv
 }
 

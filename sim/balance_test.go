@@ -45,8 +45,9 @@ type balanceStats struct {
 	altars, vaults int
 	boosts         Boosts
 	starlight      int
-	// earned is the meta starlight the run earns (Data.Starlight), without a first-clear bonus.
-	earned int
+	// earned is the meta starlight the run earns (Data.Starlight), without a first-clear bonus, and summary what it is earned for.
+	earned  int
+	summary RunSummary
 	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
 	// evolveAt is the second of each evolution the human made, evolvedAt how many weapons it had evolved at the end of each of powerMinutes.
 	evolveAt []float64
@@ -498,7 +499,8 @@ func balanceRunSpec(t *testing.T, d *Data, ch int, seed uint64, seconds int, how
 	p, _ := w.View().Player(h)
 	st.tier, st.furthest = p.Tier, p.FurthestTier
 	st.alive, st.hp, st.power, st.weapons, st.kills, st.passives, st.boosts, st.starlight = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills, p.Passives, p.Boosts, p.Starlight
-	st.earned = d.Starlight(w.Summary(p, w.Tick(), false))
+	st.summary = w.Summary(p, w.Tick(), false)
+	st.earned = d.Starlight(st.summary)
 	return st
 }
 
@@ -632,13 +634,18 @@ func balanceRuns(t *testing.T, ch, seeds, seconds int, how play, mk func() *Data
 
 // balanceRunsAs is balanceRuns with the human joining as spec makes it on each run's data, its subtests named for name.
 func balanceRunsAs(t *testing.T, name string, ch, seeds, seconds int, how play, mk func() *Data, spec func(*Data) PlayerSpec) []balanceStats {
+	return balanceRunsFrom(t, name, ch, 1, seeds, seconds, how, mk, spec)
+}
+
+// balanceRunsFrom is balanceRunsAs on the seeds runs from seed first.
+func balanceRunsFrom(t *testing.T, name string, ch, first, seeds, seconds int, how play, mk func() *Data, spec func(*Data) PlayerSpec) []balanceStats {
 	runs := make([]balanceStats, seeds)
 	t.Run(fmt.Sprint("runs-", name, "-", DefaultData().ChapterIDs[ch]), func(t *testing.T) {
 		for i := range runs {
-			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
+			t.Run(fmt.Sprint(first+i), func(t *testing.T) {
 				t.Parallel()
 				d := mk()
-				runs[i] = balanceRunSpec(t, d, ch, uint64(i+1), seconds, how, spec(d))
+				runs[i] = balanceRunSpec(t, d, ch, uint64(first+i), seconds, how, spec(d))
 			})
 		}
 	})

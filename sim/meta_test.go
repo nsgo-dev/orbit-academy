@@ -145,11 +145,12 @@ func TestTraitsChangeTheirNumber(t *testing.T) {
 	}
 	rate := float64(d.World.TickRate)
 	want := map[string]mods{
-		"hero":  {altar: int(math.Round(d.Landmarks.Altar.HoldSeconds * 0.8 * rate))},
-		"frog":  {dashCooldown: 158},
-		"cat":   {speed: 0.08},
-		"bear":  {speed: -0.05, baseHP: d.Player.MaxHP + 20},
-		"bunny": {shards: 0.85},
+		"hero": {altar: int(math.Round(d.Landmarks.Altar.HoldSeconds * 0.8 * rate))},
+		"frog": {dashCooldown: 158},
+		"cat":  {speed: 0.08},
+		"bear": {speed: -0.05, baseHP: d.Player.MaxHP + 20},
+		// The bunny's trait is read as its shards' cost is paid, below.
+		"bunny": {},
 	}
 	for skin, changed := range want {
 		p := w.playerByID(w.AddPlayer(PlayerSpec{Name: skin, Skin: skin, Pos: Vec{X: 500}}))
@@ -163,8 +164,6 @@ func TestTraitsChangeTheirNumber(t *testing.T) {
 			exp.speed = changed.speed
 		case "bear":
 			exp.speed, exp.baseHP = changed.speed, changed.baseHP
-		case "bunny":
-			exp.shards = changed.shards
 		}
 		if got != exp {
 			t.Errorf("%s: mods %+v, want %+v (no trait: %+v)", skin, got, exp, base.mods)
