@@ -84,7 +84,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"climax cap":        {"climax: {capMax: 180,", "climax: {capMax: 100,"},
 		"climax room":       {"climax: {capMax: 180,", "climax: {capMax: 400,"},
 		"climax tier":       {"minTier: 5,", "minTier: 9,"},
-		"climax elite tier": {"eliteMinTier: 4}", "eliteMinTier: -1}"},
+		"climax elite tier": {"eliteMinTier: 4,", "eliteMinTier: -1,"},
 		"sigil volley":      {"{at: 480, interval: 5, count: 3}", "{at: 480, interval: 5, count: 4}"},
 		"sigil order":       {"{at: 360, interval: 7, count: 2}", "{at: 200, interval: 7, count: 2}"},
 		"sigil radius":      {"    radius: 70\n", "    radius: 0\n"},

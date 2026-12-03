@@ -710,21 +710,28 @@ func busyWorld(t testing.TB, evolved bool) (*World, []PlayerInput) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hero, botPower := HumanSpec("me"), 12
+	hero := HumanSpec("me")
 	if evolved {
 		for k := WeaponKind(0); k < NumWeaponKinds; k++ {
-			hero.Weapons = append(hero.Weapons, WeaponState{Kind: k, Level: MaxLevel, Evolved: true})
+			hero.Weapons = append(hero.Weapons, WeaponState{Kind: k, Level: MaxLevel})
 		}
-		botPower = d.MaxPower()
 	}
 	w.AddPlayer(hero)
-	for i := 0; i < 8; i++ {
-		x, y := w.botRand.OnCircle()
-		w.AddBot(Vec{x * 300, y * 300}, botPower)
+	addBots := func(power int) {
+		for i := 0; i < 8; i++ {
+			x, y := w.botRand.OnCircle()
+			w.AddBot(Vec{x * 300, y * 300}, power)
+		}
+		for i := range w.players {
+			w.players[i].MaxHP, w.players[i].HP = 1e9, 1e9
+		}
 	}
-	for i := range w.players {
-		w.players[i].MaxHP, w.players[i].HP = 1e9, 1e9
+	// Nine players with every weapon evolved clear the swarm faster than it fills, so the evolved world fills to the cap with the hero's weapons at their most and no bots, then evolves them and brings in bots at the most power.
+	if !evolved {
+		addBots(12)
 	}
+	h := w.humanPlayer()
+	h.MaxHP, h.HP = 1e9, 1e9
 	var buf []PlayerInput
 	for w.humanMonsters(w.humanPlayer()) < d.Spawning.CapMax {
 		buf = scripted(w, buf)
@@ -732,6 +739,13 @@ func busyWorld(t testing.TB, evolved bool) (*World, []PlayerInput) {
 		if w.Tick() > 120*60 {
 			t.Fatal("never reached the monster cap")
 		}
+	}
+	if evolved {
+		h = w.humanPlayer()
+		for s := 0; s < h.NumWeapons; s++ {
+			w.evolve(h, s)
+		}
+		addBots(d.MaxPower())
 	}
 	return w, buf
 }
