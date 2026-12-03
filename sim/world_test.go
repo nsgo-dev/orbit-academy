@@ -622,6 +622,10 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 	// Every chapter runs its own roster, timeline, layout and final boss through the hazards.
 	for ch := range d.Chapters {
 		t.Run(d.Chapters[ch].ID, func(t *testing.T) {
+			// The chapters run side by side: each run steps one world at a time.
+			t.Parallel()
+			hero := hero
+			hero.Weapons = slices.Clone(hero.Weapons)
 			start := func() (*World, func() []PlayerInput) {
 				w := chapterWorld(t, d, 91, ch, true)
 				w.AddPlayer(hero)

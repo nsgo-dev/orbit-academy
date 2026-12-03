@@ -909,9 +909,13 @@ func TestBalanceStandingStillLoses(t *testing.T) {
 }
 
 func testStandingStillLoses(t *testing.T, ch int) {
-	const seeds = fightSeeds
+	// The forest and the ruins stand still on half the seeds, to keep CI's Linux job within its time: every run standing still falls in every chapter, so their band sits 3 runs from its edge on 24. The moving fighter's band counts all of fightSeeds, whose runs TestBalanceLastMinutesStayTense plays anyway.
+	seeds, stillSeeds := fightSeeds, fightSeeds
+	if ch > 0 {
+		stillSeeds = fightSeeds / 2
+	}
 	length := int(DefaultData().Run.LengthSeconds)
-	still := balanceRuns(t, ch, seeds, length, playStop, DefaultData)
+	still := balanceRuns(t, ch, stillSeeds, length, playStop, DefaultData)
 	moving := fightRuns(t, ch)
 	d := DefaultData()
 	score := func(st balanceStats) float64 {
@@ -919,22 +923,24 @@ func testStandingStillLoses(t *testing.T, ch int) {
 	}
 	var deaths, stillScores, movingScores []float64
 	fell, lived := 0, 0
-	for i := range still {
-		s, m := still[i], moving[i]
-		t.Logf("seed %d: still from minute 5, %s at %.0f s, power %v, linger %.2f, hurt a minute %.0f; moving, lasted %.0f s, linger %.2f, hurt a minute %.0f", i+1, map[bool]string{true: "alive", false: "fell"}[s.alive], s.seconds, s.powerAt, s.linger, s.hurt, m.seconds, m.linger, m.hurt)
+	for i, s := range still {
+		t.Logf("seed %d: still from minute 5, %s at %.0f s, power %v, linger %.2f, hurt a minute %.0f", i+1, map[bool]string{true: "alive", false: "fell"}[s.alive], s.seconds, s.powerAt, s.linger, s.hurt)
 		deaths = append(deaths, s.seconds)
 		if !s.alive && s.seconds < 9*60 {
 			fell++
 		}
+		stillScores = append(stillScores, score(s))
+	}
+	for i, m := range moving {
+		t.Logf("seed %d: moving, lasted %.0f s, linger %.2f, hurt a minute %.0f", i+1, m.seconds, m.linger, m.hurt)
 		if m.seconds >= 9*60 {
 			lived++
 		}
-		stillScores = append(stillScores, score(s))
 		movingScores = append(movingScores, score(m))
 	}
-	t.Logf("standing still from minute 5: %d of %d fall before minute 9, median at %.0f s, median score %.0f; moving: %d of %d live to minute 9, median score %.0f", fell, seeds, median(deaths), median(stillScores), lived, seeds, median(movingScores))
-	if fell < seeds*14/16 {
-		t.Errorf("only %d of %d runs standing still from minute 5 fall before minute 9, want at least %d", fell, seeds, seeds*14/16)
+	t.Logf("standing still from minute 5: %d of %d fall before minute 9, median at %.0f s, median score %.0f; moving: %d of %d live to minute 9, median score %.0f", fell, stillSeeds, median(deaths), median(stillScores), lived, seeds, median(movingScores))
+	if fell < stillSeeds*14/16 {
+		t.Errorf("only %d of %d runs standing still from minute 5 fall before minute 9, want at least %d", fell, stillSeeds, stillSeeds*14/16)
 	}
 	if m := median(deaths); m > 7.5*60 {
 		t.Errorf("runs standing still from minute 5 fall at %.0f s at the median, want by 7:30", m)
