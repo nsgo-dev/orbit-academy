@@ -396,7 +396,7 @@ func (g *orbitGame) loadSet(s *assetSet) {
 // fetch loads one file of s and tells done, on the engine's goroutine, whether it loaded: the platform prefetches it and keeps it while s is loaded, and a chapter's ground draws its texture from then on.
 func (g *orbitGame) fetch(s *assetSet, src core.ImageSource, done func(ok bool)) {
 	attempt := s.attempt
-	prefetchImage(g.cx, src, func(ok bool) {
+	g.cx.PrefetchImage(src, func(ok bool) {
 		if ok && attempt == s.attempt {
 			s.keeps = append(s.keeps, g.cx.KeepImage(src))
 			if ch := g.art.ground.chapter(src.URI); ch >= 0 {

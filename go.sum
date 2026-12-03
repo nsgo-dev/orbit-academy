@@ -75,8 +75,8 @@ github.com/ncruces/go-strftime v1.1.0 h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL
 github.com/ncruces/go-strftime v1.1.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
 github.com/nsgo-dev/game v0.3.1-0.20261201044651-9543faa868f4 h1:nhlzrdh1BhQ0KqdWK2eFEB52Bz+a/QY7X8L9TNsgj8I=
 github.com/nsgo-dev/game v0.3.1-0.20261201044651-9543faa868f4/go.mod h1:Iv/q5L2Kus19xGTMtbknFhXu9FXEmlOOQc6yjCi0AgU=
-github.com/nsgo-dev/nsgo v0.4.1-nightly.20261202.0.20261203153158-e730cca52e96 h1:FKYk+vF9TchK8vSaHUtHrm7SB6ra/kTUhheAcJMtOPg=
-github.com/nsgo-dev/nsgo v0.4.1-nightly.20261202.0.20261203153158-e730cca52e96/go.mod h1:DbM//DKtE6wmFoEm0FsszMoW+5vJsEpnNs/d16JUwZ8=
+github.com/nsgo-dev/nsgo v0.4.1-nightly.20261202.0.20261203191516-f3e862e0157e h1:pRZcUhGQFyO9FIah4Z8GHuJPYJXTRzolIyVCWa7KFkQ=
+github.com/nsgo-dev/nsgo v0.4.1-nightly.20261202.0.20261203191516-f3e862e0157e/go.mod h1:DbM//DKtE6wmFoEm0FsszMoW+5vJsEpnNs/d16JUwZ8=
 github.com/nsgo-dev/nsgo-icons-flags v0.1.0 h1:AClYz6v6KRbitH2mu1gIOqeWPnKSOJ1Yc/2Olse46uo=
 github.com/nsgo-dev/nsgo-icons-flags v0.1.0/go.mod h1:rxY9SxgpIZmPNcVqnb9SfPN1m+QLkFJCQQ/Q6Ryyrq4=
 github.com/pb33f/go-yaml v0.2.0 h1:t9fYMVk2BGlBIu6L07gryB+gOWt8rjEJO7e/jdBSqCo=
