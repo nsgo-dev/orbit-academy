@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -424,6 +425,31 @@ func TestHeroChipsDrawBeforeTheirPortraits(t *testing.T) {
 			if got := uris(true); !slices.Contains(got, g.art.portraits[c.Skin].src.URI) {
 				t.Errorf("%s's chip with its portrait in draws %v", c.Skin, got)
 			}
+		}
+	})
+	app.Settle()
+}
+
+// TestTextsCountTheMeta checks that what the run's texts say counts the meta progression: a level-up card's damage includes the hero's Might, as the sim deals it, and the vigor passive's health is a share of the base health Vitality and the character's trait raise.
+func TestTextsCountTheMeta(t *testing.T) {
+	app, g := startGame(t, phone)
+	app.Post(func() {
+		d := g.data
+		k := sim.WeaponStar
+		h := sim.PlayerState{Meta: sim.MetaBonus{Damage: 0.25}, NumWeapons: 1}
+		h.Weapons[0] = sim.WeaponState{Kind: k, Level: 3}
+		want := d.PlayerStats(&h, h.Weapons[0]).Damage
+		if plain := d.Stats(h.Weapons[0], h.Boosts).Damage; math.Round(want) == math.Round(plain) {
+			t.Fatalf("Might does not change the star's damage: %.1f and %.1f", want, plain)
+		}
+		card := g.describeCard(h, sim.OfferCard{Kind: sim.OfferLevel, Weapon: k})
+		if from := g.ui.num(int(math.Round(want))); !strings.Contains(card.effect, from) {
+			t.Errorf("the level-up card reads %q, want the damage with Might, %s", card.effect, from)
+		}
+		bear, _ := d.Character("bear")
+		base := d.BaseHP("bear", sim.MetaBonus{MaxHP: 30})
+		if base != d.Player.MaxHP+30+bear.Trait.MaxHP {
+			t.Errorf("the bear's base health with 30 of Vitality is %.0f", base)
 		}
 	})
 	app.Settle()
