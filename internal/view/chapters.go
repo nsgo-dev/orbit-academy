@@ -7,6 +7,7 @@ import (
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
 // loadout is what a run starts with: for now, the chapter it plays. Retry starts the next run with the same one.
@@ -50,7 +51,120 @@ func (g *orbitGame) setupChapters() {
 			}
 			m.Navigator.SetOverrides(w, o)
 		}
+		for i := range g.data.Characters {
+			c := &g.data.Characters[i]
+			if b := button(m, heroButtonID(c.Skin)); b != nil {
+				b.TextDrawer = func(*core.Drawing, gameui.TextDrawParams) {}
+				b.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) { g.drawHeroChip(d, bounds, c, st) }
+			}
+		}
+		for k := range sim.NumWeaponKinds {
+			if b := button(m, extraButtonID(k)); b != nil {
+				b.TextDrawer = func(*core.Drawing, gameui.TextDrawParams) {}
+				b.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) { g.drawExtraChip(d, bounds, k, st) }
+			}
+		}
 	}
+}
+
+// heroButtonID is the node id of character skin's button on the loadout menu, and extraButtonID that of weapon k's chip in the head start's row.
+func heroButtonID(skin string) string       { return "hero_" + skin }
+func extraButtonID(k sim.WeaponKind) string { return "extra_" + k.String() }
+
+// loadoutClicks are the loadout menu's character buttons and weapon chips' actions, by node id.
+func (g *orbitGame) loadoutClicks(clicks map[string]func()) {
+	for _, c := range g.data.Characters {
+		clicks[heroButtonID(c.Skin)] = func() { g.chooseHero(c.Skin) }
+	}
+	for k := range sim.NumWeaponKinds {
+		clicks[extraButtonID(k)] = func() { g.chooseExtra(k) }
+	}
+}
+
+// headStart returns the rank of the head start the player has bought.
+func (g *orbitGame) headStart() int {
+	for _, u := range g.data.Meta.Upgrades {
+		if u.Kind == sim.UpgradeHeadStart {
+			return g.prof.rank(u.ID)
+		}
+	}
+	return 0
+}
+
+// chooseHero picks character skin on the loadout menu, or, while it is locked, asks whether to unlock it.
+func (g *orbitGame) chooseHero(skin string) {
+	if !g.prof.owns(g.data, skin) {
+		g.askUnlock(skin)
+		return
+	}
+	if skin == g.prof.loadout(g.data).Hero {
+		return
+	}
+	g.prof.Hero = skin
+	g.saveProfile()
+	g.art.bakePortrait(g.cx, skin)
+	g.fillChapters()
+	g.haptics.Selection()
+}
+
+// chooseExtra picks weapon k as the head start's second weapon; without the head start, or for the character's own weapon, it does nothing.
+func (g *orbitGame) chooseExtra(k sim.WeaponKind) {
+	l := g.prof.loadout(g.data)
+	if sig, _ := g.data.Signature(l.Hero); g.headStart() < 1 || k == sig || k.String() == l.Extra {
+		return
+	}
+	g.prof.Extra = k.String()
+	g.saveProfile()
+	g.fillChapters()
+	g.haptics.Selection()
+}
+
+// askUnlock asks, over the loadout menu, whether to spend the starlight character skin costs on unlocking it, saying what its trait and weapon are.
+func (g *orbitGame) askUnlock(skin string) {
+	if _, ok := g.data.Character(skin); !ok {
+		return
+	}
+	// As for giving a run up, the focus moves to the safe answer when the player was steering with keys or a controller.
+	steering := g.ui.chapters.Navigator.Focused() != nil
+	g.unlockAsk = skin
+	g.confirmOpen = true
+	g.fillUnlock("")
+	g.ui.confirm.Root.ClearFocus()
+	if steering {
+		g.ui.confirm.Navigator.SetFocus(button(g.ui.confirm, "confirm_cancel"))
+	}
+	g.clearInput()
+}
+
+// fillUnlock writes the dialog's question for character g.unlockAsk, with problem, why the last try failed, in place of its body when there is one. The yes button reads the cost, gold, and is disabled when the player cannot buy the character.
+func (g *orbitGame) fillUnlock(problem string) {
+	ui := g.ui
+	c, _ := g.data.Character(g.unlockAsk)
+	sig, _ := g.data.Signature(c.Skin)
+	label(ui.confirm, "confirm_title").Text = ui.t("loadout.unlockTitle", l10n.Param("name", ui.t("char."+c.Skin+".name")))
+	body := ui.t("char."+c.Skin+".trait") + " · " + ui.t("loadout.signature", l10n.Param("weapon", ui.weaponName(g.data, sig)))
+	if problem != "" {
+		body = problem
+	}
+	label(ui.confirm, "confirm_body").Text = body
+	button(ui.confirm, "confirm_cancel").Text = ui.t("board.back")
+	yes := button(ui.confirm, "confirm_quit")
+	yes.Text = ui.t("loadout.unlockGo", l10n.Param("cost", ui.num(c.Cost)))
+	yes.Background, yes.TextColor = colorGoldDeep, colorNavy
+	yes.Disabled = g.store.readOnly || g.prof.Starlight < c.Cost
+}
+
+// unlockHero unlocks the character the dialog asks about, saving it at once, and picks it; a purchase that failed says why in the dialog.
+func (g *orbitGame) unlockHero() {
+	skin := g.unlockAsk
+	if err := g.store.unlockHero(&g.prof, skin); err != nil {
+		g.fillUnlock(g.purchaseError(err))
+		return
+	}
+	g.closeConfirm()
+	g.haptics.Selection()
+	g.fillShop()
+	g.chooseHero(skin)
 }
 
 // openChapters shows the chapter menu over the title, the chosen chapter's set loading behind it and, the first time, the cards' grounds, and the hint about a chapter just opened the first time one is.
@@ -137,6 +251,7 @@ func (g *orbitGame) fillChapters() {
 		if l := label(m, "chapter_hint"); l != nil {
 			l.Hidden = !g.chapterHint
 		}
+		g.fillLoadout(m)
 		b := button(m, "chapter_go")
 		switch {
 		case !g.prof.unlocked(g.data, g.pick):
@@ -165,7 +280,110 @@ func (g *orbitGame) chapterNodes(d *core.Drawing, start int) {
 				n.Hint = g.ui.t("title.start")
 			}
 		}
+		l := g.prof.loadout(g.data)
+		for _, c := range g.data.Characters {
+			if n.ID == heroButtonID(c.Skin) {
+				n.Selected = c.Skin == l.Hero
+			}
+		}
+		sig, _ := g.data.Signature(l.Hero)
+		for k := range sim.NumWeaponKinds {
+			if n.ID == extraButtonID(k) {
+				n.Selected, n.Disabled = k.String() == l.Extra, k == sig
+			}
+		}
 	}
+}
+
+// fillLoadout writes the loadout menu m's character buttons and weapon chips for screen readers (a locked character with its cost) and the line under them: the character picked, its trait and its weapon, and with a head start the second weapon. The chips show only with a head start.
+func (g *orbitGame) fillLoadout(m *gameui.BuiltScreen) {
+	ui := g.ui
+	l := g.prof.loadout(g.data)
+	for _, c := range g.data.Characters {
+		b := button(m, heroButtonID(c.Skin))
+		if b == nil {
+			continue
+		}
+		b.Text = ui.t("char." + c.Skin + ".name")
+		if !g.prof.owns(g.data, c.Skin) {
+			b.Text += " · " + ui.t("loadout.locked", l10n.Param("cost", ui.num(c.Cost)))
+		}
+	}
+	head := g.headStart() >= 1
+	for k := range sim.NumWeaponKinds {
+		if b := button(m, extraButtonID(k)); b != nil {
+			b.Text, b.Hidden = ui.t("loadout.extra", l10n.Param("weapon", ui.weaponName(g.data, k))), !head
+		}
+	}
+	if t := label(m, "loadout_trait"); t != nil {
+		sig, _ := g.data.Signature(l.Hero)
+		text := ui.t("char."+l.Hero+".name") + " · " + ui.t("char."+l.Hero+".trait") + " · " + ui.t("loadout.signature", l10n.Param("weapon", ui.weaponName(g.data, sig)))
+		t.Text = text
+	}
+}
+
+// drawHeroChip draws character c's button on the loadout menu: its portrait's face, dimmed under a padlock and its cost while it is locked, framed in gold when it is the one picked and brighter under the focus or the pointer.
+func (g *orbitGame) drawHeroChip(d *core.Drawing, bounds core.Bounds, c *sim.CharacterData, st gameui.WidgetState) {
+	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	const radius = 10
+	owned := g.prof.owns(g.data, c.Skin)
+	picked := owned && c.Skin == g.prof.loadout(g.data).Hero
+	d.Save()
+	d.BeginPath().RoundRect(x, y, w, h, radius).Clip()
+	d.SetFillColor(core.RGB(0x1a2650)).FillRect(x, y, w, h)
+	if img, ok := g.art.portraits[c.Skin]; ok {
+		// The face sits in the portrait's upper half: show the head and shoulders.
+		side := w * 1.5
+		d.DrawImageIn(img.src, x+(w-side)/2, y-side*0.06, side, side)
+	}
+	if !owned {
+		d.SetFillColor(core.RGBA(0x070b1a, 0.62)).FillRect(x, y, w, h)
+	} else if st.Pressed {
+		d.SetFillColor(core.RGBA(0x101a33, 0.3)).FillRect(x, y, w, h)
+	}
+	d.Restore()
+	if !owned {
+		drawLock(d, x+w/2, y+h*0.4, h*0.34)
+		cost := g.ui.num(c.Cost)
+		d.SetTextAlign(core.TextAlignCenter)
+		d.SetTextBaseline(core.BaselineMiddle)
+		textOutlined(d, cost, x+w/2, y+h*0.8, fitFont(d, cost, core.Font{Size: core.Points(h * 0.24), Weight: core.FontWeightBold}, w-6), colorGold, colorNavy, 3)
+	}
+	edge, width := colorGoldDeep.Faded(0.6), float32(1.5)
+	switch {
+	case picked:
+		edge, width = colorGold, 3
+	case st.Hovered || st.Focused:
+		edge, width = colorGold, 2
+	}
+	d.SetStrokeColor(edge).SetLineWidth(width).BeginPath().RoundRect(x+width/2, y+width/2, w-width, h-width, radius-width/2).Stroke()
+}
+
+// drawExtraChip draws weapon k's chip in the head start's row: its picture, framed in gold when it is the second weapon picked, faded when it is the character's own.
+func (g *orbitGame) drawExtraChip(d *core.Drawing, bounds core.Bounds, k sim.WeaponKind, st gameui.WidgetState) {
+	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	const radius = 10
+	l := g.prof.loadout(g.data)
+	sig, _ := g.data.Signature(l.Hero)
+	fill := core.RGB(0x1a2650)
+	if st.Pressed {
+		fill = mix(fill, colorNavy, 0.3)
+	}
+	d.SetFillColor(fill).BeginPath().RoundRect(x, y, w, h, radius).Fill()
+	d.Save()
+	if k == sig {
+		d.SetAlpha(0.35)
+	}
+	g.drawWeaponIcon(d, sim.WeaponState{Kind: k, Level: 1}, x+w/2, y+h/2, h*0.72)
+	d.Restore()
+	edge, width := colorGoldDeep.Faded(0.6), float32(1.5)
+	switch {
+	case k.String() == l.Extra:
+		edge, width = colorGold, 3
+	case st.Hovered || st.Focused:
+		edge, width = colorGold, 2
+	}
+	d.SetStrokeColor(edge).SetLineWidth(width).BeginPath().RoundRect(x+width/2, y+width/2, w-width, h-width, radius-width/2).Stroke()
 }
 
 // drawChapterFrame draws chapter ch's card: its ground as the background under a veil that keeps the words readable, dimmed when the chapter is locked, framed in gold when it is the chosen chapter and brighter under the focus or the pointer.
@@ -201,6 +419,10 @@ func (g *orbitGame) drawChapterFrame(d *core.Drawing, bounds core.Bounds, ch int
 // drawChapterCard draws the words of chapter ch's card in bounds: its number, its name and its final boss, and its best run or that it is cleared; a locked chapter shows a lock and what opens it instead. A wide card (the stacked menu's) sets them a little smaller.
 func (g *orbitGame) drawChapterCard(d *core.Drawing, bounds core.Bounds, ch int) {
 	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	if h < compactCard {
+		g.drawCompactCard(d, bounds, ch)
+		return
+	}
 	cx := x + w/2
 	scale := min(h/172, w/180)
 	if w > h*1.5 {
@@ -279,4 +501,38 @@ func drawLock(d *core.Drawing, x, y, size float32) {
 	d.SetStrokeColor(colorGold).SetLineWidth(size*0.11).BeginPath().Arc(x, top, size*0.24, 3.14159, 0, false).Stroke()
 	d.SetFillColor(colorGold).BeginPath().RoundRect(x-bw/2, top, bw, bh, size*0.1).Fill()
 	d.SetFillColor(colorNavy).BeginPath().Ellipse(x, top+bh*0.45, size*0.07, size*0.07).Fill()
+}
+
+// compactCard is the height below which a chapter card is drawn compact (drawCompactCard): the stacked loadout menu's cards, which make room for the characters below them.
+const compactCard = 96
+
+// drawCompactCard draws the words of chapter ch's card in bounds on two lines from its left edge: its number and name, then its final boss and its best run or that it is cleared; a locked chapter shows what opens it beside a lock at the right.
+func (g *orbitGame) drawCompactCard(d *core.Drawing, bounds core.Bounds, ch int) {
+	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	ui := g.ui
+	left := x + 14
+	tw := w - 28
+	locked := !g.prof.unlocked(g.data, ch)
+	if locked {
+		drawLock(d, x+w-26, y+h/2, 22)
+		tw -= 30
+	}
+	d.SetTextAlign(core.TextAlignStart)
+	d.SetTextBaseline(core.BaselineMiddle)
+	title := ui.t("chapter.number", l10n.Param("n", ch+1)) + " · " + ui.chapterName(g.data, ch)
+	textOutlined(d, title, left, y+h*0.32, fitFont(d, title, core.Font{Size: 16, Weight: core.FontWeightBold}, tw), colorWhite, colorNavy, 3)
+	line, color := ui.t("chapter.boss", l10n.Param("name", ui.monsterName(g.data, g.data.FinalBoss(ch)))), core.RGB(0xe6ebf7)
+	id := g.data.ChapterIDs[ch]
+	switch best := g.prof.bestOf(id); {
+	case locked:
+		line, color = g.chapterLockedText(ch), core.RGB(0xc7d0e8)
+	case g.prof.cleared(id):
+		line, color = ui.t("chapter.cleared"), colorGold
+		if len(best) > 0 {
+			line += " · " + ui.t("result.bestPlain", l10n.Param("score", ui.num(best[0].Points)))
+		}
+	case len(best) > 0:
+		line += " · " + ui.t("result.bestPlain", l10n.Param("score", ui.num(best[0].Points)))
+	}
+	textOutlined(d, line, left, y+h*0.7, fitFont(d, line, core.Font{Size: 12, Weight: core.FontWeightSemibold}, tw), color, colorNavy, 3)
 }

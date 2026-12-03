@@ -116,13 +116,21 @@ func (p *profile) owns(d *sim.Data, skin string) bool {
 // rank returns the rank of upgrade id the player has bought.
 func (p *profile) rank(id string) int { return p.Upgrades[id] }
 
-// loadout returns what the player brings to a run of d beside the chapter: the character picked, if they still own it, the head start's second weapon and the upgrades bought.
+// loadout returns what the player brings to a run of d beside the chapter: the character picked, if they still own it, the head start's second weapon, the one picked unless it is the character's own (then the first weapon that is not), and the upgrades bought.
 func (p *profile) loadout(d *sim.Data) sim.Loadout {
 	hero := p.Hero
 	if !p.owns(d, hero) {
 		hero = d.Characters[0].Skin
 	}
-	return sim.Loadout{Hero: hero, Extra: p.Extra, Upgrades: p.Upgrades}
+	sig, _ := d.Signature(hero)
+	extra, ok := sim.WeaponKindByID(p.Extra)
+	if !ok || extra == sig {
+		extra = sim.WeaponKind(0)
+		if sig == extra {
+			extra++
+		}
+	}
+	return sim.Loadout{Hero: hero, Extra: extra.String(), Upgrades: p.Upgrades}
 }
 
 // thanksPerRun and maxThanks are the starlight migrateProfile5 gives a player who played before version 6 for every run they started, and at most.

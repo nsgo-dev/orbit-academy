@@ -147,8 +147,12 @@ type orbitGame struct {
 	loadout     loadout
 	// chapterHint is whether the chapter menu shows the hint about a chapter just opened (hintChapterUnlocked), from the time it first does until it closes.
 	chapterHint bool
-	// confirmOpen is whether the pause menu asks whether to give the run up.
+	// confirmOpen is whether the pause menu asks whether to give the run up, or the loadout menu whether to unlock character unlockAsk ("" for the run's question).
 	confirmOpen bool
+	unlockAsk   string
+	// shopOpen is whether the shop shows over the title, and shopStatus why its last purchase failed, "" when it did not.
+	shopOpen   bool
+	shopStatus string
 	// offerOpen is whether the offer screen showed at the last look (followOffer), offerAt when it opened on the view's clock, and offerChoice the card taken, which the next step carries to the world, 0 for none.
 	offerOpen   bool
 	offerAt     time.Duration
@@ -343,6 +347,7 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 	}
 	g.loadout = loadout{Chapter: g.pick}
 	g.setupChapters()
+	g.setupShop()
 	g.showTitle()
 	g.loadTitle()
 	// The game follows the system's or the browser's language as it changes, until the player chooses one.
@@ -441,7 +446,7 @@ func (g *orbitGame) clicks() map[string]func() {
 		"pause_settings":   g.openSettings,
 		"quit":             g.askQuit,
 		"confirm_cancel":   g.closeConfirm,
-		"confirm_quit":     g.abandonRun,
+		"confirm_quit":     g.confirmYes,
 		"haptics":          g.toggleHaptics,
 		"motion":           g.toggleMotion,
 		"settings_back":    g.closeSettings,
@@ -464,6 +469,8 @@ func (g *orbitGame) clicks() map[string]func() {
 	for _, l := range languages {
 		clicks[languageButton(l.tag)] = func() { g.chooseLanguage(l.tag) }
 	}
+	g.shopClicks(clicks)
+	g.loadoutClicks(clicks)
 	return clicks
 }
 
@@ -591,7 +598,8 @@ func (g *orbitGame) showTitle() {
 	g.settingsOpen, g.languageOpen = false, false
 	g.online.board.open = false
 	g.chapterOpen = false
-	g.confirmOpen = false
+	g.confirmOpen, g.unlockAsk = false, ""
+	g.shopOpen, g.shopStatus = false, ""
 	g.offerOpen, g.offerChoice = false, 0
 	g.run = nil
 	g.fx.clear()
@@ -599,6 +607,7 @@ func (g *orbitGame) showTitle() {
 	g.sounds.pause(false)
 	g.haptics.SetPaused(false)
 	g.fillBest()
+	g.fillShop()
 	g.ui.title.Root.ClearFocus()
 	g.clearInput()
 	g.startMusic()
@@ -721,6 +730,14 @@ func (g *orbitGame) askQuit() {
 	}
 	// The focus moves to the dialog's safe answer when the player was steering the pause menu with keys or a controller, so their next confirm does not give the run up.
 	steering := g.ui.pause.Navigator.Focused() != nil
+	g.unlockAsk = ""
+	label(g.ui.confirm, "confirm_title").Text = g.ui.t("confirm.title")
+	label(g.ui.confirm, "confirm_body").Text = g.ui.t("confirm.body")
+	button(g.ui.confirm, "confirm_cancel").Text = g.ui.t("confirm.cancel")
+	// The unlock question (askUnlock) repaints the yes button; giving up is red, as the screen file has it.
+	yes := button(g.ui.confirm, "confirm_quit")
+	yes.Text, yes.Disabled = g.ui.t("confirm.quit"), false
+	yes.Background, yes.TextColor = core.RGB(0x7a2340), colorWhite
 	g.confirmOpen = true
 	g.ui.confirm.Root.ClearFocus()
 	if steering {
@@ -729,11 +746,25 @@ func (g *orbitGame) askQuit() {
 	g.clearInput()
 }
 
-// closeConfirm goes back from the give-up question to the pause menu.
+// closeConfirm goes back from the dialog's question: from giving the run up to the pause menu, from unlocking a character to the loadout menu.
 func (g *orbitGame) closeConfirm() {
 	g.confirmOpen = false
-	g.ui.pause.Root.ClearFocus()
+	if g.unlockAsk != "" {
+		g.unlockAsk = ""
+		g.ui.chapters.Root.ClearFocus()
+	} else {
+		g.ui.pause.Root.ClearFocus()
+	}
 	g.clearInput()
+}
+
+// confirmYes answers the dialog's question yes: gives the run up, or unlocks the character asked about.
+func (g *orbitGame) confirmYes() {
+	if g.unlockAsk != "" {
+		g.unlockHero()
+		return
+	}
+	g.abandonRun()
 }
 
 // abandonRun gives the run up and goes to the title. A run given up is not a result: it is not recorded among the best runs.
@@ -759,7 +790,7 @@ func (g *orbitGame) systemBack() bool {
 
 // takesBack reports whether back stays in the game: everywhere but on the title itself.
 func (g *orbitGame) takesBack() bool {
-	return g.screen != screenTitle || g.chapterOpen || g.settingsOpen || g.languageOpen || g.online.prompt.open || g.online.board.open
+	return g.screen != screenTitle || g.chapterOpen || g.shopOpen || g.settingsOpen || g.languageOpen || g.online.prompt.open || g.online.board.open
 }
 
 // activeMenu returns the menu that takes input now, or nil during play.
@@ -773,10 +804,12 @@ func (g *orbitGame) activeMenu() *gameui.BuiltScreen {
 		return g.ui.language
 	case g.settingsOpen:
 		return g.ui.settings
-	case g.confirmOpen && g.screen == screenPlay:
+	case g.confirmOpen && (g.screen == screenPlay || g.chapterOpen):
 		return g.ui.confirm
 	case g.chapterOpen && g.screen == screenTitle:
 		return g.ui.chapters
+	case g.shopOpen && g.screen == screenTitle:
+		return g.ui.shop
 	case g.screen == screenTitle:
 		return g.ui.title
 	case g.screen == screenResult:
@@ -849,8 +882,13 @@ func (g *orbitGame) update(dt time.Duration) {
 				g.closeLanguages()
 			case g.settingsOpen:
 				g.closeSettings()
-			case g.chapterOpen && !g.online.board.open && !g.online.prompt.open:
+			case g.online.board.open || g.online.prompt.open:
+			case g.confirmOpen:
+				g.closeConfirm()
+			case g.chapterOpen:
 				g.closeChapters()
+			case g.shopOpen:
+				g.closeShop()
 			}
 		}
 		g.startWaited()
@@ -892,6 +930,8 @@ func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 		g.startFromTitle()
 	case g.ui.chapters:
 		g.goChapter()
+	case g.ui.shop:
+		g.closeShop()
 	case g.ui.result:
 		g.retry()
 	case g.ui.pause:
@@ -921,6 +961,8 @@ func (g *orbitGame) back(m *gameui.BuiltScreen) {
 		g.closeBoard()
 	case g.ui.chapters:
 		g.closeChapters()
+	case g.ui.shop:
+		g.closeShop()
 	case g.ui.settings:
 		g.closeSettings()
 	case g.ui.language:

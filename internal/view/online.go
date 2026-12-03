@@ -54,10 +54,13 @@ type pendingRun struct {
 	At        time.Time `json:"at"`
 	// Chapter is the id of the chapter the run played; version 3 added it.
 	Chapter string `json:"chapter"`
+	// Hero is the skin of the character the run played and Upgrades the ranks of the shop's upgrades it brought, summed; a run saved before them played the hero with none.
+	Hero     string `json:"hero,omitempty"`
+	Upgrades int    `json:"upgrades,omitempty"`
 }
 
 func (p pendingRun) run(version string) online.Run {
-	return online.Run{Score: p.Score, Ticks: p.Ticks, Tier: p.Tier, Kills: p.Kills, Knockouts: p.Knockouts, Cleared: p.Cleared, Chapter: p.Chapter, Seed: p.Seed, Version: version, At: p.At}
+	return online.Run{Score: p.Score, Ticks: p.Ticks, Tier: p.Tier, Kills: p.Kills, Knockouts: p.Knockouts, Cleared: p.Cleared, Chapter: p.Chapter, Hero: p.Hero, Upgrades: p.Upgrades, Seed: p.Seed, Version: version, At: p.At}
 }
 
 // boardState is how far a leaderboard view's board has loaded.
@@ -498,7 +501,7 @@ func (g *orbitGame) recordOnline(s score, seed uint64, at time.Time) {
 		g.syncOnlineText()
 		return
 	}
-	o.data.Pending = append(o.data.Pending, pendingRun{Score: s.Points, Ticks: s.Ticks, Tier: s.Tier, Kills: s.Kills, Knockouts: s.Knockouts, Cleared: s.Cleared, Chapter: s.Chapter, Seed: seed, At: at})
+	o.data.Pending = append(o.data.Pending, pendingRun{Score: s.Points, Ticks: s.Ticks, Tier: s.Tier, Kills: s.Kills, Knockouts: s.Knockouts, Cleared: s.Cleared, Chapter: s.Chapter, Hero: s.Hero, Upgrades: g.data.UpgradePower(g.prof.Upgrades), Seed: seed, At: at})
 	if n := len(o.data.Pending); n > maxPending {
 		o.data.Pending = slices.Delete(o.data.Pending, 0, n-maxPending)
 	}

@@ -113,6 +113,13 @@ func (g *orbitGame) fillResult() {
 	g.setResultText("result_killer", killer)
 	g.hideResult("result_killer_row", killer == "")
 	g.setResultText("result_best", g.bestText())
+	// Starlight that could not be saved is not shown, like a record.
+	starlight := ui.t("result.starlight", l10n.Param("n", ui.num(r.starlight)))
+	if r.firstClear {
+		starlight = ui.t("result.starlightFirst", l10n.Param("n", ui.num(r.starlight)), l10n.Param("bonus", ui.num(g.data.Meta.Earn.FirstClear)))
+	}
+	g.setResultText("result_starlight", starlight)
+	g.hideResult("result_starlight", r.starlight == 0)
 	g.setResultText("result_tip", ui.t(g.tipKey()))
 	r.ticked, r.tickedAt, r.placedAt = 0, 0, 0
 	g.countResult()

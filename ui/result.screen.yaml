@@ -135,9 +135,16 @@ nodes:
               - id: result_build
                 type: color_rect
                 width: 272
-                height: 104
+                height: 76
                 background: '#0b122699'
                 cornerRadius: 10
+              - id: result_starlight
+                type: label
+                width: 272
+                height: 22
+                textKey: result.starlight
+                fontSize: 12
+                textColor: '#ffd76a'
       - id: result_online
         type: label
         width: 560

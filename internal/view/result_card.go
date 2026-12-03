@@ -189,6 +189,16 @@ func (g *orbitGame) setupResult() {
 			g.drawCardBest(d, p)
 		})
 		set("result_online", func(d *core.Drawing, p gameui.TextDrawParams) { g.drawCardOnline(d, centrePill(d, p)) })
+		// The starlight the run earned pops in after the build, gold on a first clear.
+		set("result_starlight", func(d *core.Drawing, p gameui.TextDrawParams) {
+			if g.run == nil {
+				return
+			}
+			if tall {
+				p = centrePill(d, p)
+			}
+			g.drawBadge(d, p, sideAt+8, g.run.firstClear, drawStar)
+		})
 		for i, id := range resultTiles {
 			set(id, func(d *core.Drawing, p gameui.TextDrawParams) { g.drawCardTile(d, p, i) })
 		}

@@ -272,8 +272,12 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		m = g.ui.language
 	case g.settingsOpen:
 		m = g.ui.settings
+	case g.chapterOpen && g.screen == screenTitle && g.confirmOpen:
+		m = g.ui.confirm
 	case g.chapterOpen && g.screen == screenTitle:
 		m = g.ui.chapters
+	case g.shopOpen && g.screen == screenTitle:
+		m = g.ui.shop
 	case g.screen == screenResult:
 		m = g.ui.result
 	case g.screen == screenPlay && g.paused && g.confirmOpen:
