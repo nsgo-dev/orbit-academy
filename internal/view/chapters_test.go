@@ -299,3 +299,54 @@ func TestOnlineStateMigratesFromVersion2(t *testing.T) {
 		t.Fatalf("the next save wrote %s", saved)
 	}
 }
+
+// TestRenderScreensOfChapters renders the chapters on a phone in landscape with a notch on the left, a phone held upright, a tablet and a desktop, into PNGs under .game/shots for review: the courtyard's first clear with the badge that opens the forest, the chapter select it leads to with the forest chosen and the hint about it, play in each chapter, each chapter's final boss in view with its banner, and the ruins' first clear with the badge that ends the campaign.
+func TestRenderScreensOfChapters(t *testing.T) {
+	for _, dev := range append(slices.Clone(devices), upright) {
+		t.Run(dev.name, func(t *testing.T) {
+			app, g := startGame(t, dev, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+			app.Advance(700 * time.Millisecond)
+			length := g.data.Run.LengthSeconds
+			// load loads chapter ch's set, as choosing it on the chapter select does, and waits for it.
+			load := func(ch int) {
+				app.Post(func() { g.prefetchChapter(ch) })
+				app.Settle()
+				waitBaked(t, app, g)
+			}
+			hp := g.data.Monsters[g.data.FinalBoss(0)].HP
+			load(0)
+			clearChapter(t, app, g, 0)
+			g.data.Monsters[g.data.FinalBoss(0)].HP = hp
+			shoot(t, app, g, dev, "chapter_unlocked")
+
+			app.Post(func() {
+				g.showTitle()
+				g.startFromTitle()
+				g.chooseChapter(1)
+			})
+			app.Settle()
+			waitBaked(t, app, g)
+			shoot(t, app, g, dev, "chapter_select")
+			app.Post(g.closeChapters)
+			app.Settle()
+
+			for ch, id := range g.data.ChapterIDs {
+				load(ch)
+				g.data.Run.LengthSeconds = length
+				g.loadout = loadout{Chapter: ch}
+				g.beginRun(midRunHero(g), false)
+				app.Advance(3 * time.Second)
+				shoot(t, app, g, dev, "chapter_play_"+id)
+
+				g.data.Run.LengthSeconds = 4
+				g.beginRun(midRunHero(g), false)
+				finalBossInView(t, app, g)
+				g.bannerUntil = g.playClock.Seconds() + bannerTime/2
+				shoot(t, app, g, dev, "chapter_final_"+id)
+			}
+			g.prof.clear("forest")
+			clearChapter(t, app, g, 2)
+			shoot(t, app, g, dev, "chapter_saved")
+		})
+	}
+}
