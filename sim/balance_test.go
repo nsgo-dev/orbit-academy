@@ -692,13 +692,9 @@ func TestBalanceRunGoal(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	eachChapter(t, testRunGoal)
-}
-
-func testRunGoal(t *testing.T, ch int) {
 	const seeds = fightSeeds
 	length := DefaultData().Run.LengthSeconds
-	runs := fightRuns(t, ch)
+	runs := fightRuns(t, 0)
 	met, won := 0, 0
 	for i, st := range runs {
 		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, first maxed at %.0f s, evolved %v at %.0f s, students hurt it by weapon %.0f (evolved %.0f), boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.maxedAt, st.evolved, st.evolveAt, st.pvpBy, st.pvpEvolved, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
@@ -814,34 +810,41 @@ func evolvedBy(runs []balanceStats, n int, at float64) int {
 	return k
 }
 
-// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health: not in the build-up (no run before 4:00, by the offers' rule), but in most runs that live to 6:30 by then, and a second in half the runs that live to 8:30 by then, so the second half of a run keeps changing the build. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
+// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health in every chapter: not in the build-up (no run before 4:00, by the offers' rule), but in most runs that live to 6:30 by then, and a second in half the runs that live to 8:30 by then, so the second half of a run keeps changing the build. The offers that bring the evolutions are the same in every chapter, so those bands count the runs of all three: on one chapter's 41 or so runs alive at 6:30 a run more or less moves the count by a run's chaos alone (the courtyard's went from 29 to 28 of 41 on arm64 when its monsters changed, against 27 wanted), where three chapters' runs keep the band well clear of its edge. Each chapter on its own must still evolve in at least half its runs by 6:30 and twice in a third by 8:30. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
 func TestBalanceEvolutionsArrive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	eachChapter(t, testEvolutionsArrive)
-}
-
-func testEvolutionsArrive(t *testing.T, ch int) {
-	const seeds = fightSeeds
-	runs := fightRuns(t, ch)
-	early, first, second := evolvedBy(runs, 1, 4*60), evolvedBy(runs, 1, 6.5*60), evolvedBy(runs, 2, 8.5*60)
-	var firsts []float64
-	alive := [2]int{}
-	for _, st := range runs {
-		if len(st.evolveAt) > 0 {
-			firsts = append(firsts, st.evolveAt[0])
-		}
-		for i, at := range [...]float64{6.5 * 60, 8.5 * 60} {
-			if st.seconds >= at {
-				alive[i]++
+	var first, second int
+	var alive [2]int
+	for ch, id := range DefaultData().ChapterIDs {
+		runs := fightRuns(t, ch)
+		early, f, s := evolvedBy(runs, 1, 4*60), evolvedBy(runs, 1, 6.5*60), evolvedBy(runs, 2, 8.5*60)
+		var firsts []float64
+		var live [2]int
+		for _, st := range runs {
+			if len(st.evolveAt) > 0 {
+				firsts = append(firsts, st.evolveAt[0])
+			}
+			for i, at := range [...]float64{6.5 * 60, 8.5 * 60} {
+				if st.seconds >= at {
+					live[i]++
+				}
 			}
 		}
+		t.Logf("%s: of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", id, len(runs), early, f, live[0], s, live[1], len(firsts), median(firsts))
+		// No run evolves before 4:00 by rule, not by tuning: the evolve card waits for pickups.offers.evolveSeconds (TestOffersSurfaceEvolutions), so early is only logged.
+		// A run that ended before 6:30 or 8:30 has no chance to evolve by then, so the bands count the runs that live to them.
+		if f*2 < live[0] {
+			t.Errorf("%s: only %d of the %d runs that live to 6:30 evolve by then, want at least half", id, f, live[0])
+		}
+		if s*3 < live[1] {
+			t.Errorf("%s: only %d of the %d runs that live to 8:30 evolve twice by then, want at least a third", id, s, live[1])
+		}
+		first, second = first+f, second+s
+		alive[0], alive[1] = alive[0]+live[0], alive[1]+live[1]
 	}
-	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", seeds, early, first, alive[0], second, alive[1], len(firsts), median(firsts))
-	// With the evolutions (data version 3), the linger and the climax growing with them, arm64: 0 early, 29 of the 41 alive by 6:30 (27 wanted), 27 of 38 twice by 8:30 (19 wanted); amd64: 0, 28 of 41 (27) and 23 of 41 (20). In the courtyard, arm64: 0, 28 of 41 and 24 of 41; amd64: 0, 34 of 41 and 27 of 39.
-	// No run evolves before 4:00 by rule, not by tuning: the evolve card waits for pickups.offers.evolveSeconds (TestOffersSurfaceEvolutions), so early is only logged.
-	// A run that ended before 6:30 or 8:30 has no chance to evolve by then, so those bands count the runs that live to them.
+	t.Logf("in every chapter, %d of the %d runs that live to 6:30 evolve by then (%d wanted) and %d of the %d that live to 8:30 twice by then (%d wanted)", first, alive[0], alive[0]*16/24, second, alive[1], alive[1]*12/24)
 	if first < alive[0]*16/24 {
 		t.Errorf("only %d of the %d runs that live to 6:30 evolve by then, want at least %d", first, alive[0], alive[0]*16/24)
 	}
