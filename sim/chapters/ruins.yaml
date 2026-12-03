@@ -5,7 +5,7 @@ decor: ruins
 decorations: {flowers: 2, mushroom: 1, puddle: 2, rock: 4, tree: 1}
 finalBoss: colossus
 scoreMultipliers: [3, 3.5, 4]
-climax: {hpScale: 2.18, damageScale: 1.63}
+climax: {hpScale: 2.4, damageScale: 1.63}
 timeline:
   - {at: 60, kind: armory, count: 2}
   - {at: 120, kind: boss, monster: bigblob}

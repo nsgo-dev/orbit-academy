@@ -606,7 +606,8 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	steps := int(d.Run.LengthSeconds+20) * d.World.TickRate
+	// A minute past the final boss's arrival: the slime king walks slowly, and the hero must have fought it long enough to split it.
+	steps := int(d.Run.LengthSeconds+60) * d.World.TickRate
 	// The hero starts with every weapon at its most and every catalyst, so that each chest evolves one, and its strength calls bots with evolved weapons.
 	hero := HumanSpec("me")
 	for k := WeaponKind(0); k < NumWeaponKinds; k++ {

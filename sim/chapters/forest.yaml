@@ -5,7 +5,7 @@ decor: forest
 decorations: {flowers: 3, mushroom: 3, puddle: 1.5, rock: 1.5, tree: 3}
 finalBoss: sporequeen
 scoreMultipliers: [2, 2.5, 3]
-climax: {hpScale: 2.31, damageScale: 1.7}
+climax: {hpScale: 2.15, damageScale: 1.7}
 timeline:
   - {at: 60, kind: armory, count: 2}
   - {at: 120, kind: boss, monster: phantom}
