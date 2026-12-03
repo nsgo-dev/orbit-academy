@@ -1120,9 +1120,11 @@ func (g *orbitGame) finishRun() {
 		r.before = mine[0]
 	}
 	// A chapter's first clear opens the next one, or, for the last, ends the campaign.
-	r.firstClear = cleared && g.prof.clear(s.Chapter)
-	// A best that could not be saved is not called a new record: it would be gone on the next launch.
-	r.newBest = g.prof.record(s) && g.saveProfile()
+	first := cleared && g.prof.clear(s.Chapter)
+	best := g.prof.record(s)
+	// A best or a first clear that could not be saved is not announced: it would be gone on the next launch.
+	saved := (first || best) && g.saveProfile()
+	r.firstClear, r.newBest = first && saved, best && saved
 	g.recordOnline(s, r.seed, time.Now().UTC())
 	g.fillResult()
 	g.screen = screenResult

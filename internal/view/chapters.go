@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/l10n"
@@ -19,9 +20,9 @@ func chapterCardID(ch int) string { return fmt.Sprintf("chapter_%d", ch+1) }
 // chapterMenus returns both layouts of the chapter menu: side by side, and stacked for a phone held upright.
 func (s *screens) chapterMenus() [2]*gameui.BuiltScreen { return s.layouts("chapter") }
 
-// setupChapters makes the chapter menus' cards draw their chapter and steps the focus round the cards with the arrows, the D-pad and the stick, each way round from the last card to the first.
+// setupChapters makes the chapter menus' cards draw their chapter and steps the focus along the cards with the arrows, the D-pad and the stick, in the order they show. Side by side, left and right go round from the last card to the first, and up and down leave the cards for the buttons below them; stacked, up and down step from card to card, and down from the last card goes on to the buttons.
 func (g *orbitGame) setupChapters() {
-	for _, m := range g.ui.chapterMenus() {
+	for layout, m := range g.ui.chapterMenus() {
 		var cards []gameui.Widget
 		for ch := range g.data.Chapters {
 			b := button(m, chapterCardID(ch))
@@ -36,13 +37,23 @@ func (g *orbitGame) setupChapters() {
 		}
 		n := len(cards)
 		for i, w := range cards {
-			prev, next := cards[(i-1+n)%n], cards[(i+1)%n]
-			m.Navigator.SetOverrides(w, gameui.NavOverrides{Left: prev, Right: next, Up: prev, Down: next})
+			if layout == 0 {
+				m.Navigator.SetOverrides(w, gameui.NavOverrides{Left: cards[(i-1+n)%n], Right: cards[(i+1)%n]})
+				continue
+			}
+			var o gameui.NavOverrides
+			if i > 0 {
+				o.Up = cards[i-1]
+			}
+			if i < n-1 {
+				o.Down = cards[i+1]
+			}
+			m.Navigator.SetOverrides(w, o)
 		}
 	}
 }
 
-// openChapters shows the chapter menu over the title, the chosen chapter's set loading behind it, and the hint about a chapter just opened the first time one is.
+// openChapters shows the chapter menu over the title, the chosen chapter's set loading behind it and, the first time, the cards' grounds, and the hint about a chapter just opened the first time one is.
 func (g *orbitGame) openChapters() {
 	g.chapterOpen = true
 	g.chapterHint = false
@@ -55,6 +66,9 @@ func (g *orbitGame) openChapters() {
 		}
 	}
 	g.prefetchChapter(g.pick)
+	if c := &g.load.cards; c.state == loadIdle && g.load.shared.state == loadReady {
+		g.loadSet(c)
+	}
 	g.fillChapters()
 	for _, m := range g.ui.chapterMenus() {
 		m.Root.ClearFocus()
@@ -137,6 +151,23 @@ func (g *orbitGame) fillChapters() {
 	}
 }
 
+// chapterNodes marks the chapter cards for screen readers as the gold frame and the veil show them: the chosen chapter's card selected, with the hint that activating it again starts the run, and a locked chapter's card disabled.
+func (g *orbitGame) chapterNodes(d *core.Drawing, start int) {
+	for i := start; i < len(d.Nodes); i++ {
+		n := &d.Nodes[i]
+		for ch := range g.data.Chapters {
+			if n.ID != chapterCardID(ch) {
+				continue
+			}
+			n.Selected = ch == g.pick
+			n.Disabled = !g.prof.unlocked(g.data, ch)
+			if n.Selected && !n.Disabled {
+				n.Hint = g.ui.t("title.start")
+			}
+		}
+	}
+}
+
 // drawChapterFrame draws chapter ch's card: its ground as the background under a veil that keeps the words readable, dimmed when the chapter is locked, framed in gold when it is the chosen chapter and brighter under the focus or the pointer.
 func (g *orbitGame) drawChapterFrame(d *core.Drawing, bounds core.Bounds, ch int, st gameui.WidgetState) {
 	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
@@ -189,11 +220,11 @@ func (g *orbitGame) drawChapterCard(d *core.Drawing, bounds core.Bounds, ch int)
 	if !g.prof.unlocked(g.data, ch) {
 		drawLock(d, cx, y+h*0.6, 22*scale)
 		locked := g.chapterLockedText(ch)
-		textOutlined(d, locked, cx, y+h*0.83, font(12, core.FontWeightSemibold, locked), core.RGB(0xc7d0e8), colorNavy, 3)
+		cardLines(d, locked, cx, y+h*0.83, tw, core.Font{Size: core.Points(12 * scale), Weight: core.FontWeightSemibold}, core.RGB(0xc7d0e8))
 		return
 	}
 	boss := ui.t("chapter.boss", l10n.Param("name", ui.monsterName(g.data, g.data.FinalBoss(ch))))
-	textOutlined(d, boss, cx, y+h*0.58, font(13, core.FontWeightSemibold, boss), core.RGB(0xe6ebf7), colorNavy, 3)
+	cardLines(d, boss, cx, y+h*0.58, tw, core.Font{Size: core.Points(13 * scale), Weight: core.FontWeightSemibold}, core.RGB(0xe6ebf7))
 	var line string
 	color := core.RGB(0xc7d0e8)
 	id := g.data.ChapterIDs[ch]
@@ -208,6 +239,36 @@ func (g *orbitGame) drawChapterCard(d *core.Drawing, bounds core.Bounds, ch int)
 	}
 	if line != "" {
 		textOutlined(d, line, cx, y+h*0.8, font(12, core.FontWeightSemibold, line), color, colorNavy, 3)
+	}
+}
+
+// cardLines draws text centred on (x, y) in font, outlined, within width: on one line when it fits, else broken over two lines centred on y as the text engine breaks it, so a long translation keeps most of its size instead of shrinking to half of it on a small card.
+func cardLines(d *core.Drawing, text string, x, y, width float32, font core.Font, color core.Color) {
+	if d.MeasureText(text, font) <= width {
+		textOutlined(d, text, x, y, font, color, colorNavy, 3)
+		return
+	}
+	var lines []string
+	// Text too long even for two lines is set a tenth smaller at a time, at most three times, before it falls back to one line made to fit.
+	for range 4 {
+		lines = lines[:0]
+		for _, l := range d.WrapText(text, width, font) {
+			if s := strings.TrimSpace(l.Text); s != "" {
+				lines = append(lines, s)
+			}
+		}
+		if len(lines) <= 2 {
+			break
+		}
+		font.Size *= 0.9
+	}
+	if len(lines) != 2 {
+		textOutlined(d, text, x, y, fitFont(d, text, font, width), color, colorNavy, 3)
+		return
+	}
+	step := float32(font.Size) * 1.2
+	for i, l := range lines {
+		textOutlined(d, l, x, y+(float32(i)-0.5)*step, fitFont(d, l, font, width), color, colorNavy, 3)
 	}
 }
 
