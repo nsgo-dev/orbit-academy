@@ -33,8 +33,8 @@ build:
   # true opens the output directory after building.
   open: false
   # Targets every host can build; game release builds all game.yaml presets (including macOS and iOS on a Mac).
-  targets: [windows_x64, linux_x64, linux_arm64, android_arm64, web, minigame_wechat]
-# The WeChat mini game (minigame_wechat). Set appid.wechat to the game's own AppID from the MP console before uploading; without it the project keeps WeChat's touristappid, which runs only in DevTools.
+  targets: [windows_x64, linux_x64, linux_arm64, android_arm64, web]
+# The WeChat mini game, built with nsgo build -target minigame_wechat: build.targets mirrors game.yaml's export presets, which have no mini game platform yet. Set appid.wechat to the game's own AppID from the MP console before uploading; without it the project keeps WeChat's touristappid, which runs only in DevTools.
 minigame:
   orientation: landscape
   # The main package holds the loader, the title art, the effects and the audio; the module goes in nsgo-app. The art every run draws from its first frame (internal/view/loading.go sharedSet) loads with the module, and the rest loads the first time a run reads it. Every monster atlas and landmark is drawn in more than one chapter, so they share one subpackage, and each chapter's own decorations and ground have their own.
