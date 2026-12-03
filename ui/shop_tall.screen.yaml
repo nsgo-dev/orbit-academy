@@ -34,7 +34,7 @@ nodes:
         children:
           - id: shop_vitality_info
             type: label
-            width: 190
+            width: 166
             height: 52
             textKey: upgrade.vitality.name
             fontSize: 14
@@ -43,7 +43,7 @@ nodes:
             cornerRadius: 12
           - id: shop_vitality
             type: button
-            width: 100
+            width: 124
             height: 52
             textKey: shop.buy
             focusOrder: 1
@@ -58,7 +58,7 @@ nodes:
         children:
           - id: shop_swiftness_info
             type: label
-            width: 190
+            width: 166
             height: 52
             textKey: upgrade.swiftness.name
             fontSize: 14
@@ -67,7 +67,7 @@ nodes:
             cornerRadius: 12
           - id: shop_swiftness
             type: button
-            width: 100
+            width: 124
             height: 52
             textKey: shop.buy
             focusOrder: 2
@@ -82,7 +82,7 @@ nodes:
         children:
           - id: shop_might_info
             type: label
-            width: 190
+            width: 166
             height: 52
             textKey: upgrade.might.name
             fontSize: 14
@@ -91,7 +91,7 @@ nodes:
             cornerRadius: 12
           - id: shop_might
             type: button
-            width: 100
+            width: 124
             height: 52
             textKey: shop.buy
             focusOrder: 3
@@ -106,7 +106,7 @@ nodes:
         children:
           - id: shop_magnet_info
             type: label
-            width: 190
+            width: 166
             height: 52
             textKey: upgrade.magnet.name
             fontSize: 14
@@ -115,7 +115,7 @@ nodes:
             cornerRadius: 12
           - id: shop_magnet
             type: button
-            width: 100
+            width: 124
             height: 52
             textKey: shop.buy
             focusOrder: 4
@@ -130,7 +130,7 @@ nodes:
         children:
           - id: shop_headstart_info
             type: label
-            width: 190
+            width: 166
             height: 52
             textKey: upgrade.headstart.name
             fontSize: 14
@@ -139,7 +139,7 @@ nodes:
             cornerRadius: 12
           - id: shop_headstart
             type: button
-            width: 100
+            width: 124
             height: 52
             textKey: shop.buy
             focusOrder: 5

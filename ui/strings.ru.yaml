@@ -310,7 +310,7 @@ strings:
   title.none: Рекордов пока нет
   title.retry: Ошибка загрузки · Нажми, чтобы повторить
   title.settings: Настройки
-  title.shop: Лавка · {starlight} света звёзд
+  title.shop: Лавка · {starlight}
   title.start: Начать приключение
   title.subtitle: ORBIT ACADEMY
   touch.move: Джойстик движения

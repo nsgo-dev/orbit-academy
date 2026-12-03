@@ -178,7 +178,7 @@ func TestProfileMigratesFromVersion1(t *testing.T) {
 	if err := json.Unmarshal([]byte(keep(app)[profileKey]), &saved); err != nil {
 		t.Fatal(err)
 	}
-	if saved.Version != profileVersion || profileVersion != 5 || !slices.Equal(saved.Data.LegacyBest, want) || len(saved.Data.Best) != 0 {
+	if saved.Version != profileVersion || profileVersion != 6 || !slices.Equal(saved.Data.LegacyBest, want) || len(saved.Data.Best) != 0 {
 		t.Fatalf("the profile saved as version %d with %+v and %+v", saved.Version, saved.Data.Best, saved.Data.LegacyBest)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))

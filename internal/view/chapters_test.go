@@ -256,7 +256,7 @@ func TestStackedChapterMenuSteps(t *testing.T) {
 	}
 	app.Post(func() { nav.SetFocus(button(m, "chapter_1")) })
 	app.Settle()
-	for _, want := range []string{"chapter_2", "chapter_3", "chapter_go"} {
+	for _, want := range []string{"chapter_2", "chapter_3", heroButtonID(g.data.Characters[0].Skin)} {
 		app.Key("down")
 		app.Advance(stepTime)
 		if f := nav.Focused(); f != button(m, want) {

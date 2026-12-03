@@ -310,7 +310,7 @@ strings:
   title.none: Aún no hay récords
   title.retry: Error al cargar · Toca para reintentar
   title.settings: Ajustes
-  title.shop: Tienda · {starlight} Luz astral
+  title.shop: Tienda · {starlight}
   title.start: Empezar aventura
   title.subtitle: Supervivencia en la academia de magia
   touch.move: Joystick de movimiento

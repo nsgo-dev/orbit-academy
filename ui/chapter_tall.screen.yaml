@@ -74,7 +74,6 @@ nodes:
             type: button
             width: 52
             height: 52
-            textKey: char.hero.name
             focusOrder: 4
             touchHitSize: 44
             fontSize: 12
@@ -85,7 +84,6 @@ nodes:
             type: button
             width: 52
             height: 52
-            textKey: char.frog.name
             focusOrder: 5
             touchHitSize: 44
             fontSize: 12
@@ -96,7 +94,6 @@ nodes:
             type: button
             width: 52
             height: 52
-            textKey: char.cat.name
             focusOrder: 6
             touchHitSize: 44
             fontSize: 12
@@ -107,7 +104,6 @@ nodes:
             type: button
             width: 52
             height: 52
-            textKey: char.bear.name
             focusOrder: 7
             touchHitSize: 44
             fontSize: 12
@@ -118,7 +114,6 @@ nodes:
             type: button
             width: 52
             height: 52
-            textKey: char.bunny.name
             focusOrder: 8
             touchHitSize: 44
             fontSize: 12
@@ -133,7 +128,6 @@ nodes:
             type: button
             width: 44
             height: 44
-            textKey: weapon.star
             focusOrder: 9
             touchHitSize: 44
             fontSize: 12
@@ -144,7 +138,6 @@ nodes:
             type: button
             width: 44
             height: 44
-            textKey: weapon.bubble
             focusOrder: 10
             touchHitSize: 44
             fontSize: 12
@@ -155,7 +148,6 @@ nodes:
             type: button
             width: 44
             height: 44
-            textKey: weapon.yoyo
             focusOrder: 11
             touchHitSize: 44
             fontSize: 12
@@ -166,7 +158,6 @@ nodes:
             type: button
             width: 44
             height: 44
-            textKey: weapon.lolly
             focusOrder: 12
             touchHitSize: 44
             fontSize: 12
@@ -177,7 +168,6 @@ nodes:
             type: button
             width: 44
             height: 44
-            textKey: weapon.zap
             focusOrder: 13
             touchHitSize: 44
             fontSize: 12
@@ -188,7 +178,6 @@ nodes:
         type: label
         width: 300
         height: 30
-        textKey: char.hero.trait
         fontSize: 12
         textColor: '#c7d0e8'
       - id: chapter_buttons

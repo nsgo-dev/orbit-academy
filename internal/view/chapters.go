@@ -21,7 +21,7 @@ func chapterCardID(ch int) string { return fmt.Sprintf("chapter_%d", ch+1) }
 // chapterMenus returns both layouts of the chapter menu: side by side, and stacked for a phone held upright.
 func (s *screens) chapterMenus() [2]*gameui.BuiltScreen { return s.layouts("chapter") }
 
-// setupChapters makes the chapter menus' cards draw their chapter and steps the focus along the cards with the arrows, the D-pad and the stick, in the order they show. Side by side, left and right go round from the last card to the first, and up and down leave the cards for the buttons below them; stacked, up and down step from card to card, and down from the last card goes on to the buttons.
+// setupChapters makes the chapter menus' cards draw their chapter and steps the focus along the cards with the arrows, the D-pad and the stick, in the order they show. Side by side, left and right go round from the last card to the first, and up and down leave the cards for the buttons below them; stacked, up and down step from card to card, and down from the last card goes on to the characters.
 func (g *orbitGame) setupChapters() {
 	for layout, m := range g.ui.chapterMenus() {
 		var cards []gameui.Widget
@@ -48,6 +48,9 @@ func (g *orbitGame) setupChapters() {
 			}
 			if i < n-1 {
 				o.Down = cards[i+1]
+			} else if b := button(m, heroButtonID(g.data.Characters[0].Skin)); b != nil {
+				// Down from the last card goes on to the characters, from their first.
+				o.Down = b
 			}
 			m.Navigator.SetOverrides(w, o)
 		}

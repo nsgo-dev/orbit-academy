@@ -310,7 +310,7 @@ strings:
   title.none: Aucun record pour l'instant
   title.retry: Échec du chargement · Touche pour réessayer
   title.settings: Paramètres
-  title.shop: Boutique · {starlight} étoiles
+  title.shop: Boutique · {starlight}
   title.start: Commencer l'aventure
   title.subtitle: Survie à l'académie de magie
   touch.move: Joystick de déplacement

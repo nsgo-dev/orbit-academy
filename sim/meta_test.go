@@ -145,7 +145,7 @@ func TestTraitsChangeTheirNumber(t *testing.T) {
 	}
 	rate := float64(d.World.TickRate)
 	want := map[string]mods{
-		"hero":  {altar: int(math.Round(d.Landmarks.Altar.HoldSeconds * 0.75 * rate))},
+		"hero":  {altar: int(math.Round(d.Landmarks.Altar.HoldSeconds * 0.85 * rate))},
 		"frog":  {dashCooldown: 158},
 		"cat":   {speed: 0.08},
 		"bear":  {speed: -0.05, baseHP: d.Player.MaxHP + 20},

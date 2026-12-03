@@ -22,13 +22,13 @@ nodes:
         children:
           - id: shop_title
             type: label
-            width: 352
+            width: 340
             textKey: shop.title
             fontSize: 20
             textColor: '#ffd76a'
           - id: shop_balance
             type: label
-            width: 200
+            width: 212
             textKey: shop.balance
             fontSize: 17
             textColor: '#ffd76a'
