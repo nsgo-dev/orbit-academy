@@ -33,7 +33,7 @@ func (w *World) spawnMonster(k MonsterKind, pos Vec, r rank, owner PlayerID) boo
 	return w.spawnScaled(k, pos, r, owner, 1, 1, false)
 }
 
-// spawnScaled is spawnMonster with the health and the mass multiplied by hpScale and massScale on top (a timeline boss's hpScale, a hunter elite's massScale) and, when climax is set, toughened by the climax once it has begun (spawning.climax): scaled as if in tier climax.minTier at least for the swarm and climax.eliteMinTier for an elite, and by climax.hpScale and damageScale on top. climax is set for what the climax brings: the human's swarm, the timeline's events and the hunters.
+// spawnScaled is spawnMonster with the health and the mass multiplied by hpScale and massScale on top (a timeline boss's hpScale, a hunter elite's massScale) and, when climax is set, toughened by the climax once it has begun (spawning.climax): scaled as if in tier climax.minTier at least for the swarm and climax.eliteMinTier for an elite, and by climax.hpScale and damageScale on top, raised for each weapon the human holds evolved (climaxScale). climax is set for what the climax brings: the human's swarm, the timeline's events and the hunters.
 func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpScale, massScale float64, climax bool) bool {
 	if len(w.monsters) >= cap(w.monsters) {
 		return false
@@ -72,8 +72,8 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 		mass *= el.SizeScale
 	}
 	if climax {
-		hp *= sp.Climax.HPScale
-		dmg *= sp.Climax.DamageScale
+		hp *= w.climaxScale(sp.Climax.HPScale, sp.Climax.EvolvedHPScale)
+		dmg *= w.climaxScale(sp.Climax.DamageScale, sp.Climax.EvolvedDamageScale)
 	}
 	if k != w.data.c.finalKind {
 		if f := w.linger.frac; f > 0 && owner != 0 && owner == w.human {
@@ -105,6 +105,15 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	w.monsters = append(w.monsters, m)
 	w.emit(Event{Kind: EventSpawn, Target: MonsterRef(id), Pos: pos, Monster: k, Boss: m.Boss, Elite: m.Elite})
 	return true
+}
+
+// climaxScale returns a climax scale: base plus perEvolved for each weapon the human holds evolved, base without a human.
+func (w *World) climaxScale(base, perEvolved float64) float64 {
+	h := w.humanPlayer()
+	if h == nil {
+		return base
+	}
+	return base + float64(perEvolved*float64(h.EvolvedWeapons()))
 }
 
 // nearestPlayer returns the index of the alive player nearest to pos within radius.

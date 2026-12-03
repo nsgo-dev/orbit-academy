@@ -392,6 +392,30 @@ func TestLingerGrowsWithEvolutions(t *testing.T) {
 	}
 }
 
+// TestClimaxGrowsWithEvolutions checks that the climax's scales rise by their evolved additions for each weapon the human holds evolved, and are the base scales for a human with none evolved and in a world without a human.
+func TestClimaxGrowsWithEvolutions(t *testing.T) {
+	d := DefaultData()
+	cl := d.Spawning.Climax
+	if cl.EvolvedHPScale <= 0 || cl.EvolvedDamageScale <= 0 {
+		t.Fatalf("the evolutions add nothing to the climax: %+v", cl)
+	}
+	w := newWorld(t, d, 2, false)
+	if got := w.climaxScale(cl.HPScale, cl.EvolvedHPScale); got != cl.HPScale {
+		t.Fatalf("no human: climax health scale %v, want %v", got, cl.HPScale)
+	}
+	h := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: MaxLevel}, WeaponState{Kind: WeaponLolly, Level: MaxLevel})
+	if got := w.climaxScale(cl.DamageScale, cl.EvolvedDamageScale); got != cl.DamageScale {
+		t.Fatalf("nothing evolved: climax damage scale %v, want %v", got, cl.DamageScale)
+	}
+	h.Weapons[0].Evolved, h.Weapons[1].Evolved = true, true
+	if got, want := w.climaxScale(cl.HPScale, cl.EvolvedHPScale), cl.HPScale+2*cl.EvolvedHPScale; !near(got, want, 1e-12) {
+		t.Fatalf("two evolved: climax health scale %v, want %v", got, want)
+	}
+	if got, want := w.climaxScale(cl.DamageScale, cl.EvolvedDamageScale), cl.DamageScale+2*cl.EvolvedDamageScale; !near(got, want, 1e-12) {
+		t.Fatalf("two evolved: climax damage scale %v, want %v", got, want)
+	}
+}
+
 // TestClimaxAndTimelineScales checks the timeline's scales: a boss's hpScale, an elite's massScale, and the climax, which raises the live cap's ceiling and toughens what spawns after it, the swarm of the inner tiers up to its minTier, their elites up to its eliteMinTier and their bosses not at all.
 func TestClimaxAndTimelineScales(t *testing.T) {
 	d := eventData(t,
