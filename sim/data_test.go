@@ -143,7 +143,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"decoration weight/ruins":  {"decorations: {flowers: 2,", "decorations: {flowers: -2,"},
 		"multipliers/courtyard":    {"scoreMultipliers: [1, 1.5, 2]", "scoreMultipliers: [1, 1.5]"},
 		"multipliers fall/forest":  {"scoreMultipliers: [2, 2.5, 3]", "scoreMultipliers: [2, 1.5, 3]"},
-		"chapter climax/ruins":     {"climax: {hpScale: 2.4,", "climax: {hpScale: 0,"},
+		"chapter climax/ruins":     {"climax: {hpScale: 2.18,", "climax: {hpScale: 0,"},
 		"spawn enemy/courtyard":    {"            - enemy: blob\n", "            - enemy: dragon\n"},
 		"live below climax/ruins":  {"      maxLive: 180\n", "      maxLive: 170\n"},
 		"final unknown/courtyard":  {"finalBoss: blobking", "finalBoss: dragon"},

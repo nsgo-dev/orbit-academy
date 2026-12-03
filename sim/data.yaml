@@ -240,7 +240,7 @@ monsters:
   - id: colossus
     behavior: charge
     radius: 50
-    hp: 35000
+    hp: 34000
     speed: 40
     damage: 16
     mass: 14
@@ -264,7 +264,7 @@ monsters:
   - id: sporequeen
     behavior: charge
     radius: 48
-    hp: 30000
+    hp: 31000
     speed: 38
     damage: 20
     mass: 12
