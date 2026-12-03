@@ -223,7 +223,6 @@ func (w *World) playerMods(skin string, m MetaBonus) mods {
 	if c, ok := d.Character(skin); ok {
 		t = c.Trait
 	}
-	_, cooldown := d.DashTicks()
 	return mods{
 		baseHP:       d.Player.MaxHP + m.MaxHP + t.MaxHP,
 		speed:        m.Speed + t.Speed,
