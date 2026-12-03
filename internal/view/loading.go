@@ -612,13 +612,13 @@ func (g *orbitGame) goChapter() {
 	}
 }
 
-// startWaited starts the run a chapter's start press is waiting for once the chapter's set is in and every hit flash is baked, so the first hits of the run flash and no decoding competes with its first frames. Leaving the chapter menu, or a settings, language, leaderboard or name overlay opened over it, ends the wait instead, and the button reads Start again: a run never starts under a menu the player opened.
+// startWaited starts the run a chapter's start press is waiting for once the chapter's set is in and every hit flash is baked, so the first hits of the run flash and no decoding competes with its first frames. Leaving the chapter menu, or a settings, language, leaderboard or name overlay or the unlock question opened over it, ends the wait instead, and the button reads Start again: a run never starts under a menu the player opened.
 func (g *orbitGame) startWaited() {
 	l := &g.load
 	switch {
 	case !l.waitWorld:
 		return
-	case g.screen != screenTitle || !g.chapterOpen || g.settingsOpen || g.languageOpen || g.online.board.open || g.online.prompt.open:
+	case g.screen != screenTitle || !g.chapterOpen || g.confirmOpen || g.settingsOpen || g.languageOpen || g.online.board.open || g.online.prompt.open:
 		l.waitWorld = false
 	case g.goSet().state != loadReady || g.art.baking > 0:
 		return
