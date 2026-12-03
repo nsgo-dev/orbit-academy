@@ -86,6 +86,8 @@ type run struct {
 	newBest  bool
 	// firstClear is whether the run cleared its chapter for the first time, which the result shows as the next chapter unlocked or, for the last, the academy saved.
 	firstClear bool
+	// starlight is the starlight the run earned and banked, 0 when the profile could not be saved.
+	starlight int
 	// hero is the hero as the run ended, for the result's killer, rank and build.
 	hero sim.PlayerState
 	// before is the best run before this one was recorded, when there was one (hadBest), for how far the run beat it.
@@ -642,7 +644,9 @@ func (g *orbitGame) stopMusic() {
 }
 
 // startRun starts a new run of the loadout's chapter.
-func (g *orbitGame) startRun() { g.beginRun(sim.HumanSpec(g.ui.t("you")), true) }
+func (g *orbitGame) startRun() {
+	g.beginRun(g.data.LoadoutSpec(g.ui.t("you"), g.prof.loadout(g.data)), true)
+}
 
 // retry starts the run again from the result, with the same loadout.
 func (g *orbitGame) retry() { g.startRun() }
@@ -1111,6 +1115,7 @@ func (g *orbitGame) finishRun() {
 		Level:     h.BestWeapon.Level,
 		Cleared:   cleared,
 		Chapter:   g.data.Chapter(g.chapter()).ID,
+		Hero:      h.Skin,
 	}
 	s.Points = g.data.RunScore(g.chapter(), s.Ticks, s.Tier)
 	r.result, r.hero, r.resultSteps = s, h, 0
@@ -1121,10 +1126,17 @@ func (g *orbitGame) finishRun() {
 	}
 	// A chapter's first clear opens the next one, or, for the last, ends the campaign.
 	first := cleared && g.prof.clear(s.Chapter)
+	// Every run earns starlight, banked with the run.
+	earned := g.data.Starlight(r.world.Summary(h, now, first))
+	g.prof.Starlight += earned
+	g.prof.Lifetime += earned
 	best := g.prof.record(s)
-	// A best or a first clear that could not be saved is not announced: it would be gone on the next launch.
-	saved := (first || best) && g.saveProfile()
+	// A best, a first clear or starlight that could not be saved is not announced: it would be gone on the next launch.
+	saved := g.saveProfile()
 	r.firstClear, r.newBest = first && saved, best && saved
+	if saved {
+		r.starlight = earned
+	}
 	g.recordOnline(s, r.seed, time.Now().UTC())
 	g.fillResult()
 	g.screen = screenResult
