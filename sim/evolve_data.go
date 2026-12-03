@@ -192,6 +192,17 @@ func (d *Data) CanEvolve(p *PlayerState, ws WeaponState) bool {
 	return ok && !ws.Evolved && ws.Level >= MaxLevel && p.Stacks(cat) >= need
 }
 
+// EvolvedWeapons counts p's evolved weapons.
+func (p *PlayerState) EvolvedWeapons() int {
+	n := 0
+	for _, ws := range p.WeaponList() {
+		if ws.Evolved {
+			n++
+		}
+	}
+	return n
+}
+
 // Evolvable returns the lowest slot of p's weapons that may evolve (CanEvolve), or -1.
 func (d *Data) Evolvable(p *PlayerState) int {
 	for s, ws := range p.WeaponList() {

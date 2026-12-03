@@ -427,14 +427,13 @@ func (w *World) choose(p *player, n int) {
 	}
 }
 
-// recommendPicks is how RecommendedCard rates the cards of an offer: an evolution first, then a new weapon kind, then a boost for every weapon, then a level, then a passive item; a boost or passive that is the catalyst a weapon at recommendCatalyst or above still lacks, and a level that brings a weapon holding its catalyst to MaxLevel, rate recommendCatalystPick, ahead of the other boosts, levels and passives; the heal card only below recommendHeal of the player's health, where it comes first.
+// recommendPicks is how RecommendedCard rates the cards of an offer: an evolution first, then a new weapon kind, then a boost for every weapon, then a level, then a passive item; a boost or passive that is the catalyst a weapon at Data.Pickups.Offers.CatalystLevel or above still lacks (the level from which offers roll catalysts and mark them), and a level that brings a weapon holding its catalyst to MaxLevel, rate recommendCatalystPick, ahead of the other boosts, levels and passives; the heal card only below recommendHeal of the player's health, where it comes first.
 var recommendPicks = [...]float64{OfferEvolve: 4.5, OfferWeapon: 4, OfferBoost: 3, OfferLevel: 2, OfferPassive: 1, OfferHeal: 0}
 
 const (
 	// recommendHeal is the share of its health below which RecommendedCard takes the heal card first.
 	recommendHeal = 0.5
-	// recommendCatalyst is the level from which a weapon's catalyst rates recommendCatalystPick.
-	recommendCatalyst     = 6
+	// recommendCatalystPick is how a catalyst card rates.
 	recommendCatalystPick = 3.5
 )
 
@@ -450,7 +449,7 @@ func RecommendedCard(d *Data, p PlayerState) int {
 			v = 5
 		}
 		if c.Kind == OfferBoost || c.Kind == OfferPassive || c.Kind == OfferLevel {
-			if _, ok := d.CatalystFor(&p, c, recommendCatalyst); ok {
+			if _, ok := d.CatalystFor(&p, c, d.Pickups.Offers.CatalystLevel); ok {
 				v = recommendCatalystPick
 			}
 		}

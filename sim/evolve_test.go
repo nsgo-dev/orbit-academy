@@ -75,7 +75,7 @@ func TestEvolutionsChangeTheBuild(t *testing.T) {
 	}
 }
 
-// TestOffersSurfaceEvolutions checks the offers: once a weapon may evolve, every chest's first card evolves it, the lowest slot's when two may; the other cards roll as ever; an evolution passed over is offered again; an evolved weapon is never offered again; and an evolve card left stale by an older offer heals instead.
+// TestOffersSurfaceEvolutions checks the offers: once a weapon may evolve, every chest's first card evolves it, the lowest slot's when two may; the other cards roll as ever; an evolution passed over is offered again; an evolved weapon is never offered again; and an evolve card an older offer left stale turns into the next evolution or, with none, the heal card.
 func TestOffersSurfaceEvolutions(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 4, false)
@@ -126,18 +126,31 @@ func TestOffersSurfaceEvolutions(t *testing.T) {
 	if !p.Weapons[0].Evolved {
 		t.Fatal("the evolve card did not evolve the yoyo")
 	}
-	// The third offer's card is stale now: it heals.
+	// The third offer's yoyo card would be stale now: it evolves the star instead, the weapon that may evolve next.
+	if c := p.Offers[0].Cards[0]; c != (OfferCard{Kind: OfferEvolve, Weapon: WeaponStar}) {
+		t.Fatalf("the waiting offer's first card %+v, want the star's evolution now", c)
+	}
+	w.OfferChest(p.ID)
+	if c := p.Offers[1].Cards[0]; c != (OfferCard{Kind: OfferEvolve, Weapon: WeaponStar}) {
+		t.Fatalf("first card %+v, want the star's evolution", c)
+	}
+	w.choose(p, 1)
+	if !p.Weapons[1].Evolved {
+		t.Fatal("the rewritten card did not evolve the star")
+	}
+	// With nothing left to evolve, the waiting offer's star card turns into the heal card: it is never recommended at full health and heals when taken.
+	if c := p.Offers[0].Cards[0]; c != (OfferCard{Kind: OfferHeal}) {
+		t.Fatalf("a stale evolve card %+v, want the heal card", c)
+	}
+	if RecommendedCard(d, p.PlayerState) == 1 {
+		t.Fatalf("the heal card in place of a stale evolution recommended at full health: %+v", p.Offers[0])
+	}
 	p.HP = 50
 	power := p.Power
 	w.choose(p, 1)
 	if p.HP <= 50 || p.Power != power {
-		t.Fatalf("a stale evolve card: HP %.0f, power %d, want a heal and power %d", p.HP, p.Power, power)
+		t.Fatalf("the heal card: HP %.0f, power %d, want a heal and power %d", p.HP, p.Power, power)
 	}
-	w.OfferChest(p.ID)
-	if c := p.Offers[0].Cards[0]; c != (OfferCard{Kind: OfferEvolve, Weapon: WeaponStar}) {
-		t.Fatalf("first card %+v, want the star's evolution now", c)
-	}
-	w.choose(p, 1)
 	for range 20 {
 		w.OfferChest(p.ID)
 		for _, c := range p.Offers[0].CardList() {

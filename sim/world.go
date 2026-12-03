@@ -479,9 +479,9 @@ func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
 	return id
 }
 
-// AddBot adds a bot at pos with a generated name, skin, personality and a weapon set worth about power levels, all drawn from the world's bot stream.
+// AddBot adds a bot at pos with a generated name, skin, personality and a weapon set worth about power levels, all drawn from the world's bot stream; power beyond a full set evolves its weapons.
 func (w *World) AddBot(pos Vec, power int) PlayerID {
-	return w.AddPlayer(w.botSpec(pos, power))
+	return w.AddPlayer(w.botSpec(pos, power, MaxWeapons))
 }
 
 // RemovePlayer removes a player at once. It reports whether the player existed.

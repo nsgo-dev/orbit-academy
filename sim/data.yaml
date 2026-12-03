@@ -355,15 +355,19 @@ hazards:
     graceSeconds: 6
     fullSeconds: 20
     decay: 2
-    hpScale: 1
-    damageScale: 1
+    hpScale: 0.6
+    damageScale: 0.5
     ringPull: 0.45
-    sigilDamageScale: 4
+    sigilDamageScale: 1
     hunterStartSeconds: 240
     hunterAfter: 5
-    hunterEvery: 4
+    hunterEvery: 10
     hunterKind: shroom
     hunterMassScale: 3
+    evolvedHPScale: 0.08
+    evolvedDamageScale: 0.1
+    evolvedSigilDamageScale: 0.6
+    evolvedHunterRate: 0.3
 pickups:
   radius: 10
   readySeconds: 0.35

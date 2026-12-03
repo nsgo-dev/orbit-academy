@@ -77,9 +77,9 @@ func (w *World) spawnScaled(k MonsterKind, pos Vec, r rank, owner PlayerID, hpSc
 	}
 	if k != w.data.c.finalKind {
 		if f := w.linger.frac; f > 0 && owner != 0 && owner == w.human {
-			l := &w.data.Hazards.Linger
-			hp *= 1 + float64(l.HPScale*f)
-			dmg *= 1 + float64(l.DamageScale*f)
+			ls := w.lingerScales(w.humanPlayer())
+			hp *= 1 + float64(ls.hp*f)
+			dmg *= 1 + float64(ls.damage*f)
 		}
 	}
 	hp *= hpScale

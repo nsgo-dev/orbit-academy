@@ -511,7 +511,7 @@ const MaxVolley = 3
 // MaxTrail is the most seconds of the human's trail the linger keeps (LingerData.TrailSeconds).
 const MaxTrail = 60
 
-// LingerData tunes the pressure on a human who stays in one place. From StartSeconds the world keeps an anchor that drifts towards the human over AnchorSeconds, the human's trail (where it was once a second over the last TrailSeconds) and a linger time: it grows while the human stays within Radius of the anchor (stepping to and fro inside it does not reset it) or comes back within Radius of where its trail was at least ReturnSeconds ago (walking round in a loop of up to TrailSeconds, however wide, does not escape it), and drains Decay times as fast otherwise, as a hero on the move leaves the anchor and its trail behind; holding a star altar neither grows nor drains it. Its fraction f rises from 0 at GraceSeconds to 1 at FullSeconds. While f is above 0 the monsters spawned for the human have 1 + HPScale·f times the health and 1 + DamageScale·f times the damage, the spawn ring is pulled in by RingPull·f, and the sigils hurt the human 1 + SigilDamageScale·f times as much. From HunterStartSeconds, once f has been 1 for HunterAfter seconds, a hunter comes every HunterEvery seconds until the human moves on: an elite HunterKind with HunterMassScale times its mass, which the orbit's knockback barely moves and which drops no elite chest.
+// LingerData tunes the pressure on a human who stays in one place. From StartSeconds the world keeps an anchor that drifts towards the human over AnchorSeconds, the human's trail (where it was once a second over the last TrailSeconds) and a linger time: it grows while the human stays within Radius of the anchor (stepping to and fro inside it does not reset it) or comes back within Radius of where its trail was at least ReturnSeconds ago (walking round in a loop of up to TrailSeconds, however wide, does not escape it), and drains Decay times as fast otherwise, as a hero on the move leaves the anchor and its trail behind; holding a star altar neither grows nor drains it. Its fraction f rises from 0 at GraceSeconds to 1 at FullSeconds. While f is above 0 the monsters spawned for the human have 1 + HPScale·f times the health and 1 + DamageScale·f times the damage, the spawn ring is pulled in by RingPull·f, and the sigils hurt the human 1 + SigilDamageScale·f times as much. From HunterStartSeconds, once f has been 1 for HunterAfter seconds, a hunter comes every HunterEvery seconds until the human moves on: an elite HunterKind with HunterMassScale times its mass, which the orbit's knockback barely moves and which drops no elite chest. Each weapon the human holds evolved adds EvolvedHPScale, EvolvedDamageScale and EvolvedSigilDamageScale to those scales and divides the hunters' interval by 1 + EvolvedHunterRate·n for n evolved weapons: an evolved form reaches out of the orbit and clears a loop's ground before it fills, so the pressure grows with the evolutions it meets, while a hero who has not evolved lingers against the pressure of the build-up (DESIGN.md, Evolutions).
 type LingerData struct {
 	StartSeconds       float64 `yaml:"startSeconds"`
 	Radius             float64 `yaml:"radius"`
@@ -530,6 +530,11 @@ type LingerData struct {
 	HunterEvery        float64 `yaml:"hunterEvery"`
 	HunterKind         string  `yaml:"hunterKind"`
 	HunterMassScale    float64 `yaml:"hunterMassScale"`
+	// The additions for each weapon the human holds evolved.
+	EvolvedHPScale          float64 `yaml:"evolvedHPScale"`
+	EvolvedDamageScale      float64 `yaml:"evolvedDamageScale"`
+	EvolvedSigilDamageScale float64 `yaml:"evolvedSigilDamageScale"`
+	EvolvedHunterRate       float64 `yaml:"evolvedHunterRate"`
 }
 
 // LocalData is the light spawn that keeps the world around a far bot alive.
@@ -1284,7 +1289,7 @@ func (c *compiled) compileHazards(d *Data) error {
 	// The storage holds every player's volleys at once, and as many again for those of players who fell or left while theirs still lay, so no sigil is ever turned away.
 	c.hazardCap = 2 * d.World.MaxPlayers * volleys
 	l := &d.Hazards.Linger
-	if !positive(l.Radius, l.AnchorSeconds, l.HunterEvery, l.HunterMassScale) || !nonNegative(l.StartSeconds, l.GraceSeconds, l.Decay, l.HPScale, l.DamageScale, l.SigilDamageScale, l.HunterStartSeconds, l.HunterAfter) || l.FullSeconds <= l.GraceSeconds || l.RingPull < 0 || l.RingPull >= 1 {
+	if !positive(l.Radius, l.AnchorSeconds, l.HunterEvery, l.HunterMassScale) || !nonNegative(l.StartSeconds, l.GraceSeconds, l.Decay, l.HPScale, l.DamageScale, l.SigilDamageScale, l.HunterStartSeconds, l.HunterAfter, l.EvolvedHPScale, l.EvolvedDamageScale, l.EvolvedSigilDamageScale, l.EvolvedHunterRate) || l.FullSeconds <= l.GraceSeconds || l.RingPull < 0 || l.RingPull >= 1 {
 		return errors.New("hazards.linger: radius, anchorSeconds, hunterEvery and hunterMassScale must be positive, fullSeconds past graceSeconds, ringPull in [0, 1) and the rest not negative")
 	}
 	if l.ReturnSeconds < 1 || l.TrailSeconds <= l.ReturnSeconds || l.TrailSeconds > MaxTrail || l.ReturnSeconds != math.Round(l.ReturnSeconds) || l.TrailSeconds != math.Round(l.TrailSeconds) {

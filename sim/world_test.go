@@ -879,7 +879,7 @@ func TestBotSpecFitsAnyPowerPerWeapon(t *testing.T) {
 	}
 	w := newWorld(t, d, 3, false)
 	for _, power := range []int{1, 9, 31, 40, 1000} {
-		spec := w.botSpec(Vec{}, power)
+		spec := w.botSpec(Vec{}, power, MaxWeapons)
 		sum := 0
 		for _, ws := range spec.Weapons {
 			if ws.Level < 1 || ws.Level > MaxLevel {
@@ -898,8 +898,8 @@ func TestBotSpecEvolvesBeyondAFullSet(t *testing.T) {
 	d := quietData(t)
 	a, b := newWorld(t, d, 3, false), newWorld(t, d, 3, false)
 	for _, power := range []int{30, 40, 42, 46, 50, 60} {
-		spec := a.botSpec(Vec{}, power)
-		if again := b.botSpec(Vec{}, power); !reflect.DeepEqual(spec, again) {
+		spec := a.botSpec(Vec{}, power, MaxWeapons)
+		if again := b.botSpec(Vec{}, power, MaxWeapons); !reflect.DeepEqual(spec, again) {
 			t.Fatalf("power %d: the same stream gave %+v and %+v", power, spec, again)
 		}
 		p := a.playerByID(a.AddPlayer(spec))
@@ -926,6 +926,19 @@ func TestBotSpecEvolvesBeyondAFullSet(t *testing.T) {
 		}
 		if want := min(power, full+evolved*(EvolvedLevel-MaxLevel)); p.Power != want {
 			t.Fatalf("power %d: the bot counts %d, want %d", power, p.Power, want)
+		}
+	}
+	// A bot evolves no more weapons than it is allowed, as many as the human holds evolved when it replaces a student (updateBots).
+	for limit := range 3 {
+		spec := a.botSpec(Vec{}, 60, limit)
+		evolved := 0
+		for _, ws := range spec.Weapons {
+			if ws.Evolved {
+				evolved++
+			}
+		}
+		if evolved != limit {
+			t.Fatalf("power 60 allowed %d evolutions: %d weapons evolved", limit, evolved)
 		}
 	}
 }

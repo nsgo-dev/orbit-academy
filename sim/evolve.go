@@ -1,5 +1,7 @@
 package sim
 
+import "slices"
+
 // Fixed storage of the evolved patterns, so a step allocates nothing.
 const (
 	// tideHits is how many targets one tide wave remembers having struck; a wave that reaches more strikes no more.
@@ -85,7 +87,27 @@ func (w *World) evolve(p *player, slot int) {
 	}
 	w.layoutWeapon(p, slot)
 	w.updatePower(p)
+	w.refreshEvolveCards(p, ws.Kind)
 	w.emit(Event{Kind: EventEvolve, Source: p.ID, Pos: p.Pos, Weapon: ws.Kind, Level: ws.Level})
+}
+
+// refreshEvolveCards rewrites the evolve cards for weapon kind k that p's offers still waiting hold once k has evolved: each becomes the evolve card of the lowest slot that may evolve now, when the offer does not hold that already, and otherwise the heal card, so no offer shows, recommends or lets the countdown take an evolution that is gone.
+func (w *World) refreshEvolveCards(p *player, k WeaponKind) {
+	next := OfferCard{Kind: OfferHeal}
+	if s := w.data.Evolvable(&p.PlayerState); s >= 0 {
+		next = OfferCard{Kind: OfferEvolve, Weapon: p.Weapons[s].Kind}
+	}
+	for i := 0; i < p.NumOffers; i++ {
+		o := &p.Offers[i]
+		for j := 0; j < o.NumCards; j++ {
+			if c := &o.Cards[j]; c.Kind == OfferEvolve && c.Weapon == k {
+				*c = OfferCard{Kind: OfferHeal}
+				if next.Kind == OfferEvolve && !slices.Contains(o.CardList(), next) {
+					*c = next
+				}
+			}
+		}
+	}
 }
 
 // damageBoost is the factor p's damage boost raises damage by.
@@ -369,7 +391,7 @@ func (w *World) stepVortex(pi, s int, e *evolution, pt *PatternData, lv *WeaponL
 	}
 }
 
-// stepMeteor lands p's meteor when its telegraph is over, striking every monster within its radius (a meteor falls on the toughest monster near p, often a boss another student fights, so it spares students), and marks the next when the interval comes round: the monster with the most health within range of p, or, with none, the next step tries again.
+// stepMeteor lands p's meteor when its telegraph is over, striking every monster and every other student within its radius (students as an orbit hits them, by the PvP scales), and marks the next when the interval comes round: the monster with the most health within range of p, or, with none, the next step tries again.
 func (w *World) stepMeteor(pi, s int, e *evolution, pt *PatternData) {
 	p := &w.players[pi]
 	mt := &p.meteor
@@ -387,6 +409,7 @@ func (w *World) stepMeteor(pi, s int, e *evolution, pt *PatternData) {
 			}
 			w.hitMonster(int(mi), dmg, p, kind, pt.Knockback, true, mt.pos)
 		}
+		w.hitPlayersIn(pi, mt.pos, pt.Radius, dmg, pt.Knockback, kind, true)
 		w.emit(Event{Kind: EventMeteor, Source: p.ID, Pos: mt.pos, Weapon: kind, Level: p.Weapons[s].Level, Amount: pt.Radius, Heavy: true})
 	}
 	if rt.evoTicks--; rt.evoTicks > 0 || mt.active {
@@ -408,6 +431,21 @@ func (w *World) stepMeteor(pi, s int, e *evolution, pt *PatternData) {
 	*mt = meteorState{active: true, pos: w.monsters[idx].Pos, start: w.tick, tick: w.tick + int64(e.telegraph)}
 }
 
+// hitPlayersIn strikes every alive student but player pi whose body reaches within radius of at, and whom no spawn protection covers, as an orbit hits a student: damage and knockback by the PvP scales.
+func (w *World) hitPlayersIn(pi int, at Vec, radius, damage, knockback float64, kind WeaponKind, heavy bool) {
+	cb := &w.data.Combat
+	p := &w.players[pi]
+	w.buf = w.playerHash.QueryCircle(point(at), float32(radius), w.buf[:0])
+	for _, pj := range w.buf {
+		t := &w.players[pj]
+		rr := radius + t.Radius
+		if int(pj) == pi || !t.Alive || t.InvulnTicks > 0 || at.DistSq(t.Pos) > rr*rr {
+			continue
+		}
+		w.hitPlayer(int(pj), float64(damage*cb.PvPDamageScale), p, kind, float64(knockback*cb.PvPKnockbackScale), heavy, at, 0)
+	}
+}
+
 // addField leaves a tempest field of p at pos, in place of the oldest when p has maxFields standing.
 func (p *player) addField(pos Vec, now int64) {
 	if p.nFields == maxFields {
@@ -418,7 +456,7 @@ func (p *player) addField(pos Vec, now int64) {
 	p.nFields++
 }
 
-// stepFields lets p's tempest fields crackle, each striking the monsters within it every Every of its life, and clears those whose life is over.
+// stepFields lets p's tempest fields crackle, each striking the monsters and the other students within it every Every of its life (students by the PvP scales), and clears those whose life is over.
 func (w *World) stepFields(pi int, kind WeaponKind, e *evolution, pt *PatternData) {
 	p := &w.players[pi]
 	dmg := float64(pt.Damage * w.damageBoost(p))
@@ -435,6 +473,7 @@ func (w *World) stepFields(pi int, kind WeaponKind, e *evolution, pt *PatternDat
 				}
 				w.hitMonster(int(mi), dmg, p, kind, 0, false, f.pos)
 			}
+			w.hitPlayersIn(pi, f.pos, pt.Radius, dmg, 0, kind, false)
 		}
 		if age < int64(e.field) {
 			p.fields[n] = f
