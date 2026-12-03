@@ -255,8 +255,8 @@ strings:
   result.saved: Accademia salvata!
   result.score: Punti {score}
   result.slain: Hai sconfitto {name}
-  result.starlight: '+{n} Stelle'
-  result.starlightFirst: '+{n} Stelle · prima vittoria +{bonus}'
+  result.starlight: +{n} Stelle
+  result.starlightFirst: +{n} Stelle · prima vittoria +{bonus}
   result.stat.clearTime: Tempo finale
   result.stat.kills: Mostri
   result.stat.knockouts: Compagni
@@ -316,13 +316,13 @@ strings:
   touch.move: Joystick di movimento
   upgrade.headstart.desc: 'Grado 1: una seconda arma iniziale · Grado 2: la tua prima arma parte di un livello più alta'
   upgrade.headstart.name: Vantaggio
-  upgrade.magnet.desc: '+8 di raggio di raccolta per grado'
+  upgrade.magnet.desc: +8 di raggio di raccolta per grado
   upgrade.magnet.name: Calamita
-  upgrade.might.desc: '+5% di danno delle armi per grado'
+  upgrade.might.desc: +5% di danno delle armi per grado
   upgrade.might.name: Potenza
-  upgrade.swiftness.desc: '+3% di velocità per grado'
+  upgrade.swiftness.desc: +3% di velocità per grado
   upgrade.swiftness.name: Rapidità
-  upgrade.vitality.desc: '+10 salute massima per grado'
+  upgrade.vitality.desc: +10 salute massima per grado
   upgrade.vitality.name: Vitalità
   weapon.bubble: Sfera Arcana
   weapon.comet: Lama Cometa

@@ -255,8 +255,8 @@ strings:
   result.saved: Học viện đã được cứu!
   result.score: Điểm {score}
   result.slain: Bạn đã hạ {name}
-  result.starlight: '+{n} Tinh Quang'
-  result.starlightFirst: '+{n} Tinh Quang · lần đầu vượt ải +{bonus}'
+  result.starlight: +{n} Tinh Quang
+  result.starlightFirst: +{n} Tinh Quang · lần đầu vượt ải +{bonus}
   result.stat.clearTime: Thời gian vượt
   result.stat.kills: Quái
   result.stat.knockouts: Bạn học
@@ -316,13 +316,13 @@ strings:
   touch.move: Cần di chuyển
   upgrade.headstart.desc: 'Bậc 1: thêm một vũ khí khởi đầu · Bậc 2: vũ khí đầu tiên bắt đầu cao hơn một cấp'
   upgrade.headstart.name: Khởi đầu sớm
-  upgrade.magnet.desc: '+8 tầm nhặt mỗi bậc'
+  upgrade.magnet.desc: +8 tầm nhặt mỗi bậc
   upgrade.magnet.name: Nam châm
-  upgrade.might.desc: '+5% sát thương vũ khí mỗi bậc'
+  upgrade.might.desc: +5% sát thương vũ khí mỗi bậc
   upgrade.might.name: Sức mạnh
-  upgrade.swiftness.desc: '+3% tốc độ mỗi bậc'
+  upgrade.swiftness.desc: +3% tốc độ mỗi bậc
   upgrade.swiftness.name: Nhanh nhẹn
-  upgrade.vitality.desc: '+10 máu tối đa mỗi bậc'
+  upgrade.vitality.desc: +10 máu tối đa mỗi bậc
   upgrade.vitality.name: Sinh lực
   weapon.bubble: Pháp Cầu
   weapon.comet: Tuệ Tinh Kiếm

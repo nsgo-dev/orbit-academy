@@ -255,8 +255,8 @@ strings:
   result.saved: Académie sauvée !
   result.score: Score {score}
   result.slain: Tu as vaincu {name}
-  result.starlight: '+{n} étoiles'
-  result.starlightFirst: '+{n} étoiles · première victoire +{bonus}'
+  result.starlight: +{n} étoiles
+  result.starlightFirst: +{n} étoiles · première victoire +{bonus}
   result.stat.clearTime: Temps final
   result.stat.kills: Monstres
   result.stat.knockouts: Élèves
@@ -316,13 +316,13 @@ strings:
   touch.move: Joystick de déplacement
   upgrade.headstart.desc: 'Rang 1 : une deuxième arme de départ · Rang 2 : ta première arme commence un niveau plus haut'
   upgrade.headstart.name: Coup d'avance
-  upgrade.magnet.desc: '+8 de portée de ramassage par rang'
+  upgrade.magnet.desc: +8 de portée de ramassage par rang
   upgrade.magnet.name: Aimant
-  upgrade.might.desc: '+5 % de dégâts des armes par rang'
+  upgrade.might.desc: +5 % de dégâts des armes par rang
   upgrade.might.name: Puissance
-  upgrade.swiftness.desc: '+3 % de vitesse par rang'
+  upgrade.swiftness.desc: +3 % de vitesse par rang
   upgrade.swiftness.name: Célérité
-  upgrade.vitality.desc: '+10 PV max par rang'
+  upgrade.vitality.desc: +10 PV max par rang
   upgrade.vitality.name: Vitalité
   weapon.bubble: Orbe arcanique
   weapon.comet: Lame comète

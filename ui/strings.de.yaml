@@ -255,8 +255,8 @@ strings:
   result.saved: Akademie gerettet!
   result.score: Punkte {score}
   result.slain: Du hast {name} besiegt
-  result.starlight: '+{n} Sternlicht'
-  result.starlightFirst: '+{n} Sternlicht · Erster Sieg +{bonus}'
+  result.starlight: +{n} Sternlicht
+  result.starlightFirst: +{n} Sternlicht · Erster Sieg +{bonus}
   result.stat.clearTime: Siegeszeit
   result.stat.kills: Monster
   result.stat.knockouts: Mitschüler
@@ -316,13 +316,13 @@ strings:
   touch.move: Bewegungsstick
   upgrade.headstart.desc: 'Stufe 1: eine zweite Startwaffe · Stufe 2: deine erste Waffe startet eine Stufe höher'
   upgrade.headstart.name: Vorsprung
-  upgrade.magnet.desc: '+8 Sammelreichweite pro Stufe'
+  upgrade.magnet.desc: +8 Sammelreichweite pro Stufe
   upgrade.magnet.name: Magnet
-  upgrade.might.desc: '+5 % Waffenschaden pro Stufe'
+  upgrade.might.desc: +5 % Waffenschaden pro Stufe
   upgrade.might.name: Macht
-  upgrade.swiftness.desc: '+3 % Tempo pro Stufe'
+  upgrade.swiftness.desc: +3 % Tempo pro Stufe
   upgrade.swiftness.name: Flinkheit
-  upgrade.vitality.desc: '+10 max. Leben pro Stufe'
+  upgrade.vitality.desc: +10 max. Leben pro Stufe
   upgrade.vitality.name: Vitalität
   weapon.bubble: Arkankugel
   weapon.comet: Kometenklinge

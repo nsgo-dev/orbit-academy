@@ -255,8 +255,8 @@ strings:
   result.saved: Akademi kurtarıldı!
   result.score: Puan {score}
   result.slain: 'Yendiğin: {name}'
-  result.starlight: '+{n} Yıldız Işığı'
-  result.starlightFirst: '+{n} Yıldız Işığı · ilk zafer +{bonus}'
+  result.starlight: +{n} Yıldız Işığı
+  result.starlightFirst: +{n} Yıldız Işığı · ilk zafer +{bonus}
   result.stat.clearTime: Bitiş süresi
   result.stat.kills: Canavar
   result.stat.knockouts: Öğrenci

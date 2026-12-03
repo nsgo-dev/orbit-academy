@@ -255,8 +255,8 @@ strings:
   result.saved: Akademia uratowana!
   result.score: Wynik {score}
   result.slain: 'Pokonano: {name}'
-  result.starlight: '+{n} blasku gwiazd'
-  result.starlightFirst: '+{n} blasku gwiazd · pierwsze ukończenie +{bonus}'
+  result.starlight: +{n} blasku gwiazd
+  result.starlightFirst: +{n} blasku gwiazd · pierwsze ukończenie +{bonus}
   result.stat.clearTime: Czas przejścia
   result.stat.kills: Potwory
   result.stat.knockouts: Uczniowie
@@ -316,13 +316,13 @@ strings:
   touch.move: Gałka ruchu
   upgrade.headstart.desc: 'Ranga 1: druga broń na start · Ranga 2: pierwsza broń zaczyna poziom wyżej'
   upgrade.headstart.name: Szybki start
-  upgrade.magnet.desc: '+8 zasięgu zbierania na rangę'
+  upgrade.magnet.desc: +8 zasięgu zbierania na rangę
   upgrade.magnet.name: Magnes
-  upgrade.might.desc: '+5% obrażeń broni na rangę'
+  upgrade.might.desc: +5% obrażeń broni na rangę
   upgrade.might.name: Moc
-  upgrade.swiftness.desc: '+3% szybkości na rangę'
+  upgrade.swiftness.desc: +3% szybkości na rangę
   upgrade.swiftness.name: Zwinność
-  upgrade.vitality.desc: '+10 maks. zdrowia na rangę'
+  upgrade.vitality.desc: +10 maks. zdrowia na rangę
   upgrade.vitality.name: Witalność
   weapon.bubble: Tajemna Kula
   weapon.comet: Ostrze Komety

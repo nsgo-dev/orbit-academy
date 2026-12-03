@@ -255,8 +255,8 @@ strings:
   result.saved: ¡Academia salvada!
   result.score: Puntos {score}
   result.slain: Derrotaste a {name}
-  result.starlight: '+{n} Luz astral'
-  result.starlightFirst: '+{n} Luz astral · primera victoria +{bonus}'
+  result.starlight: +{n} Luz astral
+  result.starlightFirst: +{n} Luz astral · primera victoria +{bonus}
   result.stat.clearTime: Tiempo final
   result.stat.kills: Monstruos
   result.stat.knockouts: Compañeros
@@ -316,13 +316,13 @@ strings:
   touch.move: Joystick de movimiento
   upgrade.headstart.desc: 'Nivel 1: una segunda arma inicial · Nivel 2: tu primera arma empieza un nivel más alta'
   upgrade.headstart.name: Ventaja inicial
-  upgrade.magnet.desc: '+8 de alcance de recogida por nivel'
+  upgrade.magnet.desc: +8 de alcance de recogida por nivel
   upgrade.magnet.name: Imán
-  upgrade.might.desc: '+5 % de daño de armas por nivel'
+  upgrade.might.desc: +5 % de daño de armas por nivel
   upgrade.might.name: Poder
-  upgrade.swiftness.desc: '+3 % de velocidad por nivel'
+  upgrade.swiftness.desc: +3 % de velocidad por nivel
   upgrade.swiftness.name: Rapidez
-  upgrade.vitality.desc: '+10 de vida máxima por nivel'
+  upgrade.vitality.desc: +10 de vida máxima por nivel
   upgrade.vitality.name: Vitalidad
   weapon.bubble: Orbe Arcano
   weapon.comet: Filo Cometa

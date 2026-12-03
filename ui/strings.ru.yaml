@@ -255,8 +255,8 @@ strings:
   result.saved: Академия спасена!
   result.score: Очки {score}
   result.slain: 'Твоя победа: {name}'
-  result.starlight: '+{n} света звёзд'
-  result.starlightFirst: '+{n} света звёзд · первая победа +{bonus}'
+  result.starlight: +{n} света звёзд
+  result.starlightFirst: +{n} света звёзд · первая победа +{bonus}
   result.stat.clearTime: Финиш
   result.stat.kills: Монстры
   result.stat.knockouts: Ученики
@@ -316,13 +316,13 @@ strings:
   touch.move: Джойстик движения
   upgrade.headstart.desc: 'Ранг 1: второе стартовое оружие · Ранг 2: первое оружие на уровень выше'
   upgrade.headstart.name: Фора
-  upgrade.magnet.desc: '+8 к радиусу сбора за ранг'
+  upgrade.magnet.desc: +8 к радиусу сбора за ранг
   upgrade.magnet.name: Магнит
-  upgrade.might.desc: '+5% к урону оружия за ранг'
+  upgrade.might.desc: +5% к урону оружия за ранг
   upgrade.might.name: Мощь
-  upgrade.swiftness.desc: '+3% к скорости за ранг'
+  upgrade.swiftness.desc: +3% к скорости за ранг
   upgrade.swiftness.name: Быстрота
-  upgrade.vitality.desc: '+10 к макс. здоровью за ранг'
+  upgrade.vitality.desc: +10 к макс. здоровью за ранг
   upgrade.vitality.name: Живучесть
   weapon.bubble: Тайная сфера
   weapon.comet: Клинок кометы

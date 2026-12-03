@@ -255,8 +255,8 @@ strings:
   result.saved: Academia salva!
   result.score: Pontos {score}
   result.slain: Você derrotou {name}
-  result.starlight: '+{n} Luz Astral'
-  result.starlightFirst: '+{n} Luz Astral · primeira vitória +{bonus}'
+  result.starlight: +{n} Luz Astral
+  result.starlightFirst: +{n} Luz Astral · primeira vitória +{bonus}
   result.stat.clearTime: Tempo final
   result.stat.kills: Monstros
   result.stat.knockouts: Colegas
@@ -316,13 +316,13 @@ strings:
   touch.move: Joystick de movimento
   upgrade.headstart.desc: 'Nível 1: uma segunda arma inicial · Nível 2: sua primeira arma começa um nível acima'
   upgrade.headstart.name: Largada
-  upgrade.magnet.desc: '+8 de alcance de coleta por nível'
+  upgrade.magnet.desc: +8 de alcance de coleta por nível
   upgrade.magnet.name: Ímã
-  upgrade.might.desc: '+5% de dano das armas por nível'
+  upgrade.might.desc: +5% de dano das armas por nível
   upgrade.might.name: Força
-  upgrade.swiftness.desc: '+3% de velocidade por nível'
+  upgrade.swiftness.desc: +3% de velocidade por nível
   upgrade.swiftness.name: Agilidade
-  upgrade.vitality.desc: '+10 de vida máxima por nível'
+  upgrade.vitality.desc: +10 de vida máxima por nível
   upgrade.vitality.name: Vitalidade
   weapon.bubble: Orbe Arcano
   weapon.comet: Lâmina Cometa

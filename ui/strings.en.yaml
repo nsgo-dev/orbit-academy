@@ -255,8 +255,8 @@ strings:
   result.saved: Academy saved!
   result.score: Score {score}
   result.slain: You defeated {name}
-  result.starlight: '+{n} Starlight'
-  result.starlightFirst: '+{n} Starlight · first clear +{bonus}'
+  result.starlight: +{n} Starlight
+  result.starlightFirst: +{n} Starlight · first clear +{bonus}
   result.stat.clearTime: Clear time
   result.stat.kills: Monsters
   result.stat.knockouts: Classmates
@@ -316,13 +316,13 @@ strings:
   touch.move: Movement stick
   upgrade.headstart.desc: 'Rank 1: a second starting weapon · Rank 2: your first weapon starts a level higher'
   upgrade.headstart.name: Head Start
-  upgrade.magnet.desc: '+8 pickup range per rank'
+  upgrade.magnet.desc: +8 pickup range per rank
   upgrade.magnet.name: Magnet
-  upgrade.might.desc: '+5% weapon damage per rank'
+  upgrade.might.desc: +5% weapon damage per rank
   upgrade.might.name: Might
-  upgrade.swiftness.desc: '+3% move speed per rank'
+  upgrade.swiftness.desc: +3% move speed per rank
   upgrade.swiftness.name: Swiftness
-  upgrade.vitality.desc: '+10 max health per rank'
+  upgrade.vitality.desc: +10 max health per rank
   upgrade.vitality.name: Vitality
   weapon.bubble: Arcane Orb
   weapon.comet: Comet Blade
