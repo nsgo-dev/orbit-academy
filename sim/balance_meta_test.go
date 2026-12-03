@@ -38,7 +38,7 @@ func TestBalanceMeta(t *testing.T) {
 		return n
 	}
 
-	// A new player clears the courtyard: arm64 17 of 24, amd64 -.
+	// A new player clears the courtyard: arm64 12 of 24, amd64 11.
 	fresh := followRuns(t, 0)
 	won := clears(fresh)
 	t.Logf("no meta, the hero: the courtyard cleared in %d of %d runs", won, chapterSeeds)
@@ -46,7 +46,7 @@ func TestBalanceMeta(t *testing.T) {
 		t.Errorf("a new player clears the courtyard in %d of %d runs, want at least 6", won, chapterSeeds)
 	}
 
-	// Earnings: a clear earns about 71 without the first-clear bonus, a fall at about 6:00 about 29.
+	// Earnings: a clear earns 91 on arm64 and 88 on amd64 on average without the first-clear bonus, a fall 66 and 62 (at 10:21 and 9:35 on average). Issue #59 estimated 71 and 29: the follower lights more altars and kills more bosses and elites than that estimate counted, and its falls come late.
 	var clearSum, lossSum, lossSecs float64
 	nLoss := 0
 	for _, st := range fresh {
@@ -66,7 +66,7 @@ func TestBalanceMeta(t *testing.T) {
 		}
 	}
 
-	// Every character clears the courtyard about as often as the hero, within 5 runs in 24 (issue #59 asked for 4). A character's runs differ from the hero's in more than its trait and weapon: its bots never wear its skin, so they draw other students, and one character's count alone swings by about 4 in 24 between versions of the sim; on 48 seeds the hero cleared 26 to 30 and bunny 19 to 24, about 5 in 24 apart. Arm64 frog -, cat -, bear -, bunny -; amd64 -.
+	// Every character clears the courtyard about as often as the hero, within 5 runs in 24 (issue #59 asked for 4). A character's runs differ from the hero's in more than its trait and weapon: its bots never wear its skin, so they draw other students, and one character's count alone swings by about 4 in 24 between versions of the sim; on 48 seeds the hero cleared 26 to 29 and bunny 19 to 24, about 5 in 24 apart. Arm64: the hero 12, frog 16, cat 14, bear 16, bunny 10; amd64: 11, 12, 10, 16 and 11.
 	const charBand = 5
 	for _, c := range d.Characters[1:] {
 		runs := balanceRunsAs(t, c.Skin, 0, chapterSeeds, length+120, playFollow, DefaultData, func(d *Data) PlayerSpec {
@@ -79,7 +79,7 @@ func TestBalanceMeta(t *testing.T) {
 		}
 	}
 
-	// The whole shop: arm64 courtyard -, ruins -; amd64 -.
+	// The whole shop: arm64 courtyard 18, ruins 16; amd64 19 and 18.
 	full := func(d *Data) PlayerSpec { return d.LoadoutSpec("me", fullMeta(d, d.Characters[0].Skin)) }
 	for _, b := range []struct {
 		ch, min, max int
@@ -92,7 +92,7 @@ func TestBalanceMeta(t *testing.T) {
 		}
 	}
 
-	// The whole shop standing still from minute 5 still falls: arm64 -; amd64 -.
+	// The whole shop standing still from minute 5 still falls: arm64 24 of 24 at 333 s at the median, amd64 24 at 334 s.
 	still := balanceRunsAs(t, "meta-still", 0, chapterSeeds, length, playStop, DefaultData, full)
 	fell := 0
 	var deaths []float64
