@@ -313,10 +313,10 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 	}
 }
 
-// drawResultPortrait draws the hero's portrait, faded at its cut edges, leaning in from the result panel's left edge, as far as the safe area's left edge at safeLeft, in the result card's layout.
+// drawResultPortrait draws the portrait of the character the run played, faded at its cut edges, leaning in from the result panel's left edge, as far as the safe area's left edge at safeLeft, in the result card's layout.
 func (g *orbitGame) drawResultPortrait(d *core.Drawing, safeLeft float32) {
 	panel := g.ui.result.Widget("result_panel")
-	if panel == nil || g.art.portraitFaded.Pixels == nil {
+	if panel == nil || g.art.portraitFaded.Pixels == nil || g.run == nil || g.art.fadedSkin != g.run.hero.Skin {
 		return
 	}
 	b := panel.Bounds()

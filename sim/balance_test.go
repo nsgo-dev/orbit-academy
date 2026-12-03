@@ -45,6 +45,8 @@ type balanceStats struct {
 	altars, vaults int
 	boosts         Boosts
 	starlight      int
+	// earned is the meta starlight the run earns (Data.Starlight), without a first-clear bonus.
+	earned int
 	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
 	// evolveAt is the second of each evolution the human made, evolvedAt how many weapons it had evolved at the end of each of powerMinutes.
 	evolveAt []float64
@@ -336,11 +338,16 @@ const homeRadius = 1200
 
 // balanceRunData is balanceRun on data d in chapter ch with the human playing as how says, while the bots play as the fighter.
 func balanceRunData(t *testing.T, d *Data, ch int, seed uint64, seconds int, how play) balanceStats {
+	return balanceRunSpec(t, d, ch, seed, seconds, how, HumanSpec("me"))
+}
+
+// balanceRunSpec is balanceRunData with the human joining as spec, a character and permanent upgrades of its own.
+func balanceRunSpec(t *testing.T, d *Data, ch int, seed uint64, seconds int, how play, spec PlayerSpec) balanceStats {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	w := chapterWorld(t, d, seed, ch, true)
-	h := w.AddPlayer(HumanSpec("me"))
+	h := w.AddPlayer(spec)
 	st := balanceStats{minHP: d.Player.MaxHP, tierAt8: -1, climaxLow: 1}
 	var lingerSum float64
 	lingerN, nearN := 0, 0
@@ -491,6 +498,7 @@ func balanceRunData(t *testing.T, d *Data, ch int, seed uint64, seconds int, how
 	p, _ := w.View().Player(h)
 	st.tier, st.furthest = p.Tier, p.FurthestTier
 	st.alive, st.hp, st.power, st.weapons, st.kills, st.passives, st.boosts, st.starlight = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills, p.Passives, p.Boosts, p.Starlight
+	st.earned = d.Starlight(w.Summary(p, w.Tick(), false))
 	return st
 }
 
@@ -619,16 +627,40 @@ func TestBalanceDropsReward(t *testing.T) {
 
 // balanceRuns plays seeds runs of the given seconds in chapter ch in parallel, the human playing as how says on data from mk, and returns their stats by seed.
 func balanceRuns(t *testing.T, ch, seeds, seconds int, how play, mk func() *Data) []balanceStats {
+	return balanceRunsAs(t, fmt.Sprint(how), ch, seeds, seconds, how, mk, func(*Data) PlayerSpec { return HumanSpec("me") })
+}
+
+// balanceRunsAs is balanceRuns with the human joining as spec makes it on each run's data, its subtests named for name.
+func balanceRunsAs(t *testing.T, name string, ch, seeds, seconds int, how play, mk func() *Data, spec func(*Data) PlayerSpec) []balanceStats {
 	runs := make([]balanceStats, seeds)
-	t.Run(fmt.Sprint("runs-", how, "-", DefaultData().ChapterIDs[ch]), func(t *testing.T) {
+	t.Run(fmt.Sprint("runs-", name, "-", DefaultData().ChapterIDs[ch]), func(t *testing.T) {
 		for i := range runs {
 			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
 				t.Parallel()
-				runs[i] = balanceRunData(t, mk(), ch, uint64(i+1), seconds, how)
+				d := mk()
+				runs[i] = balanceRunSpec(t, d, ch, uint64(i+1), seconds, how, spec(d))
 			})
 		}
 	})
 	return runs
+}
+
+// follow caches the objective-following fighter's whole runs in each chapter, on seeds 1 to chapterSeeds, played once for TestBalanceChapters and TestBalanceMeta.
+var follow [3]struct {
+	once sync.Once
+	runs []balanceStats
+}
+
+// followRuns returns the objective-following fighter's runs in chapter ch, playing them on the first call.
+func followRuns(t *testing.T, ch int) []balanceStats {
+	f := &follow[ch]
+	f.once.Do(func() {
+		f.runs = balanceRuns(t, ch, chapterSeeds, int(DefaultData().Run.LengthSeconds)+120, playFollow, DefaultData)
+	})
+	if len(f.runs) != chapterSeeds {
+		t.Fatal("the objective-following fighter's runs did not finish")
+	}
+	return f.runs
 }
 
 // fightSeeds is how many seeds the moving fighter plays whole runs on, shared by TestBalanceRunGoal, TestBalanceStandingStillLoses, TestBalanceShufflingLoses and TestBalanceLastMinutesStayTense. Each band over them is a count of chaotic runs (a last-bit difference, such as amd64's unfused floating point against arm64's fused multiply-add, sends a run down another path), so 48 rather than the 16 or 24 they had: a band of the same share then sits 2 or more runs from its edge on both architectures, where one run more or less on 16 crossed it.
@@ -876,7 +908,7 @@ func TestBalanceChapters(t *testing.T) {
 	won := make([]int, len(d.Chapters))
 	followScore := make([]float64, len(d.Chapters))
 	for ch, id := range d.ChapterIDs {
-		runs := balanceRuns(t, ch, chapterSeeds, int(length)+120, playFollow, DefaultData)
+		runs := followRuns(t, ch)
 		met := 0
 		for i, st := range runs {
 			t.Logf("%s seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives, %d altars (starlight %d), %d vaults, power at minutes %v %v, evolved at %.0f s, %d kills, linger %.2f, hurt a minute %.0f, score %.0f", id, i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.evolveAt, st.kills, st.linger, st.hurt, score(ch, st))

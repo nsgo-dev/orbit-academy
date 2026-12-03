@@ -645,7 +645,9 @@ func (g *orbitGame) stopMusic() {
 
 // startRun starts a new run of the loadout's chapter.
 func (g *orbitGame) startRun() {
-	g.beginRun(g.data.LoadoutSpec(g.ui.t("you"), g.prof.loadout(g.data)), true)
+	l := g.prof.loadout(g.data)
+	g.art.bakePortrait(g.cx, l.Hero)
+	g.beginRun(g.data.LoadoutSpec(g.ui.t("you"), l), true)
 }
 
 // retry starts the run again from the result, with the same loadout.
