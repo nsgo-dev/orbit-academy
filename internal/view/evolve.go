@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
 
-// The evolved weapons (sim.Data.Evolutions) are drawn in code over the weapons' own pictures: an evolved weapon's icon stands on a gold halo with a four-pointed star at its top right, and its pattern's effects (sim.View.EffectAt) are light drawn on the world. The player side's colours stay blue, white and gold, so a meteor's mark never reads as a sigil's crimson disc and gold rune.
+// The evolved weapons (sim.Data.Evolutions) each have their own picture, resources/sprites/weapons/<id>.png, drawn in place of the weapon's own (art.weaponImage): an evolved weapon's icon stands on a gold halo with a four-pointed star at its top right, and its pattern's effects (sim.View.EffectAt) are light drawn on the world. The player side's colours stay blue, white and gold, so a meteor's mark never reads as a sigil's crimson disc and gold rune.
 var (
 	// colorMeteorMark is the pale blue of the ring a meteor marks where it will land.
 	colorMeteorMark = core.RGB(0xbfe9ff)
@@ -23,9 +23,9 @@ const (
 	evolveShake = 7
 )
 
-// drawWeaponIcon draws weapon ws's picture centred at (x, y) inside a box size points square: the weapon's own picture, on a gold halo with a star at its top right once it has evolved.
+// drawWeaponIcon draws weapon ws's picture centred at (x, y) inside a box size points square: the weapon's own picture, or once it has evolved its evolved form's on a gold halo with a star at its top right.
 func (g *orbitGame) drawWeaponIcon(d *core.Drawing, ws sim.WeaponState, x, y, size float32) {
-	img := g.art.weapons[ws.Kind]
+	img := g.art.weaponImage(ws.Kind, ws.Evolved)
 	w := size
 	if img.h > img.w {
 		w = size * img.w / img.h
@@ -249,7 +249,7 @@ func (g *orbitGame) drawEffectSolid(d *core.Drawing, p projection, alpha float64
 		d.SetStrokeColor(colorNavy.Faded(0.5)).SetLineWidth(r*0.9).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
 		d.SetStrokeColor(cometColor(ef).Faded(0.9)).SetLineWidth(r*0.6).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
 		d.SetStrokeColor(colorWhite).SetLineWidth(r*0.22).BeginPath().MoveTo(tx, ty).LineTo(vx, vy).Stroke()
-		img := g.art.weapons[ef.Weapon]
+		img := g.art.weaponImage(ef.Weapon, true)
 		size := float32(ef.Radius*weaponArt[ef.Weapon].size) * z
 		w := size
 		if img.h > img.w {

@@ -276,7 +276,7 @@ func (g *orbitGame) buildEntries(h sim.PlayerState) []buildEntry {
 	var es []buildEntry
 	for _, wp := range h.WeaponList() {
 		es = append(es, buildEntry{
-			img:    g.art.weapons[wp.Kind],
+			img:    g.art.weaponImage(wp.Kind, wp.Evolved),
 			text:   g.ui.t("hud.level", l10n.Param("level", wp.Level)),
 			name:   g.ui.t("hud.weapon", l10n.Param("weapon", g.ui.evolvedName(g.data, wp)), l10n.Param("level", wp.Level)),
 			maxed:  wp.Level >= sim.MaxLevel,

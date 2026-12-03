@@ -31,6 +31,11 @@ var staticSizes = map[string][2]float32{
 	"sprites/weapons/yoyo.png":             {191, 192},
 	"sprites/weapons/lolly.png":            {192, 157},
 	"sprites/weapons/zap.png":              {106, 192},
+	"sprites/weapons/comet.png":            {186, 192},
+	"sprites/weapons/tide.png":             {168, 192},
+	"sprites/weapons/vortex.png":           {191, 192},
+	"sprites/weapons/meteor.png":           {192, 175},
+	"sprites/weapons/tempest.png":          {114, 192},
 	"sprites/pickups/candy.png":            {97, 160},
 	"sprites/pickups/box.png":              {160, 132},
 	"sprites/pickups/heart.png":            {121, 160},
@@ -163,7 +168,9 @@ type art struct {
 	chars    map[string]*animated
 	monsters map[string]*animated
 	weapons  [sim.NumWeaponKinds]imageRef
-	pickups  [sim.NumPickupKinds]imageRef
+	// evolved are the weapons' evolved forms by the kind they evolve from, named by their evolution's id; empty for a kind with no evolution.
+	evolved [sim.NumWeaponKinds]imageRef
+	pickups [sim.NumPickupKinds]imageRef
 	// spark, mote and ring are white effect images, drawn tinted in each effect's colour.
 	spark imageRef
 	mote  imageRef
@@ -234,6 +241,14 @@ func loadImage(path string) imageRef {
 		panic(fmt.Sprintf("art: no size for %s", path))
 	}
 	return imageRef{src: core.Src("asset:" + path), w: size[0], h: size[1]}
+}
+
+// weaponImage returns the picture of a weapon of kind k: its evolved form's once evolved is set, else its own.
+func (a *art) weaponImage(k sim.WeaponKind, evolved bool) imageRef {
+	if evolved && a.evolved[k].src.URI != "" {
+		return a.evolved[k]
+	}
+	return a.weapons[k]
 }
 
 // loadClip reads the frames of tag from an atlas and paces them between lo and hi.
@@ -322,6 +337,13 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 	}
 	for k := range sim.NumWeaponKinds {
 		a.weapons[k] = loadImage("sprites/weapons/" + k.String() + ".png")
+		if e, ok := d.Evolution(k); ok {
+			file := "sprites/weapons/" + e.ID + ".png"
+			if _, ok := staticSizes[file]; !ok {
+				return nil, fmt.Errorf("evolution %s has no art", e.ID)
+			}
+			a.evolved[k] = loadImage(file)
+		}
 	}
 	for k := range sim.NumPickupKinds {
 		if k == sim.PickupWeapon {

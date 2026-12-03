@@ -194,6 +194,11 @@ var loadKiB = map[string]int{
 	"sprites/weapons/star.png":             28,
 	"sprites/weapons/yoyo.png":             56,
 	"sprites/weapons/zap.png":              31,
+	"sprites/weapons/comet.png":            36,
+	"sprites/weapons/tide.png":             57,
+	"sprites/weapons/vortex.png":           71,
+	"sprites/weapons/meteor.png":           63,
+	"sprites/weapons/tempest.png":          38,
 	"sprites/pickups/box.png":              43,
 	"sprites/pickups/candy.png":            26,
 	"sprites/pickups/haste.png":            35,
@@ -240,7 +245,7 @@ func loadWeight(uri string) int {
 	return defaultLoadKiB
 }
 
-// sharedSet returns the asset set the title waits for: its own art and the glow of the logo's blades first, then what every run draws from its first frame, the weapons first (the star blade is also the title logo's), the students, the pickups and the effects. The portraits load when the result screen first draws them.
+// sharedSet returns the asset set the title waits for: its own art and the glow of the logo's blades first, then what every run draws from its first frame, the weapons and their evolved forms first (the star blade is also the title logo's), the students, the pickups and the effects. The portraits load when the result screen first draws them.
 func (a *art) sharedSet() assetSet {
 	s := assetSet{name: "shared", lead: []core.ImageSource{a.title.src, a.mote.src}}
 	add := func(src core.ImageSource) {
@@ -249,6 +254,10 @@ func (a *art) sharedSet() assetSet {
 		}
 	}
 	for _, w := range a.weapons {
+		add(w.src)
+	}
+	// The evolved forms show from the first offer that leads to one, which may come early, and the other students may hold them.
+	for _, w := range a.evolved {
 		add(w.src)
 	}
 	for _, id := range slices.Sorted(maps.Keys(a.chars)) {

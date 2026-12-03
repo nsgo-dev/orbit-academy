@@ -22,7 +22,7 @@ func (r *recordFS) Open(name string) (fs.File, error) {
 	return r.FS.Open(name)
 }
 
-// TestEveryReferencedResourceExists collects every file under resources/ the view refers to, the files loadArt reads and every "asset:" URI it names (atlases, weapons, pickups, effects, decorations, the ground textures, the title art and the portrait), the sound effects and the theme, and checks that each is a non-empty file in resources/.
+// TestEveryReferencedResourceExists collects every file under resources/ the view refers to, the files loadArt reads and every "asset:" URI it names (atlases, weapons and their evolved forms, pickups, effects, decorations, the ground textures, the title art and the portrait), the sound effects and the theme, and checks that each is a non-empty file in resources/.
 func TestEveryReferencedResourceExists(t *testing.T) {
 	fsys := projectFS(t)
 	rec := &recordFS{FS: fsys}
@@ -50,6 +50,11 @@ func TestEveryReferencedResourceExists(t *testing.T) {
 	}
 	for k, w := range a.weapons {
 		asset("weapon "+sim.WeaponKind(k).String(), w.src.URI)
+	}
+	for k, w := range a.evolved {
+		if w.src.URI != "" {
+			asset("evolved weapon "+sim.WeaponKind(k).String(), w.src.URI)
+		}
 	}
 	for k, p := range a.pickups {
 		if sim.PickupKind(k) != sim.PickupWeapon {
