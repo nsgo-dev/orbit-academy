@@ -5,7 +5,7 @@ decor: ruins
 decorations: {flowers: 2, mushroom: 1, puddle: 2, rock: 4, tree: 1}
 finalBoss: colossus
 scoreMultipliers: [3, 3.5, 4]
-climax: {hpScale: 1.3, damageScale: 1.17}
+climax: {hpScale: 1.5, damageScale: 1.27}
 timeline:
   - {at: 60, kind: armory, count: 2}
   - {at: 120, kind: boss, monster: bigblob}
@@ -35,9 +35,9 @@ objectives:
   - {at: 470, kind: vault, tier: 2, reward: o_reward}
 tiers:
   - tint: '#fde3c8'
-    hpScale: 2.4
-    damageScale: 1.6
-    speedScale: 1.1
+    hpScale: 1.2
+    damageScale: 1.1
+    speedScale: 1.03
     chunkLoot: chunk2
     local: [blob, shroom, puff]
     spawn:
@@ -217,9 +217,9 @@ tiers:
               interval: 1.08
               ringRadius: 40
   - tint: '#f9d3dc'
-    hpScale: 3.4
-    damageScale: 2
-    speedScale: 1.15
+    hpScale: 2.6
+    damageScale: 1.7
+    speedScale: 1.1
     chunkLoot: chunk3
     local: [jelly, shroom, puff]
     spawn:
@@ -381,9 +381,9 @@ tiers:
               interval: 1.08
               ringRadius: 40
   - tint: '#e4d6f6'
-    hpScale: 4.6
-    damageScale: 2.4
-    speedScale: 1.2
+    hpScale: 4
+    damageScale: 2.2
+    speedScale: 1.17
     chunkLoot: chunk4
     local: [shroom, puff, blob]
     spawn:

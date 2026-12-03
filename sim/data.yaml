@@ -240,7 +240,7 @@ monsters:
   - id: colossus
     behavior: charge
     radius: 50
-    hp: 23000
+    hp: 38000
     speed: 40
     damage: 16
     mass: 14
@@ -253,9 +253,9 @@ monsters:
   - id: blobking
     behavior: chase
     radius: 74
-    hp: 9200
-    speed: 44
-    damage: 12
+    hp: 28500
+    speed: 50
+    damage: 20
     mass: 14
     loot: m_boss
     splitInto: blob
@@ -264,9 +264,9 @@ monsters:
   - id: sporequeen
     behavior: charge
     radius: 48
-    hp: 14950
+    hp: 34000
     speed: 38
-    damage: 14
+    damage: 20
     mass: 12
     loot: m_boss
     chargeRange: 220

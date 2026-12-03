@@ -5,7 +5,7 @@ decor: forest
 decorations: {flowers: 3, mushroom: 3, puddle: 1.5, rock: 1.5, tree: 3}
 finalBoss: sporequeen
 scoreMultipliers: [2, 2.5, 3]
-climax: {hpScale: 1.76, damageScale: 1.4}
+climax: {hpScale: 2, damageScale: 1.56}
 timeline:
   - {at: 60, kind: armory, count: 2}
   - {at: 120, kind: boss, monster: phantom}
@@ -35,9 +35,9 @@ objectives:
   - {at: 470, kind: vault, tier: 2, reward: o_reward}
 tiers:
   - tint: '#dcf0c0'
-    hpScale: 1.6
-    damageScale: 1.3
-    speedScale: 1.05
+    hpScale: 1.1
+    damageScale: 1.05
+    speedScale: 1.02
     chunkLoot: chunk1
     local: [jelly, puff]
     spawn:
@@ -191,9 +191,9 @@ tiers:
               interval: 0.92
               ringRadius: 40
   - tint: '#fde3c8'
-    hpScale: 2.4
-    damageScale: 1.6
-    speedScale: 1.1
+    hpScale: 2
+    damageScale: 1.45
+    speedScale: 1.07
     chunkLoot: chunk2
     local: [jelly, shroom, puff]
     spawn:
@@ -341,9 +341,9 @@ tiers:
               interval: 0.92
               ringRadius: 40
   - tint: '#f9d3dc'
-    hpScale: 3.4
-    damageScale: 2
-    speedScale: 1.15
+    hpScale: 3
+    damageScale: 1.8
+    speedScale: 1.12
     chunkLoot: chunk3
     local: [shroom, puff, jelly]
     spawn:
