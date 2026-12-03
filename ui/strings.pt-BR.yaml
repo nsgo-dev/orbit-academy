@@ -63,6 +63,16 @@ strings:
   chapter.locked: Conclua {name} para desbloquear
   chapter.number: Capítulo {n}
   chapter.title: Escolha um capítulo
+  char.bear.name: Bruno
+  char.bear.trait: 'Robusto: +20 de vida máxima, -5% de velocidade'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Sortuda: Fragmentos de Runa melhoram armas 15% antes'
+  char.cat.name: Mimi
+  char.cat.trait: 'Ágil: +8% de velocidade'
+  char.frog.name: Pip
+  char.frog.trait: 'Escorregadio: o avanço recarrega 25% mais rápido'
+  char.hero.name: Nova
+  char.hero.trait: 'Filha das estrelas: acende os Altares Estelares mais rápido'
   confirm.body: Esta partida não conta para o seu recorde
   confirm.cancel: Continuar
   confirm.quit: Desistir
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Câmara Selada
   language.system: Idioma do sistema
   language.title: Idioma
+  loadout.extra: 'Segunda arma: {weapon}'
+  loadout.locked: Bloqueado · {cost} Luz Astral
+  loadout.signature: Começa com {weapon}
+  loadout.unlockGo: Desbloquear · {cost} Luz Astral
+  loadout.unlockTitle: Desbloquear {name}?
   monster.bigblob: Gosma Sombria Gigante
   monster.blob: Gosma Sombria
   monster.blobking: Rei Gosma
@@ -240,6 +255,8 @@ strings:
   result.saved: Academia salva!
   result.score: Pontos {score}
   result.slain: Você derrotou {name}
+  result.starlight: '+{n} Luz Astral'
+  result.starlightFirst: '+{n} Luz Astral · primeira vitória +{bonus}'
   result.stat.clearTime: Tempo final
   result.stat.kills: Monstros
   result.stat.knockouts: Colegas
@@ -271,6 +288,14 @@ strings:
   settings.sound: Som
   settings.title: Configurações
   settings.volume: '{name} {percent}%'
+  shop.balance: '{starlight} Luz Astral'
+  shop.buy: Comprar · {cost}
+  shop.maxed: No máximo
+  shop.notEnough: Luz Astral insuficiente
+  shop.rank: Nível {rank}/{max}
+  shop.readOnly: 'Compras desativadas: este save é de uma versão mais nova'
+  shop.saveFailed: Não deu para salvar a compra; nada foi gasto
+  shop.title: Loja de Luz Astral
   tip.damage: Dano {damage} · Quantidade {count}
   tip.name: '{weapon}  Nv.{level}'
   tip.orbit: Órbita {radius} · Empurrão {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Nenhum recorde ainda
   title.retry: Falha ao carregar · Toque para tentar de novo
   title.settings: Configurações
+  title.shop: Loja · {starlight} Luz Astral
   title.start: Começar aventura
   title.subtitle: Sobrevivência na academia de magia
   touch.move: Joystick de movimento
+  upgrade.headstart.desc: 'Nível 1: uma segunda arma inicial · Nível 2: sua primeira arma começa um nível acima'
+  upgrade.headstart.name: Largada
+  upgrade.magnet.desc: '+8 de alcance de coleta por nível'
+  upgrade.magnet.name: Ímã
+  upgrade.might.desc: '+5% de dano das armas por nível'
+  upgrade.might.name: Força
+  upgrade.swiftness.desc: '+3% de velocidade por nível'
+  upgrade.swiftness.name: Agilidade
+  upgrade.vitality.desc: '+10 de vida máxima por nível'
+  upgrade.vitality.name: Vitalidade
   weapon.bubble: Orbe Arcano
   weapon.comet: Lâmina Cometa
   weapon.lolly: Grimório

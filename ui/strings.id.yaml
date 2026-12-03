@@ -63,6 +63,16 @@ strings:
   chapter.locked: Selesaikan {name} untuk membuka
   chapter.number: Bab {n}
   chapter.title: Pilih Bab
+  char.bear.name: Bruno
+  char.bear.trait: 'Kokoh: +20 nyawa maks, -5% kecepatan'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Beruntung: Kepingan Rune meningkatkan senjata 15% lebih cepat'
+  char.cat.name: Mimi
+  char.cat.trait: 'Lincah: +8% kecepatan'
+  char.frog.name: Pip
+  char.frog.trait: 'Licin: dash terisi 25% lebih cepat'
+  char.hero.name: Nova
+  char.hero.trait: 'Anak Bintang: menyalakan Altar Bintang lebih cepat'
   confirm.body: Ronde ini tak masuk rekor terbaikmu
   confirm.cancel: Lanjut
   confirm.quit: Menyerah
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Brankas Segel
   language.system: Bahasa sistem
   language.title: Bahasa
+  loadout.extra: 'Senjata kedua: {weapon}'
+  loadout.locked: Terkunci · {cost} Starlight
+  loadout.signature: Mulai dengan {weapon}
+  loadout.unlockGo: Buka · {cost} Starlight
+  loadout.unlockTitle: Buka {name}?
   monster.bigblob: Slime Bayangan Raksasa
   monster.blob: Slime Bayangan
   monster.blobking: Raja Slime
@@ -240,6 +255,8 @@ strings:
   result.saved: Akademi selamat!
   result.score: Skor {score}
   result.slain: Kamu mengalahkan {name}
+  result.starlight: '+{n} Starlight'
+  result.starlightFirst: '+{n} Starlight · bersih pertama +{bonus}'
   result.stat.clearTime: Waktu lulus
   result.stat.kills: Monster
   result.stat.knockouts: Teman
@@ -271,6 +288,14 @@ strings:
   settings.sound: Suara
   settings.title: Pengaturan
   settings.volume: '{name} {percent}%'
+  shop.balance: '{starlight} Starlight'
+  shop.buy: Beli · {cost}
+  shop.maxed: Maks
+  shop.notEnough: Starlight tidak cukup
+  shop.rank: Peringkat {rank}/{max}
+  shop.readOnly: 'Pembelian nonaktif: simpanan ini dari versi yang lebih baru'
+  shop.saveFailed: Gagal menyimpan pembelian; tidak ada yang terpakai
+  shop.title: Toko Starlight
   tip.damage: Damage {damage} · Jumlah {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: Orbit {radius} · Pukul mundur {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Belum ada rekor
   title.retry: Gagal memuat · Ketuk untuk ulang
   title.settings: Pengaturan
+  title.shop: Toko · {starlight} Starlight
   title.start: Mulai Petualangan
   title.subtitle: Bertahan di Akademi Sihir
   touch.move: Stik gerak
+  upgrade.headstart.desc: 'Peringkat 1: senjata awal kedua · Peringkat 2: senjata pertamamu mulai satu level lebih tinggi'
+  upgrade.headstart.name: Start Cepat
+  upgrade.magnet.desc: '+8 jangkauan ambil per peringkat'
+  upgrade.magnet.name: Magnet
+  upgrade.might.desc: '+5% damage senjata per peringkat'
+  upgrade.might.name: Kekuatan
+  upgrade.swiftness.desc: '+3% kecepatan per peringkat'
+  upgrade.swiftness.name: Kegesitan
+  upgrade.vitality.desc: '+10 nyawa maks per peringkat'
+  upgrade.vitality.name: Vitalitas
   weapon.bubble: Bola Arkana
   weapon.comet: Pedang Komet
   weapon.lolly: Kitab Sihir

@@ -61,8 +61,8 @@ func TestBalanceMeta(t *testing.T) {
 	if won > 0 {
 		mean := clearSum / float64(won)
 		t.Logf("a courtyard clear earns %.1f starlight on average; %d falls earn %.1f at %.0f s on average", mean, nLoss, lossSum/float64(max(nLoss, 1)), lossSecs/float64(max(nLoss, 1)))
-		if mean < 55 || mean > 90 {
-			t.Errorf("a courtyard clear earns %.1f starlight on average, want 55 to 90", mean)
+		if mean < 60 || mean > 100 {
+			t.Errorf("a courtyard clear earns %.1f starlight on average, want 60 to 100", mean)
 		}
 	}
 

@@ -503,7 +503,7 @@ characters:
   - skin: hero
     weapon: star
     trait:
-      altarScale: 0.75
+      altarScale: 0.85
     cost: 0
   - skin: frog
     weapon: bubble

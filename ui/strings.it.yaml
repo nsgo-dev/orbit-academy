@@ -63,6 +63,16 @@ strings:
   chapter.locked: Completa {name} per sbloccarlo
   chapter.number: Capitolo {n}
   chapter.title: Scegli un capitolo
+  char.bear.name: Bruno
+  char.bear.trait: 'Robusto: +20 salute massima, -5% di velocità'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Fortunata: i Frammenti runici potenziano le armi il 15% prima'
+  char.cat.name: Mimi
+  char.cat.trait: 'Agile: +8% di velocità'
+  char.frog.name: Pip
+  char.frog.trait: 'Scivoloso: lo scatto si ricarica il 25% più in fretta'
+  char.hero.name: Nova
+  char.hero.trait: 'Figlia delle stelle: accende gli Altari stellari più in fretta'
   confirm.body: Questa partita non conta per il tuo record
   confirm.cancel: Continua
   confirm.quit: Arrenditi
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Camera Sigillata
   language.system: Lingua di sistema
   language.title: Lingua
+  loadout.extra: 'Seconda arma: {weapon}'
+  loadout.locked: Bloccato · {cost} Stelle
+  loadout.signature: Inizia con {weapon}
+  loadout.unlockGo: Sblocca · {cost} Stelle
+  loadout.unlockTitle: Sbloccare {name}?
   monster.bigblob: Melma d'Ombra Gigante
   monster.blob: Melma d'Ombra
   monster.blobking: Re Melma
@@ -240,6 +255,8 @@ strings:
   result.saved: Accademia salvata!
   result.score: Punti {score}
   result.slain: Hai sconfitto {name}
+  result.starlight: '+{n} Stelle'
+  result.starlightFirst: '+{n} Stelle · prima vittoria +{bonus}'
   result.stat.clearTime: Tempo finale
   result.stat.kills: Mostri
   result.stat.knockouts: Compagni
@@ -271,6 +288,14 @@ strings:
   settings.sound: Suoni
   settings.title: Impostazioni
   settings.volume: '{name} {percent}%'
+  shop.balance: '{starlight} Stelle'
+  shop.buy: Compra · {cost}
+  shop.maxed: Al massimo
+  shop.notEnough: Stelle insufficienti
+  shop.rank: Grado {rank}/{max}
+  shop.readOnly: 'Acquisti disattivati: questo salvataggio è di una versione più recente'
+  shop.saveFailed: Acquisto non salvato; non hai speso nulla
+  shop.title: Negozio delle Stelle
   tip.damage: Danno {damage} · Numero {count}
   tip.name: '{weapon}  Liv.{level}'
   tip.orbit: Orbita {radius} · Respinta {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Ancora nessun record
   title.retry: Caricamento fallito · Tocca per riprovare
   title.settings: Impostazioni
+  title.shop: Negozio · {starlight} Stelle
   title.start: Inizia l'avventura
   title.subtitle: Sopravvivenza all'accademia di magia
   touch.move: Joystick di movimento
+  upgrade.headstart.desc: 'Grado 1: una seconda arma iniziale · Grado 2: la tua prima arma parte di un livello più alta'
+  upgrade.headstart.name: Vantaggio
+  upgrade.magnet.desc: '+8 di raggio di raccolta per grado'
+  upgrade.magnet.name: Calamita
+  upgrade.might.desc: '+5% di danno delle armi per grado'
+  upgrade.might.name: Potenza
+  upgrade.swiftness.desc: '+3% di velocità per grado'
+  upgrade.swiftness.name: Rapidità
+  upgrade.vitality.desc: '+10 salute massima per grado'
+  upgrade.vitality.name: Vitalità
   weapon.bubble: Sfera Arcana
   weapon.comet: Lama Cometa
   weapon.lolly: Grimorio

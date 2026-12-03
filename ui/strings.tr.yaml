@@ -63,6 +63,16 @@ strings:
   chapter.locked: 'Açmak için bitir: {name}'
   chapter.number: Bölüm {n}
   chapter.title: Bölüm Seç
+  char.bear.name: Bruno
+  char.bear.trait: 'Sağlam: +20 maks. can, -5% hız'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Şanslı: Rün Parçaları silahları %15 daha erken geliştirir'
+  char.cat.name: Mimi
+  char.cat.trait: 'Çevik: +8% hız'
+  char.frog.name: Pip
+  char.frog.trait: 'Kaygan: atılma %25 daha hızlı dolar'
+  char.hero.name: Nova
+  char.hero.trait: 'Yıldız Çocuğu: Yıldız Sunaklarını daha hızlı yakar'
   confirm.body: Bu tur en iyi skoruna sayılmaz
   confirm.cancel: Devam Et
   confirm.quit: Vazgeç
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Mühürlü Mahzen
   language.system: Sistem dili
   language.title: Dil
+  loadout.extra: 'İkinci silah: {weapon}'
+  loadout.locked: Kilitli · {cost} Yıldız Işığı
+  loadout.signature: '{weapon} ile başlar'
+  loadout.unlockGo: Aç · {cost} Yıldız Işığı
+  loadout.unlockTitle: '{name} açılsın mı?'
   monster.bigblob: Dev Gölge Balçığı
   monster.blob: Gölge Balçığı
   monster.blobking: Balçık Kral
@@ -240,6 +255,8 @@ strings:
   result.saved: Akademi kurtarıldı!
   result.score: Puan {score}
   result.slain: 'Yendiğin: {name}'
+  result.starlight: '+{n} Yıldız Işığı'
+  result.starlightFirst: '+{n} Yıldız Işığı · ilk zafer +{bonus}'
   result.stat.clearTime: Bitiş süresi
   result.stat.kills: Canavar
   result.stat.knockouts: Öğrenci
@@ -271,6 +288,14 @@ strings:
   settings.sound: Ses efektleri
   settings.title: Ayarlar
   settings.volume: '{name} %{percent}'
+  shop.balance: '{starlight} Yıldız Işığı'
+  shop.buy: Satın al · {cost}
+  shop.maxed: En üst
+  shop.notEnough: Yeterli Yıldız Işığı yok
+  shop.rank: Seviye {rank}/{max}
+  shop.readOnly: 'Satın alma kapalı: bu kayıt daha yeni bir sürümden'
+  shop.saveFailed: Satın alma kaydedilemedi; hiçbir şey harcanmadı
+  shop.title: Yıldız Işığı Dükkânı
   tip.damage: Hasar {damage} · Sayı {count}
   tip.name: '{weapon}  Sv. {level}'
   tip.orbit: Yörünge {radius} · Geri itme {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Henüz kayıt yok
   title.retry: Yüklenemedi · Tekrar denemek için dokun
   title.settings: Ayarlar
+  title.shop: Dükkân · {starlight} Yıldız Işığı
   title.start: Maceraya Başla
   title.subtitle: Büyü Akademisinde Hayatta Kal
   touch.move: Hareket çubuğu
+  upgrade.headstart.desc: 'Seviye 1: ikinci bir başlangıç silahı · Seviye 2: ilk silahın bir seviye yüksek başlar'
+  upgrade.headstart.name: Erken Başlangıç
+  upgrade.magnet.desc: Seviye başına +8 toplama menzili
+  upgrade.magnet.name: Mıknatıs
+  upgrade.might.desc: Seviye başına +5% silah hasarı
+  upgrade.might.name: Kudret
+  upgrade.swiftness.desc: Seviye başına +3% hız
+  upgrade.swiftness.name: Çeviklik
+  upgrade.vitality.desc: Seviye başına +10 maks. can
+  upgrade.vitality.name: Dirilik
   weapon.bubble: Gizem Küresi
   weapon.comet: Kuyrukluyıldız Bıçağı
   weapon.lolly: Büyü Kitabı
