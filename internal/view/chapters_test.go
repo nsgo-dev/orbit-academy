@@ -330,7 +330,7 @@ func TestProfileMigratesFromVersion4(t *testing.T) {
 			tap(t, app, g.ui.title, "title_settings")
 			tap(t, app, g.ui.settings, "motion")
 			tap(t, app, g.ui.settings, "settings_back")
-			if saved := keep(app)[profileKey]; !strings.Contains(saved, `"version":5`) {
+			if saved := keep(app)[profileKey]; !strings.Contains(saved, `"version":6`) {
 				t.Fatalf("the next save wrote %s", saved)
 			}
 		})

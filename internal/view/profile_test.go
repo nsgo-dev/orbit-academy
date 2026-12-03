@@ -212,7 +212,7 @@ func TestVersionTwoProfileMigrates(t *testing.T) {
 			playFromTitle(app)
 			app.Advance(stepTime)
 			saved := keep(app)[profileKey]
-			if !strings.Contains(saved, `"version":5`) || strings.Contains(saved, "soundOff") {
+			if !strings.Contains(saved, `"version":6`) || strings.Contains(saved, "soundOff") {
 				t.Fatalf("the next save wrote %s", saved)
 			}
 			_, g2 := startGame(t, phone, nsgotest.Storage(keep(app)))
@@ -253,7 +253,7 @@ func TestVersionThreeProfileMigrates(t *testing.T) {
 	tap(t, app, g.ui.settings, "motion")
 	tap(t, app, g.ui.settings, "settings_back")
 	saved := keep(app)[profileKey]
-	if !strings.Contains(saved, `"version":5`) || !strings.Contains(saved, `"legacyBest"`) {
+	if !strings.Contains(saved, `"version":6`) || !strings.Contains(saved, `"legacyBest"`) {
 		t.Fatalf("the next save wrote %s", saved)
 	}
 	_, g2 := startGame(t, desktopDev, nsgotest.Storage(keep(app)))
