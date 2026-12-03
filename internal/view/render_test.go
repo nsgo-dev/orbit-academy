@@ -650,7 +650,7 @@ func metaProfile(g *orbitGame) {
 	g.fillShop()
 }
 
-// metaScreens shoots the shop and the loadout menu with the second character picked, then goes back to the title.
+// metaScreens shoots the shop, the loadout menu with the second character picked and the unlock dialog of the last character with too little starlight for it, then goes back to the title.
 func metaScreens(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 	t.Helper()
 	g.openShop()
@@ -661,6 +661,13 @@ func metaScreens(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 	g.chooseHero(g.data.Characters[1].Skin)
 	app.Advance(700 * time.Millisecond)
 	shoot(t, app, g, dev, "loadout")
+	held := g.prof.Starlight
+	g.prof.Starlight = 120
+	g.askUnlock(g.data.Characters[len(g.data.Characters)-1].Skin)
+	app.Advance(stepTime)
+	shoot(t, app, g, dev, "unlock")
+	g.closeConfirm()
+	g.prof.Starlight = held
 	g.closeChapters()
 	app.Advance(stepTime)
 }
