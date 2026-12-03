@@ -166,7 +166,7 @@ func TestScreensFitTheSafeArea(t *testing.T) {
 			for _, m := range []struct {
 				name   string
 				screen *gameui.BuiltScreen
-			}{{"hud", s.hud}, {"title", s.title}, {"pause", s.pause}, {"confirm", s.confirm}, {"settings", s.settings}, {"language", s.language}, {"result", s.result}, {"offer", s.offer}, {"name", s.name}, {"board", s.board}} {
+			}{{"hud", s.hud}, {"title", s.title}, {"pause", s.pause}, {"confirm", s.confirm}, {"settings", s.settings}, {"language", s.language}, {"result", s.result}, {"offer", s.offer}, {"name", s.name}, {"board", s.board}, {"chapters", s.chapters}} {
 				if m.screen == s.result {
 					g.layoutResult(v.size, v.safe)
 				} else {

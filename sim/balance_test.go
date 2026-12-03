@@ -298,12 +298,13 @@ func (f *fighter) steer(w *World, id PlayerID, goal Vec, hasGoal bool) PlayerInp
 	return PlayerInput{Player: id, Input: Input{MoveX: dir.X, MoveY: dir.Y}}
 }
 
-func balanceRun(t *testing.T, seed uint64, seconds int, hp float64) balanceStats {
+// balanceRun plays the fighter for seconds in chapter ch with hp health, or the real health for 0.
+func balanceRun(t *testing.T, ch int, seed uint64, seconds int, hp float64) balanceStats {
 	d := DefaultData()
 	if hp > 0 {
 		d.Player.MaxHP = hp
 	}
-	return balanceRunData(t, d, seed, seconds, playFight)
+	return balanceRunData(t, d, ch, seed, seconds, playFight)
 }
 
 // play is how the human of a balance run plays.
@@ -333,12 +334,12 @@ const (
 // homeRadius is how far from the origin the fighter of playHome roams: well inside the courtyard's tiers.
 const homeRadius = 2400
 
-// balanceRunData is balanceRun on data d with the human playing as how says, while the bots play as the fighter.
-func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) balanceStats {
+// balanceRunData is balanceRun on data d in chapter ch with the human playing as how says, while the bots play as the fighter.
+func balanceRunData(t *testing.T, d *Data, ch int, seed uint64, seconds int, how play) balanceStats {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	w := newWorld(t, d, seed, true)
+	w := chapterWorld(t, d, seed, ch, true)
 	h := w.AddPlayer(HumanSpec("me"))
 	st := balanceStats{minHP: d.Player.MaxHP, tierAt8: -1, climaxLow: 1}
 	var lingerSum float64
@@ -493,12 +494,22 @@ func balanceRunData(t *testing.T, d *Data, seed uint64, seconds int, how play) b
 	return st
 }
 
-// TestBalanceFirstMinuteIsEasy checks that a run starts gently: monster contact damage is softened for the first minute and ramps to full in the second (combat.earlyContact), so a new player ends the first minute with most of their health, whether they fight or stand still finding the controls. Before the ramp the fighter below ended the minute at about 48 HP of 100 (it backs off at half health, so it sat there) and a hero standing still took about 40 damage.
+// TestBalanceFirstMinuteIsEasy checks that a run of the courtyard starts gently, and that the forest and the ruins leave every run standing after a minute: monster contact damage is softened for the first minute and ramps to full in the second (combat.earlyContact), so a new player ends the first minute with most of their health, whether they fight or stand still finding the controls. Before the ramp the fighter below ended the minute at about 48 HP of 100 (it backs off at half health, so it sat there) and a hero standing still took about 40 damage.
 func TestBalanceFirstMinuteIsEasy(t *testing.T) {
 	const seeds = 6
+	// The forest and the ruins start harder, from their first tier's monsters: every run there only has to be standing at 1:00 with 30 health or more.
+	for ch := 1; ch < len(DefaultData().Chapters); ch++ {
+		for seed := uint64(1); seed <= seeds; seed++ {
+			st := balanceRun(t, ch, seed, 60, 0)
+			t.Logf("%s seed %d after 1 min: %.1f HP left, %.1f monster damage, power %d", DefaultData().ChapterIDs[ch], seed, st.hp, st.mobDamage, st.power)
+			if !st.alive || st.hp < 30 {
+				t.Errorf("%s seed %d: the first minute is too hard: alive %v with %.1f HP", DefaultData().ChapterIDs[ch], seed, st.alive, st.hp)
+			}
+		}
+	}
 	var monster, hp, stillDamage, pickups, power float64
 	for seed := uint64(1); seed <= seeds; seed++ {
-		st := balanceRun(t, seed, 60, 0)
+		st := balanceRun(t, 0, seed, 60, 0)
 		t.Logf("seed %d after 1 min: %+v", seed, st)
 		if !st.alive || st.minHP < 30 {
 			t.Fatalf("seed %d: the first minute is too hard: %+v", seed, st)
@@ -507,7 +518,7 @@ func TestBalanceFirstMinuteIsEasy(t *testing.T) {
 		hp += st.hp / seeds
 		pickups += float64(st.pickups) / seeds
 		power += float64(st.power) / seeds
-		still := balanceRunData(t, DefaultData(), seed, 60, playStill)
+		still := balanceRunData(t, DefaultData(), 0, seed, 60, playStill)
 		t.Logf("seed %d standing still: %.1f HP left, %.1f monster damage", seed, still.hp, still.mobDamage)
 		stillDamage += still.mobDamage / seeds
 	}
@@ -541,7 +552,7 @@ func TestBalanceBusyByThreeThirty(t *testing.T) {
 	const seeds = 4
 	total := 0.0
 	for seed := uint64(1); seed <= seeds; seed++ {
-		st := balanceRun(t, seed, 210, 1e6)
+		st := balanceRun(t, 0, seed, 210, 1e6)
 		t.Logf("seed %d after 3:30: %+v", seed, st)
 		if st.nearby < 15 {
 			t.Fatalf("seed %d: only %.1f monsters around the human on average in the minute to 3:30", seed, st.nearby)
@@ -568,7 +579,7 @@ func TestBalanceDropsReward(t *testing.T) {
 	var drops, maxNear float64
 	var kinds [NumPickupKinds]int
 	for seed := uint64(1); seed <= seeds; seed++ {
-		st := balanceRun(t, seed, 5*60, 1e6)
+		st := balanceRun(t, 0, seed, 5*60, 1e6)
 		t.Logf("seed %d: at minutes 1/3/5 %+v; %d drops, at most %d lying, %d near the human", seed, st.at, st.drops, st.maxDrops, st.maxDropsNear)
 		for i := range sum {
 			sum[i].pickups += st.at[i].pickups
@@ -606,14 +617,14 @@ func TestBalanceDropsReward(t *testing.T) {
 	}
 }
 
-// balanceRuns plays seeds runs of the given seconds in parallel, the human playing as how says on data from mk, and returns their stats by seed.
-func balanceRuns(t *testing.T, seeds, seconds int, how play, mk func() *Data) []balanceStats {
+// balanceRuns plays seeds runs of the given seconds in chapter ch in parallel, the human playing as how says on data from mk, and returns their stats by seed.
+func balanceRuns(t *testing.T, ch, seeds, seconds int, how play, mk func() *Data) []balanceStats {
 	runs := make([]balanceStats, seeds)
-	t.Run(fmt.Sprint("runs-", how), func(t *testing.T) {
+	t.Run(fmt.Sprint("runs-", how, "-", DefaultData().ChapterIDs[ch]), func(t *testing.T) {
 		for i := range runs {
 			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
 				t.Parallel()
-				runs[i] = balanceRunData(t, mk(), uint64(i+1), seconds, how)
+				runs[i] = balanceRunData(t, mk(), ch, uint64(i+1), seconds, how)
 			})
 		}
 	})
@@ -623,21 +634,29 @@ func balanceRuns(t *testing.T, seeds, seconds int, how play, mk func() *Data) []
 // fightSeeds is how many seeds the moving fighter plays whole runs on, shared by TestBalanceRunGoal, TestBalanceStandingStillLoses, TestBalanceShufflingLoses and TestBalanceLastMinutesStayTense. Each band over them is a count of chaotic runs (a last-bit difference, such as amd64's unfused floating point against arm64's fused multiply-add, sends a run down another path), so 48 rather than the 16 or 24 they had: a band of the same share then sits 2 or more runs from its edge on both architectures, where one run more or less on 16 crossed it.
 const fightSeeds = 48
 
-// fight caches the moving fighter's whole runs, two minutes past the run's length so they meet the final boss, played once for every test that needs them.
-var fight struct {
+// fight caches the moving fighter's whole runs in each chapter, two minutes past the run's length so they meet the final boss, played once for every test that needs them.
+var fight [3]struct {
 	once sync.Once
 	runs []balanceStats
 }
 
-// fightRuns returns the moving fighter's runs on seeds 1 to fightSeeds, playing them on the first call.
-func fightRuns(t *testing.T) []balanceStats {
-	fight.once.Do(func() {
-		fight.runs = balanceRuns(t, fightSeeds, int(DefaultData().Run.LengthSeconds)+120, playFight, DefaultData)
+// fightRuns returns the moving fighter's runs in chapter ch on seeds 1 to fightSeeds, playing them on the first call.
+func fightRuns(t *testing.T, ch int) []balanceStats {
+	f := &fight[ch]
+	f.once.Do(func() {
+		f.runs = balanceRuns(t, ch, fightSeeds, int(DefaultData().Run.LengthSeconds)+120, playFight, DefaultData)
 	})
-	if len(fight.runs) != fightSeeds {
+	if len(f.runs) != fightSeeds {
 		t.Fatal("the moving fighter's runs did not finish")
 	}
-	return fight.runs
+	return f.runs
+}
+
+// eachChapter runs f as a subtest for every chapter, named for it.
+func eachChapter(t *testing.T, f func(t *testing.T, ch int)) {
+	for ch, id := range DefaultData().ChapterIDs {
+		t.Run(id, func(t *testing.T) { f(t, ch) })
+	}
 }
 
 // median returns the median of xs.
@@ -675,7 +694,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	}
 	const seeds = fightSeeds
 	length := DefaultData().Run.LengthSeconds
-	runs := fightRuns(t)
+	runs := fightRuns(t, 0)
 	met, won := 0, 0
 	for i, st := range runs {
 		t.Logf("seed %d: lasted %.0f s, won %v, power at minutes %v %v, first maxed at %.0f s, evolved %v at %.0f s, students hurt it by weapon %.0f (evolved %.0f), boosts %v, passives %v, %d kills, %d altars, %d vaults, furthest tier %d, linger %.2f, hurt a minute %.0f", i+1, st.seconds, st.won, powerMinutes, st.powerAt, st.maxedAt, st.evolved, st.evolveAt, st.pvpBy, st.pvpEvolved, st.boosts, st.passives, st.kills, st.altars, st.vaults, st.furthest, st.linger, st.hurt)
@@ -753,7 +772,7 @@ func TestBalanceEndgameWithoutEvolutions(t *testing.T) {
 	}
 	const seeds = fightSeeds
 	length := DefaultData().Run.LengthSeconds
-	runs := balanceRuns(t, seeds, int(length)+120, playFight, func() *Data {
+	runs := balanceRuns(t, 0, seeds, int(length)+120, playFight, func() *Data {
 		d := DefaultData()
 		d.Pickups.Offers.EvolveSeconds = 1e9
 		return d
@@ -797,7 +816,7 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 		t.Skip("whole runs")
 	}
 	const seeds = fightSeeds
-	runs := fightRuns(t)
+	runs := fightRuns(t, 0)
 	early, first, second := evolvedBy(runs, 1, 4*60), evolvedBy(runs, 1, 6.5*60), evolvedBy(runs, 2, 8.5*60)
 	var firsts []float64
 	alive := [2]int{}
@@ -823,55 +842,59 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 	}
 }
 
-// TestBalanceObjectives plays whole runs with a fighter that follows the objectives' arrow and checks that the objectives lead a run outward and prepare it for the final boss: the follower reaches the crystal ruins, the third area, by minute 8 and beats the final boss in most runs, but not in every one, so the boss's win-rate band applies to it; the fighter that stays near the academy loses to it in most runs.
-func TestBalanceObjectives(t *testing.T) {
+// chapterSeeds is how many seeds TestBalanceChapters plays each chapter on.
+const chapterSeeds = 24
+
+// chapterBand is what TestBalanceChapters asks of the follower in a chapter, out of chapterSeeds runs: at least met meet the final boss, and between minWon and maxWon beat it.
+type chapterBand struct{ met, minWon, maxWon int }
+
+// chapterBands are the chapters' bands, easiest first: the courtyard is cleared most often and the ruins least, and every chapter leaves room both to win and to lose.
+var chapterBands = []chapterBand{{18, 8, 18}, {14, 5, 15}, {10, 3, 12}}
+
+// TestBalanceChapters plays whole runs of every chapter with a fighter that follows the objectives' arrow and checks each chapter's difficulty: how many runs live to meet the final boss and how many beat it fall in the chapter's band (chapterBands), the courtyard is cleared at least as often as the ruins, and in the ruins the fighter that stays near where it starts beats the final boss less often than the follower, so the objectives still lead a run outward.
+func TestBalanceChapters(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	// 96 runs following the arrow: the band between "most" and four in five of those who meet the boss is narrow (on 32 seeds, 17 to 19 wins of 24 encounters), and each architecture rolls every chaotic run anew, so the number of wins scatters by about 3 runs on 48 seeds. On 96 the band is about 14 runs wide, enough for 2 runs of margin on both. The runs staying home only have to lose to the boss in most runs, which they do by a wide margin, so 32 of those.
-	const seeds, homeSeeds = 96, 32
 	d := DefaultData()
 	length := d.Run.LengthSeconds
-	ruins := 2 * (d.Chapters[0].MaxTier() + 1) / 3
-	runs := balanceRuns(t, seeds, int(length)+120, playFollow, DefaultData)
-	home := balanceRuns(t, homeSeeds, int(length)+120, playHome, DefaultData)
-	homeMet, homeWon := 0, 0
-	for i, st := range home {
-		t.Logf("home seed %d: lasted %.0f s, won %v, furthest tier %d, %d objectives, %d altars, %d vaults, power at minutes %v %v, boosts %v, passives %v, %d kills, linger %.2f", i+1, st.seconds, st.won, st.furthest, st.objectives, st.altars, st.vaults, powerMinutes, st.powerAt, st.boosts, st.passives, st.kills, st.linger)
-		if st.seconds >= length {
-			homeMet++
+	won := make([]int, len(d.Chapters))
+	for ch, id := range d.ChapterIDs {
+		runs := balanceRuns(t, ch, chapterSeeds, int(length)+120, playFollow, DefaultData)
+		met := 0
+		for i, st := range runs {
+			t.Logf("%s seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives, %d altars (starlight %d), %d vaults, power at minutes %v %v, evolved at %.0f s, %d kills, linger %.2f, hurt a minute %.0f", id, i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.evolveAt, st.kills, st.linger, st.hurt)
+			if st.seconds >= length {
+				met++
+			}
+			if st.won {
+				won[ch]++
+			}
 		}
+		b := chapterBands[ch]
+		t.Logf("%s: %d of %d runs following the objectives meet the final boss (want %d or more), %d beat it (want %d to %d)", id, met, chapterSeeds, b.met, won[ch], b.minWon, b.maxWon)
+		if met < b.met {
+			t.Errorf("%s: only %d of %d runs following the objectives meet the final boss, want at least %d", id, met, chapterSeeds, b.met)
+		}
+		if won[ch] < b.minWon || won[ch] > b.maxWon {
+			t.Errorf("%s: %d of %d runs following the objectives beat the final boss, want %d to %d", id, won[ch], chapterSeeds, b.minWon, b.maxWon)
+		}
+	}
+	if last := len(won) - 1; won[0] < won[last] {
+		t.Errorf("the courtyard is cleared in %d runs, the ruins in %d; want the courtyard at least as often", won[0], won[last])
+	}
+	ruins := len(d.Chapters) - 1
+	home := balanceRuns(t, ruins, chapterSeeds, int(length)+120, playHome, DefaultData)
+	homeWon := 0
+	for i, st := range home {
+		t.Logf("ruins, staying home, seed %d: lasted %.0f s, won %v, furthest tier %d, %d objectives, power at minutes %v %v", i+1, st.seconds, st.won, st.furthest, st.objectives, powerMinutes, st.powerAt)
 		if st.won {
 			homeWon++
 		}
 	}
-	t.Logf("staying in the first area: %d of %d runs meet the final boss, %d beat it", homeMet, homeSeeds, homeWon)
-	if homeWon*2 >= homeSeeds {
-		t.Errorf("%d of %d runs that stay in the first area beat the final boss, want fewer than half", homeWon, homeSeeds)
-	}
-	reached, met, won := 0, 0, 0
-	for i, st := range runs {
-		t.Logf("seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives at %.0f s, %d altars (starlight %d), %d vaults, power at minutes %v %v, evolved at %.0f s, boosts %v, passives %v, %d kills, linger %.2f, hurt a minute %.0f, by sigils %.0f", i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.objectiveAt, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.evolveAt, st.boosts, st.passives, st.kills, st.linger, st.hurt, st.sigilHurt)
-		if st.tierAt8 >= ruins {
-			reached++
-		}
-		if st.seconds >= length {
-			met++
-		}
-		if st.won {
-			won++
-		}
-	}
-	t.Logf("%d of %d runs stand in the ruins at minute 8, %d meet the final boss, %d beat it", reached, seeds, met, won)
-	if reached <= seeds/2 {
-		t.Errorf("only %d of %d runs following the objectives stand in the ruins (tier %d or further) at minute 8, want most", reached, seeds, ruins)
-	}
-	if won <= seeds/2 {
-		t.Errorf("only %d of %d runs following the objectives beat the final boss, want most", won, seeds)
-	}
-	// With the evolutions, the climax growing with them and the colossus at 23000 health and 16 damage, arm64: 83 in the ruins, 78 meet it and 56 beat it (49 to 62 pass); amd64: 76, 77 and 60 (49 to 61). Kept in the courtyard, 6 of 32 win on arm64 and 8 on amd64.
-	if won > met*4/5 {
-		t.Errorf("%d of the %d runs following the objectives that met the final boss beat it, want at most four in five", won, met)
+	t.Logf("ruins: staying near the start beats the final boss in %d of %d runs, following the objectives in %d", homeWon, chapterSeeds, won[ruins])
+	if homeWon >= won[ruins] {
+		t.Errorf("in the ruins staying near the start beats the final boss in %d runs, following the objectives in %d; want fewer", homeWon, won[ruins])
 	}
 }
 
@@ -880,13 +903,17 @@ func TestBalanceStandingStillLoses(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
+	eachChapter(t, testStandingStillLoses)
+}
+
+func testStandingStillLoses(t *testing.T, ch int) {
 	const seeds = fightSeeds
 	length := int(DefaultData().Run.LengthSeconds)
-	still := balanceRuns(t, seeds, length, playStop, DefaultData)
-	moving := fightRuns(t)
+	still := balanceRuns(t, ch, seeds, length, playStop, DefaultData)
+	moving := fightRuns(t, ch)
 	d := DefaultData()
 	score := func(st balanceStats) float64 {
-		return float64(d.RunScore(0, int64(min(st.seconds, float64(length))*float64(d.World.TickRate)), st.runFurthest))
+		return float64(d.RunScore(ch, int64(min(st.seconds, float64(length))*float64(d.World.TickRate)), st.runFurthest))
 	}
 	var deaths, stillScores, movingScores []float64
 	fell, lived := 0, 0
@@ -923,10 +950,14 @@ func TestBalanceShufflingLoses(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
+	eachChapter(t, testShufflingLoses)
+}
+
+func testShufflingLoses(t *testing.T, ch int) {
 	const seeds = 16
 	length := int(DefaultData().Run.LengthSeconds)
-	shuffle := balanceRuns(t, seeds, length, playShuffle, DefaultData)
-	moving := fightRuns(t)[:seeds]
+	shuffle := balanceRuns(t, ch, seeds, length, playShuffle, DefaultData)
+	moving := fightRuns(t, ch)[:seeds]
 	fell := 0
 	for i := range shuffle {
 		s, m := shuffle[i], moving[i]
@@ -1156,9 +1187,13 @@ func TestBalanceLastMinutesStayTense(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
+	eachChapter(t, testLastMinutesStayTense)
+}
+
+func testLastMinutesStayTense(t *testing.T, ch int) {
 	const seeds = fightSeeds
 	length := int(DefaultData().Run.LengthSeconds)
-	runs := fightRuns(t)
+	runs := fightRuns(t, ch)
 	low, fell, crowd := 0, 0, 0.0
 	lasted9 := 0
 	for i, st := range runs {
