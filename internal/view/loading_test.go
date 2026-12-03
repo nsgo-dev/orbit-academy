@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 )
 
-// TestStartWaitsForTheSharedSet starts where no image loads: the start button offers to try again and starts no run, and the world set does not start; once the images load, trying again enables it and it starts a run. While they load the button is disabled.
+// TestStartWaitsForTheSharedSet starts where no image loads: the start button offers to try again and opens no chapter menu, and no chapter's set starts; once the images load, trying again enables it, it opens the chapter menu, and the menu's start starts a run. While they load the button is disabled.
 func TestStartWaitsForTheSharedSet(t *testing.T) {
 	files := projectFS(t)
 	app, g := startGame(t, desktopDev, func(a *nsgotest.App) { a.ImageSizes = nil })
@@ -21,14 +21,14 @@ func TestStartWaitsForTheSharedSet(t *testing.T) {
 	if len(g.load.shared.failed) != len(g.load.shared.images) {
 		t.Errorf("%d failed images listed, want %d", len(g.load.shared.failed), len(g.load.shared.images))
 	}
-	if g.load.world.state != loadIdle {
-		t.Errorf("the world set is %v while the shared set failed", g.load.world.state)
+	if g.load.chapters[0].state != loadIdle {
+		t.Errorf("the courtyard set is %v while the shared set failed", g.load.chapters[0].state)
 	}
 	app.Key("enter")
 	app.Advance(stepTime)
 	waitBaked(t, app, g)
-	if g.run != nil || g.screen != screenTitle {
-		t.Fatal("a run started without its images")
+	if g.run != nil || g.screen != screenTitle || g.chapterOpen {
+		t.Fatal("the chapter menu opened, or a run started, without the images")
 	}
 
 	imagesLoad(t, files)(app)
@@ -43,12 +43,16 @@ func TestStartWaitsForTheSharedSet(t *testing.T) {
 		t.Errorf("while loading the start button reads %q, disabled %v", pendingText, pendingDisabled)
 	}
 	waitBaked(t, app, g)
-	if g.load.shared.state != loadReady || g.load.world.state != loadReady || start.Text != g.ui.t("title.start") || start.Disabled {
-		t.Fatalf("after the images loaded the shared set is %v, the world %v, and the start button reads %q, disabled %v", g.load.shared.state, g.load.world.state, start.Text, start.Disabled)
+	if g.load.shared.state != loadReady || g.load.chapters[0].state != loadReady || start.Text != g.ui.t("title.start") || start.Disabled {
+		t.Fatalf("after the images loaded the shared set is %v, the courtyard's %v, and the start button reads %q, disabled %v", g.load.shared.state, g.load.chapters[0].state, start.Text, start.Disabled)
 	}
 	tap(t, app, g.ui.title, "start")
-	if g.run == nil || g.screen != screenPlay {
-		t.Fatal("the start button did not start a run once the images loaded")
+	if !g.chapterOpen || g.run != nil {
+		t.Fatal("the start button did not open the chapter menu once the images loaded")
+	}
+	tap(t, app, g.ui.chapters, "chapter_go")
+	if g.run == nil || g.screen != screenPlay || g.run.world.Chapter() != 0 {
+		t.Fatal("the chapter menu's start did not start a run of the courtyard")
 	}
 }
 
@@ -141,10 +145,11 @@ func TestRenderScreensWhileLoading(t *testing.T) {
 			})
 			app.Settle()
 			shoot(t, app, g, dev, "loading_ready")
-			// A start pressed with the world set a third of the way in: the button waits on it.
+			// A chapter's start pressed with its set a third of the way in: the button waits on it.
 			app.Post(func() {
-				g.load.world.state, g.load.world.total = loadPending, 1000
-				g.load.world.done = 330
+				g.chapterOpen = true
+				g.load.chapters[0].state, g.load.chapters[0].total = loadPending, 1000
+				g.load.chapters[0].done = 330
 				g.load.waitWorld = true
 				g.fillStart()
 			})

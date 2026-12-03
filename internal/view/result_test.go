@@ -67,7 +67,7 @@ func sigilFall(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	hz.Sigils.StartSeconds, hz.Sigils.Damage = 2, 1e6
 	hz.Sigils.Curve = []sim.SigilStep{{At: 2, Interval: 2, Count: 1}}
 	hz.Linger.StartSeconds = g.data.Run.LengthSeconds
-	g.data.Events.Timeline = nil
+	g.data.Chapters[0].Timeline = nil
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}

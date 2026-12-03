@@ -80,8 +80,8 @@ func shoot(t *testing.T, app *nsgotest.App, g *orbitGame, dev device, name strin
 	d.Images = slices.Clone(d.Images)
 	// What a frame draws is in an asset set, which loads it before the frame, or a portrait, which the result screen loads as it first draws it.
 	inSet := map[string]bool{}
-	for _, s := range []*assetSet{&g.load.shared, &g.load.world} {
-		for _, uri := range s.uris(g.art.ground) {
+	for _, s := range g.load.sets() {
+		for _, uri := range s.uris() {
 			inSet[uri] = true
 		}
 	}
@@ -171,12 +171,12 @@ func hazardScene(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	// A run shortened for the final boss's scenes would end before the climax.
 	def := sim.DefaultData()
 	g.data.Run.LengthSeconds = def.Run.LengthSeconds
-	g.data.Monsters[g.data.FinalBoss()].HP = def.Monsters[def.FinalBoss()].HP
+	g.data.Monsters[g.finalBoss()].HP = def.Monsters[def.FinalBoss(0)].HP
 	hz := &g.data.Hazards
 	hz.Sigils.StartSeconds = 2
 	hz.Sigils.Curve = []sim.SigilStep{{At: 2, Interval: 2, Count: sim.MaxVolley}}
 	hz.Linger.StartSeconds, hz.Linger.GraceSeconds, hz.Linger.FullSeconds = 0, 1, 4
-	g.data.Events.Timeline = []sim.TimedEvent{{At: 4, Kind: sim.EventClimax}}
+	g.data.Chapters[0].Timeline = []sim.TimedEvent{{At: 4, Kind: sim.EventClimax}}
 	// The hero stands through the volley however the swarm and the sigils fall on it, which the linger makes heavy.
 	g.data.Player.MaxHP = 1e5
 	if err := g.data.Validate(); err != nil {
@@ -525,7 +525,7 @@ func TestRenderEdgeArrowByTheBoard(t *testing.T) {
 			}
 			students := func() {
 				for i := range boardRows + 1 {
-					g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Pos: sim.Vec{X: g.data.World.TierDistance*float64(g.data.World.MaxTier+1) + 200*float64(i)},
+					g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Pos: sim.Vec{X: g.data.World.TierDistance*float64(g.data.Chapters[0].MaxTier()+1) + 200*float64(i)},
 						Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 1}}})
 				}
 			}
@@ -602,7 +602,7 @@ func TestRenderPortraitPhoneMenus(t *testing.T) {
 			shoot(t, app, g, dev, "pause_build")
 			g.setPaused(false)
 
-			length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.data.FinalBoss()].HP
+			length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.finalBoss()].HP
 			shortenRun(t, g, g.data.Run.CountdownSeconds+40, hp)
 			g.beginRun(midRunHero(g), false)
 			app.Advance(46 * time.Second)

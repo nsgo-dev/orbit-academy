@@ -70,7 +70,7 @@ func TestEveryReferencedResourceExists(t *testing.T) {
 		}
 	}
 	for i, src := range a.ground.asset {
-		asset("ground "+areas[i], src.URI)
+		asset("ground "+sim.DefaultData().ChapterIDs[i], src.URI)
 	}
 	asset("title art", a.title.src.URI)
 	asset("portrait", a.portrait.src.URI)

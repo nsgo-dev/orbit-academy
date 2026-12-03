@@ -157,8 +157,8 @@ func TestEveryStringIsUsed(t *testing.T) {
 	for _, sy := range d.Bots.Syllables {
 		built = append(built, "bot."+sy+sy)
 	}
-	for _, a := range areas {
-		built = append(built, "area."+a)
+	for _, id := range d.ChapterIDs {
+		built = append(built, "area."+id)
 	}
 	for k := range sim.NumPickupKinds {
 		built = append(built, "hint.pickup."+k.String())

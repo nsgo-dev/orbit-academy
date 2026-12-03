@@ -153,9 +153,9 @@ func TestProfileMigratesFromVersion1(t *testing.T) {
 	}
 	d := sim.DefaultData()
 	want := []score{
-		{Ticks: 55320, Kills: 310, Tier: 1, Weapon: "star", Level: 8, Cleared: true, Points: d.RunScore(55320, 1)},
-		{Ticks: 30000, Kills: 95, Tier: 4, Weapon: "zap", Level: 6, Points: d.RunScore(30000, 4)},
-		{Ticks: 36000, Kills: 120, Tier: 1, Weapon: "bubble", Level: 5, Points: d.RunScore(36000, 1)},
+		{Ticks: 55320, Kills: 310, Tier: 1, Weapon: "star", Level: 8, Cleared: true, Points: d.RunScore(0, 55320, 1)},
+		{Ticks: 30000, Kills: 95, Tier: 4, Weapon: "zap", Level: 6, Points: d.RunScore(0, 30000, 4)},
+		{Ticks: 36000, Kills: 120, Tier: 1, Weapon: "bubble", Level: 5, Points: d.RunScore(0, 36000, 1)},
 	}
 	// Scored as version 2, the runs then move out of the best runs as version 4 sets the fifteen-minute runs aside.
 	if !slices.Equal(g.prof.LegacyBest, want) || len(g.prof.Best) != 0 {

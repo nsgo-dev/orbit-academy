@@ -22,7 +22,7 @@ func minimapScene(t *testing.T, app *nsgotest.App, g *orbitGame) mapScene {
 	t.Helper()
 	ev := g.data.Events
 	g.data.Events.WarnSeconds = 0.5
-	g.data.Events.Timeline = []sim.TimedEvent{{At: 1, Kind: sim.EventBoss, Monster: "bigblob"}, {At: 1, Kind: sim.EventElite, Monster: "shroom", Count: 1}}
+	g.data.Chapters[0].Timeline = []sim.TimedEvent{{At: 1, Kind: sim.EventBoss, Monster: "bigblob"}, {At: 1, Kind: sim.EventElite, Monster: "shroom", Count: 1}}
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -249,13 +249,13 @@ func TestHUDPartsClearEachOther(t *testing.T) {
 // fullHUD starts a run that shows the whole HUD: short enough that its countdown and the power line show from the start, with a leaderboard full of students ahead of the hero.
 func fullHUD(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	t.Helper()
-	length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.data.FinalBoss()].HP
+	length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.finalBoss()].HP
 	shortenRun(t, g, g.data.Run.CountdownSeconds+1, hp)
 	t.Cleanup(func() { shortenRun(t, g, length, hp) })
 	g.beginRun(midRunHero(g), false)
 	// Students far out in the furthest tier, which scores more, rank above the hero; they are not bots and stand still, out of its reach.
 	for i := range boardRows + 1 {
-		g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Pos: sim.Vec{X: g.data.World.TierDistance*float64(g.data.World.MaxTier+1) + 200*float64(i)},
+		g.run.world.AddPlayer(sim.PlayerSpec{Name: "赛琳", Skin: "bear", Pos: sim.Vec{X: g.data.World.TierDistance*float64(g.data.Chapters[0].MaxTier()+1) + 200*float64(i)},
 			Weapons: []sim.WeaponState{{Kind: sim.WeaponStar, Level: 1}}})
 	}
 	app.Advance(2 * time.Second)

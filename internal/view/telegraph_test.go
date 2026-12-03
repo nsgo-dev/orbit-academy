@@ -23,7 +23,7 @@ func quietTimeline(t *testing.T, g *orbitGame, warn float64, timeline ...sim.Tim
 	})
 	g.data.Spawning.CapStart, g.data.Spawning.CapMax, g.data.Spawning.Local.Cap = 0, 0, 0
 	g.data.Events.WarnSeconds = warn
-	g.data.Events.Timeline = timeline
+	g.data.Chapters[0].Timeline = timeline
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}

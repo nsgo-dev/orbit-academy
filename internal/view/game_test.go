@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -141,7 +142,7 @@ func waitBaked(t testing.TB, app *nsgotest.App, g *orbitGame) {
 	state := func() (n int, err error) {
 		app.Post(func() {
 			n, err = g.art.baking, g.art.bakeErr
-			if g.load.shared.state == loadPending || g.load.world.state == loadPending {
+			if slices.ContainsFunc(g.load.sets(), func(s *assetSet) bool { return s.state == loadPending }) {
 				n++
 			}
 		})
@@ -508,7 +509,7 @@ func TestTheRunEndsWithAResultAndKeepsTheBest(t *testing.T) {
 	if res.Ticks != h.SurvivalTicks(g.run.view.Tick()) || res.Kills != h.Kills || res.Knockouts != h.Knockouts || res.Tier != h.FurthestTier {
 		t.Fatalf("the result %+v does not match the hero %+v", res, h)
 	}
-	if want := g.data.RunScore(res.Ticks, res.Tier); res.Points != want || want <= 0 {
+	if want := g.data.RunScore(0, res.Ticks, res.Tier); res.Points != want || want <= 0 {
 		t.Fatalf("the result scores %d, want %d", res.Points, want)
 	}
 	settleResult(app)

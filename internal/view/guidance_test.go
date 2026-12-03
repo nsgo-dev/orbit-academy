@@ -62,7 +62,7 @@ func TestObjectiveLineAndArrow(t *testing.T) {
 			if text, ok := hudText(g, "objective"); !ok || !strings.Contains(text, "下一个目标") {
 				t.Fatalf("before the first objective the line reads %q", text)
 			}
-			first := g.data.Objectives[0].At
+			first := g.data.Chapters[0].Objectives[0].At
 			for g.run.view.Seconds() < first+1 {
 				app.Advance(500 * time.Millisecond)
 			}
@@ -107,8 +107,8 @@ func TestCountdownSetsPowerBesideTheBoss(t *testing.T) {
 	length := g.data.Run.CountdownSeconds + 30
 	// The hero stands still all along: the linger's pressure and the timeline's bosses and elites, which would bring it down, are not what this checks.
 	g.data.Hazards.Linger.StartSeconds = length
-	g.data.Events.Timeline = nil
-	shortenRun(t, g, length, g.data.Monsters[g.data.FinalBoss()].HP)
+	g.data.Chapters[0].Timeline = nil
+	shortenRun(t, g, length, g.data.Monsters[g.finalBoss()].HP)
 	g.beginRun(midRunHero(g), false)
 	app.Advance(25 * time.Second)
 	if _, shown := hudText(g, "final"); shown {
@@ -217,7 +217,7 @@ func guidanceShots(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 		t.Fatal(err)
 	}
 	g.beginRun(midRunHero(g), false)
-	for g.run.view.Seconds() < g.data.Objectives[0].At+1 {
+	for g.run.view.Seconds() < g.data.Chapters[0].Objectives[0].At+1 {
 		app.Advance(500 * time.Millisecond)
 	}
 	shoot(t, app, g, dev, "objective")
@@ -239,7 +239,7 @@ func guidanceShots(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 	app.Advance(1500 * time.Millisecond)
 	shoot(t, app, g, dev, "vault")
 
-	length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.data.FinalBoss()].HP
+	length, hp := g.data.Run.LengthSeconds, g.data.Monsters[g.finalBoss()].HP
 	shortenRun(t, g, g.data.Run.CountdownSeconds+40, hp)
 	g.beginRun(midRunHero(g), false)
 	app.Advance(46 * time.Second)
