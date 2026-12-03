@@ -9,7 +9,7 @@ import (
 func eventData(t *testing.T, timeline ...TimedEvent) *Data {
 	t.Helper()
 	d := quietData(t)
-	d.Events.Timeline = timeline
+	d.Chapters[0].Timeline = timeline
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}

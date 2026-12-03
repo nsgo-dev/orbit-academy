@@ -832,7 +832,7 @@ func TestBalanceObjectives(t *testing.T) {
 	const seeds, homeSeeds = 96, 32
 	d := DefaultData()
 	length := d.Run.LengthSeconds
-	ruins := 2 * (d.World.MaxTier + 1) / 3
+	ruins := 2 * (d.Chapters[0].MaxTier() + 1) / 3
 	runs := balanceRuns(t, seeds, int(length)+120, playFollow, DefaultData)
 	home := balanceRuns(t, homeSeeds, int(length)+120, playHome, DefaultData)
 	homeMet, homeWon := 0, 0
@@ -886,7 +886,7 @@ func TestBalanceStandingStillLoses(t *testing.T) {
 	moving := fightRuns(t)
 	d := DefaultData()
 	score := func(st balanceStats) float64 {
-		return float64(d.RunScore(int64(min(st.seconds, float64(length))*float64(d.World.TickRate)), st.runFurthest))
+		return float64(d.RunScore(0, int64(min(st.seconds, float64(length))*float64(d.World.TickRate)), st.runFurthest))
 	}
 	var deaths, stillScores, movingScores []float64
 	fell, lived := 0, 0

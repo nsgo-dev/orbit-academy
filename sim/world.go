@@ -134,8 +134,8 @@ type World struct {
 	ch      *ChapterData
 	cc      *chapterCompiled
 	t       tuned
-	seed uint64
-	tick int64
+	seed    uint64
+	tick    int64
 
 	players  []player
 	monsters []monster

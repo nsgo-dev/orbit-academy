@@ -235,9 +235,9 @@ func (w *World) summonStep(i int, s *SummonData) {
 
 // splitAt splits monster mi, whose health was before ahead of the hit it just took, for each share of its SplitAt the hit took its health down to or past: each time SplitCount monsters of its SplitInto, scattered around it, as a monster without SplitAt splits as it falls.
 func (w *World) splitAt(mi int, before float64) {
-	m := &w.monsters[mi]
-	at := w.data.Monsters[m.Kind].SplitAt
-	for m.splits < len(at) && m.HP <= float64(at[m.splits]*m.MaxHP) && before > 0 {
+	at := w.data.Monsters[w.monsters[mi].Kind].SplitAt
+	// Spawning appends to w.monsters, so look monster mi up again each time.
+	for m := &w.monsters[mi]; m.splits < len(at) && m.HP <= float64(at[m.splits]*m.MaxHP) && before > 0; m = &w.monsters[mi] {
 		m.splits++
 		w.spawnSplit(m.Kind, m.ID, m.Pos, m.Owner, m.splits)
 	}

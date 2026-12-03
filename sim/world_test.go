@@ -135,16 +135,16 @@ func TestDangerTiers(t *testing.T) {
 	cases := []struct {
 		pos  Vec
 		tier int
-	}{{Vec{}, 0}, {Vec{1499, 0}, 0}, {Vec{0, -1500}, 1}, {Vec{2200, 2200}, 2}, {Vec{-6100, 0}, 4}, {Vec{1e6, 1e6}, d.World.MaxTier}}
+	}{{Vec{}, 0}, {Vec{1499, 0}, 0}, {Vec{0, -1500}, 1}, {Vec{2200, 2200}, 2}, {Vec{-6100, 0}, 2}, {Vec{1e6, 1e6}, d.Chapters[0].MaxTier()}}
 	for _, c := range cases {
 		if got := w.TierAt(c.pos); got != c.tier {
 			t.Fatalf("TierAt(%v) = %d, want %d", c.pos, got, c.tier)
 		}
 	}
 	m0 := spawnAt(t, w, "blob", Vec{100, 0})
-	m3 := spawnAt(t, w, "blob", Vec{4600, 0})
-	if m0.Tier != 0 || m3.Tier != 3 || !(m3.MaxHP > m0.MaxHP) || !(m3.Damage > m0.Damage) || !(m3.Speed > m0.Speed) {
-		t.Fatalf("tier scaling: %+v vs %+v", m0.MonsterState, m3.MonsterState)
+	far := spawnAt(t, w, "blob", Vec{4600, 0})
+	if m0.Tier != 0 || far.Tier != 2 || !(far.MaxHP > m0.MaxHP) || !(far.Damage > m0.Damage) || !(far.Speed > m0.Speed) {
+		t.Fatalf("tier scaling: %+v vs %+v", m0.MonsterState, far.MonsterState)
 	}
 	p := addAt(t, w, Vec{3100, 0}, false)
 	steps(w, 1)
@@ -293,7 +293,7 @@ func TestSpawnCaps(t *testing.T) {
 	// Hordes and elites come on top of the cap, as a peak, and so do the landmarks' monsters (a vault's guard wakes as the crowd shoves the human about); keep the bosses only, which are told apart from the swarm, and the climax, which raises the cap's ceiling. The hunters a lingering human draws are elites on top of the cap too: this human stands still, so the linger stays off.
 	var bossEvents []TimedEvent
 	climax := 0.0
-	for _, e := range d.Events.Timeline {
+	for _, e := range d.Chapters[0].Timeline {
 		switch e.Kind {
 		case EventBoss:
 			bossEvents = append(bossEvents, e)
@@ -301,8 +301,8 @@ func TestSpawnCaps(t *testing.T) {
 			climax = e.At
 		}
 	}
-	d.Events.Timeline = append(bossEvents, TimedEvent{At: climax, Kind: EventClimax})
-	slices.SortStableFunc(d.Events.Timeline, func(a, b TimedEvent) int { return cmp.Compare(a.At, b.At) })
+	d.Chapters[0].Timeline = append(bossEvents, TimedEvent{At: climax, Kind: EventClimax})
+	slices.SortStableFunc(d.Chapters[0].Timeline, func(a, b TimedEvent) int { return cmp.Compare(a.At, b.At) })
 	d.Hazards.Linger.StartSeconds = 1e9
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
@@ -594,7 +594,7 @@ func TestDeterminism(t *testing.T) {
 	}
 }
 
-// TestDeterminismThroughTheHazards plays a whole run, past the final boss's arrival, with a hero too sturdy to fall who stands still for 40 s and walks a wide circle for the next 40, by turns, among bots, and checks that two runs with the same seed and inputs stay equal step by step through what the run brings after TestDeterminism's three minutes: the armory, the sigils on every player, the linger and its hunters, the climax and the final boss. It also checks that the inputs do bring the sigils, a full linger, hunters, the climax and the final boss.
+// TestDeterminismThroughTheHazards plays a whole run, past the final boss's arrival, with a hero too sturdy to fall who stands still for 40 s and walks a wide circle for the next 40, by turns, among bots, and checks, in every chapter, that two runs with the same seed and inputs stay equal step by step through what the run brings after TestDeterminism's three minutes: the armory, the sigils on every player, the linger and its hunters, the climax and the final boss. It also checks that the inputs do bring the sigils, a full linger, hunters, the climax and the final boss, and that the final boss splits or summons as its chapter has it.
 func TestDeterminismThroughTheHazards(t *testing.T) {
 	if testing.Short() {
 		t.Skip("a whole run, twice")
@@ -618,81 +618,100 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 			hero.Passives[pk] = max(hero.Passives[pk], need)
 		}
 	}
-	start := func() (*World, func() []PlayerInput) {
-		w := newWorld(t, d, 91, true)
-		w.AddPlayer(hero)
-		var buf []PlayerInput
-		return w, func() []PlayerInput {
-			buf = scripted(w, buf)
-			for i := range buf {
-				p, _ := w.View().Player(buf[i].Player)
-				if p.Bot {
-					continue
-				}
-				// The hero takes the card its offer screen recommends, an evolution first.
-				if buf[i].Input.Choice > 0 {
-					buf[i].Input.Choice = RecommendedCard(d, p)
-				}
-				// The hero stands still for 40 s and circles for the next 40, by turns.
-				if w.Tick()/int64(40*d.World.TickRate)%2 == 0 {
-					buf[i].Input = Input{Choice: buf[i].Input.Choice}
-				}
-			}
-			return buf
-		}
-	}
-	// The first of the two runs also counts what the run brings.
-	var botSigils, humanSigils, hunters, climax, finals, heroEvolved, botEffects int
-	var effects [EffectField + 1]bool
-	full, runs := false, 0
-	var first *World
-	random.AssertDeterministicSteps(t, steps, func() func(int) uint64 {
-		w, inputs := start()
-		if runs++; runs == 1 {
-			first = w
-		}
-		h, _ := w.Human()
-		return func(int) uint64 {
-			w.Step(inputs())
-			if w != first {
-				return w.Checksum()
-			}
-			full = full || w.Linger() >= 1
-			for i := range w.View().EffectCount() {
-				ef := w.View().EffectAt(i)
-				effects[ef.Kind] = true
-				if ef.Owner != h {
-					botEffects++
-				}
-			}
-			for _, e := range w.Events() {
-				switch {
-				case e.Kind == EventEvolve && e.Source == h:
-					heroEvolved++
-				case e.Kind == EventSigil && PlayerID(e.Target.ID) == h:
-					humanSigils++
-				case e.Kind == EventSigil:
-					botSigils++
-				case e.Kind == EventClimaxBegin:
-					climax++
-				case e.Kind == EventSpawn && e.Monster == d.FinalBoss():
-					finals++
-				case e.Kind == EventSpawn && e.Elite:
-					if m := monsterByID(w, MonsterID(e.Target.ID)); m != nil && m.hunter {
-						hunters++
+	// Every chapter runs its own roster, timeline, layout and final boss through the hazards.
+	for ch := range d.Chapters {
+		t.Run(d.Chapters[ch].ID, func(t *testing.T) {
+			start := func() (*World, func() []PlayerInput) {
+				w := chapterWorld(t, d, 91, ch, true)
+				w.AddPlayer(hero)
+				var buf []PlayerInput
+				return w, func() []PlayerInput {
+					buf = scripted(w, buf)
+					for i := range buf {
+						p, _ := w.View().Player(buf[i].Player)
+						if p.Bot {
+							continue
+						}
+						// The hero takes the card its offer screen recommends, an evolution first.
+						if buf[i].Input.Choice > 0 {
+							buf[i].Input.Choice = RecommendedCard(d, p)
+						}
+						// The hero stands still for 40 s and circles for the next 40, by turns.
+						if w.Tick()/int64(40*d.World.TickRate)%2 == 0 {
+							buf[i].Input = Input{Choice: buf[i].Input.Choice}
+						}
 					}
+					return buf
 				}
 			}
-			return w.Checksum()
-		}
-	}, nil)
-	h, _ := first.Human()
-	if p, _ := first.View().Player(h); !p.Alive || humanSigils == 0 || botSigils == 0 || !full || hunters == 0 || climax != 1 || finals != 1 {
-		t.Fatalf("the run brought: hero alive %v, %d sigils on the hero and %d on bots, linger full %v, %d hunters, %d climaxes, %d final bosses; want every one", p.Alive, humanSigils, botSigils, full, hunters, climax, finals)
-	}
-	// How many chests the hero reaches is chaotic and differs between architectures, so the hero need evolve only one; every pattern still runs through the hazards, the bots' among them.
-	if heroEvolved == 0 || botEffects == 0 || slices.Contains(effects[EffectComet:], false) {
-		t.Fatalf("the hero evolved %d weapons, bots' evolved weapons showed %d effects, effects seen %v; want some, some, and every kind", heroEvolved, botEffects, effects[EffectComet:])
+			// The first of the two runs also counts what the run brings.
+			var botSigils, humanSigils, hunters, climax, finals, heroEvolved, botEffects, splits, summons int
+			lastSummon := map[MonsterID]int{}
+			var effects [EffectField + 1]bool
+			full, runs := false, 0
+			var first *World
+			random.AssertDeterministicSteps(t, steps, func() func(int) uint64 {
+				w, inputs := start()
+				if runs++; runs == 1 {
+					first = w
+				}
+				h, _ := w.Human()
+				return func(int) uint64 {
+					w.Step(inputs())
+					if w != first {
+						return w.Checksum()
+					}
+					full = full || w.Linger() >= 1
+					for i := range w.monsters {
+						if m := &w.monsters[i]; m.alive && m.Kind == d.FinalBoss(ch) {
+							splits = max(splits, m.splits)
+							if last, ok := lastSummon[m.ID]; ok && m.summonTicks > last {
+								summons++
+							}
+							lastSummon[m.ID] = m.summonTicks
+						}
+					}
+					for i := range w.View().EffectCount() {
+						ef := w.View().EffectAt(i)
+						effects[ef.Kind] = true
+						if ef.Owner != h {
+							botEffects++
+						}
+					}
+					for _, e := range w.Events() {
+						switch {
+						case e.Kind == EventEvolve && e.Source == h:
+							heroEvolved++
+						case e.Kind == EventSigil && PlayerID(e.Target.ID) == h:
+							humanSigils++
+						case e.Kind == EventSigil:
+							botSigils++
+						case e.Kind == EventClimaxBegin:
+							climax++
+						case e.Kind == EventSpawn && e.Monster == d.FinalBoss(ch):
+							finals++
+						case e.Kind == EventSpawn && e.Elite:
+							if m := monsterByID(w, MonsterID(e.Target.ID)); m != nil && m.hunter {
+								hunters++
+							}
+						}
+					}
+					return w.Checksum()
+				}
+			}, nil)
+			h, _ := first.Human()
+			if p, _ := first.View().Player(h); !p.Alive || humanSigils == 0 || botSigils == 0 || !full || hunters == 0 || climax != 1 || finals != 1 {
+				t.Fatalf("the run brought: hero alive %v, %d sigils on the hero and %d on bots, linger full %v, %d hunters, %d climaxes, %d final bosses; want every one", p.Alive, humanSigils, botSigils, full, hunters, climax, finals)
+			}
+			// The final boss does what its chapter makes it do while the hero fights it: the courtyard's splits, the forest's summons.
+			if md := d.Monster(d.FinalBoss(ch)); len(md.SplitAt) > 0 && splits == 0 || md.Summon != nil && summons == 0 {
+				t.Fatalf("the final boss %s split %d times and summoned %d times", md.ID, splits, summons)
+			}
+			// How many chests the hero reaches is chaotic and differs between architectures, so the hero need evolve only one; every pattern still runs through the hazards, the bots' among them. Which bots come with evolved weapons is as chaotic, so the courtyard checks the patterns for every chapter, and the others only that the hero evolved.
+			if heroEvolved == 0 || ch == 0 && (botEffects == 0 || slices.Contains(effects[EffectComet:], false)) {
+				t.Fatalf("the hero evolved %d weapons, bots' evolved weapons showed %d effects, effects seen %v; want some, some, and every kind", heroEvolved, botEffects, effects[EffectComet:])
+			}
+		})
 	}
 }
 
@@ -705,7 +724,7 @@ func busyWorld(t testing.TB, evolved bool) (*World, []PlayerInput) {
 		t.Fatal(err)
 	}
 	// Fill to the cap quickly.
-	d.Tiers[0].Spawn.Waves[0].Groups[0].Interval = 0.02
+	d.Chapters[0].Tiers[0].Spawn.Waves[0].Groups[0].Interval = 0.02
 	w, err := New(Config{Seed: 5, Data: d})
 	if err != nil {
 		t.Fatal(err)

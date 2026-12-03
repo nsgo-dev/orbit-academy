@@ -463,26 +463,26 @@ func TestClimaxAndTimelineScales(t *testing.T) {
 	if !climaxed || !w.Climax() {
 		t.Fatal("the climax never began")
 	}
-	// In the climax a blob it brings (the human's swarm, the timeline's, a hunter) in the first tier is as tough as one in minTier, an elite one as one in eliteMinTier and a boss one as one in its own tier, and one further out keeps its own tier's toughness; all on top take the climax's scales, and keep the tier they stand in. A blob the climax does not bring (a split, a landmark's, a far bot's local spawn) keeps its own tier and takes no climax scale.
+	// In the climax a blob it brings (the human's swarm, the timeline's, a hunter) in the first tier is as tough as one in minTier, an elite one as one in eliteMinTier and a boss one as one in its own tier, and one further out keeps its own tier's toughness; all on top take the climax's scales times the chapter's, and keep the tier they stand in. A blob the climax does not bring (a split, a landmark's, a far bot's local spawn) keeps its own tier and takes no climax scale.
 	for _, c := range []struct {
 		pos      Vec
 		r        rank
 		tier, as int
 		climax   bool
-	}{{Vec{400, 0}, rankNormal, 0, 2, true}, {Vec{400, 0}, rankElite, 0, 1, true}, {Vec{400, 0}, rankBoss, 0, 0, true}, {Vec{d.World.TierDistance*4 + 100, 0}, rankNormal, 4, 4, true}, {Vec{400, 0}, rankNormal, 0, 0, false}, {Vec{400, 0}, rankElite, 0, 0, false}} {
+	}{{Vec{400, 0}, rankNormal, 0, 2, true}, {Vec{400, 0}, rankElite, 0, 1, true}, {Vec{400, 0}, rankBoss, 0, 0, true}, {Vec{d.World.TierDistance*2 + 100, 0}, rankNormal, 2, 2, true}, {Vec{400, 0}, rankNormal, 0, 0, false}, {Vec{400, 0}, rankElite, 0, 0, false}} {
 		if !w.spawnScaled(blob, c.pos, c.r, 0, 1, 1, c.climax) {
 			t.Fatal("world full")
 		}
 		m := w.monsters[len(w.monsters)-1]
-		td := &d.Tiers[c.as]
+		td := &d.Chapters[0].Tiers[c.as]
 		el := &d.Events.Elite
 		hpRank, dmgRank := 1.0, 1.0
 		if c.r == rankElite {
 			hpRank, dmgRank = el.HPScale, el.DamageScale
 		}
 		if c.climax {
-			hpRank *= d.Spawning.Climax.HPScale
-			dmgRank *= d.Spawning.Climax.DamageScale
+			hpRank *= d.Spawning.Climax.HPScale * d.Chapters[0].Climax.HPScale
+			dmgRank *= d.Spawning.Climax.DamageScale * d.Chapters[0].Climax.DamageScale
 		}
 		if m.Tier != c.tier {
 			t.Errorf("a blob of rank %d spawned in tier %d is in tier %d", c.r, c.tier, m.Tier)

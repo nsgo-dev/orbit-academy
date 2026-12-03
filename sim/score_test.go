@@ -2,35 +2,48 @@ package sim
 
 import "testing"
 
-// TestRunScore checks a run's score: whole seconds survived times the points per second times the furthest tier's multiplier, the time capped at the run's length and the tier at the tiers there are.
+// TestRunScore checks a run's score: whole seconds survived times the points per second times the chapter's multiplier for the furthest tier, the time capped at the run's length, the tier at the chapter's tiers and the chapter at the chapters there are; later chapters pay more and the best a run can make is the last chapter's last tier.
 func TestRunScore(t *testing.T) {
 	d := quietData(t)
 	rate := int64(d.World.TickRate)
 	pps := d.Score.PointsPerSecond
-	mul := d.Score.TierMultipliers
 	length := int64(d.Run.LengthSeconds)
-	for _, c := range []struct {
-		name  string
-		ticks int64
-		tier  int
-		want  int
-	}{
-		{"nothing survived", 0, 0, 0},
-		{"a part second counts nothing", rate - 1, 0, 0},
-		{"two minutes at tier 0", 120 * rate, 0, int(120 * float64(pps) * mul[0])},
-		{"two minutes at tier 3", 120*rate + rate/2, 3, int(120 * float64(pps) * mul[3])},
-		{"time past the run's length adds nothing", (length + 90) * rate, 5, int(float64(length) * float64(pps) * mul[5])},
-		{"a tier past the last counts as the last", 10 * rate, 99, int(10 * float64(pps) * mul[len(mul)-1])},
-		{"a negative time scores nothing", -5 * rate, 2, 0},
-	} {
-		if got := d.RunScore(c.ticks, c.tier); got != c.want {
-			t.Errorf("%s: RunScore(%d, %d) = %d, want %d", c.name, c.ticks, c.tier, got, c.want)
+	for ch := range d.Chapters {
+		mul := d.Chapters[ch].ScoreMultipliers
+		for _, c := range []struct {
+			name  string
+			ticks int64
+			tier  int
+			want  int
+		}{
+			{"nothing survived", 0, 0, 0},
+			{"a part second counts nothing", rate - 1, 0, 0},
+			{"two minutes at tier 0", 120 * rate, 0, int(120 * float64(pps) * mul[0])},
+			{"two minutes at tier 1", 120*rate + rate/2, 1, int(120 * float64(pps) * mul[1])},
+			{"time past the run's length adds nothing", (length + 90) * rate, 2, int(float64(length) * float64(pps) * mul[2])},
+			{"a tier past the last counts as the last", 10 * rate, 99, int(10 * float64(pps) * mul[len(mul)-1])},
+			{"a negative time scores nothing", -5 * rate, 2, 0},
+		} {
+			if got := d.RunScore(ch, c.ticks, c.tier); got != c.want {
+				t.Errorf("chapter %d, %s: RunScore(%d, %d) = %d, want %d", ch, c.name, c.ticks, c.tier, got, c.want)
+			}
+		}
+		for i := 1; i < len(mul); i++ {
+			if mul[i] <= mul[i-1] {
+				t.Errorf("chapter %d: tier %d's multiplier %v does not reward going further than tier %d's %v", ch, i, mul[i], i-1, mul[i-1])
+			}
+		}
+		if ch > 0 && mul[0] <= d.Chapters[ch-1].ScoreMultipliers[0] {
+			t.Errorf("chapter %d does not pay more than chapter %d", ch, ch-1)
 		}
 	}
-	for i := 1; i < len(mul); i++ {
-		if mul[i] <= mul[i-1] {
-			t.Errorf("tier %d's multiplier %v does not reward going further than tier %d's %v", i, mul[i], i-1, mul[i-1])
-		}
+	last := len(d.Chapters) - 1
+	mul := d.Chapters[last].ScoreMultipliers
+	if got, want := d.MaxRunScore(), int(float64(length)*float64(pps)*mul[len(mul)-1]); got != want {
+		t.Errorf("MaxRunScore() = %d, want %d", got, want)
+	}
+	if d.RunScore(-1, 60*rate, 0) != d.RunScore(0, 60*rate, 0) || d.RunScore(9, 60*rate, 0) != d.RunScore(last, 60*rate, 0) {
+		t.Error("a chapter outside the list does not count as the nearest one")
 	}
 }
 
