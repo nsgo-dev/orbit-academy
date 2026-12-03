@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Gwiezdny Ołtarz: stań w jego kręgu, by go zapalić, potem wybierz 1 z 3 i zdobądź blask gwiazd'
   hint.boss: 'Pojawił się boss: nie stój w miejscu i pokonaj go, by zdobyć skrzynię'
   hint.clash: Bronie tego samego poziomu odbijają się od siebie
+  hint.evolve: Broń na maks. poziomie ewoluuje z katalizatorem
   hint.final: Im więcej blasku gwiazd, tym mocniej ranisz Kolosa Zaćmienia
   hint.linger: Stanie w miejscu rozwściecza rój; ruszaj się
   hint.lowhp: 'Mało zdrowia: unikaj potworów i znajdź Miksturę Leczenia'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Gwiazdy spadają!
   hud.dash: Zryw
   hud.dashKey: Spacja
+  hud.evolved: 'Ewolucja: {weapon}!'
   hud.final: Kolos Zaćmienia nadejdzie za {time}
   hud.hint: WASD / strzałki – ruch
   hud.hp: Zdrowie {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Liczba {from} → {to}
   offer.damage: Obrażenia {from} → {to}
+  offer.evolve: Ewoluuj
+  offer.evolve.comet: Ostrza lecą do dalekich wrogów i wracają
+  offer.evolve.meteor: Meteory spadają na najtwardszego wroga w zasięgu
+  offer.evolve.tempest: Pioruny zostawiają trzeszczące pola
+  offer.evolve.tide: Z każdej kuli tryskają fale, które mocno odpychają
+  offer.evolve.vortex: Koła zatrzymują się i przyciągają potwory
   offer.heal: +{hp}
   offer.healEffect: Przywraca zdrowie
   offer.healName: Leczenie
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Przetrwanie w Akademii Magii
   touch.move: Gałka ruchu
   weapon.bubble: Tajemna Kula
+  weapon.comet: Ostrze Komety
   weapon.lolly: Księga Czarów
+  weapon.meteor: Księga Meteorów
   weapon.star: Gwiezdne Ostrze
+  weapon.tempest: Kryształ Nawałnicy
+  weapon.tide: Kula Przypływu
+  weapon.vortex: Koło Grawitacji
   weapon.yoyo: Wirujące Koło
   weapon.zap: Kryształ Burzy
   you: Ty

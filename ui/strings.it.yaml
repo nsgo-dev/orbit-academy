@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Altare Stellare: resta nel suo cerchio per accenderlo, poi scegli 1 su 3 e ottieni Stelle'
   hint.boss: È apparso un boss! Continua a muoverti e sconfiggilo per un forziere
   hint.clash: Le armi dello stesso livello rimbalzano quando si scontrano
+  hint.evolve: Un'arma al massimo si evolve col catalizzatore
   hint.final: Più Stelle hai, più forte colpisci il Colosso dell'Eclissi
   hint.linger: Restare fermo in un posto fa infuriare lo sciame; continua a muoverti
   hint.lowhp: 'Vita bassa: schiva i mostri e trova una Pozione Curativa'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Cadono le stelle!
   hud.dash: Scatto
   hud.dashKey: Spazio
+  hud.evolved: 'Evoluzione: {weapon}!'
   hud.final: Il Colosso dell'Eclissi arriva tra {time}
   hud.hint: WASD / frecce per muoverti
   hud.hp: Vita {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Numero {from} → {to}
   offer.damage: Danno {from} → {to}
+  offer.evolve: Evolvi
+  offer.evolve.comet: Le lame volano verso i nemici lontani e tornano
+  offer.evolve.meteor: Le meteore cadono sul nemico più robusto a portata
+  offer.evolve.tempest: I fulmini lasciano campi crepitanti
+  offer.evolve.tide: Da ogni sfera esplodono onde che respingono forte
+  offer.evolve.vortex: Le ruote si fermano e attirano i mostri
   offer.heal: +{hp}
   offer.healEffect: Ripristina vita
   offer.healName: Cura
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Sopravvivenza all'accademia di magia
   touch.move: Joystick di movimento
   weapon.bubble: Sfera Arcana
+  weapon.comet: Lama Cometa
   weapon.lolly: Grimorio
+  weapon.meteor: Grimorio Meteora
   weapon.star: Lama Stellare
+  weapon.tempest: Cristallo Uragano
+  weapon.tide: Sfera delle Maree
+  weapon.vortex: Ruota Gravitazionale
   weapon.yoyo: Ruota Vorticosa
   weapon.zap: Cristallo Tempesta
   you: Tu

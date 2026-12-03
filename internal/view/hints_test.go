@@ -151,7 +151,7 @@ func TestHintBitsStayPut(t *testing.T) {
 	if hintPickup+hint(sim.NumPickupKinds) > hintObjective {
 		t.Errorf("%d pickup kinds outgrow the bits reserved for their hints (%d to %d): give the new kinds bits after the last hint instead", sim.NumPickupKinds, hintPickup, hintObjective-1)
 	}
-	want := map[hint]int{hintMove: 0, hintRival: 1, hintClash: 2, hintBoss: 3, hintLowHP: 4, hintTier: 5, hintPickup: 6, hintObjective: 19, hintAltar: 20, hintVault: 21, hintFinal: 22, hintShatter: 23, hintSigil: 24, hintLinger: 25}
+	want := map[hint]int{hintMove: 0, hintRival: 1, hintClash: 2, hintBoss: 3, hintLowHP: 4, hintTier: 5, hintPickup: 6, hintObjective: 19, hintAltar: 20, hintVault: 21, hintFinal: 22, hintShatter: 23, hintSigil: 24, hintLinger: 25, hintEvolve: 26}
 	for h, bit := range want {
 		if int(h) != bit {
 			t.Errorf("hint %s has bit %d, saved profiles have it at %d", hintKeys[h], h, bit)

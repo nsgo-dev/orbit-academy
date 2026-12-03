@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Altar Bintang: berdiri di lingkarannya untuk menyalakannya, lalu pilih 1 dari 3 dan dapatkan Starlight'
   hint.boss: 'Bos muncul: terus bergerak, kalahkan untuk dapat peti'
   hint.clash: Senjata dengan level sama saling memantul saat bertabrakan
+  hint.evolve: Senjata level maksimal berevolusi dengan katalis
   hint.final: Makin banyak Starlight, makin keras seranganmu ke Kolosus Gerhana
   hint.linger: Diam di satu tempat membuat gerombolan marah; terus bergerak
   hint.lowhp: 'Nyawa tipis: hindari monster dan cari Ramuan Penyembuh'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Bintang-bintang berjatuhan!
   hud.dash: Lari
   hud.dashKey: Spasi
+  hud.evolved: Berevolusi menjadi {weapon}!
   hud.final: Kolosus Gerhana tiba dalam {time}
   hud.hint: WASD / panah untuk bergerak
   hud.hp: Nyawa {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Jumlah {from} → {to}
   offer.damage: Damage {from} → {to}
+  offer.evolve: Evolusi
+  offer.evolve.comet: Pedang melesat ke musuh jauh lalu kembali
+  offer.evolve.meteor: Meteor jatuh pada musuh terkuat dalam jangkauan
+  offer.evolve.tempest: Petir meninggalkan medan listrik yang berderak
+  offer.evolve.tide: Gelombang memancar dari tiap bola dan mendorong kuat
+  offer.evolve.vortex: Roda berhenti dan menarik monster mendekat
   offer.heal: +{hp}
   offer.healEffect: Memulihkan nyawa
   offer.healName: Pulihkan
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Bertahan di Akademi Sihir
   touch.move: Stik gerak
   weapon.bubble: Bola Arkana
+  weapon.comet: Pedang Komet
   weapon.lolly: Kitab Sihir
+  weapon.meteor: Kitab Meteor
   weapon.star: Pedang Bintang
+  weapon.tempest: Kristal Topan
+  weapon.tide: Bola Pasang
+  weapon.vortex: Roda Gravitasi
   weapon.yoyo: Roda Pusar
   weapon.zap: Kristal Badai
   you: Kamu

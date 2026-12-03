@@ -1,4 +1,4 @@
-version: 2
+version: 3
 world:
   tickRate: 60
   chunkSize: 512
@@ -102,6 +102,70 @@ weapons:
       - {count: 3, damage: 9, radius: 83, speed: 1.45, size: 14, knockback: 55, zapInterval: 1.1, zapRange: 170, zapDamage: 11, zapChain: 3, chainRange: 145}
       - {count: 3, damage: 10, radius: 85, speed: 1.5, size: 15, knockback: 55, zapInterval: 1, zapRange: 180, zapDamage: 13, zapChain: 3, chainRange: 150}
       - {count: 3, damage: 11, radius: 88, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.9, zapRange: 190, zapDamage: 15, zapChain: 3, chainRange: 160}
+evolutions:
+  - id: comet
+    from: star
+    catalyst: swift
+    need: 2
+    base: {count: 6, damage: 23, radius: 63, speed: 5.6, size: 16, knockback: 125}
+    pattern:
+      kind: comet
+      interval: 0.4
+      minRange: 160
+      range: 360
+      speed: 520
+      pierce: 6
+      damageScale: 3
+      returnSeconds: 0.6
+  - id: tide
+    from: bubble
+    catalyst: guard
+    need: 1
+    base: {count: 4, damage: 19, radius: 136, speed: 2.3, size: 26, knockback: 345}
+    pattern:
+      kind: tide
+      interval: 2
+      radius: 150
+      expandSeconds: 0.4
+      damage: 45
+      knockback: 420
+      massCap: 3
+  - id: vortex
+    from: yoyo
+    catalyst: vigor
+    need: 1
+    base: {count: 4, damage: 26, radius: 96, speed: 3.7, size: 15, knockback: 155, pulse: 180, pulseSpeed: 3.7}
+    pattern:
+      kind: vortex
+      radius: 140
+      holdSeconds: 0.8
+      pull: 220
+      grindRadius: 40
+      every: 0.25
+  - id: meteor
+    from: lolly
+    catalyst: regen
+    need: 1
+    base: {count: 2, damage: 64, radius: 100, speed: 2.6, size: 22, knockback: 300, shake: true}
+    pattern:
+      kind: meteor
+      interval: 1
+      range: 320
+      radius: 90
+      damage: 120
+      knockback: 300
+      telegraphSeconds: 0.35
+  - id: tempest
+    from: zap
+    catalyst: reach
+    need: 2
+    base: {count: 3, damage: 11, radius: 130, speed: 1.55, size: 15, knockback: 60, zapInterval: 0.7, zapRange: 240, zapDamage: 13, zapChain: 4, chainRange: 180}
+    pattern:
+      kind: tempest
+      radius: 40
+      damage: 4
+      every: 0.3
+      fieldSeconds: 0.6
 monsters:
   - id: blob
     behavior: chase
@@ -177,7 +241,7 @@ monsters:
   - id: colossus
     behavior: charge
     radius: 50
-    hp: 24000
+    hp: 23000
     speed: 40
     damage: 16
     mass: 14
@@ -258,7 +322,7 @@ spawning:
   damagePerMinute: 0.08
   paceAfterSeconds: 120
   pace: 1.625
-  climax: {capMax: 180, hpScale: 1, damageScale: 1, minTier: 5, eliteMinTier: 4}
+  climax: {capMax: 180, hpScale: 1, damageScale: 1, minTier: 5, eliteMinTier: 4, evolvedHPScale: 0.06, evolvedDamageScale: 0.15}
   local:
     distance: 1200
     intervalSeconds: 2.5
@@ -300,6 +364,10 @@ hazards:
     hunterEvery: 10
     hunterKind: shroom
     hunterMassScale: 3
+    evolvedHPScale: 0.08
+    evolvedDamageScale: 0.1
+    evolvedSigilDamageScale: 0.6
+    evolvedHunterRate: 0.3
 pickups:
   radius: 10
   readySeconds: 0.35
@@ -348,6 +416,9 @@ pickups:
       boost: 2
       passive: 1.5
     heal: 30
+    catalyst: 6
+    catalystLevel: 6
+    evolveSeconds: 240
 chunks:
   decorations:
     min: 6

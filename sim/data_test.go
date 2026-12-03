@@ -54,7 +54,7 @@ func TestDataRefusesUnknownFields(t *testing.T) {
 
 func TestDataRefusesBadValues(t *testing.T) {
 	cases := map[string][2]string{
-		"version":           {"version: 2\n", "version: 1\n"},
+		"version":           {"version: 3\n", "version: 2\n"},
 		"weapon order":      {"  - id: star\n", "  - id: comet\n"},
 		"count":             {"{count: 2, damage: 11,", "{count: 9, damage: 11,"},
 		"behavior":          {"behavior: hop", "behavior: teleport"},
@@ -63,7 +63,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"cap":               {"capMax: 140", "capMax: 900"},
 		"tier count":        {"maxTier: 5", "maxTier: 4"},
 		"start weapon":      {"startWeapon: star", "startWeapon: sword"},
-		"second doc":        {"version: 2\n", "version: 2\n"},
+		"second doc":        {"version: 3\n", "version: 3\n"},
 		"chunk pity":        {"    - name: chunk0\n", "    - name: chunk0\n      pity:\n        - name: x\n          item: candy\n          guaranteeAt: 3\n"},
 		"split twice":       {"splitInto: blob", "splitInto: bigblob"},
 		"bot smoothing":     {"smoothing: 0.2", "smoothing: 1.5"},
@@ -84,7 +84,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"climax cap":        {"climax: {capMax: 180,", "climax: {capMax: 100,"},
 		"climax room":       {"climax: {capMax: 180,", "climax: {capMax: 400,"},
 		"climax tier":       {"minTier: 5,", "minTier: 9,"},
-		"climax elite tier": {"eliteMinTier: 4}", "eliteMinTier: -1}"},
+		"climax elite tier": {"eliteMinTier: 4,", "eliteMinTier: -1,"},
 		"sigil volley":      {"{at: 480, interval: 5, count: 3}", "{at: 480, interval: 5, count: 4}"},
 		"sigil order":       {"{at: 360, interval: 7, count: 2}", "{at: 200, interval: 7, count: 2}"},
 		"sigil radius":      {"    radius: 70\n", "    radius: 0\n"},
@@ -105,7 +105,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 	for name, c := range cases {
 		src := strings.Replace(string(EmbeddedData()), c[0], c[1], 1)
 		if name == "second doc" {
-			src += "---\nversion: 2\n"
+			src += "---\nversion: 3\n"
 		}
 		if src == string(EmbeddedData()) {
 			t.Fatalf("%s: replacement did not apply", name)

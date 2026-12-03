@@ -43,6 +43,18 @@ The game speaks English, Simplified Chinese, Traditional Chinese, Japanese, Kore
 
 Every weapon has eight levels; the tables are in [`sim/data.yaml`](sim/data.yaml).
 
+### Evolutions
+
+A weapon at level 8 evolves once you hold its catalyst, a passive item or a boost you already know. From 4:00 the next chest offers the evolution as its first card, marked in gold; take another card and it comes back at the next chest. An evolved weapon keeps its slot and its orbit and gains a new way to fight, and a gold star marks it in the HUD, the pause menu and the result. Chest cards that bring a weapon closer to its evolution carry the evolved weapon in their corner. The other students evolve by the same rules.
+
+| Weapon | Catalyst | Evolves into | What it adds |
+| --- | --- | --- | --- |
+| 星刃 star blades | 轻灵羽靴 swift ×2 | 彗星刃 Comet Blade | Blades fly out at monsters the orbit cannot reach yet, pierce a line of them and fly back |
+| 奥术法球 arcane orbs | 守护盾徽 guard ×1 | 潮汐法球 Tidal Orb | Every 2 s each orb sends out a wave that strikes and pushes hard, even the heaviest elites |
+| 回旋轮 chakrams | 生命护符 vigor ×1 | 引力轮 Gravity Wheel | At the outer end of its pulse each wheel holds still, pulls monsters in and grinds them |
+| 魔导书 grimoires | 再生灵叶 regen ×1 | 流星魔导书 Meteor Tome | Every second a meteor marks the toughest monster in range and falls on it |
+| 雷晶 storm crystals | 扩环 reach ×2 | 风暴雷晶 Tempest Crystal | Faster, longer chains that leave crackling fields where they strike |
+
 ### Pickups
 
 | | Pickup | Effect |

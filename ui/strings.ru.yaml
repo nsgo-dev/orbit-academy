@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Звёздный алтарь: встань в круг, чтобы зажечь его, затем выбери 1 из 3 и получи свет звёзд'
   hint.boss: 'Появился босс: не стой на месте и победи его, чтобы получить сундук'
   hint.clash: Оружие одного уровня отскакивает при столкновении
+  hint.evolve: Оружие макс. уровня эволюционирует с катализатором
   hint.final: Чем больше света звёзд, тем сильнее ты бьёшь Колосса Затмения
   hint.linger: Если стоять на месте, рой свирепеет; не останавливайся
   hint.lowhp: 'Мало здоровья: уклоняйся от монстров и найди зелье лечения'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Звёзды падают!
   hud.dash: Рывок
   hud.dashKey: Пробел
+  hud.evolved: 'Эволюция: {weapon}!'
   hud.final: Колосс Затмения появится через {time}
   hud.hint: WASD / стрелки — движение
   hud.hp: Здоровье {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Количество {from} → {to}
   offer.damage: Урон {from} → {to}
+  offer.evolve: Эволюция
+  offer.evolve.comet: Клинки летят к дальним врагам и возвращаются
+  offer.evolve.meteor: Метеоры падают на самого крепкого врага рядом
+  offer.evolve.tempest: Молнии оставляют потрескивающие поля
+  offer.evolve.tide: Из каждой сферы бьют волны, сильно отбрасывая
+  offer.evolve.vortex: Колёса замирают и притягивают монстров
   offer.heal: +{hp}
   offer.healEffect: Восстанавливает здоровье
   offer.healName: Лечение
@@ -271,8 +279,13 @@ strings:
   title.subtitle: ORBIT ACADEMY
   touch.move: Джойстик движения
   weapon.bubble: Тайная сфера
+  weapon.comet: Клинок кометы
   weapon.lolly: Гримуар
+  weapon.meteor: Гримуар метеоров
   weapon.star: Звёздный клинок
+  weapon.tempest: Кристалл урагана
+  weapon.tide: Сфера прилива
+  weapon.vortex: Гравитационное колесо
   weapon.yoyo: Вихревое колесо
   weapon.zap: Грозовой кристалл
   you: Ты

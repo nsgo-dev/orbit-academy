@@ -64,6 +64,10 @@ type weaponRuntime struct {
 	cool     [MaxItems][hitSlots]hitMark
 	// broken counts down, for each item a higher-level weapon shattered, the steps until it grows back; a broken item neither hits nor clashes.
 	broken [MaxItems]int
+	// evoTicks counts down the steps to an evolved weapon's next comet, tide wave or meteor; hold the steps left of a gravity wheel's hold, and grind those to its next grind.
+	evoTicks int
+	hold     int
+	grind    int
 }
 
 type player struct {
@@ -73,6 +77,12 @@ type player struct {
 	removed    bool
 	// sigilNext is the tick the player's next volley of sigils falls on, 0 until the bombardment first reaches it.
 	sigilNext int64
+	// The evolved patterns' state (evolve.go): each pattern belongs to one weapon kind, so a player has at most one of each.
+	comets  [MaxItems]cometState
+	tide    tideState
+	meteor  meteorState
+	fields  [maxFields]fieldState
+	nFields int
 }
 
 type monster struct {
@@ -122,8 +132,9 @@ type World struct {
 	monsters []monster
 	pickups  []pickup
 	items    []item
-	// regrowing are the shattered items growing back, for the view.
+	// regrowing are the shattered items growing back, for the view; effects the evolved patterns' effects on show.
 	regrowing []ItemState
+	effects   []EffectState
 	chunks    []chunk
 
 	chunkIndex map[ChunkKey]int32
@@ -254,6 +265,7 @@ func New(cfg Config) (*World, error) {
 		pickups:      make([]pickup, 0, d.World.MaxPickups),
 		items:        make([]item, 0, d.World.MaxPlayers*MaxWeapons*MaxItems),
 		regrowing:    make([]ItemState, 0, 16),
+		effects:      make([]EffectState, 0, d.World.MaxPlayers*(3*MaxItems+1+maxFields)),
 		chunks:       make([]chunk, 0, 512),
 		botQueue:     make([]int64, 0, d.World.MaxPlayers),
 		warnings:     make([]WarningState, 0, 4),
@@ -447,7 +459,13 @@ func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
 	}
 	for _, ws := range spec.Weapons {
 		if ws.Kind < NumWeaponKinds && p.Level(ws.Kind) == 0 && p.NumWeapons < d.Player.MaxWeapons {
-			w.grantWeapon(&p, ws.Kind, ws.Level)
+			s := w.grantWeapon(&p, ws.Kind, ws.Level)
+			// A weapon given evolved must stand at MaxLevel and have an evolution; it evolves without its catalyst, so tools and tests can set a scene up.
+			if _, ok := d.Evolution(ws.Kind); ok && ws.Evolved && p.Weapons[s].Level == MaxLevel {
+				p.Weapons[s].Evolved = true
+				w.layoutWeapon(&p, s)
+				w.updatePower(&p)
+			}
 		}
 	}
 	w.players = append(w.players, p)
@@ -461,9 +479,9 @@ func (w *World) AddPlayer(spec PlayerSpec) PlayerID {
 	return id
 }
 
-// AddBot adds a bot at pos with a generated name, skin, personality and a weapon set worth about power levels, all drawn from the world's bot stream.
+// AddBot adds a bot at pos with a generated name, skin, personality and a weapon set worth about power levels, all drawn from the world's bot stream; power beyond a full set evolves its weapons.
 func (w *World) AddBot(pos Vec, power int) PlayerID {
-	return w.AddPlayer(w.botSpec(pos, power))
+	return w.AddPlayer(w.botSpec(pos, power, MaxWeapons))
 }
 
 // RemovePlayer removes a player at once. It reports whether the player existed.
@@ -486,6 +504,7 @@ func (w *World) RemovePlayer(id PlayerID) bool {
 	w.rebuildPlayerHash()
 	w.collectItems()
 	w.rebuildItemHash()
+	w.collectEffects()
 	return true
 }
 
@@ -556,6 +575,7 @@ func (w *World) Step(inputs []PlayerInput) {
 	w.weaponHits()
 	w.clashes()
 	w.zaps()
+	w.updateEvolutions()
 	w.contacts()
 	w.updateSigils()
 	w.updateLinger()
@@ -573,6 +593,7 @@ func (w *World) Step(inputs []PlayerInput) {
 	w.rebuildPickupHash()
 	w.collectItems()
 	w.rebuildItemHash()
+	w.collectEffects()
 	w.stepping = false
 }
 

@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Yıldız Sunağı: yakmak için halkasına gir, sonra 3 ödülden birini seç ve Yıldız Işığı kazan'
   hint.boss: 'Bir boss çıktı: hareket etmeye devam et, onu yenersen sandık kazanırsın'
   hint.clash: Aynı seviyedeki silahlar çarpışınca birbirinden seker
+  hint.evolve: Maksimum seviye silah katalizörle evrimleşir
   hint.final: Yıldız Işığın ne kadar çoksa Tutulma Devi'ne o kadar sert vurursun
   hint.linger: Tek yerde kalmak sürüyü kızdırır; hareket etmeye devam et
   hint.lowhp: 'Canın az: canavarlardan kaç ve bir Şifa İksiri bul'
@@ -105,6 +106,7 @@ strings:
   hud.climax: Yıldızlar düşüyor!
   hud.dash: Atılma
   hud.dashKey: Boşluk
+  hud.evolved: '{weapon} olarak evrimleşti!'
   hud.final: Tutulma Devi {time} sonra geliyor
   hud.hint: 'WASD / ok tuşları: hareket'
   hud.hp: Can {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Sayı {from} → {to}
   offer.damage: Hasar {from} → {to}
+  offer.evolve: Evrimleştir
+  offer.evolve.comet: Bıçaklar uzaktaki düşmanlara uçup geri döner
+  offer.evolve.meteor: Menzildeki en dayanıklı düşmana meteor düşer
+  offer.evolve.tempest: Şimşekler çıtırdayan alanlar bırakır
+  offer.evolve.tide: Her küreden güçlü iten dalgalar yayılır
+  offer.evolve.vortex: Çarklar durur ve canavarları çeker
   offer.heal: +{hp}
   offer.healEffect: Can yeniler
   offer.healName: İyileşme
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Büyü Akademisinde Hayatta Kal
   touch.move: Hareket çubuğu
   weapon.bubble: Gizem Küresi
+  weapon.comet: Kuyrukluyıldız Bıçağı
   weapon.lolly: Büyü Kitabı
+  weapon.meteor: Meteor Kitabı
   weapon.star: Yıldız Bıçağı
+  weapon.tempest: Bora Kristali
+  weapon.tide: Gelgit Küresi
+  weapon.vortex: Yerçekimi Çarkı
   weapon.yoyo: Kasırga Çarkı
   weapon.zap: Fırtına Kristali
   you: Sen

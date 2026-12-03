@@ -83,7 +83,7 @@ func (g *orbitGame) countOffer(dt time.Duration) {
 	}
 	if left == 0 {
 		h, _ := g.run.view.Player(g.run.human)
-		g.chooseOffer(sim.RecommendedCard(h))
+		g.chooseOffer(sim.RecommendedCard(g.data, h))
 	}
 }
 
@@ -106,16 +106,24 @@ func (g *orbitGame) chooseOffer(n int) {
 // offerCardID is the id of card i (from 0) of the offer screen in the current device class.
 func (g *orbitGame) offerCardID(i int) string { return g.ui.hudID(fmt.Sprintf("offer_%d", i+1)) }
 
-// offerCard is what one card of an offer shows: its picture, its name, the change it makes (a new weapon, a level, a stack) and a line on what it does.
+// offerCard is what one card of an offer shows: its picture, its name, the change it makes (a new weapon, a level, a stack, an evolution) and a line on what it does. A weapon's card draws weapon as its picture, with the evolutions' mark once it evolves; a card that leads to an evolution, the catalyst a weapon lacks or the level that brings a weapon holding its catalyst to its most, marks its corner with the evolved weapon, leads.
 type offerCard struct {
 	img                  imageRef
 	name, change, effect string
+	weapon, leads        *sim.WeaponState
 }
 
 // describeCard says what card c offers a hero h.
 func (g *orbitGame) describeCard(h sim.PlayerState, c sim.OfferCard) offerCard {
 	t := g.ui.t
+	var leads *sim.WeaponState
+	if k, ok := g.data.CatalystFor(&h, c, g.data.Pickups.Offers.CatalystLevel); ok {
+		leads = &sim.WeaponState{Kind: k, Level: sim.MaxLevel, Evolved: true}
+	}
 	switch c.Kind {
+	case sim.OfferEvolve:
+		ws := sim.WeaponState{Kind: c.Weapon, Level: sim.MaxLevel, Evolved: true}
+		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.evolvedName(g.data, ws), change: t("offer.evolve"), effect: t("offer.evolve." + g.data.WeaponID(ws)), weapon: &ws}
 	case sim.OfferWeapon:
 		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.weaponName(g.data, c.Weapon), change: t("offer.new"), effect: t("offer.weapon." + c.Weapon.String())}
 	case sim.OfferLevel:
@@ -126,7 +134,7 @@ func (g *orbitGame) describeCard(h sim.PlayerState, c sim.OfferCard) offerCard {
 		if b.Count != a.Count {
 			effect = t("offer.count", l10n.Param("from", a.Count), l10n.Param("to", b.Count))
 		}
-		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.weaponName(g.data, c.Weapon), change: t("offer.level", l10n.Param("from", from), l10n.Param("to", to)), effect: effect}
+		return offerCard{img: g.art.weapons[c.Weapon], name: g.ui.weaponName(g.data, c.Weapon), change: t("offer.level", l10n.Param("from", from), l10n.Param("to", to)), effect: effect, leads: leads}
 	case sim.OfferBoost, sim.OfferPassive:
 		n := 0
 		if b, ok := c.Pickup.Boost(); ok {
@@ -135,7 +143,7 @@ func (g *orbitGame) describeCard(h sim.PlayerState, c sim.OfferCard) offerCard {
 			n = h.Passives[k]
 		}
 		effect, _ := g.stackText(c.Pickup, n+1)
-		return offerCard{img: g.art.pickups[c.Pickup], name: t("pickup." + c.Pickup.String()), change: t("offer.stack", l10n.Param("from", n), l10n.Param("to", n+1)), effect: effect}
+		return offerCard{img: g.art.pickups[c.Pickup], name: t("pickup." + c.Pickup.String()), change: t("offer.stack", l10n.Param("from", n), l10n.Param("to", n+1)), effect: effect, leads: leads}
 	}
 	return offerCard{img: g.art.pickups[sim.PickupHeart], name: t("offer.healName"), change: t("offer.heal", l10n.Param("hp", int(math.Round(g.data.Pickups.Offers.Heal)))), effect: t("offer.healEffect")}
 }
@@ -147,7 +155,7 @@ func (g *orbitGame) syncOffer() {
 		return
 	}
 	o := h.Offers[0]
-	rec := sim.RecommendedCard(h)
+	rec := sim.RecommendedCard(g.data, h)
 	for i := range sim.OfferCards {
 		text := ""
 		if i < o.NumCards {
@@ -230,16 +238,24 @@ func (g *orbitGame) setupOffer() {
 				}
 				b.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) { g.drawOfferCard(d, p.Bounds, i) }
 				b.FrameDrawer = func(d *core.Drawing, bounds core.Bounds, st gameui.WidgetState) {
-					fill, edge := core.RGBA(0x1a2650, 0.96), colorGoldDeep.Faded(0.85)
+					evolve := g.offerCardKind(i) == sim.OfferEvolve
+					fill, edge, width := core.RGBA(0x1a2650, 0.96), colorGoldDeep.Faded(0.85), float32(1.5)
+					if evolve {
+						// An evolution's card is framed in gold over a warmer fill, so it stands out from the start.
+						fill, edge, width = core.RGBA(0x3a2f4a, 0.97), colorGold, 3
+					}
 					if st.Hovered || st.Focused {
 						fill, edge = core.RGBA(0x243466, 0.98), colorGold
+						if evolve {
+							fill = core.RGBA(0x4a3a58, 0.98)
+						}
 					}
 					if st.Pressed {
 						fill = mix(fill, colorNavy, 0.3)
 					}
 					x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
 					d.SetFillColor(fill).BeginPath().RoundRect(x, y, w, h, 14).Fill()
-					d.SetStrokeColor(edge).SetLineWidth(1.5).BeginPath().RoundRect(x+0.75, y+0.75, w-1.5, h-1.5, 13.25).Stroke()
+					d.SetStrokeColor(edge).SetLineWidth(width).BeginPath().RoundRect(x+width/2, y+width/2, w-width, h-width, 14-width/2).Stroke()
 				}
 				cards = append(cards, b)
 			}
@@ -256,6 +272,41 @@ func (g *orbitGame) setupOffer() {
 	}
 }
 
+// offerCardKind is the kind of card i (from 0) of the hero's first offer, sim.OfferHeal without one.
+func (g *orbitGame) offerCardKind(i int) sim.OfferKind {
+	if g.run == nil {
+		return sim.OfferHeal
+	}
+	h, ok := g.run.view.Player(g.run.human)
+	if !ok || h.NumOffers == 0 || i >= h.Offers[0].NumCards {
+		return sim.OfferHeal
+	}
+	return h.Offers[0].Cards[i].Kind
+}
+
+// drawOfferPicture draws card c's picture centred at (x, y), icon points across: a weapon's with its mark once evolved, else the card's own.
+func (g *orbitGame) drawOfferPicture(d *core.Drawing, c offerCard, x, y, icon float32) {
+	if c.weapon != nil {
+		g.drawWeaponIcon(d, *c.weapon, x, y, icon)
+		return
+	}
+	iw := icon
+	if c.img.h > c.img.w {
+		iw = icon * c.img.w / c.img.h
+	}
+	drawImage(d, c.img, x, y, iw, 0, false)
+}
+
+// drawOfferLeads marks a card that leads to an evolution in its corner at (x, y) with the evolved weapon it leads to, size points across.
+func (g *orbitGame) drawOfferLeads(d *core.Drawing, c offerCard, x, y, size float32) {
+	if c.leads == nil {
+		return
+	}
+	d.SetFillColor(colorNavy.Faded(0.85)).BeginPath().Ellipse(x, y, size*0.62, size*0.62).Fill()
+	d.SetStrokeColor(colorGold).SetLineWidth(1.25).BeginPath().Ellipse(x, y, size*0.62, size*0.62).Stroke()
+	g.drawWeaponIcon(d, *c.leads, x, y, size*0.7)
+}
+
 // drawOfferCard draws card i of the hero's first offer in bounds: its picture, its name, the change in gold and what it does, with the key that takes it in a corner where there are keys.
 func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 	h, ok := g.run.view.Player(g.run.human)
@@ -265,28 +316,25 @@ func (g *orbitGame) drawOfferCard(d *core.Drawing, bounds core.Bounds, i int) {
 	c := g.describeCard(h, h.Offers[0].Cards[i])
 	x, y, w, ht := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
 	if w > ht*1.5 {
-		g.drawOfferRow(d, bounds, i, i+1 == sim.RecommendedCard(h), c)
+		g.drawOfferRow(d, bounds, i, i+1 == sim.RecommendedCard(g.data, h), c)
 		return
 	}
 	cx := x + w/2
 	scale := ht / 220
 	icon := 70 * scale
-	iw := icon
-	if c.img.h > c.img.w {
-		iw = icon * c.img.w / c.img.h
-	}
 	d.SetFillColor(core.RGBA(0x6ee7ff, 0.12)).BeginPath().Ellipse(cx, y+ht*0.27, icon*0.62, icon*0.62).Fill()
-	drawImage(d, c.img, cx, y+ht*0.27, iw, 0, false)
+	g.drawOfferPicture(d, c, cx, y+ht*0.27, icon)
 	d.SetTextAlign(core.TextAlignCenter)
 	d.SetTextBaseline(core.BaselineMiddle)
 	textOutlined(d, c.name, cx, y+ht*0.56, core.Font{Size: core.Points(18 * scale), Weight: core.FontWeightBold}, colorWhite, colorNavy, 3)
 	textOutlined(d, c.change, cx, y+ht*0.71, core.Font{Size: core.Points(15 * scale), Weight: core.FontWeightBold}, colorGold, colorNavy, 3)
 	d.SetFillColor(core.RGB(0xc7d0e8))
 	d.FillText(c.effect, cx, y+ht*0.85, core.Font{Size: core.Points(13 * scale), Weight: core.FontWeightSemibold})
-	if i+1 == sim.RecommendedCard(h) {
+	if i+1 == sim.RecommendedCard(g.data, h) {
 		g.drawOfferBadge(d, x, y, w, scale)
 	}
 	g.drawOfferKey(d, x, y, i, scale)
+	g.drawOfferLeads(d, c, x+w-22*scale, y+ht*0.27+icon*0.3, 30*scale)
 }
 
 // drawOfferRow draws card i, c, as a row of the stacked offer in bounds: its picture on the left, and on its right its name, the change in gold and what it does over up to two lines, with the recommended badge in the top right corner and the key that takes it in the top left where there are keys. Its words are as large as the phone's side-by-side cards draw them or larger, and shrink only to fit the row.
@@ -294,13 +342,9 @@ func (g *orbitGame) drawOfferRow(d *core.Drawing, bounds core.Bounds, i int, rec
 	x, y, w, ht := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
 	scale := ht / 124
 	icon := 64 * scale
-	iw := icon
-	if c.img.h > c.img.w {
-		iw = icon * c.img.w / c.img.h
-	}
 	ix, iy := x+ht*0.47, y+ht/2
 	d.SetFillColor(core.RGBA(0x6ee7ff, 0.12)).BeginPath().Ellipse(ix, iy, icon*0.62, icon*0.62).Fill()
-	drawImage(d, c.img, ix, iy, iw, 0, false)
+	g.drawOfferPicture(d, c, ix, iy, icon)
 	tx := x + ht*0.95
 	tw := x + w - 14*scale - tx
 	d.SetTextAlign(core.TextAlignStart)
@@ -326,6 +370,7 @@ func (g *orbitGame) drawOfferRow(d *core.Drawing, bounds core.Bounds, i int, rec
 		g.drawOfferBadge(d, x, y, w, 0.9*scale)
 	}
 	g.drawOfferKey(d, x, y, i, 0.9*scale)
+	g.drawOfferLeads(d, c, ix+icon*0.42, iy+icon*0.38, 26*scale)
 }
 
 // splitLine splits text into two lines where it is wider than width as measure measures it: at the last space that leaves the first line within width, or, for a language written without spaces or a first word too long for the line, at the last character that does, never before a combining mark, so a Thai vowel or tone mark stays on its letter. Text that fits, or that cannot be split, stays one line.

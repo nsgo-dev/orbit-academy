@@ -177,7 +177,10 @@ func (m *Memory) dodge(v sim.View, me *sim.PlayerState, tick int64) (sim.Vec, bo
 	return best, true
 }
 
-// choose returns the card a bot takes from the first offer waiting for it, 0 without one: the card its personality's picks rate highest, the heal card by how hurt it is, the first on a tie. A bot chooses at once, without the reaction delay: a choice is a menu, not a move, and the world does not wait for bots.
+// catalystPick is how much more a bot values a boost or passive card that is the catalyst its maxed weapon still lacks, and a pickup of it on the ground.
+const catalystPick = 2
+
+// choose returns the card a bot takes from the first offer waiting for it, 0 without one: an evolution always, else the card its personality's picks rate highest, a maxed weapon's missing catalyst by catalystPick more, the heal card by how hurt it is, the first on a tie. A bot chooses at once, without the reaction delay: a choice is a menu, not a move, and the world does not wait for bots.
 func choose(d *sim.Data, me *sim.PlayerState) int {
 	if me.NumOffers == 0 {
 		return 0
@@ -187,8 +190,17 @@ func choose(d *sim.Data, me *sim.PlayerState) int {
 	best, choice := -1.0, 0
 	for i, c := range me.Offers[0].CardList() {
 		v := pe.Picks.Of(c.Kind)
-		if c.Kind == sim.OfferHeal {
+		switch {
+		case c.Kind == sim.OfferHeal:
 			v = float64(2.5 * missing)
+		case c.Kind == sim.OfferEvolve:
+			// An evolution is always taken.
+			v = math.Inf(1)
+		default:
+			// The catalyst a maxed weapon still lacks is worth more than any other card.
+			if _, ok := d.CatalystFor(me, c, sim.MaxLevel); ok {
+				v = float64(v * catalystPick)
+			}
 		}
 		if v > best {
 			best, choice = v, i+1
@@ -601,7 +613,7 @@ func orbitRate(d *sim.Data, lv *sim.WeaponLevel) float64 {
 	return float64(float64(float64(lv.Count)*passes) * lv.Damage)
 }
 
-// DamageRate estimates the damage per second a player deals to one target in reach: every orbit plus zap strikes.
+// DamageRate estimates the damage per second a player deals to one target in reach: every orbit plus zap strikes, and an evolved weapon's pattern (sim.Data.EvolvedDPS).
 func DamageRate(d *sim.Data, p *sim.PlayerState) float64 {
 	total := 0.0
 	for _, w := range p.WeaponList() {
@@ -609,6 +621,9 @@ func DamageRate(d *sim.Data, p *sim.PlayerState) float64 {
 		total += orbitRate(d, &lv)
 		if lv.ZapInterval > 0 {
 			total += float64(float64(lv.Count)*lv.ZapDamage) / lv.ZapInterval
+		}
+		if w.Evolved {
+			total += d.EvolvedDPS(w.Kind, p.Boosts)
 		}
 	}
 	return total
@@ -674,17 +689,22 @@ func pickupValue(d *sim.Data, me *sim.PlayerState, pk *sim.PickupState, hpFrac f
 	case sim.PickupMagnet:
 		return 0.8
 	}
+	// The catalyst a maxed weapon still lacks is worth catalystPick more.
+	catalyst := 1.0
+	if _, ok := d.CatalystFor(me, sim.OfferCard{Kind: sim.OfferPassive, Pickup: pk.Kind}, sim.MaxLevel); ok {
+		catalyst = catalystPick
+	}
 	if b, ok := pk.Kind.Boost(); ok {
 		if me.Boosts[b] >= d.Pickups.Boosts.Boost(b).Max {
 			return 0.2 + float64(1.5*missing)
 		}
-		return 1.3
+		return float64(1.3 * catalyst)
 	}
 	if k, ok := pk.Kind.Passive(); ok {
 		if me.Passives[k] >= d.Pickups.Passives.Passive(k).Max {
 			return 0.2 + float64(1.5*missing)
 		}
-		return 1.2
+		return float64(1.2 * catalyst)
 	}
 	return 0.5
 }

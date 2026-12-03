@@ -17,7 +17,7 @@ import (
 )
 
 // DataVersion is the only accepted version of sim/data.yaml.
-const DataVersion = 2
+const DataVersion = 3
 
 // Fixed array sizes. Data values are validated against them so the world can keep every entity in flat, pre-sized storage.
 const (
@@ -38,6 +38,10 @@ const (
 	MaxChunkPickups = 8
 	// MaxTiers is the number of danger tiers the world can have storage for.
 	MaxTiers = 8
+	// EvolvedLevel is the level an evolved weapon counts as in a player's power (PlayerState.Power): two above MaxLevel.
+	EvolvedLevel = 10
+	// MaxPierce is the most targets one comet can pierce in a flight.
+	MaxPierce = 8
 )
 
 //go:embed data.yaml
@@ -57,14 +61,16 @@ func DefaultData() *Data {
 
 // Data holds every tunable of the game rules. It is read-only once a World uses it.
 type Data struct {
-	Version  int           `yaml:"version"`
-	World    WorldData     `yaml:"world"`
-	Player   PlayerData    `yaml:"player"`
-	Combat   CombatData    `yaml:"combat"`
-	Weapons  []WeaponData  `yaml:"weapons"`
-	Monsters []MonsterData `yaml:"monsters"`
-	Events   EventsData    `yaml:"events"`
-	Run      RunData       `yaml:"run"`
+	Version int          `yaml:"version"`
+	World   WorldData    `yaml:"world"`
+	Player  PlayerData   `yaml:"player"`
+	Combat  CombatData   `yaml:"combat"`
+	Weapons []WeaponData `yaml:"weapons"`
+	// Evolutions are the weapons' evolved forms: a weapon at MaxLevel whose player holds its catalyst can evolve into one, which keeps its slot and level and adds a new attack pattern (DESIGN.md, Evolutions).
+	Evolutions []EvolutionData `yaml:"evolutions"`
+	Monsters   []MonsterData   `yaml:"monsters"`
+	Events     EventsData      `yaml:"events"`
+	Run        RunData         `yaml:"run"`
 	// Landmarks are the star altars and sealed vaults chunk generation places; Objectives the run's path outward, in order.
 	Landmarks  LandmarkData    `yaml:"landmarks"`
 	Objectives []ObjectiveData `yaml:"objectives"`
@@ -195,6 +201,69 @@ func (l WeaponLevel) MarshalYAML() (any, error) {
 	}
 	n.Style = yaml.FlowStyle
 	return &n, nil
+}
+
+// EvolutionData is one weapon's evolved form. A player's weapon From at MaxLevel evolves into it once the player holds Need stacks of Catalyst, a passive item (vigor, swift, guard, regen) or a boost (damage, speed, reach, count): the weapon keeps its slot and level, its orbit uses Base instead of its last level row (with the player's boosts, as every level row does), and it gains Pattern. The view names it in the player's language by its ID.
+type EvolutionData struct {
+	ID       string      `yaml:"id"`
+	From     string      `yaml:"from"`
+	Catalyst string      `yaml:"catalyst"`
+	Need     int         `yaml:"need"`
+	Base     WeaponLevel `yaml:"base"`
+	Pattern  PatternData `yaml:"pattern"`
+}
+
+// Evolution patterns: what an evolved weapon does beside its orbit.
+const (
+	// PatternComet: every Interval seconds the item nearest the nearest monster between MinRange (or the orbit's sweep, when further) and Range of the player detaches and flies straight at it at Speed, hitting each target it passes once for DamageScale times the weapon's damage, up to Pierce targets, then flies back to its place in the orbit over ReturnSeconds once it has flown Range or pierced its last.
+	PatternComet = "comet"
+	// PatternTide: every Interval seconds each item sends out a ring that grows from nothing to Radius around where it was over ExpandSeconds, dealing Damage once to each target a wave reaches, with Knockback as if the target weighed no more than MassCap.
+	PatternTide = "tide"
+	// PatternVortex: at the outer end of its pulse the weapon holds still for HoldSeconds, pulling the monsters within Radius of each item that are not bosses towards it at Pull units a second and dealing the weapon's damage to every monster within GrindRadius of an item every Every seconds.
+	PatternVortex = "vortex"
+	// PatternMeteor: every Interval seconds a meteor marks the monster with the most health within Range of the player and lands where it stood TelegraphSeconds later, dealing Damage with Knockback to every monster within Radius; it spares students.
+	PatternMeteor = "meteor"
+	// PatternTempest: every zap strike leaves a static field of Radius where it struck for FieldSeconds, dealing Damage to every monster in it every Every seconds.
+	PatternTempest = "tempest"
+)
+
+// patternKinds lists the patterns in the order of their PatternKind.
+var patternKinds = [...]string{PatternComet, PatternTide, PatternVortex, PatternMeteor, PatternTempest}
+
+// PatternKind is an evolution's pattern as a number, in the order of patternKinds.
+type PatternKind uint8
+
+// Pattern kinds.
+const (
+	KindComet PatternKind = iota
+	KindTide
+	KindVortex
+	KindMeteor
+	KindTempest
+	NumPatternKinds
+)
+
+// PatternData tunes an evolution's attack pattern. Kind names it (PatternComet and the others), and each kind reads only its own fields; the times are seconds and the distances world units.
+type PatternData struct {
+	Kind             string  `yaml:"kind"`
+	Interval         float64 `yaml:"interval,omitempty"`
+	MinRange         float64 `yaml:"minRange,omitempty"`
+	Range            float64 `yaml:"range,omitempty"`
+	Speed            float64 `yaml:"speed,omitempty"`
+	Pierce           int     `yaml:"pierce,omitempty"`
+	DamageScale      float64 `yaml:"damageScale,omitempty"`
+	ReturnSeconds    float64 `yaml:"returnSeconds,omitempty"`
+	Radius           float64 `yaml:"radius,omitempty"`
+	ExpandSeconds    float64 `yaml:"expandSeconds,omitempty"`
+	Damage           float64 `yaml:"damage,omitempty"`
+	Knockback        float64 `yaml:"knockback,omitempty"`
+	MassCap          float64 `yaml:"massCap,omitempty"`
+	HoldSeconds      float64 `yaml:"holdSeconds,omitempty"`
+	Pull             float64 `yaml:"pull,omitempty"`
+	GrindRadius      float64 `yaml:"grindRadius,omitempty"`
+	Every            float64 `yaml:"every,omitempty"`
+	TelegraphSeconds float64 `yaml:"telegraphSeconds,omitempty"`
+	FieldSeconds     float64 `yaml:"fieldSeconds,omitempty"`
 }
 
 // Monster behaviours.
@@ -377,13 +446,16 @@ type SpawnData struct {
 	DespawnCheckTicks int        `yaml:"despawnCheckTicks"`
 }
 
-// ClimaxData tunes the run's climax (EventClimax): the live cap's ceiling rises from capMax to CapMax, and every monster spawned from then on, the final boss aside, has HPScale times the health and DamageScale times the damage; the swarm is scaled as if it spawned in tier MinTier at least, and the elites (the timeline's and the hunters) as if in tier EliteMinTier at least, while the bosses keep their own tier. World.maxMonsters still bounds everything. The floors lift the safe inner tiers without making the outer ones, already the hardest, harder still; the elites' is lower, so the climax's elites strain a hero without ending most runs before its last minute.
+// ClimaxData tunes the run's climax (EventClimax): the live cap's ceiling rises from capMax to CapMax, and every monster spawned from then on, the final boss aside, has HPScale times the health and DamageScale times the damage, each raised by EvolvedHPScale and EvolvedDamageScale for every weapon the human holds evolved as it spawns (the climax is tuned for builds that evolve, and a hero who has not evolved meets it as it was before the evolutions); the swarm is scaled as if it spawned in tier MinTier at least, and the elites (the timeline's and the hunters) as if in tier EliteMinTier at least, while the bosses keep their own tier. World.maxMonsters still bounds everything. The floors lift the safe inner tiers without making the outer ones, already the hardest, harder still; the elites' is lower, so the climax's elites strain a hero without ending most runs before its last minute.
 type ClimaxData struct {
 	CapMax       int     `yaml:"capMax"`
 	HPScale      float64 `yaml:"hpScale"`
 	DamageScale  float64 `yaml:"damageScale"`
 	MinTier      int     `yaml:"minTier"`
 	EliteMinTier int     `yaml:"eliteMinTier"`
+	// The additions to HPScale and DamageScale for each weapon the human holds evolved.
+	EvolvedHPScale     float64 `yaml:"evolvedHPScale"`
+	EvolvedDamageScale float64 `yaml:"evolvedDamageScale"`
 }
 
 type climaxDataYAML ClimaxData
@@ -442,7 +514,7 @@ const MaxVolley = 3
 // MaxTrail is the most seconds of the human's trail the linger keeps (LingerData.TrailSeconds).
 const MaxTrail = 60
 
-// LingerData tunes the pressure on a human who stays in one place. From StartSeconds the world keeps an anchor that drifts towards the human over AnchorSeconds, the human's trail (where it was once a second over the last TrailSeconds) and a linger time: it grows while the human stays within Radius of the anchor (stepping to and fro inside it does not reset it) or comes back within Radius of where its trail was at least ReturnSeconds ago (walking round in a loop of up to TrailSeconds, however wide, does not escape it), and drains Decay times as fast otherwise, as a hero on the move leaves the anchor and its trail behind; holding a star altar neither grows nor drains it. Its fraction f rises from 0 at GraceSeconds to 1 at FullSeconds. While f is above 0 the monsters spawned for the human have 1 + HPScale·f times the health and 1 + DamageScale·f times the damage, the spawn ring is pulled in by RingPull·f, and the sigils hurt the human 1 + SigilDamageScale·f times as much. From HunterStartSeconds, once f has been 1 for HunterAfter seconds, a hunter comes every HunterEvery seconds until the human moves on: an elite HunterKind with HunterMassScale times its mass, which the orbit's knockback barely moves and which drops no elite chest.
+// LingerData tunes the pressure on a human who stays in one place. From StartSeconds the world keeps an anchor that drifts towards the human over AnchorSeconds, the human's trail (where it was once a second over the last TrailSeconds) and a linger time: it grows while the human stays within Radius of the anchor (stepping to and fro inside it does not reset it) or comes back within Radius of where its trail was at least ReturnSeconds ago (walking round in a loop of up to TrailSeconds, however wide, does not escape it), and drains Decay times as fast otherwise, as a hero on the move leaves the anchor and its trail behind; holding a star altar neither grows nor drains it. Its fraction f rises from 0 at GraceSeconds to 1 at FullSeconds. While f is above 0 the monsters spawned for the human have 1 + HPScale·f times the health and 1 + DamageScale·f times the damage, the spawn ring is pulled in by RingPull·f, and the sigils hurt the human 1 + SigilDamageScale·f times as much. From HunterStartSeconds, once f has been 1 for HunterAfter seconds, a hunter comes every HunterEvery seconds until the human moves on: an elite HunterKind with HunterMassScale times its mass, which the orbit's knockback barely moves and which drops no elite chest. Each weapon the human holds evolved adds EvolvedHPScale, EvolvedDamageScale and EvolvedSigilDamageScale to those scales and divides the hunters' interval by 1 + EvolvedHunterRate·n for n evolved weapons: an evolved form reaches out of the orbit and clears a loop's ground before it fills, so the pressure grows with the evolutions it meets, while a hero who has not evolved lingers against the pressure of the build-up (DESIGN.md, Evolutions).
 type LingerData struct {
 	StartSeconds       float64 `yaml:"startSeconds"`
 	Radius             float64 `yaml:"radius"`
@@ -461,6 +533,11 @@ type LingerData struct {
 	HunterEvery        float64 `yaml:"hunterEvery"`
 	HunterKind         string  `yaml:"hunterKind"`
 	HunterMassScale    float64 `yaml:"hunterMassScale"`
+	// The additions for each weapon the human holds evolved.
+	EvolvedHPScale          float64 `yaml:"evolvedHPScale"`
+	EvolvedDamageScale      float64 `yaml:"evolvedDamageScale"`
+	EvolvedSigilDamageScale float64 `yaml:"evolvedSigilDamageScale"`
+	EvolvedHunterRate       float64 `yaml:"evolvedHunterRate"`
 }
 
 // LocalData is the light spawn that keeps the world around a far bot alive.
@@ -497,10 +574,13 @@ type PickupData struct {
 	Offers OfferData `yaml:"offers"`
 }
 
-// OfferData tunes the offers chests make (World.Step rolls them, Input.Choice takes a card): how likely each kind of card is, and what the heal card gives, which fills an offer only when nothing else is left to offer.
+// OfferData tunes the offers chests make (World.Step rolls them, Input.Choice takes a card): how likely each kind of card is, and what the heal card gives, which fills an offer only when nothing else is left to offer. Catalyst weighs one more kind beside the four of Weights: the boosts and passive items that are the catalyst a weapon of the player at CatalystLevel or above still lacks (Data.CatalystFor), so that a weapon near its most finds its catalyst on the way to evolving; those cards stay in their own kinds as well. Evolutions come in the run's second half (DESIGN.md, Evolutions): before EvolveSeconds into the run, offers hold no evolution card, and a weapon that may evolve waits for the first chest after it.
 type OfferData struct {
-	Weights OfferWeights `yaml:"weights"`
-	Heal    float64      `yaml:"heal"`
+	Weights       OfferWeights `yaml:"weights"`
+	Heal          float64      `yaml:"heal"`
+	Catalyst      float64      `yaml:"catalyst"`
+	CatalystLevel int          `yaml:"catalystLevel"`
+	EvolveSeconds float64      `yaml:"evolveSeconds"`
 }
 
 // OfferWeights weigh the four kinds of card: a new weapon kind, a level for an owned weapon, a boost and a passive item. An offer draws each card's kind by these weights among the kinds that still have something to offer, then a uniform choice within the kind; bots weigh the cards they choose from the same way (Personality.Picks).
@@ -683,14 +763,16 @@ type compiled struct {
 	timeline []timedEvent
 	schedule []int
 	// hunterKind is the kind of the linger's hunters.
-	hunterKind  MonsterKind
+	hunterKind MonsterKind
 	// hazardCap is how many sigils the world stores, sized from the curve (compileHazards).
-	hazardCap int
+	hazardCap   int
 	splitKinds  []int
 	tierLocal   [MaxTiers][]MonsterKind
 	maxMonsterR float64
 	// maxRingMargin is the widest margin any spawn ring adds beyond the camera.
 	maxRingMargin float64
+	// evolutions is each weapon kind's evolution, in ticks where Data has seconds.
+	evolutions [NumWeaponKinds]evolution
 	// dashSpeeds is the dash's speed on each of its steps, easing out from its fastest to the walking speed; dashCooldown is the steps after it before the next.
 	dashSpeeds   []float64
 	dashCooldown int
@@ -860,6 +942,9 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, err
 	}
 	c := &compiled{monsterIndex: map[string]MonsterKind{}, pickupItems: map[string]pickupItem{}}
+	if err := c.compileEvolutions(d, float64(w.TickRate)); err != nil {
+		return nil, err
+	}
 	if err := c.compileDash(p, float64(w.TickRate)); err != nil {
 		return nil, err
 	}
@@ -927,8 +1012,8 @@ func (d *Data) compile() (*compiled, error) {
 		return nil, errors.New("run.finalBoss must not split")
 	}
 	c.finalKind = fk
-	if d.Run.RecommendedPower < 1 || d.Run.RecommendedPower > int(NumWeaponKinds)*MaxLevel || d.Run.RecommendedStarlight < 0 || !nonNegative(d.Run.CountdownSeconds) {
-		return nil, fmt.Errorf("run: recommendedPower must be in [1, %d], recommendedStarlight and countdownSeconds not negative", int(NumWeaponKinds)*MaxLevel)
+	if d.Run.RecommendedPower < 1 || d.Run.RecommendedPower > d.maxPower() || d.Run.RecommendedStarlight < 0 || !nonNegative(d.Run.CountdownSeconds) {
+		return nil, fmt.Errorf("run: recommendedPower must be in [1, %d], recommendedStarlight and countdownSeconds not negative", d.maxPower())
 	}
 	if err := c.compileEvents(d, lib); err != nil {
 		return nil, err
@@ -946,7 +1031,7 @@ func (d *Data) compile() (*compiled, error) {
 	if !nonNegative(s.PaceAfterSeconds) || !positive(s.Pace) {
 		return nil, errors.New("spawning: paceAfterSeconds must not be negative and pace must be positive")
 	}
-	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) || cl.MinTier < 0 || cl.MinTier > w.MaxTier || cl.EliteMinTier < 0 || cl.EliteMinTier > w.MaxTier {
+	if cl := s.Climax; cl.CapMax < s.CapMax || cl.CapMax > w.MaxMonsters || !positive(cl.HPScale, cl.DamageScale) || !nonNegative(cl.EvolvedHPScale, cl.EvolvedDamageScale) || cl.MinTier < 0 || cl.MinTier > w.MaxTier || cl.EliteMinTier < 0 || cl.EliteMinTier > w.MaxTier {
 		return nil, errors.New("spawning.climax: need capMax <= climax.capMax <= world.maxMonsters, positive scales, and minTier and eliteMinTier in [0, world.maxTier]")
 	}
 	if err := c.compileHazards(d); err != nil {
@@ -978,6 +1063,9 @@ func (d *Data) compile() (*compiled, error) {
 	}
 	if !pk.Offers.Weights.valid() || !positive(pk.Offers.Heal) {
 		return nil, errors.New("pickups.offers: the weights must not be negative and one must be positive, and heal must be positive")
+	}
+	if !nonNegative(pk.Offers.Catalyst, pk.Offers.EvolveSeconds) || pk.Offers.CatalystLevel < 1 || pk.Offers.CatalystLevel > MaxLevel {
+		return nil, fmt.Errorf("pickups.offers: catalyst and evolveSeconds must not be negative, and catalystLevel must be 1 to %d", MaxLevel)
 	}
 	if !lib.Has(pk.PlayerWeapon) || !lib.Has(pk.PlayerCandy) {
 		return nil, errors.New("pickups.playerWeapon and pickups.playerCandy must name loot tables")
@@ -1204,7 +1292,7 @@ func (c *compiled) compileHazards(d *Data) error {
 	// The storage holds every player's volleys at once, and as many again for those of players who fell or left while theirs still lay, so no sigil is ever turned away.
 	c.hazardCap = 2 * d.World.MaxPlayers * volleys
 	l := &d.Hazards.Linger
-	if !positive(l.Radius, l.AnchorSeconds, l.HunterEvery, l.HunterMassScale) || !nonNegative(l.StartSeconds, l.GraceSeconds, l.Decay, l.HPScale, l.DamageScale, l.SigilDamageScale, l.HunterStartSeconds, l.HunterAfter) || l.FullSeconds <= l.GraceSeconds || l.RingPull < 0 || l.RingPull >= 1 {
+	if !positive(l.Radius, l.AnchorSeconds, l.HunterEvery, l.HunterMassScale) || !nonNegative(l.StartSeconds, l.GraceSeconds, l.Decay, l.HPScale, l.DamageScale, l.SigilDamageScale, l.HunterStartSeconds, l.HunterAfter, l.EvolvedHPScale, l.EvolvedDamageScale, l.EvolvedSigilDamageScale, l.EvolvedHunterRate) || l.FullSeconds <= l.GraceSeconds || l.RingPull < 0 || l.RingPull >= 1 {
 		return errors.New("hazards.linger: radius, anchorSeconds, hunterEvery and hunterMassScale must be positive, fullSeconds past graceSeconds, ringPull in [0, 1) and the rest not negative")
 	}
 	if l.ReturnSeconds < 1 || l.TrailSeconds <= l.ReturnSeconds || l.TrailSeconds > MaxTrail || l.ReturnSeconds != math.Round(l.ReturnSeconds) || l.TrailSeconds != math.Round(l.TrailSeconds) {
@@ -1347,9 +1435,12 @@ func (d *Data) Level(k WeaponKind, level int) *WeaponLevel {
 	return &d.Weapons[k].Levels[level-1]
 }
 
-// Stats returns what weapon ws does for a player holding boosts b: its level's stats with damage (orbit and zap), spin speed, orbit radius (with the yoyo's pulse and the zap's range) and item count raised by the stacks.
+// Stats returns what weapon ws does for a player holding boosts b: its level's stats, or its evolution's base once evolved, with damage (orbit and zap), spin speed, orbit radius (with the yoyo's pulse and the zap's range) and item count raised by the stacks.
 func (d *Data) Stats(ws WeaponState, b Boosts) WeaponLevel {
 	lv := *d.Level(ws.Kind, ws.Level)
+	if e, ok := d.Evolution(ws.Kind); ok && ws.Evolved {
+		lv = e.Base
+	}
 	t := &d.Pickups.Boosts
 	scale := func(k BoostKind) float64 { return 1 + t.Boost(k).Step*float64(min(b[k], t.Boost(k).Max)) }
 	dmg, spd, reach := scale(BoostDamage), scale(BoostSpeed), scale(BoostReach)

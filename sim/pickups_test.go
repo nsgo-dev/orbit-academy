@@ -55,7 +55,7 @@ func TestShardCostGrowsWithPower(t *testing.T) {
 			t.Errorf("power %d pays %d shards a level-up, want %d", pw, got, want)
 		}
 	}
-	for pw := 2; pw <= MaxLevel*int(NumWeaponKinds); pw++ {
+	for pw := 2; pw <= d.MaxPower(); pw++ {
 		if d.ShardCost(pw) < d.ShardCost(pw-1) {
 			t.Fatalf("power %d pays less than power %d", pw, pw-1)
 		}

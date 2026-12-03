@@ -117,7 +117,7 @@ func (w *World) burst(hz HazardState) {
 		}
 		dmg := hz.Damage
 		if p.ID == w.human {
-			dmg = float64(dmg * (1 + float64(w.data.Hazards.Linger.SigilDamageScale*w.linger.frac)))
+			dmg = float64(dmg * (1 + float64(w.lingerScales(p).sigil*w.linger.frac)))
 		}
 		w.hitPlayer(int(pj), dmg, nil, 0, sg.Knockback, true, hz.Pos, 0)
 		// A fall to a sigil names it, so the result says what felled the hero.
@@ -172,8 +172,30 @@ func (w *World) updateLinger() {
 	// A world full of monsters tries again next step.
 	if w.spawnScaled(w.data.c.hunterKind, Vec{p.X, p.Y}, rankElite, h.ID, 1, l.HunterMassScale, true) {
 		w.monsters[len(w.monsters)-1].hunter = true
-		ls.hunter = w.t.hunterEvery - 1
+		ls.hunter = w.lingerScales(h).hunterEvery - 1
 	}
+}
+
+// lingerScale is the linger's pressure on a human (LingerData): the health, damage and sigil scales at a full linger, and the ticks between hunters.
+type lingerScale struct {
+	hp, damage, sigil float64
+	hunterEvery       int64
+}
+
+// lingerScales returns the linger's pressure on human h, which grows with each weapon it holds evolved.
+func (w *World) lingerScales(h *player) lingerScale {
+	l := &w.data.Hazards.Linger
+	if h == nil {
+		return lingerScale{l.HPScale, l.DamageScale, l.SigilDamageScale, w.t.hunterEvery}
+	}
+	n := float64(h.EvolvedWeapons())
+	ls := lingerScale{
+		hp:     l.HPScale + float64(l.EvolvedHPScale*n),
+		damage: l.DamageScale + float64(l.EvolvedDamageScale*n),
+		sigil:  l.SigilDamageScale + float64(l.EvolvedSigilDamageScale*n),
+	}
+	ls.hunterEvery = max(1, int64(math.Round(float64(w.t.rate*l.HunterEvery)/(1+float64(l.EvolvedHunterRate*n)))))
+	return ls
 }
 
 // onLandmark reports whether player p holds a star altar or fights the guard it woke at a vault, within the vault's wake radius twice over.

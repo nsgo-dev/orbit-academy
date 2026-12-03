@@ -41,7 +41,9 @@ const (
 	hintSigil hint = 24
 	// hintLinger is the hero first lingering in one place long enough for the swarm to grow angrier.
 	hintLinger hint = 25
-	numHints   hint = 26
+	// hintEvolve is the hero's first weapon at sim.MaxLevel: it evolves with its catalyst.
+	hintEvolve hint = 26
+	numHints   hint = 27
 )
 
 // hintSet is a set of hints, one bit each, as the profile keeps the hints already shown.
@@ -69,6 +71,7 @@ var hintKeys = func() [numHints]string {
 	keys[hintShatter] = "hint.shatter"
 	keys[hintSigil] = "hint.sigil"
 	keys[hintLinger] = "hint.linger"
+	keys[hintEvolve] = "hint.evolve"
 	for k := range sim.NumPickupKinds {
 		keys[pickupHint(k)] = "hint.pickup." + k.String()
 	}

@@ -74,6 +74,7 @@ strings:
   hint.altar: 'Star Altar: stand in its ring to light it, then pick 1 of 3 and gain Starlight'
   hint.boss: 'A boss appeared: keep moving, and defeat it for a chest'
   hint.clash: Weapons of the same level bounce off each other
+  hint.evolve: Max-level weapons evolve with their catalyst
   hint.final: The more Starlight you have, the harder you hit the Eclipse Colossus
   hint.linger: Staying in one place angers the swarm; keep moving
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'
@@ -105,6 +106,7 @@ strings:
   hud.climax: The stars are falling!
   hud.dash: Dash
   hud.dashKey: Space
+  hud.evolved: Evolved into {weapon}!
   hud.final: Eclipse Colossus arrives in {time}
   hud.hint: WASD / arrow keys to move
   hud.hp: Health {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}, {change}, {effect}'
   offer.count: Count {from} → {to}
   offer.damage: Damage {from} → {to}
+  offer.evolve: Evolve
+  offer.evolve.comet: Blades fly out at far foes and come back
+  offer.evolve.meteor: Meteors fall on the toughest foe in range
+  offer.evolve.tempest: Lightning leaves crackling fields behind
+  offer.evolve.tide: Waves burst from each orb and push hard
+  offer.evolve.vortex: Wheels hold still and pull monsters in
   offer.heal: +{hp}
   offer.healEffect: Restores health
   offer.healName: Heal
@@ -271,8 +279,13 @@ strings:
   title.subtitle: Magic Academy Survival
   touch.move: Movement stick
   weapon.bubble: Arcane Orb
+  weapon.comet: Comet Blade
   weapon.lolly: Grimoire
+  weapon.meteor: Meteor Tome
   weapon.star: Star Blade
+  weapon.tempest: Tempest Crystal
+  weapon.tide: Tidal Orb
+  weapon.vortex: Gravity Wheel
   weapon.yoyo: Whirl Wheel
   weapon.zap: Storm Crystal
   you: You

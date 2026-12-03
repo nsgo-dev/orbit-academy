@@ -74,6 +74,7 @@ strings:
   hint.altar: 星輝祭壇：站進光圈守住它，點亮後三選一，還能獲得星輝
   hint.boss: 首領出現：保持移動，擊敗它可得寶箱
   hint.clash: 同等級的法器相撞會互相彈開
+  hint.evolve: 滿級法器集齊催化物即可進化
   hint.final: 星輝越多，你對星蝕巨像的傷害越高
   hint.linger: 待在一處不動會激怒魔物群，保持移動
   hint.lowhp: 生命危險：先避開魔物，找治癒藥水
@@ -105,6 +106,7 @@ strings:
   hud.climax: 群星墜落！
   hud.dash: 衝刺
   hud.dashKey: 空白鍵
+  hud.evolved: 進化為{weapon}！
   hud.final: 星蝕巨像將在 {time} 後降臨
   hud.hint: WASD / 方向鍵 移動
   hud.hp: 生命 {hp}/{max}
@@ -164,6 +166,12 @@ strings:
   offer.card: '{name}，{change}，{effect}'
   offer.count: 數量 {from} → {to}
   offer.damage: 傷害 {from} → {to}
+  offer.evolve: 進化
+  offer.evolve.comet: 刃片飛向遠處的敵人再飛回
+  offer.evolve.meteor: 流星砸向範圍內最耐打的敵人
+  offer.evolve.tempest: 雷電劃過之處留下劈啪作響的電場
+  offer.evolve.tide: 每顆法球迸發出強力擊退的波浪
+  offer.evolve.vortex: 輪子停住，將怪物吸向中心
   offer.heal: +{hp}
   offer.healEffect: 恢復生命
   offer.healName: 治癒
@@ -271,8 +279,13 @@ strings:
   title.subtitle: ORBIT ACADEMY
   touch.move: 移動搖桿
   weapon.bubble: 奧術法球
+  weapon.comet: 彗星刃
   weapon.lolly: 魔導書
+  weapon.meteor: 流星魔導書
   weapon.star: 星刃
+  weapon.tempest: 風暴雷晶
+  weapon.tide: 潮汐法球
+  weapon.vortex: 引力輪
   weapon.yoyo: 迴旋輪
   weapon.zap: 雷晶
   you: 你

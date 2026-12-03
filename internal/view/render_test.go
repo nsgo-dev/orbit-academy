@@ -164,6 +164,8 @@ func hazardScene(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	hz.Sigils.Curve = []sim.SigilStep{{At: 2, Interval: 2, Count: sim.MaxVolley}}
 	hz.Linger.StartSeconds, hz.Linger.GraceSeconds, hz.Linger.FullSeconds = 0, 1, 4
 	g.data.Events.Timeline = []sim.TimedEvent{{At: 4, Kind: sim.EventClimax}}
+	// The hero stands through the volley however the swarm and the sigils fall on it, which the linger makes heavy.
+	g.data.Player.MaxHP = 1e5
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +178,8 @@ func hazardScene(t *testing.T, app *nsgotest.App, g *orbitGame) {
 			return
 		}
 	}
-	t.Fatal("the volley, the linger and the climax did not come together")
+	v := g.run.view
+	t.Fatalf("the volley, the linger and the climax did not come together: climax %v, %d sigils, linger %.2f, screen %d", v.Climax(), v.HazardCount(), v.Linger(), g.screen)
 }
 
 // shatterScene starts a mid-run hero beside a rival whose star outranks the hero's and plays until the rival's weapon shatters one of the hero's items, a few steps after, as its splinters fly.
@@ -214,7 +217,7 @@ func monstersInView(g *orbitGame) int {
 	return n
 }
 
-// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer as it opens and in its last seconds, a rival's higher-level weapon shattering the hero's, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the objective line and its arrow, a star altar being held, a sealed vault, the countdown to the final boss with the hero's power, the result after a rival's knockout, after the monsters' (with a full build) and after a sigil's, the final boss, the victory, the cleared result and a volley of sigils around a hero who lingers as the climax begins on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
+// TestRenderScreens renders the title, the settings, play at the start with the first hint, a pickup's hint, a busy fight, the pause menu over it, a clash, the pause menu with a full build, a chest's offer as it opens and in its last seconds, a rival's higher-level weapon shattering the hero's, an evolution's offer, moment and build, each evolved weapon at work, the radar in a fight with students, a boss and a chest, an elite, a charge's lane, a boss's warning and its rune, the objective line and its arrow, a star altar being held, a sealed vault, the countdown to the final boss with the hero's power, the result after a rival's knockout, after the monsters' (with a full build) and after a sigil's, the final boss, the victory, the cleared result and a volley of sigils around a hero who lingers as the climax begins on a phone in landscape with a notch on the left, a tablet and a desktop, into PNGs under .game/shots for review.
 func TestRenderScreens(t *testing.T) {
 	for _, dev := range devices {
 		t.Run(dev.name, func(t *testing.T) {
@@ -322,6 +325,10 @@ func TestRenderScreens(t *testing.T) {
 			// A shatter: the same rival with a star three levels above the hero's, which shatters the hero's items where they meet, with the shatter's hint.
 			shatterScene(t, app, g)
 			shoot(t, app, g, dev, "shatter")
+
+			// An evolution: the chest's offer with its card first, the moment the star evolves and the build with it; then each evolved weapon at work.
+			evolveScene(t, app, g, dev)
+			evolvedShots(t, app, g, dev)
 
 			// The run's peaks: an elite, a charge's lane and a boss's warning.
 			eventShots(t, app, g, dev)
@@ -441,7 +448,7 @@ func TestRenderLocales(t *testing.T) {
 	}
 }
 
-// TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen; a chest's offer, as it opens and in its last seconds; the stacked result card after a fall; and a volley of sigils around a hero who lingers as the climax begins.
+// TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen; a chest's offer, as it opens and in its last seconds; an evolution's offer, moment and build, and each evolved weapon at work; the stacked result card after a fall; and a volley of sigils around a hero who lingers as the climax begins.
 func TestRenderPortraitPhone(t *testing.T) {
 	app, g := startGame(t, upright, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
 	g.startRun()
@@ -464,7 +471,13 @@ func TestRenderPortraitPhone(t *testing.T) {
 	app.Advance(2 * stepTime)
 	g.autoOffers = true
 
+	// An evolution, on the stacked offer, and each evolved weapon at work.
+	evolveScene(t, app, g, upright)
+	evolvedShots(t, app, g, upright)
+
 	// The stacked result card after a fall.
+	g.startRun()
+	app.Advance(3 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 	settleResult(app)
 	shoot(t, app, g, upright, "result")

@@ -189,6 +189,11 @@ func (s *screens) weaponName(d *sim.Data, k sim.WeaponKind) string {
 	return s.t("weapon." + d.Weapons[k].ID)
 }
 
+// evolvedName names weapon ws as it is: its evolution's name once it evolved, else its kind's.
+func (s *screens) evolvedName(d *sim.Data, ws sim.WeaponState) string {
+	return s.t("weapon." + d.WeaponID(ws))
+}
+
 func (s *screens) monsterName(d *sim.Data, k sim.MonsterKind) string {
 	return s.t("monster." + d.Monsters[k].ID)
 }
@@ -715,6 +720,9 @@ func (g *orbitGame) drawSlots(d *core.Drawing) {
 		edge := colorGoldDeep.Faded(0.45)
 		if owned {
 			edge = colorGoldDeep
+			if h.Weapons[i].Evolved {
+				edge = colorGold
+			}
 		}
 		if pulse := g.slotPulse[i] - g.playClock.Seconds(); pulse > 0 {
 			k := float32(pulse / slotPulseTime)
@@ -728,22 +736,17 @@ func (g *orbitGame) drawSlots(d *core.Drawing) {
 		d.SetStrokeColor(edge).SetLineWidth(1.5).BeginPath().RoundRect(x+0.75, y+0.75, sz-1.5, sz-1.5, 9).Stroke()
 		if owned {
 			wp := h.Weapons[i]
-			img := g.art.weapons[wp.Kind]
 			icon := sz * 0.62
-			wdt := icon
-			if img.h > img.w {
-				wdt = icon * img.w / img.h
-			}
 			first, pip, step := pipRow(sz)
 			if pip < minPipRadius {
 				// Pips this small do not read: the level shows as a number under the icon instead.
-				drawImage(d, img, x+sz/2, y+sz*0.38, wdt, 0, false)
+				g.drawWeaponIcon(d, wp, x+sz/2, y+sz*0.38, icon)
 				font := core.Font{Size: core.Points(max(11, sz*0.28)), Weight: core.FontWeightBold}
 				d.SetTextAlign(core.TextAlignCenter)
 				d.SetTextBaseline(core.BaselineMiddle)
 				textOutlined(d, s.t("hud.level", l10n.Param("level", wp.Level)), x+sz/2, y+sz-float32(font.Size)/2-pipInset, font, colorGold, colorNavy, 3)
 			} else {
-				drawImage(d, img, x+sz/2, y+sz*0.43, wdt, 0, false)
+				g.drawWeaponIcon(d, wp, x+sz/2, y+sz*0.43, icon)
 				py := y + sz - pip - pipInset
 				for lv := range sim.MaxLevel {
 					c := core.RGBA(0xffffff, 0.22)

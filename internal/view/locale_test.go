@@ -145,6 +145,9 @@ func TestEveryStringIsUsed(t *testing.T) {
 	for k := range sim.NumWeaponKinds {
 		built = append(built, "weapon."+d.Weapon(k).ID, "offer.weapon."+k.String())
 	}
+	for _, e := range d.Evolutions {
+		built = append(built, "weapon."+e.ID, "offer.evolve."+e.ID)
+	}
 	for _, m := range d.Monsters {
 		built = append(built, "monster."+m.ID)
 	}
