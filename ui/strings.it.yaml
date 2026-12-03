@@ -58,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Boss finale: {name}'
+  chapter.cleared: Completato
+  chapter.locked: Completa {name} per sbloccarlo
+  chapter.number: Capitolo {n}
+  chapter.title: Scegli un capitolo
   confirm.body: Questa partita non conta per il tuo record
   confirm.cancel: Continua
   confirm.quit: Arrenditi
@@ -73,9 +78,10 @@ strings:
   hazard.sigil: Sigillo stellare
   hint.altar: 'Altare Stellare: resta nel suo cerchio per accenderlo, poi scegli 1 su 3 e ottieni Stelle'
   hint.boss: È apparso un boss! Continua a muoverti e sconfiggilo per un forziere
+  hint.chapterUnlocked: 'Un nuovo capitolo è aperto: sceglilo qui'
   hint.clash: Le armi dello stesso livello rimbalzano quando si scontrano
   hint.evolve: Un'arma al massimo si evolve col catalizzatore
-  hint.final: Più Stelle hai, più forte colpisci il Colosso dell'Eclissi
+  hint.final: Più Stelle hai, più danni infliggi a {name}
   hint.linger: Restare fermo in un posto fa infuriare lo sciame; continua a muoverti
   hint.lowhp: 'Vita bassa: schiva i mostri e trova una Pozione Curativa'
   hint.move.keys: Le tue armi attaccano da sole i mostri vicini
@@ -107,7 +113,7 @@ strings:
   hud.dash: Scatto
   hud.dashKey: Spazio
   hud.evolved: 'Evoluzione: {weapon}!'
-  hud.final: Il Colosso dell'Eclissi arriva tra {time}
+  hud.final: '{name} arriva tra {time}'
   hud.hint: WASD / frecce per muoverti
   hud.hp: Vita {hp}/{max}
   hud.kills: Sconfitti {kills}
@@ -139,11 +145,13 @@ strings:
   language.title: Lingua
   monster.bigblob: Melma d'Ombra Gigante
   monster.blob: Melma d'Ombra
+  monster.blobking: Re Melma
   monster.colossus: Colosso dell'Eclissi
   monster.jelly: Diavoletto Alato
   monster.phantom: Signore Spettrale
   monster.puff: Fantasma
   monster.shroom: Golem Runico
+  monster.sporequeen: Matriarca delle Spore
   name.body: '3–20 caratteri: A–Z, 0–9, _ o -'
   name.cancel: Annulla
   name.cooldown: Hai appena cambiato nome. Riprova più tardi.
@@ -229,6 +237,7 @@ strings:
   result.online.sending: Invio del punteggio…
   result.rank: Posizione {rank} / {of}
   result.retry: Gioca ancora
+  result.saved: Accademia salvata!
   result.score: Punti {score}
   result.slain: Hai sconfitto {name}
   result.stat.clearTime: Tempo finale
@@ -244,11 +253,12 @@ strings:
   result.tip.boss: 'I boss picchiano duro: muoviti e schiva con lo scatto'
   result.tip.cleared: Superata! La prossima volta prova un'altra build
   result.tip.early: Esci dalla calca con lo scatto e potenziati coi forzieri
-  result.tip.final: Accendi gli Altari per le Stelle prima del Colosso
+  result.tip.final: Accendi gli Altari per le Stelle prima del boss finale
   result.tip.objective: 'Segui la freccia azzurra: gli obiettivi danno più bottino'
   result.tip.rival: 'I punti rossi sulla minimappa sono più forti: stai lontano'
   result.tip.sigil: 'I cerchi rossi esplodono poco dopo essere apparsi: esci subito'
   result.title: Partita finita
+  result.unlocked: 'Capitolo sbloccato: {name}'
   settings.back: Indietro
   settings.haptics: 'Vibrazione: {state}'
   settings.language: 'Lingua: {name}'

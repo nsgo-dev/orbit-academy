@@ -2,6 +2,7 @@ package view
 
 import (
 	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
@@ -43,7 +44,9 @@ const (
 	hintLinger hint = 25
 	// hintEvolve is the hero's first weapon at sim.MaxLevel: it evolves with its catalyst.
 	hintEvolve hint = 26
-	numHints   hint = 27
+	// hintChapterUnlocked is the chapter menu first showing a chapter past the first open: it can be chosen there.
+	hintChapterUnlocked hint = 27
+	numHints            hint = 28
 )
 
 // hintSet is a set of hints, one bit each, as the profile keeps the hints already shown.
@@ -72,6 +75,7 @@ var hintKeys = func() [numHints]string {
 	keys[hintSigil] = "hint.sigil"
 	keys[hintLinger] = "hint.linger"
 	keys[hintEvolve] = "hint.evolve"
+	keys[hintChapterUnlocked] = "hint.chapterUnlocked"
 	for k := range sim.NumPickupKinds {
 		keys[pickupHint(k)] = "hint.pickup." + k.String()
 	}
@@ -102,8 +106,11 @@ type toasts struct {
 // hintText returns hint h's text: the move hint names the controls of the device.
 func (g *orbitGame) hintText(h hint) string {
 	key := hintKeys[h]
-	if h == hintMove && g.touchDevice() {
+	switch {
+	case h == hintMove && g.touchDevice():
 		key = "hint.move.touch"
+	case h == hintFinal:
+		return g.ui.t(key, l10n.Param("name", g.ui.monsterName(g.data, g.finalBoss())))
 	}
 	return g.ui.t(key)
 }

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
@@ -15,7 +15,7 @@ import (
 // TestResultShowsKillerRankAndBuild lets a rival fell the hero and checks the result: the score counting up to the run's score, who felled the hero, the hero's place in the standings, the monsters and students defeated, and the build named tile by tile for screen readers.
 func TestResultShowsKillerRankAndBuild(t *testing.T) {
 	app, g := startGame(t, desktopDev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 	res, h := g.run.result, g.run.hero
@@ -67,7 +67,7 @@ func sigilFall(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	hz.Sigils.StartSeconds, hz.Sigils.Damage = 2, 1e6
 	hz.Sigils.Curve = []sim.SigilStep{{At: 2, Interval: 2, Count: 1}}
 	hz.Linger.StartSeconds = g.data.Run.LengthSeconds
-	g.data.Events.Timeline = nil
+	g.data.Chapters[0].Timeline = nil
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestResultWithReducedMotionShowsItsNumbersAtOnce(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	on := true
 	g.prof.ReduceMotion = &on
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 	if got, want := label(g.ui.result, "result_score").Text, g.ui.t("result.score", l10n.Param("score", g.ui.num(g.run.result.Points))); got != want {

@@ -15,7 +15,7 @@ import (
 )
 
 // screenFiles are the screens the game builds, by name.
-var screenFiles = []string{"hud", "title", "pause", "pause_tall", "confirm", "settings", "settings_tall", "language", "language_tall", "result", "result_tall", "offer", "offer_tall", "name", "board", "board_tall"}
+var screenFiles = []string{"hud", "title", "pause", "pause_tall", "confirm", "settings", "settings_tall", "language", "language_tall", "result", "result_tall", "offer", "offer_tall", "name", "board", "board_tall", "chapter", "chapter_tall"}
 
 // uiTheme is the look of the HUD and menus: dark navy panels with thin gold trim and rounded corners, white text, gold highlights.
 func uiTheme() gameui.Theme {
@@ -91,13 +91,15 @@ type screens struct {
 	settings, result, offer    *gameui.BuiltScreen
 	// language is the language menu.
 	language *gameui.BuiltScreen
-	// The pause menu, the settings, the language menu and the leaderboard view each have a layout for a landscape view and a stacked one for a phone held upright, named for the menu and with "_tall"; pause, settings, language and board are the ones on show (pickMenus).
+	// The pause menu, the settings, the language menu, the leaderboard view and the chapter menu each have a layout for a landscape view and a stacked one for a phone held upright, named for the menu and with "_tall"; pause, settings, language, board and chapters are the ones on show (pickMenus).
 	// resultWide and resultTall are the result card side by side and stacked, for a view held upright too narrow for the wide one; result is the one on show (pickResult).
 	resultWide, resultTall *gameui.BuiltScreen
 	// offerWide and offerTall are the offer with its cards side by side and stacked, for a phone held upright; offer is the one on show (pickOffer).
 	offerWide, offerTall *gameui.BuiltScreen
 	// name is the name prompt and board the leaderboard view (online.go).
 	name, board *gameui.BuiltScreen
+	// chapters is the chapter menu the title's start opens (chapters.go).
+	chapters *gameui.BuiltScreen
 	// chosen is the language the player chose, "" when they follow the system's; the language menu marks its button.
 	chosen string
 	class  gameui.DeviceClass
@@ -136,12 +138,13 @@ type hudRow struct {
 
 // hudShown is what the HUD labels were last given; a zero value forces every label to be filled in.
 type hudShown struct {
-	valid bool
-	ticks int64
-	kills int
-	tier  int
-	rows  [boardRows]hudRow
-	you   hudRow
+	valid   bool
+	ticks   int64
+	kills   int
+	tier    int
+	chapter int
+	rows    [boardRows]hudRow
+	you     hudRow
 }
 
 // slotActions are the actions of the weapon slot keys, and slotKeys the keys' labels.
@@ -184,7 +187,7 @@ func (s *screens) decimal(v float64) string {
 	return l10n.FormatNumber(s.locale, v, places)
 }
 
-// weaponName, monsterName and areaName name a weapon, a monster and an area in the screens' language.
+// weaponName, monsterName and chapterName name a weapon, a monster and a chapter in the screens' language.
 func (s *screens) weaponName(d *sim.Data, k sim.WeaponKind) string {
 	return s.t("weapon." + d.Weapons[k].ID)
 }
@@ -198,7 +201,8 @@ func (s *screens) monsterName(d *sim.Data, k sim.MonsterKind) string {
 	return s.t("monster." + d.Monsters[k].ID)
 }
 
-func (s *screens) areaName(d *sim.Data, tier int) string { return s.t("area." + areas[d.AreaOf(tier)]) }
+// chapterName is the name of chapter ch's map, its area string: the academy courtyard, the enchanted forest, the crystal ruins.
+func (s *screens) chapterName(d *sim.Data, ch int) string { return s.t("area." + d.Chapter(ch).ID) }
 
 // botName says a student's name, which the sim keeps as the ID of a name in the string tables ("lia", "lulu"), in the screens' language; a name that is no such ID, as tests give, shows as it is.
 func (s *screens) botName(name string) string {
@@ -242,6 +246,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	s.resultWide, s.resultTall = s.result, s.byName["result_tall"]
 	s.offerWide, s.offerTall = s.offer, s.byName["offer_tall"]
 	s.name, s.board = s.byName["name"], s.byName["board"]
+	s.chapters = s.byName["chapter"]
 	s.sliderNames = map[*gameui.Slider]string{}
 	wide, tall := s.byName["settings"], s.byName["settings_tall"]
 	if s.music, err = s.volumeSlider(wide, "music", "settings.music"); err != nil {
@@ -383,7 +388,7 @@ func (s *screens) setClass(class gameui.DeviceClass) {
 }
 
 // tallMenus are the menus with a stacked layout for a phone held upright, by the name of their screen file; the stacked layout's file adds "_tall" to it.
-var tallMenus = [...]string{"pause", "settings", "language", "board"}
+var tallMenus = [...]string{"pause", "settings", "language", "board", "chapter"}
 
 // layouts returns both layouts of the menu named name, one of tallMenus: for a landscape view and stacked. The game fills both, so turning the device shows the same menu.
 func (s *screens) layouts(name string) [2]*gameui.BuiltScreen {
@@ -399,6 +404,8 @@ func (s *screens) shownMenu(name string) **gameui.BuiltScreen {
 		return &s.settings
 	case "language":
 		return &s.language
+	case "chapter":
+		return &s.chapters
 	}
 	return &s.board
 }
@@ -618,7 +625,7 @@ func (g *orbitGame) syncHUD() {
 	if !s.shown.valid || h.Kills != s.shown.kills {
 		setText(s.ids.kills, s.t("hud.kills", l10n.Param("kills", h.Kills)))
 	}
-	if !s.shown.valid || h.Tier != s.shown.tier {
+	if !s.shown.valid || h.Tier != s.shown.tier || g.chapter() != s.shown.chapter {
 		setText(s.ids.area, g.areaText(h.Tier))
 	}
 
@@ -673,7 +680,7 @@ func (g *orbitGame) syncHUD() {
 			s.shown.you = you
 		}
 	}
-	s.shown.valid, s.shown.ticks, s.shown.kills, s.shown.tier = true, ticks, h.Kills, h.Tier
+	s.shown.valid, s.shown.ticks, s.shown.kills, s.shown.tier, s.shown.chapter = true, ticks, h.Kills, h.Tier, g.chapter()
 	g.syncGuidance(h)
 	if l := label(s.hud, "hint_desktop"); l != nil {
 		l.Hidden = s.class != gameui.DeviceDesktop && s.class != gameui.DeviceUltrawide || !r.firstRun || r.view.Seconds() > hintSeconds

@@ -46,6 +46,8 @@ func (h *hasher) stream(st random.State) {
 // Checksum hashes the whole gameplay state, bit for bit: every entity with its private timers, the hit cooldown marks, the taken chunk pickups, the bot queue, the camera size and offset from SetView, every random stream, each tier director's clock and counters and the loot pity counters. Two worlds with equal checksums after the same steps have not diverged; netplay can compare it across peers. Purely visual state the rules never read (hit flash) is included too, as it is cheap. It allocates, so call it every few ticks rather than inside hot loops.
 func (w *World) Checksum() uint64 {
 	h := hasher(14695981039346656037)
+	// The chapter seeds the hash, so worlds of two chapters never compare equal.
+	h.u(uint64(w.chapter))
 	h.u(uint64(w.tick))
 	h.u(uint64(w.nextPlayer))
 	h.u(uint64(w.nextMonster))
@@ -191,6 +193,7 @@ func (w *World) Checksum() uint64 {
 		h.u(uint64(m.HitFlashTicks))
 		h.u(uint64(m.Owner))
 		h.u(uint64(m.Target))
+		h.u(uint64(m.splits)<<32 | uint64(uint32(m.summonTicks)))
 	}
 	for i := range w.pickups {
 		pk := &w.pickups[i]
@@ -220,7 +223,7 @@ func (w *World) Checksum() uint64 {
 	for _, s := range []*random.Stream{w.aiRand, w.pickupRand, w.offerRand, w.dropRand, w.botRand, w.eventRand, w.localRand, w.chunkRand, w.hazardRand, w.roller.Stream()} {
 		h.stream(s.State())
 	}
-	for ti := range w.data.Tiers {
+	for ti := range w.ch.Tiers {
 		st := w.directors[ti].State()
 		h.f(st.Elapsed)
 		h.u(uint64(st.Live))

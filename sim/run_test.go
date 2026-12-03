@@ -15,7 +15,7 @@ func shortRun(t testing.TB, d *Data, seconds float64) *Data {
 // finalBoss returns the final boss in the world, or nil.
 func finalBoss(w *World) *monster {
 	for i := range w.monsters {
-		if m := &w.monsters[i]; m.alive && m.Kind == w.data.FinalBoss() {
+		if m := &w.monsters[i]; m.alive && m.Kind == w.FinalBoss() {
 			return m
 		}
 	}
@@ -25,7 +25,7 @@ func finalBoss(w *World) *monster {
 // TestSpawnsStopAndTheFinalBossComes checks that when the run's length has passed every spawn stops, the timeline's included and a boss still on its way called off, and the final boss appears once, for the human, outside its camera, as a boss with its banner event.
 func TestSpawnsStopAndTheFinalBossComes(t *testing.T) {
 	d := DefaultData()
-	d.Events.Timeline = []TimedEvent{
+	d.Chapters[0].Timeline = []TimedEvent{
 		{At: 20, Kind: EventBoss, Monster: "bigblob"},
 		{At: 24, Kind: EventHorde, Monster: "jelly", Count: 6},
 		{At: 26, Kind: EventElite, Monster: "shroom", Count: 1},
@@ -46,7 +46,7 @@ func TestSpawnsStopAndTheFinalBossComes(t *testing.T) {
 			if e.Kind != EventSpawn || e.Target.Kind != RefMonster {
 				continue
 			}
-			if e.Monster == d.FinalBoss() {
+			if e.Monster == d.FinalBoss(0) {
 				finals++
 				if !e.Boss || w.Tick() != w.RunTicks() {
 					t.Fatalf("the final boss spawned at tick %d as boss %v, want at %d as a boss", w.Tick(), e.Boss, w.RunTicks())
@@ -84,7 +84,7 @@ func TestFinalBossHuntsAndStays(t *testing.T) {
 	p.NumWeapons = 0
 	p.HP, p.MaxHP = 1e9, 1e9
 	far := Vec{d.Combat.DespawnDistance + 600, 0}
-	if !w.spawnMonster(d.FinalBoss(), far, rankBoss, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(0), far, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	w.rebuildMonsterHash()
@@ -98,7 +98,7 @@ func TestFinalBossHuntsAndStays(t *testing.T) {
 		t.Fatalf("the final boss at %v targets %d, want it coming for the human %d", m.Pos, m.Target, p.ID)
 	}
 	w.tick += 10 * int64(w.t.ticksPerMinute)
-	if !w.spawnMonster(d.FinalBoss(), Vec{X: -far.X}, rankBoss, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(0), Vec{X: -far.X}, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	if late := w.monsters[len(w.monsters)-1].MaxHP; late != early {
@@ -114,7 +114,7 @@ func TestFinalBossFallWinsTheRun(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)
 	p := addAt(t, w, Vec{}, false, WeaponState{Kind: WeaponStar, Level: MaxLevel})
-	if !w.spawnMonster(d.FinalBoss(), Vec{X: 60}, rankBoss, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(0), Vec{X: 60}, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	boss := w.monsters[len(w.monsters)-1].ID
@@ -131,7 +131,7 @@ func TestFinalBossFallWinsTheRun(t *testing.T) {
 		switch {
 		case e.Kind == EventVictory:
 			victories++
-			if e.Target != PlayerRef(p.ID) || e.Source != p.ID || e.Monster != d.FinalBoss() {
+			if e.Target != PlayerRef(p.ID) || e.Source != p.ID || e.Monster != d.FinalBoss(0) {
 				t.Fatalf("victory event %+v", e)
 			}
 		case e.Kind == EventKill && e.Source == 0:
@@ -169,7 +169,7 @@ func TestFinalBossFallAfterTheHeroDoesNotWin(t *testing.T) {
 	d := quietData(t)
 	w := newWorld(t, d, 1, false)
 	p := addAt(t, w, Vec{}, false)
-	if !w.spawnMonster(d.FinalBoss(), Vec{X: 500}, rankBoss, p.ID) {
+	if !w.spawnMonster(d.FinalBoss(0), Vec{X: 500}, rankBoss, p.ID) {
 		t.Fatal("monsters full")
 	}
 	w.rebuildMonsterHash()

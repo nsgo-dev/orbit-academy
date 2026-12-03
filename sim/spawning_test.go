@@ -12,7 +12,9 @@ func noBossData(t *testing.T) *Data {
 	t.Helper()
 	d := DefaultData()
 	d.Player.MaxHP = 1e9
-	d.Events.Timeline = nil
+	for i := range d.Chapters {
+		d.Chapters[i].Timeline = nil
+	}
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +131,7 @@ func TestChecksumCoversHiddenState(t *testing.T) {
 		"warning":        func(w *World) { w.warnings = append(w.warnings, WarningState{Tick: 9}) },
 		"elite":          func(w *World) { w.monsters[0].Elite = true },
 		"aim":            func(w *World) { w.monsters[0].Aim = Vec{1, 0} },
-		"director clock": func(w *World) { w.directors[3].Step(w.t.dt, w.viewRect(Vec{}), spawn.Vec2{}) },
+		"director clock": func(w *World) { w.directors[2].Step(w.t.dt, w.viewRect(Vec{}), spawn.Vec2{}) },
 		"taken pickups":  func(w *World) { w.taken[ChunkKey{X: 40, Y: -3}] |= 1 },
 		"monster timer":  func(w *World) { w.monsters[0].cooldown++ },
 		"player facing":  func(w *World) { w.players[0].Facing = Vec{1, 0} },
@@ -156,6 +158,9 @@ func TestChecksumCoversHiddenState(t *testing.T) {
 		"tide hits":      func(w *World) { td := &w.players[0].tide; td.hits[0], td.nHits = 7, 1 },
 		"meteor":         func(w *World) { w.players[0].meteor.pos = Vec{3, 4} },
 		"fields":         func(w *World) { w.players[0].addField(Vec{1, 2}, 3) },
+		"chapter":        func(w *World) { w.chapter = 1 },
+		"split count":    func(w *World) { w.monsters[0].splits++ },
+		"summon timer":   func(w *World) { w.monsters[0].summonTicks++ },
 	} {
 		w := mk()
 		change(w)

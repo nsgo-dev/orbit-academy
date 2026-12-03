@@ -22,7 +22,7 @@ const (
 	// onlineSlot is the save slot that remembers the online side between launches: whether the player was asked for a name, the name, and the runs still to submit.
 	onlineSlot = "online"
 	// onlineVersion is the version of onlineSave's saved form; bump it and register a save.Migration in newOnlineView when the form or the meaning of its runs changes.
-	onlineVersion = 2
+	onlineVersion = 3
 	// maxPending is how many unsubmitted runs the game keeps for the next launch; older ones go first.
 	maxPending = 10
 	// boardShown is how many rows the leaderboard view has, and boardRadius how many rows it shows on each side of the player's own when they rank below them.
@@ -52,10 +52,12 @@ type pendingRun struct {
 	Cleared   bool      `json:"cleared,omitempty"`
 	Seed      uint64    `json:"seed,string"`
 	At        time.Time `json:"at"`
+	// Chapter is the id of the chapter the run played; version 3 added it.
+	Chapter string `json:"chapter"`
 }
 
 func (p pendingRun) run(version string) online.Run {
-	return online.Run{Score: p.Score, Ticks: p.Ticks, Tier: p.Tier, Kills: p.Kills, Knockouts: p.Knockouts, Cleared: p.Cleared, Seed: p.Seed, Version: version, At: p.At}
+	return online.Run{Score: p.Score, Ticks: p.Ticks, Tier: p.Tier, Kills: p.Kills, Knockouts: p.Knockouts, Cleared: p.Cleared, Chapter: p.Chapter, Seed: p.Seed, Version: version, At: p.At}
 }
 
 // boardState is how far a leaderboard view's board has loaded.
@@ -138,7 +140,7 @@ type boardRow struct {
 func newOnlineView(cx *core.Scope, url, version string) *onlineView {
 	o := &onlineView{
 		version:  version,
-		store:    save.NewStore(save.StorageBackend(cx.Storage(), profilePrefix), save.WithVersion(onlineVersion), save.WithMigration(1, migrateOnline1)),
+		store:    save.NewStore(save.StorageBackend(cx.Storage(), profilePrefix), save.WithVersion(onlineVersion), save.WithMigration(1, migrateOnline1), save.WithMigration(2, migrateOnline2)),
 		text:     core.NewSignal(cx, ""),
 		shown:    core.NewSignal(cx, false),
 		fieldBox: core.NewSignal(cx, core.Bounds{}),
@@ -167,6 +169,33 @@ func migrateOnline1(data json.RawMessage) (json.RawMessage, error) {
 		return nil, err
 	}
 	delete(m, "pending")
+	return json.Marshal(m)
+}
+
+// migrateOnline2 upgrades a version 2 online state to version 3, whose pending runs say which chapter they played. Version 2's were runs of the single map before the chapters, whose scores the boards rank alongside the first chapter's: they count as the courtyard's. The name and whether the player was asked for one carry over.
+func migrateOnline2(data json.RawMessage) (json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	raw, ok := m["pending"]
+	if !ok {
+		return data, nil
+	}
+	var pending []map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &pending); err != nil {
+		return nil, err
+	}
+	for _, p := range pending {
+		if _, ok := p["chapter"]; !ok {
+			p["chapter"] = json.RawMessage(`"courtyard"`)
+		}
+	}
+	out, err := json.Marshal(pending)
+	if err != nil {
+		return nil, err
+	}
+	m["pending"] = out
 	return json.Marshal(m)
 }
 
@@ -463,7 +492,7 @@ func (g *orbitGame) recordOnline(s score, seed uint64, at time.Time) {
 		g.syncOnlineText()
 		return
 	}
-	o.data.Pending = append(o.data.Pending, pendingRun{Score: s.Points, Ticks: s.Ticks, Tier: s.Tier, Kills: s.Kills, Knockouts: s.Knockouts, Cleared: s.Cleared, Seed: seed, At: at})
+	o.data.Pending = append(o.data.Pending, pendingRun{Score: s.Points, Ticks: s.Ticks, Tier: s.Tier, Kills: s.Kills, Knockouts: s.Knockouts, Cleared: s.Cleared, Chapter: s.Chapter, Seed: seed, At: at})
 	if n := len(o.data.Pending); n > maxPending {
 		o.data.Pending = slices.Delete(o.data.Pending, 0, n-maxPending)
 	}

@@ -229,6 +229,8 @@ type Run struct {
 	Kills     int
 	Knockouts int
 	Cleared   bool
+	// Chapter is the id of the chapter the run played.
+	Chapter string
 	// Seed is the run's world seed; Version the game's version.
 	Seed    uint64
 	Version string
@@ -244,6 +246,7 @@ type runMetadata struct {
 	Kills     int    `json:"kills"`
 	Knockouts int    `json:"knockouts"`
 	Cleared   bool   `json:"cleared,omitempty"`
+	Chapter   string `json:"chapter,omitempty"`
 	Version   string `json:"version"`
 	At        string `json:"at"`
 }
@@ -266,7 +269,7 @@ func WeekStart(t time.Time) time.Time {
 
 // Submit sends a run to the all-time board, and to the weekly board when it ended this week (a run retried after the week turned over counts for all time only). It returns the placements on the boards it reached. ErrRejected means the backend will never take the run.
 func (c *Client) Submit(ctx context.Context, r Run, now time.Time) ([]Placement, error) {
-	meta, err := json.Marshal(runMetadata{Seed: strconv.FormatUint(r.Seed, 16), Ticks: r.Ticks, Tier: r.Tier, Kills: r.Kills, Knockouts: r.Knockouts, Cleared: r.Cleared, Version: r.Version, At: r.At.UTC().Format(time.RFC3339)})
+	meta, err := json.Marshal(runMetadata{Seed: strconv.FormatUint(r.Seed, 16), Ticks: r.Ticks, Tier: r.Tier, Kills: r.Kills, Knockouts: r.Knockouts, Cleared: r.Cleared, Chapter: r.Chapter, Version: r.Version, At: r.At.UTC().Format(time.RFC3339)})
 	if err != nil {
 		return nil, err
 	}

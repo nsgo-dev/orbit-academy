@@ -58,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Chefe final: {name}'
+  chapter.cleared: Concluído
+  chapter.locked: Conclua {name} para desbloquear
+  chapter.number: Capítulo {n}
+  chapter.title: Escolha um capítulo
   confirm.body: Esta partida não conta para o seu recorde
   confirm.cancel: Continuar
   confirm.quit: Desistir
@@ -73,9 +78,10 @@ strings:
   hazard.sigil: Selo estelar
   hint.altar: 'Altar Estelar: fique no anel para acendê-lo, escolha 1 de 3 e ganhe Luz Astral'
   hint.boss: Um chefe apareceu! Continue se movendo e derrote-o para ganhar um baú
+  hint.chapterUnlocked: 'Um novo capítulo foi aberto: escolha-o aqui'
   hint.clash: Armas do mesmo nível ricocheteiam quando se chocam
   hint.evolve: Armas no nível máximo evoluem com o catalisador
-  hint.final: Quanto mais Luz Astral você tiver, mais dano causa ao Colosso do Eclipse
+  hint.final: Quanto mais Luz Astral você tiver, mais dano causa a {name}
   hint.linger: Ficar parado no mesmo lugar enfurece o enxame; continue se movendo
   hint.lowhp: 'Vida baixa: desvie dos monstros e encontre uma Poção de Cura'
   hint.move.keys: Suas armas atacam sozinhas os monstros por perto
@@ -107,7 +113,7 @@ strings:
   hud.dash: Investida
   hud.dashKey: Espaço
   hud.evolved: Evoluiu para {weapon}!
-  hud.final: O Colosso do Eclipse chega em {time}
+  hud.final: '{name} chega em {time}'
   hud.hint: WASD / setas para mover
   hud.hp: Vida {hp}/{max}
   hud.kills: Abates {kills}
@@ -139,11 +145,13 @@ strings:
   language.title: Idioma
   monster.bigblob: Gosma Sombria Gigante
   monster.blob: Gosma Sombria
+  monster.blobking: Rei Gosma
   monster.colossus: Colosso do Eclipse
   monster.jelly: Diabrete Alado
   monster.phantom: Lorde Espectral
   monster.puff: Fantasma
   monster.shroom: Golem Rúnico
+  monster.sporequeen: Matriarca dos Esporos
   name.body: '3–20 caracteres: A–Z, 0–9, _ ou -'
   name.cancel: Cancelar
   name.cooldown: Nome alterado há pouco. Tente mais tarde.
@@ -229,6 +237,7 @@ strings:
   result.online.sending: Enviando pontuação…
   result.rank: Posição {rank} / {of}
   result.retry: Jogar de novo
+  result.saved: Academia salva!
   result.score: Pontos {score}
   result.slain: Você derrotou {name}
   result.stat.clearTime: Tempo final
@@ -244,11 +253,12 @@ strings:
   result.tip.boss: 'Chefes batem forte: mova-se e desvie com a investida'
   result.tip.cleared: Concluído! Tente outra combinação na próxima
   result.tip.early: Saia das multidões com a investida e melhore com baús
-  result.tip.final: Acenda Altares Estelares por Luz Astral antes do Colosso
+  result.tip.final: Acenda Altares Estelares por Luz Astral antes do chefe final
   result.tip.objective: 'Siga a seta ciano: os objetivos dão os melhores itens'
   result.tip.rival: 'Pontos vermelhos no minimapa são mais fortes: fique longe'
   result.tip.sigil: 'Os círculos vermelhos estouram logo depois de surgir: saia na hora'
   result.title: Fim da partida
+  result.unlocked: 'Capítulo desbloqueado: {name}'
   settings.back: Voltar
   settings.haptics: 'Vibração: {state}'
   settings.language: 'Idioma: {name}'

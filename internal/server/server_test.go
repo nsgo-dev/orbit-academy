@@ -59,17 +59,20 @@ func newServer(t testing.TB, opts Options) *Server {
 	return s
 }
 
-// TestBoardBoundsFollowTheSim checks each board's bounds against the sim's score: a run scores pointsPerSecond for each second it survives, up to the run's length, times the multiplier of the furthest danger tier it reached, so no run scores below 0 or above a full run in the last tier.
+// TestBoardBoundsFollowTheSim checks each board's bounds against the sim's score: a run scores pointsPerSecond for each second it survives, up to the run's length, times its chapter's multiplier for the furthest danger tier it reached, so no run scores below 0 or above a full run in the last tier of the chapter that pays the most.
 func TestBoardBoundsFollowTheSim(t *testing.T) {
 	_, lb := deployConfigs(t)
 	d := sim.DefaultData()
 	full := int64(d.Run.LengthSeconds) * int64(d.World.TickRate)
-	most := int64(d.RunScore(full, d.World.MaxTier))
-	// RunScore stops counting at the run's length and the last tier, so a longer survival or a tier past the last scores no more.
-	if beyond := int64(d.RunScore(10*full, d.World.MaxTier+3)); beyond != most {
-		t.Fatalf("a run past the end scores %d, a full run %d", beyond, most)
+	most := int64(d.MaxRunScore())
+	for ch := range d.Chapters {
+		// RunScore stops counting at the run's length and the last tier, so a longer survival or a tier past the last scores no more.
+		top := d.Chapters[ch].MaxTier()
+		if full, beyond := d.RunScore(ch, full, top), d.RunScore(ch, 10*full, top+3); beyond != full || int64(full) > most {
+			t.Fatalf("chapter %d: a run past the end scores %d, a full run %d, the most any run scores %d", ch, beyond, full, most)
+		}
 	}
-	if least := d.RunScore(0, 0); least != 0 {
+	if least := d.RunScore(0, 0, 0); least != 0 {
 		t.Fatalf("a run that ends at once scores %d", least)
 	}
 	for _, name := range []string{BoardAllTime, BoardWeekly} {

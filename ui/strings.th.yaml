@@ -58,6 +58,11 @@ strings:
   bot.vin: วิน
   bot.vivi: วีวี
   bot.yiyi: ไอวี่
+  chapter.boss: 'บอสสุดท้าย: {name}'
+  chapter.cleared: ผ่านแล้ว
+  chapter.locked: ผ่าน{name}เพื่อปลดล็อก
+  chapter.number: บทที่ {n}
+  chapter.title: เลือกบท
   confirm.body: รอบนี้จะไม่นับเป็นสถิติ
   confirm.cancel: เล่นต่อ
   confirm.quit: ยอมแพ้
@@ -73,9 +78,10 @@ strings:
   hazard.sigil: ตราดาว
   hint.altar: 'แท่นดารา: ยืนในวงแสงเพื่อจุดไฟ แล้วเลือก 1 ใน 3 และรับแสงดาว'
   hint.boss: 'บอสปรากฏ: เคลื่อนที่ไว้ ชนะแล้วได้หีบ'
+  hint.chapterUnlocked: 'บทใหม่เปิดแล้ว: เลือกได้ที่นี่'
   hint.clash: อาวุธเลเวลเท่ากันที่ชนกันจะกระเด็นออก
   hint.evolve: อาวุธเลเวลสูงสุดวิวัฒนาการได้ด้วยตัวเร่ง
-  hint.final: ยิ่งมีแสงดาวมาก ยิ่งตียักษ์สุริยคราสแรง
+  hint.final: ยิ่งมีแสงดาวมาก ยิ่งตี{name}แรง
   hint.linger: อยู่ที่เดิมนาน ๆ ฝูงมอนสเตอร์จะยิ่งดุ เคลื่อนที่ต่อไป
   hint.lowhp: 'เลือดน้อย: หลบมอนสเตอร์แล้วหายารักษา'
   hint.move.keys: อาวุธจะโจมตีมอนสเตอร์ใกล้ๆ เอง
@@ -107,7 +113,7 @@ strings:
   hud.dash: พุ่ง
   hud.dashKey: Space
   hud.evolved: วิวัฒนาการเป็น{weapon}!
-  hud.final: ยักษ์สุริยคราสจะมาใน {time}
+  hud.final: '{name}จะมาใน {time}'
   hud.hint: WASD / ลูกศร เพื่อเดิน
   hud.hp: เลือด {hp}/{max}
   hud.kills: ล้ม {kills}
@@ -139,11 +145,13 @@ strings:
   language.title: ภาษา
   monster.bigblob: สไลม์เงายักษ์
   monster.blob: สไลม์เงา
+  monster.blobking: ราชาสไลม์
   monster.colossus: ยักษ์สุริยคราส
   monster.jelly: อิมป์ปีก
   monster.phantom: จอมภูตมืด
   monster.puff: ภูตผี
   monster.shroom: โกเลมรูน
+  monster.sporequeen: ราชินีสปอร์
   name.body: A–Z, 0–9, _ หรือ - ยาว 3–20 ตัว
   name.cancel: ยกเลิก
   name.cooldown: เพิ่งเปลี่ยนชื่อไป ลองใหม่ภายหลัง
@@ -229,6 +237,7 @@ strings:
   result.online.sending: กำลังส่งแต้ม…
   result.rank: 'อันดับ #{rank} / {of}'
   result.retry: เล่นอีกครั้ง
+  result.saved: กอบกู้สถาบันได้แล้ว!
   result.score: คะแนน {score}
   result.slain: คุณล้ม {name} ได้
   result.stat.clearTime: เวลาผ่าน
@@ -244,11 +253,12 @@ strings:
   result.tip.boss: 'บอสตีแรง: เคลื่อนที่ไว้แล้วพุ่งหลบ'
   result.tip.cleared: ผ่านแล้ว! รอบหน้าลองชุดอุปกรณ์แบบอื่น
   result.tip.early: โดนล้อมให้พุ่งหนี แล้วเก็บรางวัลจากหีบให้แกร่งขึ้น
-  result.tip.final: จุดแท่นดาราเก็บแสงดาวก่อนสู้ยักษ์สุริยคราส
+  result.tip.final: จุดแท่นดาราเก็บแสงดาวก่อนสู้บอสสุดท้าย
   result.tip.objective: 'ตามลูกศรสีฟ้า: ภารกิจให้รางวัลดีที่สุด'
   result.tip.rival: 'จุดแดงบนแผนที่เล็กแข็งแกร่งกว่า: อยู่ห่างไว้'
   result.tip.sigil: 'วงสีแดงจะระเบิดไม่นานหลังปรากฏ: รีบออกทันที'
   result.title: จบรอบ
+  result.unlocked: 'ปลดล็อกบท: {name}'
   settings.back: กลับ
   settings.haptics: 'การสั่น: {state}'
   settings.language: 'ภาษา: {name}'

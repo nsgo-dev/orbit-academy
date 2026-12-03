@@ -84,6 +84,8 @@ type run struct {
 	firstRun bool
 	result   score
 	newBest  bool
+	// firstClear is whether the run cleared its chapter for the first time, which the result shows as the next chapter unlocked or, for the last, the academy saved.
+	firstClear bool
 	// hero is the hero as the run ended, for the result's killer, rank and build.
 	hero sim.PlayerState
 	// before is the best run before this one was recorded, when there was one (hadBest), for how far the run beat it.
@@ -137,6 +139,12 @@ type orbitGame struct {
 	settingsOpen bool
 	// languageOpen is whether the language menu shows over the settings.
 	languageOpen bool
+	// chapterOpen is whether the chapter menu shows over the title; pick is the chapter it has chosen, whose best runs the title shows, and loadout what the next run, and Retry, plays.
+	chapterOpen bool
+	pick        int
+	loadout     loadout
+	// chapterHint is whether the chapter menu shows the hint about a chapter just opened (hintChapterUnlocked), from the time it first does until it closes.
+	chapterHint bool
 	// confirmOpen is whether the pause menu asks whether to give the run up.
 	confirmOpen bool
 	// offerOpen is whether the offer screen showed at the last look (followOffer), offerAt when it opened on the view's clock, and offerChoice the card taken, which the next step carries to the world, 0 for none.
@@ -328,6 +336,11 @@ func newOrbitGame(cx *core.Scope, opts gameOptions) (*orbitGame, error) {
 		sl.OnChange = func(v float32) { g.setVolume(&g.prof.Sound, v) }
 	}
 	g.applySettings()
+	if ch, ok := data.ChapterIndex(g.prof.Chapter); ok && g.prof.unlocked(data, ch) {
+		g.pick = ch
+	}
+	g.loadout = loadout{Chapter: g.pick}
+	g.setupChapters()
 	g.showTitle()
 	g.loadTitle()
 	// The game follows the system's or the browser's language as it changes, until the player chooses one.
@@ -404,6 +417,11 @@ func (g *orbitGame) clicks() map[string]func() {
 	clicks := map[string]func(){
 		"start":            g.startFromTitle,
 		"title_board":      g.openBoard,
+		"chapter_1":        func() { g.chooseChapter(0) },
+		"chapter_2":        func() { g.chooseChapter(1) },
+		"chapter_3":        func() { g.chooseChapter(2) },
+		"chapter_go":       g.goChapter,
+		"chapter_back":     g.closeChapters,
 		"title_settings":   g.openSettings,
 		"name":             func() { g.openPrompt(g.online.name != "") },
 		"name_ok":          g.submitName,
@@ -428,7 +446,7 @@ func (g *orbitGame) clicks() map[string]func() {
 		"language":         g.openLanguages,
 		"language_back":    g.closeLanguages,
 		languageSystem:     func() { g.chooseLanguage("") },
-		"retry":            g.startRun,
+		"retry":            g.retry,
 		"home":             g.showTitle,
 		"result_github":    g.openRepo,
 		"offer_phone_1":    func() { g.chooseOffer(1) },
@@ -570,6 +588,7 @@ func (g *orbitGame) showTitle() {
 	g.paused = false
 	g.settingsOpen, g.languageOpen = false, false
 	g.online.board.open = false
+	g.chapterOpen = false
 	g.confirmOpen = false
 	g.offerOpen, g.offerChoice = false, 0
 	g.run = nil
@@ -583,11 +602,12 @@ func (g *orbitGame) showTitle() {
 	g.startMusic()
 }
 
-// fillBest shows the saved best runs on the title: the best with its score and time, and the others' scores.
+// fillBest shows the saved best runs of the chosen chapter on the title: the best with its score and time, and the others' scores.
 func (g *orbitGame) fillBest() {
+	mine := g.prof.bestOf(g.data.ChapterIDs[g.pick])
 	best := g.ui.t("title.none")
-	if len(g.prof.Best) > 0 {
-		b := g.prof.Best[0]
+	if len(mine) > 0 {
+		b := mine[0]
 		key := "title.best"
 		if b.Cleared {
 			key = "title.bestCleared"
@@ -597,10 +617,10 @@ func (g *orbitGame) fillBest() {
 	label(g.ui.title, "best").Text = best
 	// The other saved runs, best first, as their scores.
 	more := label(g.ui.title, "best_more")
-	more.Hidden = len(g.prof.Best) < 2
+	more.Hidden = len(mine) < 2
 	if !more.Hidden {
-		scores := make([]string, 0, len(g.prof.Best)-1)
-		for _, b := range g.prof.Best[1:] {
+		scores := make([]string, 0, len(mine)-1)
+		for _, b := range mine[1:] {
 			scores = append(scores, g.ui.num(b.Points))
 		}
 		more.Text = g.ui.t("title.more", l10n.Param("scores", strings.Join(scores, " · ")))
@@ -621,14 +641,18 @@ func (g *orbitGame) stopMusic() {
 	}
 }
 
-// startRun starts a new run from the title, the pause menu or the result.
+// startRun starts a new run of the loadout's chapter.
 func (g *orbitGame) startRun() { g.beginRun(sim.HumanSpec(g.ui.t("you")), true) }
 
-// beginRun starts a run whose hero is spec, with the other students the world keeps around them when autoBots is set.
+// retry starts the run again from the result, with the same loadout.
+func (g *orbitGame) retry() { g.startRun() }
+
+// beginRun starts a run of the loadout's chapter whose hero is spec, with the other students the world keeps around them when autoBots is set. The asset sets of the other chapters are let go.
 func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	seed := g.seed + g.runs*0x9e3779b97f4a7c15
 	g.runs++
-	w := sim.MustNew(sim.Config{Seed: seed, Data: g.data, AutoBots: autoBots})
+	w := sim.MustNew(sim.Config{Seed: seed, Data: g.data, AutoBots: autoBots, Chapter: g.loadout.Chapter})
+	g.releaseOtherChapters(g.loadout.Chapter)
 	human := w.AddPlayer(spec)
 	g.run = &run{world: w, view: w.View(), human: human, pool: bot.NewPool(), firstRun: g.prof.Runs == 0, seed: seed}
 	g.prof.Runs++
@@ -649,6 +673,7 @@ func (g *orbitGame) beginRun(spec sim.PlayerSpec, autoBots bool) {
 	g.cam.snap(h.Pos)
 	g.screen = screenPlay
 	g.load.waitWorld = false
+	g.chapterOpen = false
 	g.paused = false
 	g.settingsOpen, g.languageOpen = false, false
 	g.confirmOpen = false
@@ -728,7 +753,7 @@ func (g *orbitGame) systemBack() bool {
 
 // takesBack reports whether back stays in the game: everywhere but on the title itself.
 func (g *orbitGame) takesBack() bool {
-	return g.screen != screenTitle || g.settingsOpen || g.languageOpen || g.online.prompt.open || g.online.board.open
+	return g.screen != screenTitle || g.chapterOpen || g.settingsOpen || g.languageOpen || g.online.prompt.open || g.online.board.open
 }
 
 // activeMenu returns the menu that takes input now, or nil during play.
@@ -744,6 +769,8 @@ func (g *orbitGame) activeMenu() *gameui.BuiltScreen {
 		return g.ui.settings
 	case g.confirmOpen && g.screen == screenPlay:
 		return g.ui.confirm
+	case g.chapterOpen && g.screen == screenTitle:
+		return g.ui.chapters
 	case g.screen == screenTitle:
 		return g.ui.title
 	case g.screen == screenResult:
@@ -816,6 +843,8 @@ func (g *orbitGame) update(dt time.Duration) {
 				g.closeLanguages()
 			case g.settingsOpen:
 				g.closeSettings()
+			case g.chapterOpen && !g.online.board.open && !g.online.prompt.open:
+				g.closeChapters()
 			}
 		}
 		g.startWaited()
@@ -855,8 +884,10 @@ func (g *orbitGame) primary(m *gameui.BuiltScreen) {
 	switch m {
 	case g.ui.title:
 		g.startFromTitle()
+	case g.ui.chapters:
+		g.goChapter()
 	case g.ui.result:
-		g.startRun()
+		g.retry()
 	case g.ui.pause:
 		g.setPaused(false)
 	case g.ui.settings:
@@ -882,6 +913,8 @@ func (g *orbitGame) back(m *gameui.BuiltScreen) {
 		g.closePrompt()
 	case g.ui.board:
 		g.closeBoard()
+	case g.ui.chapters:
+		g.closeChapters()
 	case g.ui.settings:
 		g.closeSettings()
 	case g.ui.language:
@@ -1043,10 +1076,21 @@ func (g *orbitGame) followHero(sec float64) {
 	}
 }
 
-// areaText names a danger tier's area and the tier, counted from 1: "魔法森林 · 危险 3".
+// areaText names the run's chapter and a danger tier of it, counted from 1: "魔法森林 · 危险 3".
 func (g *orbitGame) areaText(tier int) string {
-	return g.ui.t("hud.area", l10n.Param("area", g.ui.areaName(g.data, tier)), l10n.Param("tier", tier+1))
+	return g.ui.t("hud.area", l10n.Param("area", g.ui.chapterName(g.data, g.chapter())), l10n.Param("tier", tier+1))
 }
+
+// chapter returns the chapter of the run on show, or the one the next run plays when none is.
+func (g *orbitGame) chapter() int {
+	if g.run != nil {
+		return g.run.world.Chapter()
+	}
+	return g.loadout.Chapter
+}
+
+// finalBoss returns the final boss of the chapter on show.
+func (g *orbitGame) finalBoss() sim.MonsterKind { return g.data.FinalBoss(g.chapter()) }
 
 // finishRun records the run and shows the result.
 func (g *orbitGame) finishRun() {
@@ -1066,13 +1110,17 @@ func (g *orbitGame) finishRun() {
 		Weapon:    g.data.WeaponID(h.BestWeapon),
 		Level:     h.BestWeapon.Level,
 		Cleared:   cleared,
+		Chapter:   g.data.Chapter(g.chapter()).ID,
 	}
-	s.Points = g.data.RunScore(s.Ticks, s.Tier)
+	s.Points = g.data.RunScore(g.chapter(), s.Ticks, s.Tier)
 	r.result, r.hero, r.resultSteps = s, h, 0
-	r.hadBest = len(g.prof.Best) > 0
+	mine := g.prof.bestOf(s.Chapter)
+	r.hadBest = len(mine) > 0
 	if r.hadBest {
-		r.before = g.prof.Best[0]
+		r.before = mine[0]
 	}
+	// A chapter's first clear opens the next one, or, for the last, ends the campaign.
+	r.firstClear = cleared && g.prof.clear(s.Chapter)
 	// A best that could not be saved is not called a new record: it would be gone on the next launch.
 	r.newBest = g.prof.record(s) && g.saveProfile()
 	g.recordOnline(s, r.seed, time.Now().UTC())
@@ -1377,7 +1425,7 @@ func (g *orbitGame) handleEvents(evs []sim.Event) {
 			if e.Boss {
 				name := g.ui.monsterName(g.data, e.Monster)
 				g.banner = name
-				if e.Monster == g.data.FinalBoss() {
+				if e.Monster == g.finalBoss() {
 					g.banner = g.ui.t("banner.final", l10n.Param("name", name))
 				}
 				g.bannerUntil = g.playClock.Seconds() + bannerTime

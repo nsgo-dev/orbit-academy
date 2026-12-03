@@ -19,6 +19,8 @@ type Config struct {
 	Data *Data
 	// AutoBots keeps Data.Bots.Target bots alive around the human, replacing those that die or fall behind. Off, bots come and go only through AddPlayer, AddBot and RemovePlayer.
 	AutoBots bool
+	// Chapter is the index in Data.Chapters of the chapter the world plays: its map, its tiers and roster, its timeline, its objectives and its final boss.
+	Chapter int
 }
 
 // PlayerSpec describes a player to add.
@@ -100,6 +102,9 @@ type monster struct {
 	extra bool
 	// hunter marks an elite the linger sent: it drops no elite chest.
 	hunter bool
+	// splits counts the shares of its MonsterData.SplitAt the monster has split at; summonTicks counts down the steps to its next summoning (MonsterData.Summon).
+	splits      int
+	summonTicks int
 }
 
 type pickup struct {
@@ -124,9 +129,13 @@ type chunk struct {
 // World is the whole deterministic game state. It is not safe for concurrent use.
 type World struct {
 	data *Data
-	t    tuned
-	seed uint64
-	tick int64
+	// chapter is the index of the chapter the world plays, ch its data and cc its lookups.
+	chapter int
+	ch      *ChapterData
+	cc      *chapterCompiled
+	t       tuned
+	seed    uint64
+	tick    int64
 
 	players  []player
 	monsters []monster
@@ -250,10 +259,16 @@ func New(cfg Config) (*World, error) {
 	} else if err := d.Validate(); err != nil {
 		return nil, err
 	}
+	if cfg.Chapter < 0 || cfg.Chapter >= len(d.Chapters) {
+		return nil, fmt.Errorf("sim: chapter %d does not exist (the data has %d)", cfg.Chapter, len(d.Chapters))
+	}
 	rate := float64(d.World.TickRate)
 	ticks := func(s float64) int { return int(math.Round(s * rate)) }
 	w := &World{
 		data:         d,
+		chapter:      cfg.Chapter,
+		ch:           &d.Chapters[cfg.Chapter],
+		cc:           &d.c.chapters[cfg.Chapter],
 		seed:         cfg.Seed,
 		autoBots:     cfg.AutoBots,
 		chunkIndex:   make(map[ChunkKey]int32, 512),
@@ -337,8 +352,8 @@ func New(cfg Config) (*World, error) {
 	w.lib = lib
 	w.roller = loot.NewRoller(lib, streams.Stream("loot"))
 	w.chunkRoller = loot.NewRoller(lib, w.chunkRand)
-	for ti := range d.Tiers {
-		w.directors[ti] = spawn.NewDirector(&d.Tiers[ti].Spawn, streams.Stream(fmt.Sprintf("spawn-%d", ti)))
+	for ti := range w.ch.Tiers {
+		w.directors[ti] = spawn.NewDirector(&w.ch.Tiers[ti].Spawn, streams.Stream(fmt.Sprintf("spawn-%d", ti)))
 		w.directors[ti].SetMaxPerStep(d.Spawning.MaxPerTick)
 	}
 	w.playerHash = spatial.NewHash[uint32](w.t.cellPlayer)
@@ -364,6 +379,12 @@ func MustNew(cfg Config) *World {
 
 // Data returns the world's tunables. Treat it as read-only.
 func (w *World) Data() *Data { return w.data }
+
+// Chapter returns the index in Data.Chapters of the chapter the world plays.
+func (w *World) Chapter() int { return w.chapter }
+
+// FinalBoss returns the kind of the monster that ends the world's run: its chapter's final boss.
+func (w *World) FinalBoss() MonsterKind { return w.cc.finalKind }
 
 // Seed returns the world seed.
 func (w *World) Seed() uint64 { return w.seed }
@@ -548,13 +569,9 @@ func (w *World) emit(e Event) {
 	w.events = append(w.events, e)
 }
 
-// TierAt returns the danger tier at a position: floor(distance from origin / Data.World.TierDistance), capped at Data.World.MaxTier.
+// TierAt returns the danger tier at a position: floor(distance from origin / Data.World.TierDistance), capped at the chapter's last tier.
 func (w *World) TierAt(p Vec) int {
-	t := int(math.Floor(p.Len() / w.data.World.TierDistance))
-	if t > w.data.World.MaxTier {
-		t = w.data.World.MaxTier
-	}
-	return t
+	return min(int(math.Floor(p.Len()/w.data.World.TierDistance)), w.ch.MaxTier())
 }
 
 // Step advances the world by one tick given at most one input per player; players without an input stand still. Inputs for unknown players are ignored, and the last input for a player wins.

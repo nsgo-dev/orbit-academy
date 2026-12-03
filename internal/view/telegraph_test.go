@@ -14,16 +14,16 @@ import (
 // quietTimeline makes the runs g begins quiet (no swarm, no local spawns) with only timeline's events and warnings warn seconds ahead, and restores the data when the test ends.
 func quietTimeline(t *testing.T, g *orbitGame, warn float64, timeline ...sim.TimedEvent) {
 	t.Helper()
-	ev, sp := g.data.Events, g.data.Spawning
+	ev, sp, tl := g.data.Events, g.data.Spawning, g.data.Chapters[0].Timeline
 	t.Cleanup(func() {
-		g.data.Events, g.data.Spawning = ev, sp
+		g.data.Events, g.data.Spawning, g.data.Chapters[0].Timeline = ev, sp, tl
 		if err := g.data.Validate(); err != nil {
 			t.Error(err)
 		}
 	})
 	g.data.Spawning.CapStart, g.data.Spawning.CapMax, g.data.Spawning.Local.Cap = 0, 0, 0
 	g.data.Events.WarnSeconds = warn
-	g.data.Events.Timeline = timeline
+	g.data.Chapters[0].Timeline = timeline
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,512 @@
+version: 4
+id: ruins
+ground: ground/ruins.jpg
+decor: ruins
+decorations: {flowers: 2, mushroom: 1, puddle: 2, rock: 4, tree: 1}
+finalBoss: colossus
+scoreMultipliers: [3, 3.5, 4]
+climax: {hpScale: 2.18, damageScale: 1.63}
+timeline:
+  - {at: 60, kind: armory, count: 2}
+  - {at: 120, kind: boss, monster: bigblob}
+  - {at: 140, kind: elite, monster: shroom, count: 1}
+  - {at: 175, kind: horde, monster: blob, count: 18}
+  - {at: 210, kind: elite, monster: blob, count: 2}
+  - {at: 240, kind: boss, monster: phantom, hpScale: 1.5}
+  - {at: 265, kind: horde, monster: jelly, count: 24}
+  - {at: 315, kind: elite, monster: shroom, count: 2, massScale: 3}
+  - {at: 345, kind: boss, monster: bigblob, hpScale: 2.5}
+  - {at: 390, kind: horde, monster: puff, count: 24}
+  - {at: 405, kind: elite, monster: puff, count: 2, massScale: 3}
+  - {at: 450, kind: boss, monster: phantom, hpScale: 4}
+  - {at: 480, kind: climax}
+  - {at: 510, kind: horde, monster: blob, count: 30}
+  - {at: 540, kind: elite, monster: shroom, count: 3, massScale: 4}
+  - {at: 570, kind: horde, monster: jelly, count: 30}
+objectives:
+  - {at: 20, kind: altar, reward: o_reward}
+  - {at: 140, kind: vault, reward: o_reward}
+  - {at: 175, kind: reach, tier: 1, reward: o_reward}
+  - {at: 210, kind: elite, reward: o_reward}
+  - {at: 270, kind: altar, tier: 1, reward: o_reward}
+  - {at: 325, kind: reach, tier: 2, reward: o_reward}
+  - {at: 360, kind: vault, tier: 2, reward: o_reward}
+  - {at: 435, kind: altar, tier: 2, reward: o_reward}
+  - {at: 470, kind: vault, tier: 2, reward: o_reward}
+tiers:
+  - tint: '#fde3c8'
+    hpScale: 1
+    damageScale: 1
+    speedScale: 1
+    chunkLoot: chunk2
+    local: [blob, shroom, puff]
+    spawn:
+      version: 1
+      maxLive: 180
+      waves:
+        - at: 0
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 1.62
+              ringRadius: 40
+        - at: 30
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 3.86
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 5.51
+              ringRadius: 40
+        - at: 60
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 1.1
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.58
+              ringRadius: 40
+        - at: 120
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 1.49
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2.12
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 4.95
+              ringRadius: 40
+        - at: 155
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.73
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.04
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 2.44
+              ringRadius: 40
+        - at: 210
+          groups:
+            - enemy: blob
+              count: 1000000
+              interval: 0.33
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 0.47
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.09
+              ringRadius: 40
+        - at: 230
+          groups:
+            - enemy: jelly
+              count: 36
+              interval: 0.08
+              ringRadius: 40
+            - enemy: blob
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 4
+              ringRadius: 40
+        - at: 305
+          groups:
+            - enemy: blob
+              count: 14
+              interval: 0.15
+              ringRadius: 40
+            - enemy: blob
+              count: 1000000
+              interval: 1.6
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2.29
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 5.33
+              ringRadius: 40
+        - at: 380
+          groups:
+            - enemy: shroom
+              count: 36
+              interval: 0.08
+              ringRadius: 40
+            - enemy: blob
+              count: 1000000
+              interval: 1.2
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 4
+              ringRadius: 40
+        - at: 450
+          groups:
+            - enemy: blob
+              count: 48
+              interval: 0.06
+              ringRadius: 40
+            - enemy: blob
+              count: 1000000
+              interval: 0.7
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 2.33
+              ringRadius: 40
+        - at: 525
+          groups:
+            - enemy: blob
+              count: 12
+              interval: 0.2
+              ringRadius: 40
+            - enemy: shroom
+              count: 24
+              interval: 0.1
+              ringRadius: 40
+            - enemy: jelly
+              count: 24
+              interval: 0.1
+              ringRadius: 40
+            - enemy: blob
+              count: 1000000
+              interval: 0.65
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 0.92
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 2.15
+              ringRadius: 40
+  - tint: '#f9d3dc'
+    hpScale: 1.8
+    damageScale: 1.4
+    speedScale: 1.07
+    chunkLoot: chunk3
+    local: [jelly, shroom, puff]
+    spawn:
+      version: 1
+      maxLive: 180
+      waves:
+        - at: 0
+          groups:
+            - enemy: puff
+              count: 1000000
+              interval: 1.05
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.5
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 3.51
+              ringRadius: 40
+        - at: 60
+          groups:
+            - enemy: puff
+              count: 1000000
+              interval: 2.23
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 3.18
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 7.43
+              ringRadius: 40
+        - at: 155
+          groups:
+            - enemy: puff
+              count: 1000000
+              interval: 0.49
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 0.7
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.63
+              ringRadius: 40
+        - at: 195
+          groups:
+            - enemy: jelly
+              count: 1000000
+              interval: 1.3
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.11
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.11
+              ringRadius: 40
+        - at: 230
+          groups:
+            - enemy: jelly
+              count: 36
+              interval: 0.08
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+        - at: 305
+          groups:
+            - enemy: shroom
+              count: 14
+              interval: 0.15
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2.67
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 2.29
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 2.29
+              ringRadius: 40
+        - at: 380
+          groups:
+            - enemy: puff
+              count: 36
+              interval: 0.08
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+        - at: 450
+          groups:
+            - enemy: jelly
+              count: 48
+              interval: 0.06
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.17
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+        - at: 525
+          groups:
+            - enemy: shroom
+              count: 12
+              interval: 0.2
+              ringRadius: 40
+            - enemy: puff
+              count: 24
+              interval: 0.1
+              ringRadius: 40
+            - enemy: jelly
+              count: 24
+              interval: 0.1
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.08
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 0.92
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 0.92
+              ringRadius: 40
+  - tint: '#e4d6f6'
+    hpScale: 2.75
+    damageScale: 1.72
+    speedScale: 1.11
+    chunkLoot: chunk4
+    local: [shroom, puff, blob]
+    spawn:
+      version: 1
+      maxLive: 180
+      waves:
+        - at: 0
+          groups:
+            - enemy: jelly
+              count: 1000000
+              interval: 0.84
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 0.72
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 0.72
+              ringRadius: 40
+        - at: 120
+          groups:
+            - enemy: jelly
+              count: 1000000
+              interval: 0.81
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 0.7
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 0.7
+              ringRadius: 40
+        - at: 230
+          groups:
+            - enemy: jelly
+              count: 36
+              interval: 0.08
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+        - at: 305
+          groups:
+            - enemy: shroom
+              count: 14
+              interval: 0.15
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2.67
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 2.29
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 2.29
+              ringRadius: 40
+        - at: 380
+          groups:
+            - enemy: puff
+              count: 36
+              interval: 0.08
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 2
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1.71
+              ringRadius: 40
+        - at: 450
+          groups:
+            - enemy: jelly
+              count: 48
+              interval: 0.06
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.17
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 1
+              ringRadius: 40
+        - at: 525
+          groups:
+            - enemy: shroom
+              count: 12
+              interval: 0.2
+              ringRadius: 40
+            - enemy: puff
+              count: 24
+              interval: 0.1
+              ringRadius: 40
+            - enemy: jelly
+              count: 24
+              interval: 0.1
+              ringRadius: 40
+            - enemy: jelly
+              count: 1000000
+              interval: 1.08
+              ringRadius: 40
+            - enemy: shroom
+              count: 1000000
+              interval: 0.92
+              ringRadius: 40
+            - enemy: puff
+              count: 1000000
+              interval: 0.92
+              ringRadius: 40

@@ -28,7 +28,7 @@ func findLandmark(t testing.TB, w *World, kind LandmarkKind) LandmarkState {
 // invulnerable makes p unable to fall, so a test can stand it in a wave.
 func invulnerable(p *player) { p.HP, p.MaxHP = 1e9, 1e9 }
 
-// TestLandmarksAreDeterministic checks that chunk generation places the landmarks from the seed alone: the same seed gives the same landmarks whether their chunks are loaded or not and every time they load, another seed others; each cell holds one at most, none stands near the origin, both kinds come up and every area has some.
+// TestLandmarksAreDeterministic checks that chunk generation places the landmarks from the seed alone: the same seed gives the same landmarks whether their chunks are loaded or not and every time they load, another seed others; each cell holds one at most, none stands near the origin, both kinds come up and every tier has some.
 func TestLandmarksAreDeterministic(t *testing.T) {
 	d := DefaultData()
 	a, b, c := newWorld(t, d, 7, false), newWorld(t, d, 7, false), newWorld(t, d, 8, false)
@@ -40,7 +40,7 @@ func TestLandmarksAreDeterministic(t *testing.T) {
 	}
 	same := 0
 	var kinds [3]int
-	var areas [NumAreas]int
+	var tiers [3]int
 	cells := map[ChunkKey]bool{}
 	for i := range la {
 		if la[i] != lb[i] {
@@ -59,7 +59,7 @@ func TestLandmarksAreDeterministic(t *testing.T) {
 			cells[cell] = true
 		}
 		kinds[l.Kind]++
-		areas[d.AreaOf(l.Tier)]++
+		tiers[l.Tier]++
 		for _, o := range lc {
 			if o.Pos == l.Pos {
 				same++
@@ -69,9 +69,9 @@ func TestLandmarksAreDeterministic(t *testing.T) {
 	if kinds[LandmarkAltar] == 0 || kinds[LandmarkVault] == 0 {
 		t.Fatalf("landmark kinds %v, want altars and vaults", kinds)
 	}
-	for i, n := range areas {
+	for i, n := range tiers {
 		if n == 0 {
-			t.Fatalf("area %d has no landmark: %v", i, areas)
+			t.Fatalf("tier %d has no landmark: %v", i, tiers)
 		}
 	}
 	if same > len(la)/4 {
@@ -190,7 +190,7 @@ func TestVaultOpensWhenItsGuardFalls(t *testing.T) {
 	}
 	k, _ := d.MonsterKindByID(d.Landmarks.Vault.Guard)
 	md := d.Monster(k)
-	want := md.HP * d.Tiers[l.Tier].HPScale * d.Events.Elite.HPScale * d.Landmarks.Vault.HPScale
+	want := md.HP * d.Chapters[0].Tiers[l.Tier].HPScale * d.Events.Elite.HPScale * d.Landmarks.Vault.HPScale
 	if !g.Elite || g.Kind != k || g.Owner != p.ID || !near(g.MaxHP, want, want*0.01) {
 		t.Fatalf("the guard %+v, want an elite %s with %.0f HP going for the player", g.MonsterState, md.ID, want)
 	}
@@ -241,14 +241,18 @@ func TestObjectivesWalkARun(t *testing.T) {
 	id := h.ID
 	hero := func() *player { return w.playerByID(id) }
 	done := 0
-	for guard := 0; done < len(d.Objectives) && guard < 200; guard++ {
+	for guard := 0; done < len(d.Chapters[0].Objectives) && guard < 200; guard++ {
 		o := w.Objective()
-		if o.Index != done || o.Count != len(d.Objectives) {
-			t.Fatalf("objective %d of %d shows, want %d of %d", o.Index, o.Count, done, len(d.Objectives))
+		if o.Index != done || o.Count != len(d.Chapters[0].Objectives) {
+			t.Fatalf("objective %d of %d shows, want %d of %d", o.Index, o.Count, done, len(d.Chapters[0].Objectives))
 		}
 		if o.Waiting {
 			if w.Seconds() >= o.At {
 				t.Fatalf("objective %d waits at %.1f s, past its time %.0f s", done, w.Seconds(), o.At)
+			}
+			// Wait for a reach at the origin, so it is walked to rather than completed where the last objective left the hero.
+			if o.Kind == ObjectiveReach {
+				hero().Pos = Vec{}
 			}
 			steps(w, int((o.At-w.Seconds())*float64(d.World.TickRate))+1)
 			continue
@@ -286,7 +290,7 @@ func TestObjectivesWalkARun(t *testing.T) {
 		done++
 	}
 	o := w.Objective()
-	if !o.Done() || o.Index != len(d.Objectives) {
+	if !o.Done() || o.Index != len(d.Chapters[0].Objectives) {
 		t.Fatalf("after every objective: %+v", o)
 	}
 	if o.HasTarget {
@@ -300,7 +304,7 @@ func TestObjectivesWalkARun(t *testing.T) {
 func TestObjectiveCountsOnlyTheHumansDeeds(t *testing.T) {
 	d := landmarkData(t)
 	d.Landmarks.Altar.WaveCount = 0
-	d.Objectives = []ObjectiveData{{At: 0, Kind: ObjectiveAltar, Reward: "o_reward"}}
+	d.Chapters[0].Objectives = []ObjectiveData{{At: 0, Kind: ObjectiveAltar, Reward: "o_reward"}}
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -328,13 +332,13 @@ func TestStarlightCutsTheFinalBoss(t *testing.T) {
 	p := addAt(t, w, Vec{}, false)
 	far := Vec{X: 4.5 * d.World.TierDistance}
 	for _, at := range []Vec{{X: 100}, far} {
-		if !w.spawnMonster(d.FinalBoss(), at, rankBoss, p.ID) {
+		if !w.spawnMonster(d.FinalBoss(0), at, rankBoss, p.ID) {
 			t.Fatal("monsters full")
 		}
 	}
-	near0, far4 := &w.monsters[0], &w.monsters[1]
-	if far4.Tier < 4 || far4.MaxHP != near0.MaxHP || far4.Damage != near0.Damage || far4.Speed != near0.Speed {
-		t.Fatalf("the final boss in tier %d has %v HP, %v damage and %v speed; in tier 0 %v, %v and %v", far4.Tier, far4.MaxHP, far4.Damage, far4.Speed, near0.MaxHP, near0.Damage, near0.Speed)
+	near0, farOut := &w.monsters[0], &w.monsters[1]
+	if farOut.Tier != d.Chapters[0].MaxTier() || farOut.MaxHP != near0.MaxHP || farOut.Damage != near0.Damage || farOut.Speed != near0.Speed {
+		t.Fatalf("the final boss in tier %d has %v HP, %v damage and %v speed; in tier 0 %v, %v and %v", farOut.Tier, farOut.MaxHP, farOut.Damage, farOut.Speed, near0.MaxHP, near0.Damage, near0.Speed)
 	}
 	hp := near0.HP
 	w.hitMonster(0, 10, p, WeaponStar, 0, false, p.Pos)

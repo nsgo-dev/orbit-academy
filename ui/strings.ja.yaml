@@ -58,6 +58,11 @@ strings:
   bot.vin: ヴィン
   bot.vivi: ヴィヴィ
   bot.yiyi: アイビー
+  chapter.boss: 最終ボス：{name}
+  chapter.cleared: クリア済み
+  chapter.locked: '{name}をクリアで解放'
+  chapter.number: チャプター {n}
+  chapter.title: チャプターを選ぶ
   confirm.body: この回はベスト記録に残りません
   confirm.cancel: 続ける
   confirm.quit: あきらめる
@@ -73,9 +78,10 @@ strings:
   hazard.sigil: 星の刻印
   hint.altar: 星光の祭壇：光の輪の中に立って灯し、3つから1つ選んで星光をゲット
   hint.boss: ボス出現：動き続けよう。倒すと宝箱がもらえる
+  hint.chapterUnlocked: 新チャプター解放：ここで選べます
   hint.clash: 同じレベルの武器どうしがぶつかると弾き合う
   hint.evolve: 最大レベルの武器は触媒で進化する
-  hint.final: 星光が多いほど、星蝕の巨像に大ダメージ
+  hint.final: 星光が多いほど、{name}に大ダメージ
   hint.linger: 同じ場所に留まると群れが怒り出す。動き続けよう
   hint.lowhp: 体力ピンチ：モンスターを避けて回復ポーションを探そう
   hint.move.keys: 武器が近くのモンスターを自動で攻撃
@@ -107,7 +113,7 @@ strings:
   hud.dash: ダッシュ
   hud.dashKey: スペース
   hud.evolved: '{weapon}に進化！'
-  hud.final: 星蝕の巨像まで {time}
+  hud.final: '{name}まで {time}'
   hud.hint: WASD / 矢印キーで移動
   hud.hp: 体力 {hp}/{max}
   hud.kills: 撃破 {kills}
@@ -139,11 +145,13 @@ strings:
   language.title: 言語
   monster.bigblob: 巨大シャドウスライム
   monster.blob: シャドウスライム
+  monster.blobking: スライムキング
   monster.colossus: 星蝕の巨像
   monster.jelly: ウイングインプ
   monster.phantom: ファントムロード
   monster.puff: ゴースト
   monster.shroom: ルーンゴーレム
+  monster.sporequeen: 胞子の女王
   name.body: 半角英数字・_・- で3〜20文字
   name.cancel: キャンセル
   name.cooldown: 名前を変更したばかりです。しばらくしてからお試しください
@@ -229,6 +237,7 @@ strings:
   result.online.sending: スコアを送信中…
   result.rank: 順位 {rank}位 / {of}
   result.retry: もう一度
+  result.saved: 学院を救った！
   result.score: スコア {score}
   result.slain: '{name}を倒した'
   result.stat.clearTime: クリアタイム
@@ -244,11 +253,12 @@ strings:
   result.tip.boss: ボスの一撃は重い。動き続けてダッシュでかわそう
   result.tip.cleared: 試練クリア！次は別のビルドで挑もう
   result.tip.early: 囲まれたらダッシュで抜け出し、宝箱で強くなろう
-  result.tip.final: 星光の祭壇を灯して星光を集めてから巨像に挑もう
+  result.tip.final: 星光の祭壇を灯して星光を集めてから最終ボスに挑もう
   result.tip.objective: 水色の矢印をたどろう。目標の報酬はいちばん豪華
   result.tip.rival: ミニマップの赤い点は格上の生徒。近づかないで
   result.tip.sigil: 赤い円は現れてすぐ弾ける。見えたらすぐ外へ
   result.title: 冒険終了
+  result.unlocked: チャプター解放：{name}
   settings.back: 戻る
   settings.haptics: 振動：{state}
   settings.language: 言語：{name}

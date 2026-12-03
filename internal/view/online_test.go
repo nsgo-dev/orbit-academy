@@ -4,6 +4,7 @@ package view
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -369,7 +370,7 @@ func TestStalePendingRunsAreDroppedNotRetried(t *testing.T) {
 	}
 }
 
-// TestOnlineStateMigratesFromVersion1 loads the online state version 1 of the game wrote, from the fifteen-minute runs: the name and the prompt carry over, the runs still waiting are dropped rather than sent to the ten-minute boards, and the next save writes version 2.
+// TestOnlineStateMigratesFromVersion1 loads the online state version 1 of the game wrote, from the fifteen-minute runs: the name and the prompt carry over, the runs still waiting are dropped rather than sent to the ten-minute boards, and the next save writes version 3.
 func TestOnlineStateMigratesFromVersion1(t *testing.T) {
 	ts := startTestServer(t)
 	v1 := `{"version":1,"data":{"prompted":true,"name":"comet","pending":[{"score":30000,"ticks":54000,"tier":5,"kills":900,"seed":"3","at":"2026-11-01T10:00:00Z"}]}}`
@@ -381,7 +382,7 @@ func TestOnlineStateMigratesFromVersion1(t *testing.T) {
 	finishShortRun(app, g)
 	waitOnline(t, app, g)
 	saved := keep(app)[onlineKey]
-	if !strings.Contains(saved, `"version":2`) || strings.Contains(saved, "30000") {
+	if !strings.Contains(saved, `"version":3`) || strings.Contains(saved, "30000") {
 		t.Fatalf("the next save wrote %s", saved)
 	}
 	page, err := ts.Leaderboard.Top(context.Background(), server.BoardAllTime, "", 0, 5)
@@ -554,5 +555,36 @@ func TestRenderOnlineLocales(t *testing.T) {
 				shoot(t, app, g, dev, loc+"/board")
 			})
 		}
+	}
+}
+
+// TestOnlineStateMigratesFromVersion2 migrates the online state version 2 of the game wrote, before the chapters: its runs still waiting count as the courtyard's, a run that already says its chapter keeps it, and the name carries over. Loaded by the game, such a state plays on and the next save writes version 3.
+func TestOnlineStateMigratesFromVersion2(t *testing.T) {
+	v2 := `{"prompted":true,"name":"comet","pending":[{"score":3000,"ticks":6000,"tier":1,"kills":90,"seed":"3","at":"2026-11-01T10:00:00Z"},{"score":10,"ticks":60,"tier":0,"kills":1,"seed":"4","at":"2026-11-01T10:00:00Z","chapter":"forest"}]}`
+	raw, err := migrateOnline2(json.RawMessage(v2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got onlineSave
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	if !got.Prompted || got.Name != "comet" || len(got.Pending) != 2 || got.Pending[0].Chapter != "courtyard" || got.Pending[0].Score != 3000 || got.Pending[1].Chapter != "forest" {
+		t.Fatalf("the migrated online state is %+v", got)
+	}
+	if raw, err := migrateOnline2(json.RawMessage(`{"prompted":true}`)); err != nil || string(raw) != `{"prompted":true}` {
+		t.Errorf("a state with no runs waiting migrated to %s, %v", raw, err)
+	}
+
+	ts := startTestServer(t)
+	app, g := startGameWith(t, phone, ts.url, nsgotest.Storage(map[string]string{onlineKey: `{"version":2,"data":{"prompted":true,"name":"comet"}}`}))
+	waitOnline(t, app, g)
+	if g.online.readOnly || !g.online.data.Prompted {
+		t.Fatalf("the loaded online state: %+v, read-only %v", g.online.data, g.online.readOnly)
+	}
+	finishShortRun(app, g)
+	waitOnline(t, app, g)
+	if saved := keep(app)[onlineKey]; !strings.Contains(saved, `"version":3`) {
+		t.Fatalf("the next save wrote %s", saved)
 	}
 }

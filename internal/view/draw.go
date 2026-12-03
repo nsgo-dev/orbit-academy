@@ -174,7 +174,6 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	// Flat decorations lie on the ground under everything.
 	for i := range v.ChunkCount() {
 		c := v.ChunkAt(i)
-		area := g.data.AreaOf(c.Tier)
 		hidden := g.hiddenLandmarks(&c)
 		for j, dec := range c.DecorationList() {
 			id := g.data.Chunks.Kinds[dec.Kind].ID
@@ -182,7 +181,7 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 			if !look.flat || hidden&(1<<j) != 0 || !contains(view, dec.Pos.X, dec.Pos.Y, 120) {
 				continue
 			}
-			img := g.art.decor[id][area]
+			img := g.art.decor[id][g.chapter()]
 			x, y := p.toView(dec.Pos.X, dec.Pos.Y)
 			w := float32(float64(look.height)*dec.Scale) * z * img.w / max(img.w, img.h)
 			d.SetAlpha(0.85)
@@ -216,7 +215,7 @@ func (g *orbitGame) drawWorld(d *core.Drawing, p projection, alpha float64) {
 	g.drawEffectGround(d, p, alpha)
 
 	// The final boss's aura glows on the ground under it.
-	final := g.data.FinalBoss()
+	final := g.finalBoss()
 	for i := range v.MonsterCount() {
 		if m := v.MonsterAt(i); m.Kind == final && contains(view, m.Pos.X, m.Pos.Y, 200) {
 			g.drawFinalAura(d, p, m, alpha)
@@ -446,10 +445,9 @@ func (g *orbitGame) drawSmears(d *core.Drawing, p projection, alpha float64) {
 // smearLen is how many of a trail's points, newest first, a slash smear covers.
 const smearLen = 5
 
-// drawGround tiles the ground textures over the view, each area where its tiers are, fading into the next across their border, and bakes the border tiles a margin beyond the view ahead of their coming into view.
+// drawGround tiles the chapter's ground texture over the view.
 func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
-	gr := g.art.ground
-	gr.begin(g.clock.Seconds())
+	src := g.art.ground.tile(g.chapter())
 	z := float32(p.zoom)
 	// Tiles overlap by a fraction of a point so no background shows between them.
 	size := groundTile*z + 0.75
@@ -458,23 +456,9 @@ func (g *orbitGame) drawGround(d *core.Drawing, p projection, view sim.Rect) {
 	for ty := y0; ty < y1; ty++ {
 		for tx := x0; tx < x1; tx++ {
 			vx, vy := p.toView(float64(tx*groundTile), float64(ty*groundTile))
-			base, blend, alpha := gr.tile(tx, ty)
-			d.DrawImageIn(base, vx, vy, size, size)
-			if blend.Pixels != nil {
-				d.SetAlpha(alpha)
-				d.DrawImageIn(blend, vx, vy, size, size)
-				d.SetAlpha(1)
-			}
+			d.DrawImageIn(src, vx, vy, size, size)
 		}
 	}
-	for ty := y0 - groundMargin; ty < y1+groundMargin; ty++ {
-		for tx := x0 - groundMargin; tx < x1+groundMargin; tx++ {
-			if tx < x0 || tx >= x1 || ty < y0 || ty >= y1 {
-				gr.ahead(tx, ty)
-			}
-		}
-	}
-	gr.evict()
 }
 
 // landmarkKinds are the decorations that read as landmarks (magic circles and ponds, rune stones and statues, lantern posts) rather than filler like flowers and trees.
@@ -531,7 +515,7 @@ func (g *orbitGame) hiddenLandmarks(c *sim.ChunkState) uint32 {
 // drawDecor draws one upright decoration standing on its position.
 func (g *orbitGame) drawDecor(d *core.Drawing, p projection, tier int, dec sim.Decoration) {
 	id := g.data.Chunks.Kinds[dec.Kind].ID
-	img := g.art.decor[id][g.data.AreaOf(tier)]
+	img := g.art.decor[id][g.chapter()]
 	h := float32(float64(decorKinds[id].height)*dec.Scale) * float32(p.zoom)
 	w := h * img.w / img.h
 	x, y := p.toView(dec.Pos.X, dec.Pos.Y)
@@ -703,21 +687,17 @@ func (g *orbitGame) drawGhost(d *core.Drawing, p projection, gh ghost) {
 	drawFlash(d, a, f, x, y, sx, sy, 0, float32(1-k)*0.8)
 }
 
-// glowLight is how a glow under a pickup or weapon is drawn on each area's ground, as the alpha it is laid over the ground with and the alpha it is added as light with. Added light turns into a white halo on the light courtyard and ruins, so there a glow is mostly coloured light laid over the ground; on the darker forest more of it is added and it shines.
-var glowLight = [len(areas)]struct{ over, add float32 }{
-	{0.32, 0.1},
-	{0.18, 0.4},
-	{0.28, 0.14},
+// glowLight is how a glow under a pickup or weapon is drawn on each chapter's ground, by chapter id, as the alpha it is laid over the ground with and the alpha it is added as light with. Added light turns into a white halo on the light courtyard and ruins, so there a glow is mostly coloured light laid over the ground; on the darker forest more of it is added and it shines.
+var glowLight = map[string]struct{ over, add float32 }{
+	"courtyard": {0.32, 0.1},
+	"forest":    {0.18, 0.4},
+	"ruins":     {0.28, 0.14},
 }
 
-// drawGlow draws a soft glow of colour c centred at (vx, vy) in the view, size points wide, at strength, mixed for the ground under world point (wx, wy) as glowLight says, across area borders as the ground blends.
-func (g *orbitGame) drawGlow(d *core.Drawing, c core.Color, wx, wy float64, vx, vy, size, strength float32) {
-	a, t := g.art.ground.mix(math.Hypot(wx, wy))
-	over, add := glowLight[a].over, glowLight[a].add
-	if a+1 < len(glowLight) {
-		over += (glowLight[a+1].over - over) * float32(t)
-		add += (glowLight[a+1].add - add) * float32(t)
-	}
+// drawGlow draws a soft glow of colour c centred at (vx, vy) in the view, size points wide, at strength, mixed for the chapter's ground as glowLight says.
+func (g *orbitGame) drawGlow(d *core.Drawing, c core.Color, vx, vy, size, strength float32) {
+	gl := glowLight[g.data.Chapter(g.chapter()).ID]
+	over, add := gl.over, gl.add
 	d.Save()
 	d.SetAlpha(over * strength)
 	drawTinted(d, g.art.mote, c, vx, vy, size, 0)
@@ -755,7 +735,7 @@ func (g *orbitGame) drawPickup(d *core.Drawing, p projection, pk sim.PickupState
 	gx, gy := p.toView(x, y+4)
 	fade := g.pickupFade(pk, g.run.view.Tick())
 	pulse := float32(0.8 + 0.2*math.Sin(clock*4+phase))
-	g.drawGlow(d, pickupGlow[pk.Kind], x, y, gx, gy, float32(pickupHeights[pk.Kind])*1.8*z*scale, pulse*fade)
+	g.drawGlow(d, pickupGlow[pk.Kind], gx, gy, float32(pickupHeights[pk.Kind])*1.8*z*scale, pulse*fade)
 	img := g.art.pickups[pk.Kind]
 	if pk.Kind == sim.PickupWeapon {
 		img = g.art.weapons[pk.Weapon]
@@ -818,9 +798,9 @@ func (g *orbitGame) drawItem(d *core.Drawing, p projection, it sim.ItemState, al
 	size := float32(it.Radius*look.size) * z
 	if it.Evolved {
 		// An evolved weapon's items glow gold under their own light.
-		g.drawGlow(d, colorGold, x, y, vx, vy, size*1.9, 0.8)
+		g.drawGlow(d, colorGold, vx, vy, size*1.9, 0.8)
 	}
-	g.drawGlow(d, weaponColors[it.Kind], x, y, vx, vy, size*1.3, 1)
+	g.drawGlow(d, weaponColors[it.Kind], vx, vy, size*1.3, 1)
 	w := size
 	if img.h > img.w {
 		w = size * img.w / img.h

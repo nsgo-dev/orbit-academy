@@ -14,7 +14,7 @@ import (
 func shortenRun(t *testing.T, g *orbitGame, seconds, hp float64) {
 	t.Helper()
 	g.data.Run.LengthSeconds = seconds
-	g.data.Monsters[g.data.FinalBoss()].HP = hp
+	g.data.Monsters[g.finalBoss()].HP = hp
 	if err := g.data.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func finalBossInView(t *testing.T, app *nsgotest.App, g *orbitGame) sim.MonsterS
 		app.Advance(stepTime)
 		view := g.cam.rect(g.viewSize())
 		for i := range g.run.view.MonsterCount() {
-			if m := g.run.view.MonsterAt(i); m.Kind == g.data.FinalBoss() && contains(view, m.Pos.X, m.Pos.Y, -60) {
+			if m := g.run.view.MonsterAt(i); m.Kind == g.finalBoss() && contains(view, m.Pos.X, m.Pos.Y, -60) {
 				return m
 			}
 		}
@@ -64,7 +64,7 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 		t.Fatalf("the run's progress halfway is %+v", n)
 	}
 	finalBossInView(t, app, g)
-	want := g.ui.t("banner.final", l10n.Param("name", g.ui.monsterName(g.data, g.data.FinalBoss())))
+	want := g.ui.t("banner.final", l10n.Param("name", g.ui.monsterName(g.data, g.finalBoss())))
 	if g.banner != want {
 		t.Errorf("the boss banner reads %q, want %q", g.banner, want)
 	}
@@ -104,7 +104,7 @@ func TestVictoryEndsTheRunCleared(t *testing.T) {
 
 	// A defeat afterwards says so, and does not take the clear's place as the best.
 	def := sim.DefaultData()
-	shortenRun(t, g, def.Run.LengthSeconds, def.Monsters[def.FinalBoss()].HP)
+	shortenRun(t, g, def.Run.LengthSeconds, def.Monsters[def.FinalBoss(0)].HP)
 	g.startRun()
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))

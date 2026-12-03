@@ -58,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Jefe final: {name}'
+  chapter.cleared: Superado
+  chapter.locked: Supera {name} para desbloquear
+  chapter.number: Capítulo {n}
+  chapter.title: Elige un capítulo
   confirm.body: Esta partida no contará para tu récord
   confirm.cancel: Seguir
   confirm.quit: Rendirse
@@ -73,9 +78,10 @@ strings:
   hazard.sigil: Sello estelar
   hint.altar: 'Altar Estelar: quédate en su anillo para encenderlo, elige 1 de 3 y gana Luz astral'
   hint.boss: ¡Apareció un jefe! Sigue moviéndote y derrótalo para ganar un cofre
+  hint.chapterUnlocked: 'Hay un capítulo nuevo: elígelo aquí'
   hint.clash: Las armas del mismo nivel rebotan al chocar
   hint.evolve: Un arma al máximo evoluciona con su catalizador
-  hint.final: Cuanta más Luz astral tengas, más daño harás al Coloso del Eclipse
+  hint.final: Cuanta más Luz astral tengas, más daño recibirá {name}
   hint.linger: Quedarte en un sitio enfurece al enjambre; sigue moviéndote
   hint.lowhp: 'Poca vida: esquiva a los monstruos y busca una Poción Curativa'
   hint.move.keys: Tus armas atacan solas a los monstruos cercanos
@@ -107,7 +113,7 @@ strings:
   hud.dash: Impulso
   hud.dashKey: Espacio
   hud.evolved: ¡Evolucionó a {weapon}!
-  hud.final: El Coloso del Eclipse llega en {time}
+  hud.final: '{name} llega en {time}'
   hud.hint: WASD / flechas para moverte
   hud.hp: Vida {hp}/{max}
   hud.kills: Bajas {kills}
@@ -139,11 +145,13 @@ strings:
   language.title: Idioma
   monster.bigblob: Limo Sombrío Gigante
   monster.blob: Limo Sombrío
+  monster.blobking: Rey Limo
   monster.colossus: Coloso del Eclipse
   monster.jelly: Diablillo Alado
   monster.phantom: Señor Espectral
   monster.puff: Fantasma
   monster.shroom: Gólem Rúnico
+  monster.sporequeen: Matriarca de Esporas
   name.body: '3–20 caracteres: A–Z, 0–9, _ o -'
   name.cancel: Cancelar
   name.cooldown: Nombre cambiado hace poco. Prueba más tarde.
@@ -229,6 +237,7 @@ strings:
   result.online.sending: Enviando puntuación…
   result.rank: Puesto {rank} / {of}
   result.retry: Jugar de nuevo
+  result.saved: ¡Academia salvada!
   result.score: Puntos {score}
   result.slain: Derrotaste a {name}
   result.stat.clearTime: Tiempo final
@@ -244,11 +253,12 @@ strings:
   result.tip.boss: 'Los jefes pegan fuerte: muévete y esquiva'
   result.tip.cleared: ¡Superado! Prueba otra combinación la próxima vez
   result.tip.early: Escapa con el impulso y mejora con los cofres
-  result.tip.final: Enciende altares por Luz astral antes del Coloso
+  result.tip.final: Enciende altares por Luz astral antes del jefe final
   result.tip.objective: 'Sigue la flecha cian: los objetivos dan el mejor botín'
   result.tip.rival: 'Los puntos rojos del minimapa son más fuertes: aléjate'
   result.tip.sigil: 'Los círculos rojos estallan al poco de aparecer: sal enseguida'
   result.title: Fin de la partida
+  result.unlocked: 'Capítulo desbloqueado: {name}'
   settings.back: Volver
   settings.haptics: 'Vibración: {state}'
   settings.language: 'Idioma: {name}'

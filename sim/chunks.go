@@ -8,7 +8,7 @@ func (w *World) ChunkAt(pos Vec) ChunkKey {
 	return ChunkKey{X: int32(math.Floor(pos.X / s)), Y: int32(math.Floor(pos.Y / s))}
 }
 
-// chunkSeed mixes the world seed with a chunk coordinate.
+// chunkSeed mixes the world seed with a chunk coordinate. The world passes its seed salted with its chapter (chapterSalt), so each chapter lays its chunks out its own way.
 func chunkSeed(seed uint64, k ChunkKey) uint64 {
 	h := seed ^ 0x9e3779b97f4a7c15
 	h ^= uint64(uint32(k.X)) * 0xbf58476d1ce4e5b9
@@ -84,14 +84,14 @@ func (w *World) ensureChunk(k ChunkKey) {
 	center := origin.Add(Vec{s / 2, s / 2})
 	tier := w.TierAt(center)
 	r := w.chunkRand
-	r.SetSeed(chunkSeed(w.seed, k))
+	r.SetSeed(chunkSeed(w.seed^chapterSalt(w.chapter), k))
 	w.chunks = append(w.chunks, chunk{ChunkState: ChunkState{Key: k, Tier: tier}})
 	c := &w.chunks[len(w.chunks)-1]
 	w.chunkIndex[k] = int32(len(w.chunks) - 1)
 	n := r.IntRange(cd.Decorations.Min, cd.Decorations.Max)
 	inner := s - 2*cd.Margin
 	for i := 0; i < n; i++ {
-		kind := r.WeightedIndex(w.data.c.decorWeights)
+		kind := r.WeightedIndex(w.cc.decorWeights)
 		x, y := r.InRect(origin.X+cd.Margin, origin.Y+cd.Margin, inner, inner)
 		kd := &cd.Kinds[kind]
 		c.Decorations[i] = Decoration{Kind: kind, Pos: Vec{x, y}, Scale: r.Range(kd.ScaleMin, kd.ScaleMax), Flip: r.Bool()}
@@ -99,7 +99,7 @@ func (w *World) ensureChunk(k ChunkKey) {
 	c.NumDecorations = n
 	w.loadLandmark(k)
 	w.chunkRoller.ResetPity()
-	w.dropBuf, _ = w.chunkRoller.AppendRoll(w.dropBuf[:0], w.data.Tiers[tier].ChunkLoot)
+	w.dropBuf, _ = w.chunkRoller.AppendRoll(w.dropBuf[:0], w.ch.Tiers[tier].ChunkLoot)
 	taken := w.taken[k]
 	idx := 0
 	pinner := s - 2*w.data.Chunks.PickupMargin

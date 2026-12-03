@@ -58,6 +58,11 @@ strings:
   bot.vin: Vin
   bot.vivi: Vivi
   bot.yiyi: Ivy
+  chapter.boss: 'Boss final : {name}'
+  chapter.cleared: Terminé
+  chapter.locked: Termine {name} pour débloquer
+  chapter.number: Chapitre {n}
+  chapter.title: Choisis un chapitre
   confirm.body: Cette partie ne compte pas pour ton record
   confirm.cancel: Continuer
   confirm.quit: Abandonner
@@ -73,9 +78,10 @@ strings:
   hazard.sigil: Sceau stellaire
   hint.altar: 'Autel stellaire : reste dans son cercle pour l''allumer, choisis 1 sur 3 et gagne des étoiles'
   hint.boss: Un boss est apparu ! Bouge sans arrêt et bats-le pour obtenir un coffre
+  hint.chapterUnlocked: 'Un nouveau chapitre est ouvert : choisis-le ici'
   hint.clash: Les armes de même niveau rebondissent quand elles se heurtent
   hint.evolve: Une arme au max évolue avec son catalyseur
-  hint.final: Plus tu as d'étoiles, plus tu frappes fort le Colosse de l'Éclipse
+  hint.final: Plus tu as d'étoiles, plus tu infliges de dégâts à {name}
   hint.linger: Rester sur place enrage la nuée ; continue de bouger
   hint.lowhp: 'Vie faible : esquive les monstres et trouve une Potion de soin'
   hint.move.keys: Tes armes attaquent seules les monstres proches
@@ -107,7 +113,7 @@ strings:
   hud.dash: Ruée
   hud.dashKey: Espace
   hud.evolved: 'Évolution : {weapon} !'
-  hud.final: Le Colosse de l'Éclipse arrive dans {time}
+  hud.final: '{name} arrive dans {time}'
   hud.hint: ZQSD / flèches pour bouger
   hud.hp: Vie {hp}/{max}
   hud.kills: Vaincus {kills}
@@ -139,11 +145,13 @@ strings:
   language.title: Langue
   monster.bigblob: Slime d'ombre géant
   monster.blob: Slime d'ombre
+  monster.blobking: Roi Slime
   monster.colossus: Colosse de l'Éclipse
   monster.jelly: Diablotin ailé
   monster.phantom: Seigneur spectral
   monster.puff: Fantôme
   monster.shroom: Golem runique
+  monster.sporequeen: Matriarche des Spores
   name.body: '3 à 20 caractères : A–Z, 0–9, _ ou -'
   name.cancel: Annuler
   name.cooldown: Nom changé récemment. Réessaie plus tard.
@@ -229,6 +237,7 @@ strings:
   result.online.sending: Envoi du score…
   result.rank: Rang {rank} / {of}
   result.retry: Rejouer
+  result.saved: Académie sauvée !
   result.score: Score {score}
   result.slain: Tu as vaincu {name}
   result.stat.clearTime: Temps final
@@ -244,11 +253,12 @@ strings:
   result.tip.boss: 'Les boss frappent fort : bouge et esquive avec la ruée'
   result.tip.cleared: Réussi ! Essaie une autre combinaison ensuite
   result.tip.early: Fuis la foule avec la ruée et prends des améliorations
-  result.tip.final: Allume des autels pour des étoiles avant le Colosse
+  result.tip.final: Allume des autels pour des étoiles avant le boss final
   result.tip.objective: 'Suis la flèche cyan : les objectifs rapportent gros'
   result.tip.rival: 'Points rouges sur la minicarte : plus forts que toi'
   result.tip.sigil: 'Les cercles rouges éclatent peu après leur apparition : sors-en vite'
   result.title: Partie terminée
+  result.unlocked: 'Chapitre débloqué : {name}'
   settings.back: Retour
   settings.haptics: 'Vibrations : {state}'
   settings.language: 'Langue : {name}'

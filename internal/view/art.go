@@ -80,9 +80,6 @@ var staticSizes = map[string][2]float32{
 	"ui/title.jpg":                         {1920, 1080},
 }
 
-// areas name the map areas, by the index sim.Data.AreaOf gives a danger tier, in their files and strings: the academy courtyard, the enchanted forest and the crystal ruins.
-var areas = [sim.NumAreas]string{"courtyard", "forest", "ruins"}
-
 // decorKinds are the decoration ids of sim/data.yaml's chunk kinds that have art, each with its height in world units at scale 1 and whether it lies flat on the ground.
 var decorKinds = map[string]struct {
 	height float32
@@ -138,18 +135,20 @@ const (
 
 // artFacing is which way each atlas's frames face, by character skin or monster id, as the frames show them: every student walks in a three-quarter turn to the screen's right (hair, scarves and cloaks trail to the left, the feet step right), the winged imp turns its head and eyes to the right, and the slimes, the golem and the wraith face the camera. loadArt refuses an atlas missing here.
 var artFacing = map[string]facing{
-	"hero":     faceRight,
-	"frog":     faceRight,
-	"bear":     faceRight,
-	"cat":      faceRight,
-	"bunny":    faceRight,
-	"blob":     faceFront,
-	"jelly":    faceRight,
-	"shroom":   faceFront,
-	"puff":     faceFront,
-	"bigblob":  faceFront,
-	"phantom":  faceFront,
-	"colossus": faceFront,
+	"hero":       faceRight,
+	"frog":       faceRight,
+	"bear":       faceRight,
+	"cat":        faceRight,
+	"bunny":      faceRight,
+	"blob":       faceFront,
+	"jelly":      faceRight,
+	"shroom":     faceFront,
+	"puff":       faceFront,
+	"bigblob":    faceFront,
+	"phantom":    faceFront,
+	"colossus":   faceFront,
+	"blobking":   faceFront,
+	"sporequeen": faceFront,
 }
 
 // mirrored reports whether the atlas is drawn mirrored for a body that faces right, or left when right is false, so the art faces where the body goes.
@@ -175,7 +174,8 @@ type art struct {
 	spark imageRef
 	mote  imageRef
 	ring  imageRef
-	decor map[string][3]imageRef
+	// decor are the decorations' images by chunk kind id, one for each chapter, by chapter index, in the chapter's decor style.
+	decor map[string][]imageRef
 	// altar, vault and vaultOpen are the landmarks: the star altar, and the sealed vault closed and opened.
 	altar, vault, vaultOpen imageRef
 	ground                  *ground
@@ -215,12 +215,17 @@ var monsterHeights = map[string]float32{
 	"bigblob":  170,
 	"phantom":  150,
 	"colossus": 206,
+	// The slime king is the giant slime at 1.6 times its size, the spore matriarch the rune golem at the colossus's.
+	"blobking":   272,
+	"sporequeen": 198,
 }
 
-// monsterAtlases names the atlas of a monster drawn with another monster's art, by monster id; the others use their own (sprites/monsters/<id>). The final boss, the eclipse colossus, is the rune golem grown to boss size, turned violet by its monsterTints entry and wrapped in an aura drawn in code (drawFinalAura), so it reads as a different, final threat without art of its own. The mid-run phantom lord is the wraith grown to boss size and turned violet the same way.
+// monsterAtlases names the atlas of a monster drawn with another monster's art, by monster id; the others use their own (sprites/monsters/<id>). The final bosses are other monsters grown to boss size, recoloured by their monsterTints entries and wrapped in an aura drawn in code (drawFinalAura), so each reads as a different, final threat without art of its own: the ruins' eclipse colossus is the rune golem in violet, the courtyard's slime king the giant slime in gold and the forest's spore matriarch the rune golem in moss green. The mid-run phantom lord is the wraith grown to boss size and turned violet the same way.
 var monsterAtlases = map[string]string{
-	"phantom":  "puff",
-	"colossus": "shroom",
+	"phantom":    "puff",
+	"colossus":   "shroom",
+	"blobking":   "bigblob",
+	"sporequeen": "shroom",
 }
 
 // monsterTint recolours a monster's art in the view: its colours are multiplied by mul, then the art multiplied by light is added over them. A multiply alone can only darken, and it turns the golem's grey-brown stone and the wraith's ash grey a dark charcoal; the added light lifts them into the bosses' clear violet while the dark outlines stay dark.
@@ -232,6 +237,9 @@ type monsterTint struct {
 var monsterTints = map[string]monsterTint{
 	"phantom":  {mul: core.RGB(0x9a78ff), light: core.RGB(0x5a2aa8)},
 	"colossus": {mul: core.RGB(0x8a70ff), light: core.RGB(0x6a30b0)},
+	// The courtyard's slime king in gold and the forest's spore matriarch in moss green, each its chapter's final boss.
+	"blobking":   {mul: core.RGB(0xffd65a), light: core.RGB(0x7a5200)},
+	"sporequeen": {mul: core.RGB(0x86d860), light: core.RGB(0x24561a)},
 }
 
 // loadImage returns the image at path under resources/ with its size from staticSizes.
@@ -283,7 +291,7 @@ func loadAnimated(files fs.FS, path string) (*sprite.Atlas, core.ImageSource, er
 
 // loadArt loads every atlas and names every image the game draws, checking that each monster and decoration the data defines has art.
 func loadArt(files fs.FS, d *sim.Data) (*art, error) {
-	a := &art{chars: map[string]*animated{}, monsters: map[string]*animated{}, decor: map[string][3]imageRef{}}
+	a := &art{chars: map[string]*animated{}, monsters: map[string]*animated{}, decor: map[string][]imageRef{}}
 	skins := append([]string{"hero"}, d.Bots.Skins...)
 	for _, skin := range skins {
 		file := "sprites/chars/" + skin
@@ -361,9 +369,9 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 		if _, ok := decorKinds[k.ID]; !ok {
 			return nil, fmt.Errorf("decoration %s has no art", k.ID)
 		}
-		var set [3]imageRef
-		for i, area := range areas {
-			set[i] = loadImage("sprites/decor/" + k.ID + "_" + area + ".png")
+		var set []imageRef
+		for _, ch := range d.Chapters {
+			set = append(set, loadImage("sprites/decor/"+k.ID+"_"+ch.Decor+".png"))
 		}
 		a.decor[k.ID] = set
 	}

@@ -21,7 +21,7 @@ var upright = device{"phone_portrait", phone.h, phone.w, core.IdiomPhone, core.E
 // toTheResult starts a run on app and lets a rival fell the hero, leaving the result just shown.
 func toTheResult(t *testing.T, app *nsgotest.App, g *orbitGame) {
 	t.Helper()
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(2 * time.Second)
 	playToTheEnd(t, app, g, overwhelm(g))
 }

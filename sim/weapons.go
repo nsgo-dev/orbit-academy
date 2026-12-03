@@ -412,10 +412,11 @@ func (w *World) nearestEnemy(pi int, at Vec, radius float64, ev *Event) (Ref, in
 // hitMonster damages a monster, knocks it away from from and handles its defeat.
 func (w *World) hitMonster(mi int, dmg float64, src *player, kind WeaponKind, knockback float64, heavy bool, from Vec) {
 	m := &w.monsters[mi]
-	if m.Kind == w.data.c.finalKind {
+	if m.Kind == w.cc.finalKind {
 		// The starlight of the altars a student lit cuts through the eclipse colossus.
 		dmg = float64(dmg * w.data.StarlightScale(src.Starlight))
 	}
+	before := m.HP
 	m.HP -= dmg
 	m.HitFlashTicks = w.t.hitFlash
 	n := m.Pos.Sub(from).Normalize()
@@ -426,7 +427,9 @@ func (w *World) hitMonster(mi int, dmg float64, src *player, kind WeaponKind, kn
 	w.emit(Event{Kind: EventHit, Source: src.ID, Target: MonsterRef(m.ID), Pos: m.Pos, Amount: dmg, Weapon: kind, Level: src.Level(kind), Heavy: heavy, Monster: m.Kind})
 	if m.HP <= 0 {
 		w.killMonster(mi, src)
+		return
 	}
+	w.splitAt(mi, before)
 }
 
 // hitPlayer damages player pj and knocks it away from from. src is the attacking player, or nil when the monster attacker hit it.

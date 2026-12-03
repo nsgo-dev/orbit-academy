@@ -39,7 +39,7 @@ func TestDashFromKeysMouseAndScreenReader(t *testing.T) {
 	// Reduced motion has no hit-stop, which would hold the world still and stretch the cooldown in app time.
 	on := true
 	g.prof.ReduceMotion = &on
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(time.Second)
 	if g.screen != screenPlay {
 		t.Fatal("Enter did not start a run")

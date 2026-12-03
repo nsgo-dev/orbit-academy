@@ -23,7 +23,7 @@ func TestRenderFightFrames(t *testing.T) {
 	dev := desktopDev
 	imgs, _ := loadResourceImages(t)
 	app, g := startGame(t, dev)
-	app.Key("enter")
+	playFromTitle(app)
 	app.Advance(stepTime)
 	spec := sim.HumanSpec(g.ui.t("you"))
 	spec.Weapons = []sim.WeaponState{{Kind: sim.WeaponStar, Level: 3}, {Kind: sim.WeaponBubble, Level: 3}, {Kind: sim.WeaponYoyo, Level: 2}}
