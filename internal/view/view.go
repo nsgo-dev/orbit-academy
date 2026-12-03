@@ -299,6 +299,9 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		start := len(d.Nodes)
 		g.ui.screenNodes(d, m)
 		g.onlineNodes(d, start)
+		if m == g.ui.chapters {
+			g.chapterNodes(d, start)
+		}
 		switch m {
 		case g.ui.name:
 			g.drawNameField(d)

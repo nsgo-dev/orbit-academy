@@ -4,7 +4,7 @@ ground: ground/courtyard.jpg
 decor: courtyard
 decorations: {flowers: 5, mushroom: 2, puddle: 1.5, rock: 2, tree: 1.2}
 finalBoss: blobking
-scoreMultipliers: [1, 1.5, 2]
+scoreMultipliers: [1, 1.25, 2]
 climax: {hpScale: 3, damageScale: 2}
 timeline:
   - {at: 60, kind: armory, count: 2}

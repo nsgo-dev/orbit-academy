@@ -317,7 +317,7 @@ const (
 	playStill
 	// playFollow is the fighter following the objectives' arrow.
 	playFollow
-	// playHome is the fighter kept to the first area, the academy courtyard: past homeRadius from the origin it walks back.
+	// playHome is the fighter kept home, to the chapter's first tier: past homeRadius from the origin it walks back.
 	playHome
 	// playStop is the fighter until settleSeconds, the moment the build has formed, then standing still where it is, without stepping out of the sigils.
 	playStop
@@ -331,8 +331,8 @@ const (
 	shuffleRadius = 150
 )
 
-// homeRadius is how far from the origin the fighter of playHome roams: well inside the courtyard's tiers.
-const homeRadius = 2400
+// homeRadius is how far from the origin the fighter of playHome roams: well inside the first tier, which ends at world.tierDistance (1500).
+const homeRadius = 1200
 
 // balanceRunData is balanceRun on data d in chapter ch with the human playing as how says, while the bots play as the fighter.
 func balanceRunData(t *testing.T, d *Data, ch int, seed uint64, seconds int, how play) balanceStats {
@@ -687,7 +687,7 @@ func hurtRate(runs []balanceStats, from, to int) float64 {
 	return sum / float64(max(n, 1))
 }
 
-// TestBalanceRunGoal plays whole runs with the human's real health and checks the run's goal for the fighter, which goes wherever the fight takes it: most runs reach the final boss at the run's end but not all, and the weapons keep growing through the build-up. How it fares against the final boss is logged; the boss is tuned against a run that follows the objectives (TestBalanceObjectives).
+// TestBalanceRunGoal plays whole runs with the human's real health and checks the run's goal for the fighter, which goes wherever the fight takes it: most runs reach the final boss at the run's end but not all, and the weapons keep growing through the build-up. How it fares against the final boss is logged; the boss is tuned against a run that follows the objectives (TestBalanceChapters).
 func TestBalanceRunGoal(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
@@ -810,30 +810,42 @@ func evolvedBy(runs []balanceStats, n int, at float64) int {
 	return k
 }
 
-// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health: not in the build-up (no run before 4:00, by the offers' rule), but in most runs that live to 6:30 by then, and a second in half the runs that live to 8:30 by then, so the second half of a run keeps changing the build. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
+// TestBalanceEvolutionsArrive checks when the moving fighter's weapons evolve (DESIGN.md, Evolutions), on its whole runs with its real health in every chapter: not in the build-up (no run before 4:00, by the offers' rule), but in most runs that live to 6:30 by then, and a second in half the runs that live to 8:30 by then, so the second half of a run keeps changing the build. The offers that bring the evolutions are the same in every chapter, so those bands count the runs of all three: on one chapter's 41 or so runs alive at 6:30 a run more or less moves the count by a run's chaos alone (the courtyard's went from 29 to 28 of 41 on arm64 when its monsters changed, against 27 wanted), where three chapters' runs keep the band well clear of its edge. Each chapter on its own must still evolve in at least half its runs by 6:30 and twice in a third by 8:30. The times are tuned with the offers' weights for the catalysts, not by lowering what an evolution needs.
 func TestBalanceEvolutionsArrive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
-	const seeds = fightSeeds
-	runs := fightRuns(t, 0)
-	early, first, second := evolvedBy(runs, 1, 4*60), evolvedBy(runs, 1, 6.5*60), evolvedBy(runs, 2, 8.5*60)
-	var firsts []float64
-	alive := [2]int{}
-	for _, st := range runs {
-		if len(st.evolveAt) > 0 {
-			firsts = append(firsts, st.evolveAt[0])
-		}
-		for i, at := range [...]float64{6.5 * 60, 8.5 * 60} {
-			if st.seconds >= at {
-				alive[i]++
+	var first, second int
+	var alive [2]int
+	for ch, id := range DefaultData().ChapterIDs {
+		runs := fightRuns(t, ch)
+		early, f, s := evolvedBy(runs, 1, 4*60), evolvedBy(runs, 1, 6.5*60), evolvedBy(runs, 2, 8.5*60)
+		var firsts []float64
+		var live [2]int
+		for _, st := range runs {
+			if len(st.evolveAt) > 0 {
+				firsts = append(firsts, st.evolveAt[0])
+			}
+			for i, at := range [...]float64{6.5 * 60, 8.5 * 60} {
+				if st.seconds >= at {
+					live[i]++
+				}
 			}
 		}
+		t.Logf("%s: of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", id, len(runs), early, f, live[0], s, live[1], len(firsts), median(firsts))
+		// No run evolves before 4:00 by rule, not by tuning: the evolve card waits for pickups.offers.evolveSeconds (TestOffersSurfaceEvolutions), so early is only logged.
+		// A run that ended before 6:30 or 8:30 has no chance to evolve by then, so the bands count the runs that live to them.
+		if f*2 < live[0] {
+			t.Errorf("%s: only %d of the %d runs that live to 6:30 evolve by then, want at least half", id, f, live[0])
+		}
+		if s*3 < live[1] {
+			t.Errorf("%s: only %d of the %d runs that live to 8:30 evolve twice by then, want at least a third", id, s, live[1])
+		}
+		first, second = first+f, second+s
+		alive[0], alive[1] = alive[0]+live[0], alive[1]+live[1]
 	}
-	t.Logf("of %d runs, %d evolve before 4:00, %d by 6:30 (%d live to it) and %d twice by 8:30 (%d live to it); %d evolve at all, the first at %.0f s at the median", seeds, early, first, alive[0], second, alive[1], len(firsts), median(firsts))
-	// With the evolutions (data version 3), the linger and the climax growing with them, arm64: 0 early, 29 of the 41 alive by 6:30 (27 wanted), 27 of 38 twice by 8:30 (19 wanted); amd64: 0, 28 of 41 (27) and 23 of 41 (20). In the courtyard, arm64: 0, 28 of 41 and 24 of 41; amd64: 0, 34 of 41 and 27 of 39.
-	// No run evolves before 4:00 by rule, not by tuning: the evolve card waits for pickups.offers.evolveSeconds (TestOffersSurfaceEvolutions), so early is only logged.
-	// A run that ended before 6:30 or 8:30 has no chance to evolve by then, so those bands count the runs that live to them.
+	t.Logf("in every chapter, %d of the %d runs that live to 6:30 evolve by then (%d wanted) and %d of the %d that live to 8:30 twice by then (%d wanted)", first, alive[0], alive[0]*16/24, second, alive[1], alive[1]*12/24)
+	// Courtyard, forest and ruins by 6:30 and twice by 8:30, arm64: 28 of 41 and 24 of 41, 41 of 45 and 39 of 43, 32 of 41 and 30 of 41, together 101 of 127 (84 wanted) and 93 of 125 (62); amd64: 34 of 41 and 27 of 39, 38 of 45 and 35 of 45, 37 of 43 and 39 of 42, together 109 of 129 (86) and 101 of 126 (63).
 	if first < alive[0]*16/24 {
 		t.Errorf("only %d of the %d runs that live to 6:30 evolve by then, want at least %d", first, alive[0], alive[0]*16/24)
 	}
@@ -851,29 +863,34 @@ type chapterBand struct{ met, minWon, maxWon int }
 // chapterBands are the chapters' bands, easiest first: the courtyard is cleared most often and the ruins least, and every chapter leaves room both to win and to lose.
 var chapterBands = []chapterBand{{18, 8, 18}, {14, 5, 15}, {10, 3, 12}}
 
-// TestBalanceChapters plays whole runs of every chapter with a fighter that follows the objectives' arrow and checks each chapter's difficulty: how many runs live to meet the final boss and how many beat it fall in the chapter's band (chapterBands), the courtyard is cleared at least as often as the ruins, and in the ruins the fighter that stays near where it starts beats the final boss less often than the follower, so the objectives still lead a run outward.
+// TestBalanceChapters plays whole runs of every chapter with a fighter that follows the objectives' arrow and checks each chapter's difficulty: how many runs live to meet the final boss and how many beat it fall in the chapter's band (chapterBands), and the courtyard is cleared at least as often as the ruins. In every chapter it also plays the fighter that stays home, in the chapter's first tier, and checks that the objectives lead a run outward: staying home beats the final boss in fewer runs than following them, and in fewer than half, and scores at most three quarters of what following them does on the leaderboard, whose boards every chapter shares.
 func TestBalanceChapters(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
 	d := DefaultData()
 	length := d.Run.LengthSeconds
+	score := func(ch int, st balanceStats) float64 {
+		return float64(d.RunScore(ch, int64(min(st.seconds, length)*float64(d.World.TickRate)), st.runFurthest))
+	}
 	won := make([]int, len(d.Chapters))
+	followScore := make([]float64, len(d.Chapters))
 	for ch, id := range d.ChapterIDs {
 		runs := balanceRuns(t, ch, chapterSeeds, int(length)+120, playFollow, DefaultData)
 		met := 0
 		for i, st := range runs {
-			t.Logf("%s seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives, %d altars (starlight %d), %d vaults, power at minutes %v %v, evolved at %.0f s, %d kills, linger %.2f, hurt a minute %.0f", id, i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.evolveAt, st.kills, st.linger, st.hurt)
+			t.Logf("%s seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives, %d altars (starlight %d), %d vaults, power at minutes %v %v, evolved at %.0f s, %d kills, linger %.2f, hurt a minute %.0f, score %.0f", id, i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.evolveAt, st.kills, st.linger, st.hurt, score(ch, st))
 			if st.seconds >= length {
 				met++
 			}
 			if st.won {
 				won[ch]++
 			}
+			followScore[ch] += score(ch, st) / chapterSeeds
 		}
-		// Courtyard, forest and ruins, met and beat: arm64 22 and 12, 21 and 9, 15 and 6; amd64 21 and 13, 19 and 12, 20 and 7.
+		// Courtyard, forest and ruins, met and beat: arm64 22 and 12, 19 and 9, 18 and 6; amd64 21 and 13, 19 and 7, 15 and 7.
 		b := chapterBands[ch]
-		t.Logf("%s: %d of %d runs following the objectives meet the final boss (want %d or more), %d beat it (want %d to %d)", id, met, chapterSeeds, b.met, won[ch], b.minWon, b.maxWon)
+		t.Logf("%s: %d of %d runs following the objectives meet the final boss (want %d or more), %d beat it (want %d to %d), mean score %.0f", id, met, chapterSeeds, b.met, won[ch], b.minWon, b.maxWon, followScore[ch])
 		if met < b.met {
 			t.Errorf("%s: only %d of %d runs following the objectives meet the final boss, want at least %d", id, met, chapterSeeds, b.met)
 		}
@@ -884,19 +901,27 @@ func TestBalanceChapters(t *testing.T) {
 	if last := len(won) - 1; won[0] < won[last] {
 		t.Errorf("the courtyard is cleared in %d runs, the ruins in %d; want the courtyard at least as often", won[0], won[last])
 	}
-	ruins := len(d.Chapters) - 1
-	home := balanceRuns(t, ruins, chapterSeeds, int(length)+120, playHome, DefaultData)
-	homeWon := 0
-	for i, st := range home {
-		t.Logf("ruins, staying home, seed %d: lasted %.0f s, won %v, furthest tier %d, %d objectives, power at minutes %v %v", i+1, st.seconds, st.won, st.furthest, st.objectives, powerMinutes, st.powerAt)
-		if st.won {
-			homeWon++
+	for ch, id := range d.ChapterIDs {
+		home := balanceRuns(t, ch, chapterSeeds, int(length)+120, playHome, DefaultData)
+		homeWon, met, homeScore := 0, 0, 0.0
+		for i, st := range home {
+			t.Logf("%s, staying home, seed %d: lasted %.0f s, won %v, furthest tier %d, %d objectives, power at minutes %v %v, score %.0f", id, i+1, st.seconds, st.won, st.runFurthest, st.objectives, powerMinutes, st.powerAt, score(ch, st))
+			if st.seconds >= length {
+				met++
+			}
+			if st.won {
+				homeWon++
+			}
+			homeScore += score(ch, st) / chapterSeeds
 		}
-	}
-	t.Logf("ruins: staying near the start beats the final boss in %d of %d runs, following the objectives in %d", homeWon, chapterSeeds, won[ruins])
-	// arm64: 0 against 6; amd64: 1 against 7.
-	if homeWon >= won[ruins] {
-		t.Errorf("in the ruins staying near the start beats the final boss in %d runs, following the objectives in %d; want fewer", homeWon, won[ruins])
+		t.Logf("%s: staying home meets the final boss in %d of %d runs and beats it in %d, following the objectives in %d; mean score %.0f staying home, %.0f following (%.2f)", id, met, chapterSeeds, homeWon, won[ch], homeScore, followScore[ch], homeScore/followScore[ch])
+		// Courtyard, forest and ruins, staying home beats it and scores against following the objectives: arm64 7 and 0.60, 1 and 0.63, 2 and 0.50; amd64 5 and 0.63, 1 and 0.64, 0 and 0.53.
+		if homeWon >= won[ch] || homeWon*2 >= chapterSeeds {
+			t.Errorf("%s: staying home beats the final boss in %d runs, following the objectives in %d; want fewer, and fewer than half", id, homeWon, won[ch])
+		}
+		if homeScore > 0.75*followScore[ch] {
+			t.Errorf("%s: staying home scores %.0f on average, following the objectives %.0f; want at most 75%%", id, homeScore, followScore[ch])
+		}
 	}
 }
 
@@ -945,6 +970,7 @@ func testStandingStillLoses(t *testing.T, ch int) {
 	if m := median(deaths); m > 7.5*60 {
 		t.Errorf("runs standing still from minute 5 fall at %.0f s at the median, want by 7:30", m)
 	}
+	// The moving fighter lives to minute 9 in the courtyard, the forest and the ruins, arm64: 40, 37 and 39 of 48; amd64: 39, 40 and 38.
 	if lived < seeds*11/16 {
 		t.Errorf("only %d of %d moving runs live to minute 9, want at least %d", lived, seeds, seeds*11/16)
 	}
@@ -1190,12 +1216,30 @@ func TestBalanceMaxedBuildMustRoam(t *testing.T) {
 	}
 }
 
-// TestBalanceLastMinutesStayTense plays the moving fighter through whole runs and checks that the climax, the last two minutes, is the hardest stretch: more damage a minute than in minutes 5 to 7, most runs brought low, some but not most falling, and a crowd on screen.
+// TestBalanceLastMinutesStayTense plays the moving fighter through whole runs and checks that the climax, the last two minutes, is the hardest stretch: more damage a minute than in minutes 5 to 7, most runs brought low, some but not most falling, and a crowd on screen. The last chapter's climax is the hardest of all: more runs fall in the ruins' than in the courtyard's.
 func TestBalanceLastMinutesStayTense(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
 	}
 	eachChapter(t, testLastMinutesStayTense)
+	last := len(DefaultData().Chapters) - 1
+	first, final := climaxFalls(t, 0), climaxFalls(t, last)
+	t.Logf("%d of %d runs fall in the courtyard's climax, %d in the ruins'", first, fightSeeds, final)
+	if final <= first {
+		t.Errorf("%d of %d runs fall in the ruins' climax, %d in the courtyard's; want more in the ruins'", final, fightSeeds, first)
+	}
+}
+
+// climaxFalls counts the moving fighter's runs in chapter ch that fall in the climax.
+func climaxFalls(t *testing.T, ch int) int {
+	length := DefaultData().Run.LengthSeconds
+	n := 0
+	for _, st := range fightRuns(t, ch) {
+		if !st.alive && st.seconds >= climaxStart && st.seconds < length {
+			n++
+		}
+	}
+	return n
 }
 
 func testLastMinutesStayTense(t *testing.T, ch int) {
@@ -1220,7 +1264,7 @@ func testLastMinutesStayTense(t *testing.T, ch int) {
 	crowd /= float64(max(lasted9, 1))
 	mid, late := hurtRate(runs, 5, 7), hurtRate(runs, 8, 10)
 	t.Logf("damage a minute: %.1f in minutes 5 to 7, %.1f in the climax; %d of %d runs fall below 60%% of their health in the climax, %d fall in it; %.1f monsters near in minute 9", mid, late, low, seeds, fell, crowd)
-	// Courtyard, forest and ruins, arm64: 41.1 and 93.3 a minute, 34 of 48 below 60%, 7 fall, 106 near; 36.9 and 91.6, 30, 9 and 86; 40.1 and 98.0, 40, 15 and 84. amd64: 35.3 and 100.2, 37, 7 and 101; 30.5 and 102.3, 29, 8 and 82; 48.2 and 106.2, 35, 8 and 88. On the single map, with the evolutions and the climax's scales 1 and 1 raised by 0.06 and 0.15 for each evolved weapon, arm64: 52.4 and 105.0 a minute (2.0 times), 30 of 48 below 60%, 8 fall, 100 near; amd64: 40.2 and 120.0 (2.99 times), 33, 14 and 105.
+	// Courtyard, forest and ruins, arm64: 41.1 and 93.3 a minute, 34 of 48 below 60%, 7 fall, 106 near; 22.3 and 118.8, 39, 12 and 87; 56.4 and 125.0, 37, 13 and 94. amd64: 35.3 and 100.2, 37, 7 and 101; 27.9 and 90.5, 35, 12 and 87; 44.9 and 125.3, 35, 17 and 84. Before the forest's and the ruins' climax scales were raised (2.31 and 1.7, 2.18 and 1.63), the ruins' climax ended no more runs than the courtyard's on amd64: 8 against 7. On the single map, with the evolutions and the climax's scales 1 and 1 raised by 0.06 and 0.15 for each evolved weapon, arm64: 52.4 and 105.0 a minute (2.0 times), 30 of 48 below 60%, 8 fall, 100 near; amd64: 40.2 and 120.0 (2.99 times), 33, 14 and 105.
 	if late < 1.5*mid || late < 15 {
 		t.Errorf("the climax deals %.1f damage a minute, minutes 5 to 7 %.1f; want at least 1.5 times as much and at least 15", late, mid)
 	}

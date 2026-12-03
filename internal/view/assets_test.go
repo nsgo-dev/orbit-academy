@@ -273,7 +273,7 @@ func TestChapterWaitsForItsSet(t *testing.T) {
 		}
 	}
 
-	// With the courtyard cleared the forest opens; choosing it loads its set, and starting it lets the courtyard's go but for what the forest draws too.
+	// With the courtyard cleared the forest opens; choosing it loads its set, and starting it lets the courtyard's go but for what the forest draws too and the courtyard's ground, which the chapter menu's cards keep.
 	app.Post(func() {
 		g.prof.clear("courtyard")
 		g.showTitle()
@@ -290,11 +290,12 @@ func TestChapterWaitsForItsSet(t *testing.T) {
 	if g.run == nil || g.run.world.Chapter() != 1 || g.loadout.Chapter != 1 {
 		t.Fatal("the forest's start did not start a run of the forest")
 	}
-	if courtyard.state != loadIdle || g.art.ground.in[0] || !g.art.ground.in[1] {
-		t.Error("starting the forest kept the courtyard's set or ground, or has no ground of its own")
+	if courtyard.state != loadIdle || !g.art.ground.in[0] || !g.art.ground.in[1] {
+		t.Error("starting the forest kept the courtyard's set, or let go of the grounds the chapter cards draw")
 	}
 	for _, src := range courtyard.images {
-		if app.KeptImage(src) && !slices.ContainsFunc(g.load.chapters[1].images, func(o core.ImageSource) bool { return o.URI == src.URI }) {
+		held := func(o core.ImageSource) bool { return o.URI == src.URI }
+		if app.KeptImage(src) && !slices.ContainsFunc(g.load.chapters[1].images, held) && !slices.ContainsFunc(g.load.cards.lead, held) {
 			t.Errorf("the released courtyard set still keeps %s", src.URI)
 		}
 	}

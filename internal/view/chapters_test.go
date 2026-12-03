@@ -55,7 +55,7 @@ func TestChapterCardsFitEveryDevice(t *testing.T) {
 	}
 }
 
-// TestChapterMenuByKeyboardAndScreenReader opens the chapter menu with Enter with only the courtyard open, and checks that screen readers hear each card's chapter, its final boss or what opens it, that the arrows step round the cards and wrap, that a locked card cannot be chosen, that choosing an open card keeps it in the profile and the title shows its best, that Escape and the back button go back to the title, and that Enter on the menu plays the chosen chapter.
+// TestChapterMenuByKeyboardAndScreenReader opens the chapter menu with Enter with only the courtyard open, and checks that screen readers hear each card's chapter, its final boss or what opens it, which card is chosen and which are locked, that left and right step round the cards and down leaves them for the buttons, that a locked card cannot be chosen, that choosing an open card keeps it in the profile and the title shows its best, that Escape and the back button go back to the title, and that Enter on the menu plays the chosen chapter.
 func TestChapterMenuByKeyboardAndScreenReader(t *testing.T) {
 	app, g := startGame(t, desktopDev)
 	g.prof.Best = []score{{Ticks: 120 * stepRate, Points: 4200, Chapter: "courtyard"}}
@@ -75,6 +75,17 @@ func TestChapterMenuByKeyboardAndScreenReader(t *testing.T) {
 			t.Errorf("the screen reader hears chapter %d as %+v, want its name and %q", ch+1, n, want)
 		}
 	}
+	// The chosen card says so, and that activating it again starts the run; the locked cards are disabled.
+	for ch := range g.data.Chapters {
+		n := nodeByID(nodes, chapterCardID(ch))
+		if n == nil {
+			continue
+		}
+		chosen, locked := ch == 0, ch > 0
+		if n.Selected != chosen || n.Disabled != locked || (n.Hint == g.ui.t("title.start")) != chosen {
+			t.Errorf("the screen reader hears chapter %d selected %v, disabled %v, hint %q; want selected %v, disabled %v", ch+1, n.Selected, n.Disabled, n.Hint, chosen, locked)
+		}
+	}
 	if !strings.Contains(g.chapterLockedText(1), courtyard) {
 		t.Errorf("the forest's lock %q does not name the courtyard", g.chapterLockedText(1))
 	}
@@ -82,12 +93,18 @@ func TestChapterMenuByKeyboardAndScreenReader(t *testing.T) {
 	nav := g.ui.chapters.Navigator
 	app.Post(func() { nav.SetFocus(button(g.ui.chapters, "chapter_3")) })
 	app.Settle()
-	for _, step := range []struct{ key, want string }{{"right", "chapter_1"}, {"right", "chapter_2"}, {"left", "chapter_1"}, {"up", "chapter_3"}, {"down", "chapter_1"}} {
+	// Side by side, left and right go round the cards, and down leaves them for the buttons below.
+	for _, step := range []struct{ key, want string }{{"right", "chapter_1"}, {"right", "chapter_2"}, {"left", "chapter_1"}, {"left", "chapter_3"}} {
 		app.Key(step.key)
 		app.Advance(stepTime)
 		if f := nav.Focused(); f != button(g.ui.chapters, step.want) {
 			t.Fatalf("%s moved the focus to %v, want %s", step.key, f, step.want)
 		}
+	}
+	app.Key("down")
+	app.Advance(stepTime)
+	if f := nav.Focused(); f != button(g.ui.chapters, "chapter_go") && f != button(g.ui.chapters, "chapter_back") {
+		t.Fatalf("down from the last card moved the focus to %v, want a button below the cards", f)
 	}
 	// The ruins are locked: Enter on their card chooses nothing and starts nothing.
 	app.Post(func() { nav.SetFocus(button(g.ui.chapters, "chapter_3")) })
@@ -216,6 +233,57 @@ func TestFirstClearOpensTheNextChapter(t *testing.T) {
 	}
 }
 
+// TestStackedChapterMenuSteps opens the chapter menu on a phone held upright, where the cards stack: down steps from card to card and from the last card on to the start button, and up from the first card does not go round to the last.
+func TestStackedChapterMenuSteps(t *testing.T) {
+	app, g := startGame(t, upright)
+	app.Post(func() {
+		g.prof.clear("courtyard")
+		g.startFromTitle()
+	})
+	app.Settle()
+	app.Advance(stepTime)
+	m := g.ui.chapters
+	if !g.chapterOpen || m != g.ui.chapterMenus()[1] {
+		t.Fatalf("the chapter menu is open %v, stacked %v", g.chapterOpen, m == g.ui.chapterMenus()[1])
+	}
+	nav := m.Navigator
+	app.Post(func() { nav.SetFocus(button(m, "chapter_1")) })
+	app.Settle()
+	app.Key("up")
+	app.Advance(stepTime)
+	if f := nav.Focused(); f == button(m, "chapter_3") {
+		t.Fatal("up from the first card went round to the last")
+	}
+	app.Post(func() { nav.SetFocus(button(m, "chapter_1")) })
+	app.Settle()
+	for _, want := range []string{"chapter_2", "chapter_3", "chapter_go"} {
+		app.Key("down")
+		app.Advance(stepTime)
+		if f := nav.Focused(); f != button(m, want) {
+			t.Fatalf("down moved the focus to %v, want %s", f, want)
+		}
+	}
+}
+
+// TestUnsavedFirstClearIsNotAnnounced clears the courtyard on a profile a newer version of the game wrote, which this session may not write: the clear opens the forest for the session, but the result does not announce the unlock, which would be gone on the next launch, and reads the plain best line instead.
+func TestUnsavedFirstClearIsNotAnnounced(t *testing.T) {
+	future := `{"version":99,"data":{"runs":42}}`
+	app, g := startGame(t, desktopDev, nsgotest.Storage(map[string]string{profileKey: future}))
+	if !g.store.readOnly {
+		t.Fatal("the store is not read-only for a future profile")
+	}
+	clearChapter(t, app, g, 0)
+	if g.run.firstClear || g.run.newBest {
+		t.Errorf("an unsaved clear is announced: first clear %v, new best %v", g.run.firstClear, g.run.newBest)
+	}
+	if got, want := label(g.ui.result, "result_best").Text, g.ui.t("result.bestPlain", l10n.Param("score", g.ui.num(g.run.result.Points))); got != want {
+		t.Errorf("the result reads %q, not the plain best %q", got, want)
+	}
+	if !g.prof.unlocked(g.data, 1) {
+		t.Error("the clear does not open the forest for the session")
+	}
+}
+
 // TestProfileMigratesFromVersion4 loads profiles version 4 of the game wrote, from the single map before the chapters: the best runs move to LegacyBest, kept but not shown, after the fifteen-minute runs; a clear among either opens every chapter, the courtyard and the forest counted cleared, and a profile without one opens the courtyard alone. The settings and the hints carry over and the next save writes version 5.
 func TestProfileMigratesFromVersion4(t *testing.T) {
 	for _, c := range []struct {
@@ -318,4 +386,69 @@ func TestRenderScreensOfChapters(t *testing.T) {
 			shoot(t, app, g, dev, "chapter_saved")
 		})
 	}
+}
+
+// TestChapterCardTextStaysReadable draws every chapter card, locked and open, at the size of a landscape phone's cards and of the stacked menu's, in every language, and checks that no line of it is set under 9 points: a line too long for the card breaks over two lines instead of shrinking to half its size. The drawing has no text engine, so it measures text as nsgo's approximation does, the same on every host.
+func TestChapterCardTextStaysReadable(t *testing.T) {
+	app, g := startGame(t, phone)
+	cards := []core.Size{{Width: 180, Height: 172}, {Width: 300, Height: 112}}
+	app.Post(func() { checkCardText(t, g, cards) })
+	app.Settle()
+}
+
+func checkCardText(t *testing.T, g *orbitGame, cards []core.Size) {
+	for _, l := range languages {
+		g.chooseLanguage(l.tag)
+		for _, open := range []bool{false, true} {
+			g.prof.Cleared = nil
+			if open {
+				g.prof.clear("courtyard")
+				g.prof.clear("forest")
+			}
+			for _, size := range cards {
+				for ch := range g.data.Chapters {
+					d := &core.Drawing{}
+					g.drawChapterCard(d, core.Bounds{Size: size}, ch)
+					for _, op := range d.Ops {
+						if op.Kind == core.DrawFillText && op.Font.Size < 9 {
+							t.Errorf("%s, %v card of chapter %d (open %v): %q is set at %.1f points", l.tag, size, ch+1, open, op.Text, float32(op.Font.Size))
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestChapterCardsShowTheirGrounds opens the chapter menu of a new player, with the forest and the ruins locked and their sets never loaded, and checks that every card draws its chapter's ground rather than its average colour once the cards' grounds are in; and that they still do after a run of the courtyard, which lets go of the other chapters' sets.
+func TestChapterCardsShowTheirGrounds(t *testing.T) {
+	app, g := startGame(t, phone)
+	waitBaked(t, app, g)
+	check := func(when string) {
+		t.Helper()
+		app.Post(func() {
+			for ch := range g.data.Chapters {
+				if got := g.art.ground.tile(ch); got.URI != g.art.ground.asset[ch].URI {
+					t.Errorf("%s, the card of chapter %d draws %v, not its ground", when, ch+1, got.URI)
+				}
+			}
+		})
+		app.Settle()
+	}
+	app.Key("enter")
+	app.Advance(stepTime)
+	waitBaked(t, app, g)
+	if !g.chapterOpen {
+		t.Fatal("Enter did not open the chapter menu")
+	}
+	check("on the chapter menu")
+	app.Key("enter")
+	app.Advance(stepTime)
+	waitBaked(t, app, g)
+	if g.run == nil {
+		t.Fatal("Enter on the chapter menu did not start the courtyard")
+	}
+	app.Post(func() { g.showTitle(); g.openChapters() })
+	app.Settle()
+	check("after a run of the courtyard")
 }

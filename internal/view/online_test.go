@@ -558,7 +558,7 @@ func TestRenderOnlineLocales(t *testing.T) {
 	}
 }
 
-// TestOnlineStateMigratesFromVersion2 migrates the online state version 2 of the game wrote, before the chapters: its runs still waiting count as the courtyard's, a run that already says its chapter keeps it, and the name carries over. Loaded by the game, such a state plays on and the next save writes version 3.
+// TestOnlineStateMigratesFromVersion2 migrates the online state version 2 of the game wrote, before the chapters: its runs still waiting count as the courtyard's, a run that already says its chapter keeps it, a null entry of damaged storage is dropped, and the name carries over. Loaded by the game, such a state plays on and the next save writes version 3.
 func TestOnlineStateMigratesFromVersion2(t *testing.T) {
 	v2 := `{"prompted":true,"name":"comet","pending":[{"score":3000,"ticks":6000,"tier":1,"kills":90,"seed":"3","at":"2026-11-01T10:00:00Z"},{"score":10,"ticks":60,"tier":0,"kills":1,"seed":"4","at":"2026-11-01T10:00:00Z","chapter":"forest"}]}`
 	raw, err := migrateOnline2(json.RawMessage(v2))
@@ -574,6 +574,12 @@ func TestOnlineStateMigratesFromVersion2(t *testing.T) {
 	}
 	if raw, err := migrateOnline2(json.RawMessage(`{"prompted":true}`)); err != nil || string(raw) != `{"prompted":true}` {
 		t.Errorf("a state with no runs waiting migrated to %s, %v", raw, err)
+	}
+	// Damaged storage holding a null run loses that entry only, not the name or the other runs.
+	raw, err = migrateOnline2(json.RawMessage(`{"prompted":true,"name":"comet","pending":[null,{"score":5,"ticks":60,"tier":0,"kills":1,"seed":"5","at":"2026-11-01T10:00:00Z"}]}`))
+	got = onlineSave{}
+	if err != nil || json.Unmarshal(raw, &got) != nil || got.Name != "comet" || len(got.Pending) != 1 || got.Pending[0].Chapter != "courtyard" {
+		t.Errorf("a state with a null run waiting migrated to %s, %v", raw, err)
 	}
 
 	ts := startTestServer(t)

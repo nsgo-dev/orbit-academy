@@ -76,6 +76,8 @@ type titleLoad struct {
 	// shared holds what the title and every run draw: the title art, the students, the weapons, the pickups and the effects. chapters hold, by chapter index, what each chapter's map draws: its monsters, its decorations, the landmarks and its ground.
 	shared   assetSet
 	chapters []assetSet
+	// cards holds every chapter's ground, which the chapter menu's cards draw as their backgrounds: it loads the first time the menu opens and is kept, so every card shows its chapter's ground whichever chapters' sets are in. Its grounds are leads: a card whose ground did not load draws the ground's average colour instead.
+	cards assetSet
 	// waitWorld is whether a chapter's start was pressed before its set was in, or before the hit flashes were baked: startWaited starts the run once they are.
 	waitWorld bool
 	// startedAt is when the first attempt began on the view clock. titleIn and bladeIn are whether the title art and the star blade's sprite have loaded, and titleAt and bladeAt when. They time the fades from the stand-ins to the art and the start button's highlight.
@@ -380,7 +382,7 @@ func (g *orbitGame) loadSet(s *assetSet) {
 					return
 				}
 				if !ok {
-					log.Printf("orbitacademy: the title image %s did not load", src.URI)
+					log.Printf("orbitacademy: the image %s, a lead of the %s asset set, did not load", src.URI, s.name)
 				}
 				g.fillStart()
 				if left--; left == 0 {
@@ -433,9 +435,9 @@ func (g *orbitGame) releaseSet(s *assetSet) {
 	g.fillStart()
 }
 
-// sets returns every asset set the title loads: the shared one and each chapter's.
+// sets returns every asset set the title loads: the shared one, the chapter cards' and each chapter's.
 func (l *titleLoad) sets() []*assetSet {
-	out := []*assetSet{&l.shared}
+	out := []*assetSet{&l.shared, &l.cards}
 	for i := range l.chapters {
 		out = append(out, &l.chapters[i])
 	}
@@ -448,8 +450,10 @@ func (g *orbitGame) loadTitle() {
 	l.startedAt = g.clock
 	l.shared = g.art.sharedSet()
 	l.chapters = nil
+	l.cards = assetSet{name: "cards"}
 	for ch := range g.data.Chapters {
 		l.chapters = append(l.chapters, g.art.chapterSet(g.data, ch))
+		l.cards.lead = append(l.cards.lead, g.art.ground.asset[ch])
 	}
 	blade := g.art.weapons[sim.WeaponStar].src.URI
 	l.shared.loaded = func(src core.ImageSource, ok bool) {
