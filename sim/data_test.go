@@ -87,7 +87,7 @@ func TestDataRefusesUnknownFields(t *testing.T) {
 		"chapter":        {"courtyard", "id: courtyard\n", "id: courtyard\nsurprise: 3\n"},
 		"chapter climax": {"forest", "climax: {", "climax: {capMax: 3, "},
 		"spawn":          {"ruins", "      maxLive: 180\n", "      maxLive: 180\n      extra: 1\n"},
-		"trait":          {"", "      altarScale: 0.85\n", "      altarScale: 0.85\n      luck: 2\n"},
+		"trait":          {"", "      altarScale: 0.8\n", "      altarScale: 0.8\n      luck: 2\n"},
 		"upgrade":        {"", "    - id: vitality\n", "    - id: vitality\n      refund: true\n"},
 	} {
 		if err := parseEdited(t, name, c[0], c[1], c[2]); err == nil {
@@ -173,7 +173,7 @@ func TestDataRefusesBadValues(t *testing.T) {
 		"character weapon":         {"  - skin: frog\n    weapon: bubble\n", "  - skin: frog\n    weapon: sword\n"},
 		"character weapon twice":   {"  - skin: frog\n    weapon: bubble\n", "  - skin: frog\n    weapon: star\n"},
 		"character twice":          {"  - skin: frog\n", "  - skin: hero\n"},
-		"first character costs":    {"      altarScale: 0.85\n    cost: 0\n", "      altarScale: 0.85\n    cost: 10\n"},
+		"first character costs":    {"      altarScale: 0.8\n    cost: 0\n", "      altarScale: 0.8\n    cost: 10\n"},
 		"character free":           {"    cost: 100\n", "    cost: 0\n"},
 		"bot skin no character":    {"skins: [frog, bear, cat, bunny]", "skins: [frog, bear, cat, fox]"},
 		"trait scale":              {"      dashScale: 0.75\n", "      dashScale: 3\n"},

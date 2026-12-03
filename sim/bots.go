@@ -7,7 +7,7 @@ import (
 	"github.com/nsgo-dev/game/pkg/random"
 )
 
-// botSpec draws a bot's name, skin, tint, personality and a weapon set worth about power levels from the bot stream, evolving at most maxEvolved of its weapons. The bot plays by the rules the human does: its skin is never the human's, it starts its set with its character's weapon, plays with its character's trait (by its skin) and gets the human's upgrades (MetaBonus).
+// botSpec draws a bot's name, skin, tint, personality and a weapon set worth about power levels from the bot stream, evolving at most maxEvolved of its weapons. The bot plays by the rules the human does: its skin is never the human's, its set always holds its character's weapon, plays with its character's trait (by its skin) and gets the human's upgrades (MetaBonus).
 func (w *World) botSpec(pos Vec, power, maxEvolved int) PlayerSpec {
 	b := &w.data.Bots
 	r := w.botRand
@@ -37,10 +37,11 @@ func (w *World) botSpec(pos Vec, power, maxEvolved int) PlayerSpec {
 		kinds[i] = WeaponKind(i)
 	}
 	random.Shuffle(r, kinds[:])
-	// The character's own weapon leads the set, as the human's does.
+	// The set always holds the character's own weapon, as the human's does: when the draw left it out, it takes the first place. A set that drew it keeps the draw's order, so a bot's evolutions, which follow the set's order, do not always start from its signature weapon.
 	if sig, ok := w.data.Signature(spec.Skin); ok {
-		i := slices.Index(kinds[:], sig)
-		kinds[0], kinds[i] = kinds[i], kinds[0]
+		if i := slices.Index(kinds[:], sig); i >= n {
+			kinds[0], kinds[i] = kinds[i], kinds[0]
+		}
 	}
 	var set [MaxWeapons]WeaponState
 	for i := 0; i < n; i++ {

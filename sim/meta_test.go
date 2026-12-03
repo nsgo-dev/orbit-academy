@@ -145,7 +145,7 @@ func TestTraitsChangeTheirNumber(t *testing.T) {
 	}
 	rate := float64(d.World.TickRate)
 	want := map[string]mods{
-		"hero":  {altar: int(math.Round(d.Landmarks.Altar.HoldSeconds * 0.85 * rate))},
+		"hero":  {altar: int(math.Round(d.Landmarks.Altar.HoldSeconds * 0.8 * rate))},
 		"frog":  {dashCooldown: 158},
 		"cat":   {speed: 0.08},
 		"bear":  {speed: -0.05, baseHP: d.Player.MaxHP + 20},
@@ -235,7 +235,7 @@ func TestMetaBonusInPlay(t *testing.T) {
 	}
 }
 
-// TestBotsPlayBySameRules checks that the bots the world keeps play by the human's rules: none wears the human's skin, each starts its set with its character's weapon and gets the human's upgrades, and its trait follows its skin.
+// TestBotsPlayBySameRules checks that the bots the world keeps play by the human's rules: none wears the human's skin, each holds its character's weapon in its set and gets the human's upgrades, and its trait follows its skin.
 func TestBotsPlayBySameRules(t *testing.T) {
 	d := DefaultData()
 	full := map[string]int{"vitality": 5, "swiftness": 3, "might": 5, "magnet": 3, "headstart": 2}
@@ -259,8 +259,8 @@ func TestBotsPlayBySameRules(t *testing.T) {
 			if p.Meta != hp.Meta {
 				t.Errorf("a bot has upgrades %+v, the human %+v", p.Meta, hp.Meta)
 			}
-			if k, _ := d.Signature(p.Skin); p.Weapons[0].Kind != k {
-				t.Errorf("a %s bot starts its set with %v, want %v", p.Skin, p.Weapons[0].Kind, k)
+			if k, _ := d.Signature(p.Skin); !slices.ContainsFunc(p.Weapons, func(s WeaponState) bool { return s.Kind == k }) {
+				t.Errorf("a %s bot holds %v, want its weapon %v among them", p.Skin, p.Weapons, k)
 			}
 			if p.mods != w.playerMods(p.Skin, hp.Meta) {
 				t.Errorf("a %s bot plays with %+v", p.Skin, p.mods)
