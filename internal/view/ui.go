@@ -265,7 +265,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	if err := s.setupLanguages(); err != nil {
 		return nil, err
 	}
-	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "language_title", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title", "name_title", "name_body", "name_error", "board_title", "board_status"} {
+	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "confirm_note", "language_title", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title", "name_title", "name_body", "name_error", "board_title", "board_status"} {
 		for _, b := range s.byName {
 			if l, ok := b.Widget(id).(*gameui.Label); ok {
 				l.TextAlign = core.TextAlignCenter
@@ -872,7 +872,7 @@ func (s *screens) screenNodes(d *core.Drawing, b *gameui.BuiltScreen) {
 			if w.Hidden {
 				continue
 			}
-			node = core.CanvasNode{Role: core.RoleButton, Label: w.Text}
+			node = core.CanvasNode{Role: core.RoleButton, Label: w.Text, Disabled: w.Disabled}
 		case *gameui.Label:
 			if w.Hidden || strings.TrimSpace(w.Text) == "" {
 				continue

@@ -2,6 +2,7 @@ package view
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/game/pkg/l10n"
@@ -12,17 +13,23 @@ import (
 // shopMenus returns both layouts of the shop: rows side by side with their buttons, and narrower for a phone held upright.
 func (s *screens) shopMenus() [2]*gameui.BuiltScreen { return s.layouts("shop") }
 
-// shopButtonID and shopInfoID are the node ids of upgrade id's buy button and of the label beside it, which draws its icon, name, description and ranks.
+// shopButtonID and shopInfoID are the node ids of upgrade id's buy button and of the label beside it, which draws its icon, name, description and ranks; shopDescID is that of the line under them on the stacked shop, too narrow for the description beside the button, which draws it there instead.
 func shopButtonID(id string) string { return "shop_" + id }
 func shopInfoID(id string) string   { return "shop_" + id + "_info" }
+func shopDescID(id string) string   { return "shop_" + id + "_desc" }
 
 // setupShop makes the shop's rows draw their upgrade.
 func (g *orbitGame) setupShop() {
 	for _, m := range g.ui.shopMenus() {
 		for i := range g.data.Meta.Upgrades {
 			u := &g.data.Meta.Upgrades[i]
+			desc := label(m, shopDescID(u.ID))
 			if l := label(m, shopInfoID(u.ID)); l != nil {
-				l.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) { g.drawUpgrade(d, p.Bounds, u) }
+				l.TextDrawer = func(d *core.Drawing, p gameui.TextDrawParams) { g.drawUpgrade(d, p.Bounds, u, desc == nil) }
+			}
+			// The line has no text of its own, so screen readers hear the description once, with the row.
+			if desc != nil {
+				desc.DrawBackground = func(d *core.Drawing, b core.Bounds) { g.drawUpgradeDesc(d, b, u) }
 			}
 		}
 	}
@@ -119,6 +126,54 @@ func (g *orbitGame) fillShop() {
 	}
 }
 
+// shopNodes names each buy button for screen readers with its upgrade, "Vitality · Buy · 20", where the button shows only the cost beside the row, and has the status line under the rows read out when it changes.
+func (g *orbitGame) shopNodes(d *core.Drawing, start int) {
+	for i := start; i < len(d.Nodes); i++ {
+		n := &d.Nodes[i]
+		if n.ID == "shop_status" {
+			n.Live = core.LiveRegionPolite
+			continue
+		}
+		for _, u := range g.data.Meta.Upgrades {
+			if n.ID == shopButtonID(u.ID) {
+				n.Label = g.ui.t("upgrade."+u.ID+".name") + " · " + n.Label
+			}
+		}
+	}
+}
+
+// upgradeDesc returns what upgrade u's row says a rank of it does at rank: for the head start, whose description has a part for each rank split at " · " ("Rank 1: … · Rank 2: …"), the part for the next rank, or for the last once it is bought, as the whole description is too long for a row; for the others the description.
+func (g *orbitGame) upgradeDesc(u *sim.UpgradeData, rank int) string {
+	desc := g.ui.t("upgrade." + u.ID + ".desc")
+	if parts := strings.Split(desc, " · "); u.Kind == sim.UpgradeHeadStart && len(parts) == u.Ranks() {
+		return parts[min(rank, len(parts)-1)]
+	}
+	return desc
+}
+
+// drawDescLines draws text left-aligned at x, centred in the band from top to bottom, as large as it fits up to font's size: on one line, or broken over two where splitLine breaks it, whichever sets it larger.
+func drawDescLines(d *core.Drawing, text string, x, top, bottom, width float32, font core.Font) {
+	fit := func(lines []string) core.Font {
+		f := font
+		f.Size = core.Points(min(float32(font.Size), (bottom-top)/float32(len(lines))/1.2))
+		for _, l := range lines {
+			f = fitFont(d, l, f, width)
+		}
+		return f
+	}
+	lines, f := []string{text}, fit([]string{text})
+	if two := splitLine(text, width, func(s string) float32 { return d.MeasureText(s, font) }); len(two) == 2 {
+		if f2 := fit(two); f2.Size > f.Size {
+			lines, f = two, f2
+		}
+	}
+	lh := (bottom - top) / float32(len(lines))
+	d.SetTextBaseline(core.BaselineMiddle).SetTextAlign(core.TextAlignStart).SetFillColor(core.RGB(0xc7d0e8))
+	for i, l := range lines {
+		d.FillText(l, x, top+lh*(float32(i)+0.5), f)
+	}
+}
+
 // upgradeIcon returns the picture of upgrade u: the pickup whose in-run effect it carries over, or for the head start the chosen character's signature weapon.
 func (g *orbitGame) upgradeIcon(u *sim.UpgradeData) imageRef {
 	switch u.Kind {
@@ -135,8 +190,8 @@ func (g *orbitGame) upgradeIcon(u *sim.UpgradeData) imageRef {
 	return g.art.weapons[k]
 }
 
-// drawUpgrade draws upgrade u's row in bounds: its icon, its name and what a rank does, and a pip for each rank, gold for those bought.
-func (g *orbitGame) drawUpgrade(d *core.Drawing, bounds core.Bounds, u *sim.UpgradeData) {
+// drawUpgrade draws upgrade u's row in bounds: its icon, its name and a pip for each rank, gold for those bought, and with desc what a rank does under them. Without it (the stacked shop, whose line under the row says it) the pips go under the name, which then has the row's width.
+func (g *orbitGame) drawUpgrade(d *core.Drawing, bounds core.Bounds, u *sim.UpgradeData, desc bool) {
 	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
 	icon := min(h-8, 34)
 	img := g.upgradeIcon(u)
@@ -148,20 +203,30 @@ func (g *orbitGame) drawUpgrade(d *core.Drawing, bounds core.Bounds, u *sim.Upgr
 	rank := g.prof.rank(u.ID)
 	pip := min(float32(8), h/6)
 	pipsW := float32(u.Ranks())*(pip+4) - 4
-	nameW := tw - pipsW - 8
+	nameW, nameY, px, pipY := tw-pipsW-8, y+h*0.3, x+w-8-pipsW+pip/2, y+h*0.3
+	if !desc {
+		nameW, nameY, px, pipY = tw, y+h*0.36, tx+pip/2, y+h*0.74
+	}
 	d.SetTextBaseline(core.BaselineMiddle)
 	d.SetTextAlign(core.TextAlignStart)
 	name := g.ui.t("upgrade." + u.ID + ".name")
-	textOutlined(d, name, tx, y+h*0.3, fitFont(d, name, core.Font{Size: core.Points(min(15, h*0.36)), Weight: core.FontWeightBold}, nameW), colorWhite, colorNavy, 3)
-	desc := g.ui.t("upgrade." + u.ID + ".desc")
-	d.SetFillColor(core.RGB(0xc7d0e8)).FillText(desc, tx, y+h*0.72, fitFont(d, desc, core.Font{Size: core.Points(min(12, h*0.28)), Weight: core.FontWeightSemibold}, tw))
-	px := x + w - 8 - pipsW + pip/2
+	textOutlined(d, name, tx, nameY, fitFont(d, name, core.Font{Size: core.Points(min(15, h*0.36)), Weight: core.FontWeightBold}, nameW), colorWhite, colorNavy, 3)
+	if desc {
+		drawDescLines(d, g.upgradeDesc(u, rank), tx, y+h*0.5, y+h-3, tw, core.Font{Size: core.Points(min(12, h*0.28)), Weight: core.FontWeightSemibold})
+	}
 	for i := range u.Ranks() {
 		cx := px + float32(i)*(pip+4)
 		if i < rank {
-			d.SetFillColor(colorGold).BeginPath().Ellipse(cx, y+h*0.3, pip/2, pip/2).Fill()
+			d.SetFillColor(colorGold).BeginPath().Ellipse(cx, pipY, pip/2, pip/2).Fill()
 			continue
 		}
-		d.SetStrokeColor(colorGoldDeep.Faded(0.7)).SetLineWidth(1.25).BeginPath().Ellipse(cx, y+h*0.3, pip/2-0.6, pip/2-0.6).Stroke()
+		d.SetStrokeColor(colorGoldDeep.Faded(0.7)).SetLineWidth(1.25).BeginPath().Ellipse(cx, pipY, pip/2-0.6, pip/2-0.6).Stroke()
 	}
+}
+
+// drawUpgradeDesc draws what a rank of upgrade u does on the stacked shop's line under its row, in bounds, lined up with the row's name.
+func (g *orbitGame) drawUpgradeDesc(d *core.Drawing, bounds core.Bounds, u *sim.UpgradeData) {
+	x, y, w, h := float32(bounds.Origin.X), float32(bounds.Origin.Y), float32(bounds.Size.Width), float32(bounds.Size.Height)
+	const indent = 48
+	drawDescLines(d, g.upgradeDesc(u, g.prof.rank(u.ID)), x+indent, y, y+h, w-indent-8, core.Font{Size: 12, Weight: core.FontWeightSemibold})
 }

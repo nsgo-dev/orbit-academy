@@ -149,7 +149,8 @@ func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
 	if ev.Action != core.ActionActivate {
 		return
 	}
-	if b := button(m, ev.NodeID); b != nil && !b.Hidden && b.OnClick != nil {
+	// A disabled button is announced as disabled and does nothing, as for a tap.
+	if b := button(m, ev.NodeID); b != nil && !b.Hidden && !b.Disabled && b.OnClick != nil {
 		b.OnClick()
 	}
 }
@@ -303,8 +304,11 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		start := len(d.Nodes)
 		g.ui.screenNodes(d, m)
 		g.onlineNodes(d, start)
-		if m == g.ui.chapters {
+		switch m {
+		case g.ui.chapters:
 			g.chapterNodes(d, start)
+		case g.ui.shop:
+			g.shopNodes(d, start)
 		}
 		switch m {
 		case g.ui.name:

@@ -265,7 +265,7 @@ func TestStackedChapterMenuSteps(t *testing.T) {
 	}
 }
 
-// TestUnsavedFirstClearIsNotAnnounced clears the courtyard on a profile a newer version of the game wrote, which this session may not write: the clear opens the forest for the session, but the result does not announce the unlock, which would be gone on the next launch, and reads the plain best line instead.
+// TestUnsavedFirstClearIsNotAnnounced clears the courtyard on a profile a newer version of the game wrote, which this session may not write: the clear opens the forest for the session, but the result does not announce the unlock, which would be gone on the next launch, and reads the plain best line instead. The starlight the run earned is neither announced nor banked, so it cannot be spent or saved later in the session.
 func TestUnsavedFirstClearIsNotAnnounced(t *testing.T) {
 	future := `{"version":99,"data":{"runs":42}}`
 	app, g := startGame(t, desktopDev, nsgotest.Storage(map[string]string{profileKey: future}))
@@ -281,6 +281,12 @@ func TestUnsavedFirstClearIsNotAnnounced(t *testing.T) {
 	}
 	if !g.prof.unlocked(g.data, 1) {
 		t.Error("the clear does not open the forest for the session")
+	}
+	if g.run.starlight != 0 || !label(g.ui.result, "result_starlight").Hidden {
+		t.Errorf("unsaved starlight is announced: %d", g.run.starlight)
+	}
+	if g.prof.Starlight != 0 || g.prof.Lifetime != 0 {
+		t.Errorf("unsaved starlight is banked: %d (lifetime %d)", g.prof.Starlight, g.prof.Lifetime)
 	}
 }
 

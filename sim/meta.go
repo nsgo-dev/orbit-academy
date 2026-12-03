@@ -223,13 +223,22 @@ func (w *World) playerMods(skin string, m MetaBonus) mods {
 		t = c.Trait
 	}
 	return mods{
-		baseHP:       d.Player.MaxHP + m.MaxHP + t.MaxHP,
+		baseHP:       d.BaseHP(skin, m),
 		speed:        m.Speed + t.Speed,
 		damage:       1 + m.Damage,
 		collect:      d.Player.PickupRadius + m.PickupRadius + d.Pickups.Radius,
 		altar:        max(1, int(math.Round(float64(d.Landmarks.Altar.HoldSeconds*scale(t.AltarScale))*w.t.rate))),
 		dashCooldown: d.DashCooldown(skin),
 	}
+}
+
+// BaseHP returns the base max health of a player wearing skin with meta bonus m, before the vigor passive multiplies it: player.maxHP with its Vitality and its character's trait.
+func (d *Data) BaseHP(skin string, m MetaBonus) float64 {
+	var t TraitData
+	if c, ok := d.Character(skin); ok {
+		t = c.Trait
+	}
+	return d.Player.MaxHP + m.MaxHP + t.MaxHP
 }
 
 // DashCooldown returns the steps a player wearing skin waits after a dash ends before the next, its character's trait applied.

@@ -16,12 +16,21 @@ nodes:
     background: '#101a33f2'
     cornerRadius: 16
     children:
-      - id: chapter_title
-        type: label
-        width: 564
-        textKey: chapter.title
-        fontSize: 20
-        textColor: '#ffd76a'
+      - id: chapter_header
+        type: hbox
+        spacing: 12
+        children:
+          - id: chapter_title
+            type: label
+            width: 340
+            textKey: chapter.title
+            fontSize: 20
+            textColor: '#ffd76a'
+          - id: loadout_balance
+            type: label
+            width: 212
+            fontSize: 17
+            textColor: '#ffd76a'
       - id: chapter_cards
         type: hbox
         spacing: 12

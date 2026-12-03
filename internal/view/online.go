@@ -735,10 +735,29 @@ func (g *orbitGame) styleOnline() {
 }
 
 // drawLines draws a label's text centred in its box, over two lines where one is too narrow for it (splitLine), each line shrunk to fit should it still be too wide.
-func drawLines(d *core.Drawing, p gameui.TextDrawParams) {
+func drawLines(d *core.Drawing, p gameui.TextDrawParams) { drawWrapped(d, p, 2) }
+
+// drawThreeLines is drawLines over as many as three lines.
+func drawThreeLines(d *core.Drawing, p gameui.TextDrawParams) { drawWrapped(d, p, 3) }
+
+// wrapLines breaks text into at most n lines, each break where splitLine makes it, so every line but the last fits width where it can.
+func wrapLines(text string, width float32, n int, measure func(string) float32) []string {
+	var lines []string
+	for len(lines) < n-1 {
+		parts := splitLine(text, width, measure)
+		if len(parts) == 1 {
+			break
+		}
+		lines, text = append(lines, parts[0]), parts[1]
+	}
+	return append(lines, text)
+}
+
+// drawWrapped draws a label's text centred in its box over at most n lines (wrapLines), each line shrunk to fit should it still be too wide.
+func drawWrapped(d *core.Drawing, p gameui.TextDrawParams, n int) {
 	b := p.Bounds
 	w := float32(b.Size.Width)
-	lines := splitLine(p.Text, w, func(text string) float32 { return d.MeasureText(text, p.Font) })
+	lines := wrapLines(p.Text, w, n, func(text string) float32 { return d.MeasureText(text, p.Font) })
 	font := p.Font
 	for _, l := range lines {
 		font = fitFont(d, l, font, w)

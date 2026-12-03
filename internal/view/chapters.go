@@ -54,6 +54,13 @@ func (g *orbitGame) setupChapters() {
 			}
 			m.Navigator.SetOverrides(w, o)
 		}
+		if l := label(m, "loadout_balance"); l != nil {
+			l.TextAlign = core.TextAlignEnd
+		}
+		// Stacked, the line under the characters (its name, trait and weapon) takes up to three lines where one is too narrow for it.
+		if l := label(m, "loadout_trait"); l != nil && layout == 1 {
+			l.TextAlign, l.TextDrawer = core.TextAlignCenter, drawThreeLines
+		}
 		for i := range g.data.Characters {
 			c := &g.data.Characters[i]
 			if b := button(m, heroButtonID(c.Skin)); b != nil {
@@ -139,7 +146,7 @@ func (g *orbitGame) askUnlock(skin string) {
 	g.clearInput()
 }
 
-// fillUnlock writes the dialog's question for character g.unlockAsk, with problem, why the last try failed, in place of its body when there is one. The yes button reads the cost, gold, and is disabled when the player cannot buy the character.
+// fillUnlock writes the dialog's question for character g.unlockAsk, with problem, why the last try failed, in place of its body when there is one. The yes button reads the cost, gold, and is disabled when the player cannot buy the character; the note under the body says why (the session is read-only, or the starlight is short) and how much starlight the player holds.
 func (g *orbitGame) fillUnlock(problem string) {
 	ui := g.ui
 	c, _ := g.data.Character(g.unlockAsk)
@@ -155,6 +162,16 @@ func (g *orbitGame) fillUnlock(problem string) {
 	yes.Text = ui.t("loadout.unlockGo", l10n.Param("cost", ui.num(c.Cost)))
 	yes.Background, yes.TextColor = colorGoldDeep, colorNavy
 	yes.Disabled = g.store.readOnly || g.prof.Starlight < c.Cost
+	note := label(ui.confirm, "confirm_note")
+	note.Hidden = false
+	switch held := ui.t("shop.balance", l10n.Param("starlight", ui.num(g.prof.Starlight))); {
+	case g.store.readOnly:
+		note.Text = ui.t("shop.readOnly")
+	case g.prof.Starlight < c.Cost:
+		note.Text = ui.t("shop.notEnough") + " · " + held
+	default:
+		note.Text = held
+	}
 }
 
 // unlockHero unlocks the character the dialog asks about, saving it at once, and picks it; a purchase that failed says why in the dialog.
@@ -278,7 +295,7 @@ func (g *orbitGame) chapterNodes(d *core.Drawing, start int) {
 				continue
 			}
 			n.Selected = ch == g.pick
-			n.Disabled = !g.prof.unlocked(g.data, ch)
+			n.Disabled = n.Disabled || !g.prof.unlocked(g.data, ch)
 			if n.Selected && !n.Disabled {
 				n.Hint = g.ui.t("title.start")
 			}
@@ -298,7 +315,7 @@ func (g *orbitGame) chapterNodes(d *core.Drawing, start int) {
 	}
 }
 
-// fillLoadout writes the loadout menu m's character buttons and weapon chips for screen readers (a locked character with its cost) and the line under them: the character picked, its trait and its weapon, and with a head start the second weapon. The chips show only with a head start.
+// fillLoadout writes the loadout menu m's starlight held, its character buttons and weapon chips for screen readers (a locked character with its cost) and the line under them: the character picked, its trait and its weapon, and with a head start the second weapon. The chips show only with a head start.
 func (g *orbitGame) fillLoadout(m *gameui.BuiltScreen) {
 	ui := g.ui
 	l := g.prof.loadout(g.data)
@@ -318,6 +335,9 @@ func (g *orbitGame) fillLoadout(m *gameui.BuiltScreen) {
 			b.Text, b.Hidden = ui.t("loadout.extra", l10n.Param("weapon", ui.weaponName(g.data, k))), !head
 		}
 	}
+	if l := label(m, "loadout_balance"); l != nil {
+		l.Text = ui.t("shop.balance", l10n.Param("starlight", ui.num(g.prof.Starlight)))
+	}
 	if t := label(m, "loadout_trait"); t != nil {
 		sig, _ := g.data.Signature(l.Hero)
 		text := ui.t("char."+l.Hero+".name") + " · " + ui.t("char."+l.Hero+".trait") + " · " + ui.t("loadout.signature", l10n.Param("weapon", ui.weaponName(g.data, sig)))
@@ -334,10 +354,19 @@ func (g *orbitGame) drawHeroChip(d *core.Drawing, bounds core.Bounds, c *sim.Cha
 	d.Save()
 	d.BeginPath().RoundRect(x, y, w, h, radius).Clip()
 	d.SetFillColor(core.RGB(0x1a2650)).FillRect(x, y, w, h)
-	if img, ok := g.art.portraits[c.Skin]; ok {
+	if img, ok := g.art.portraits[c.Skin]; ok && g.load.cards.in[img.src.URI] {
 		// The face sits in the portrait's upper half: show the head and shoulders.
 		side := w * 1.5
 		d.DrawImageIn(img.src, x+(w-side)/2, y-side*0.06, side, side)
+	} else if a := g.art.chars[c.Skin]; a != nil && g.load.shared.in[a.src.URI] {
+		// Until its portrait is in (the cards set loads with the menu), or should it fail to load, the character stands in the chip as it does in play, from the shared set the title waited for.
+		f := a.idle.at(0)
+		scale := h * 0.78 / f.Height
+		sx := scale
+		if a.mirrored(true) {
+			sx = -sx
+		}
+		drawFrame(d, a.src, f, x+w/2, y+h*0.92, sx, scale, 0)
 	}
 	if !owned {
 		d.SetFillColor(core.RGBA(0x070b1a, 0.62)).FillRect(x, y, w, h)

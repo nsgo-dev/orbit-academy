@@ -733,6 +733,7 @@ func (g *orbitGame) askQuit() {
 	g.unlockAsk = ""
 	label(g.ui.confirm, "confirm_title").Text = g.ui.t("confirm.title")
 	label(g.ui.confirm, "confirm_body").Text = g.ui.t("confirm.body")
+	label(g.ui.confirm, "confirm_note").Hidden = true
 	button(g.ui.confirm, "confirm_cancel").Text = g.ui.t("confirm.cancel")
 	// The unlock question (askUnlock) repaints the yes button; giving up is red, as the screen file has it.
 	yes := button(g.ui.confirm, "confirm_quit")
@@ -1175,11 +1176,15 @@ func (g *orbitGame) finishRun() {
 	g.prof.Starlight += earned
 	g.prof.Lifetime += earned
 	best := g.prof.record(s)
-	// A best, a first clear or starlight that could not be saved is not announced: it would be gone on the next launch.
+	// A best or a first clear that could not be saved is not announced: it would be gone on the next launch.
 	saved := g.saveProfile()
 	r.firstClear, r.newBest = first && saved, best && saved
 	if saved {
 		r.starlight = earned
+	} else {
+		// Starlight is banked only once saved, as a purchase is only made once saved (profileStore.spend): kept in memory, it could be spent in the shop or written by a later save, such as a volume change.
+		g.prof.Starlight -= earned
+		g.prof.Lifetime -= earned
 	}
 	g.recordOnline(s, r.seed, time.Now().UTC())
 	g.fillResult()
@@ -1650,11 +1655,21 @@ func (g *orbitGame) passiveText(p sim.PassiveKind, n int) string {
 	total := g.data.PassiveTotal(p, n)
 	switch p {
 	case sim.PassiveVigor:
-		return g.ui.t("passive.vigor", l10n.Param("amount", int(math.Round(total*g.data.Player.MaxHP))))
+		return g.ui.t("passive.vigor", l10n.Param("amount", int(math.Round(total*g.humanBaseHP()))))
 	case sim.PassiveRegen:
 		return g.ui.t("passive.regen", l10n.Param("amount", g.ui.decimal(total)))
 	}
 	return g.ui.t("passive."+p.String(), l10n.Param("percent", int(math.Round(total*100))))
+}
+
+// humanBaseHP is the run's human's base max health, which the vigor passive multiplies (Data.BaseHP): player.maxHP with its Vitality and its character's trait.
+func (g *orbitGame) humanBaseHP() float64 {
+	if g.run != nil {
+		if h, ok := g.run.view.Player(g.run.human); ok {
+			return g.data.BaseHP(h.Skin, h.Meta)
+		}
+	}
+	return g.data.Player.MaxHP
 }
 
 // pickupPopup floats a chest's or a charm's icon over the hero. A rune shard, a dropped weapon and a potion show nothing of their own: the level-up, new weapon or heal that follows names what they gave.

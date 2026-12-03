@@ -3,13 +3,17 @@ package view
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game/pkg/gameui"
+	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/game/pkg/save"
+	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/orbit-academy/sim"
 )
@@ -255,4 +259,172 @@ func TestShopAndLoadoutPlay(t *testing.T) {
 	if g2.prof.Starlight != g.prof.Starlight || !g2.prof.owns(d, c.Skin) {
 		t.Errorf("the saved profile loads with %d starlight, %v", g2.prof.Starlight, g2.prof.Heroes)
 	}
+}
+
+// TestShopTextStaysReadable draws every upgrade's row at every rank, at the size of the shop's rows side by side and of the stacked shop's rows with the line under them, in every language, and checks that no text of it is set under 9 points or runs out of its box: the head start's description shows the part for the next rank, and a description too long for one line takes two. The drawing has no text engine, so it measures text as nsgo's approximation does, the same on every host.
+func TestShopTextStaysReadable(t *testing.T) {
+	app, g := startGame(t, phone)
+	wide := []core.Bounds{{Size: core.Size{Width: 404, Height: 42}}}
+	tall := []core.Bounds{{Size: core.Size{Width: 166, Height: 44}}, {Origin: core.Point{Y: 44}, Size: core.Size{Width: 300, Height: 26}}}
+	app.Post(func() {
+		for _, l := range languages {
+			g.chooseLanguage(l.tag)
+			for i := range g.data.Meta.Upgrades {
+				u := &g.data.Meta.Upgrades[i]
+				for rank := range u.Ranks() + 1 {
+					g.prof.Upgrades = map[string]int{u.ID: rank}
+					for _, boxes := range [][]core.Bounds{wide, tall} {
+						for k, b := range boxes {
+							d := &core.Drawing{}
+							switch {
+							case len(boxes) == 1:
+								g.drawUpgrade(d, b, u, true)
+							case k == 0:
+								g.drawUpgrade(d, b, u, false)
+							default:
+								g.drawUpgradeDesc(d, b, u)
+							}
+							for _, op := range d.Ops {
+								if op.Kind != core.DrawFillText {
+									continue
+								}
+								if op.Font.Size < 9 {
+									t.Errorf("%s, %v box of %s at rank %d: %q is set at %.1f points", l.tag, b.Size, u.ID, rank, op.Text, float32(op.Font.Size))
+								}
+								if w := d.MeasureText(op.Text, op.Font); op.X+w > float32(b.Size.Width) {
+									t.Errorf("%s, %v box of %s at rank %d: %q runs to %.0f, out of the box", l.tag, b.Size, u.ID, rank, op.Text, op.X+w)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	})
+	app.Settle()
+}
+
+// TestLoadoutTraitStaysReadable sets the stacked loadout menu's line under the characters, each character's name, trait and weapon, in every language, and checks that it takes at most three lines and is set at 9 points or more.
+func TestLoadoutTraitStaysReadable(t *testing.T) {
+	app, g := startGame(t, upright)
+	app.Post(func() {
+		m := g.ui.chapterMenus()[1]
+		l := label(m, "loadout_trait")
+		size := core.Size{Width: core.Points(l.Width), Height: core.Points(l.Height)}
+		for _, lang := range languages {
+			g.chooseLanguage(lang.tag)
+			for _, c := range g.data.Characters {
+				g.prof.Heroes, g.prof.Hero = []string{c.Skin}, c.Skin
+				g.fillLoadout(m)
+				d := &core.Drawing{}
+				l.TextDrawer(d, gameui.TextDrawParams{Bounds: core.Bounds{Size: size}, Text: l.Text, Font: l.Font, Color: l.Color, Align: l.TextAlign})
+				n := 0
+				for _, op := range d.Ops {
+					if op.Kind != core.DrawFillText {
+						continue
+					}
+					n++
+					if op.Font.Size < 9 {
+						t.Errorf("%s, %s: %q is set at %.1f points", lang.tag, c.Skin, op.Text, float32(op.Font.Size))
+					}
+				}
+				if n == 0 || n > 3 {
+					t.Errorf("%s, %s: %q takes %d lines", lang.tag, c.Skin, l.Text, n)
+				}
+			}
+		}
+	})
+	app.Settle()
+}
+
+// TestShopForScreenReaders opens the shop with starlight for the first rank of Vitality alone: its buy button is named with the upgrade and enabled, a dearer one is announced disabled, and activating that one from a screen reader buys nothing.
+func TestShopForScreenReaders(t *testing.T) {
+	d := sim.DefaultData()
+	cheap, dear := d.Meta.Upgrades[0], d.Meta.Upgrades[1]
+	raw := fmt.Sprintf(`{"version":6,"data":{"runs":3,"starlight":%d}}`, cheap.Costs[0])
+	app, g := startGame(t, desktopDev, nsgotest.Storage(map[string]string{profileKey: raw}))
+	app.Advance(700 * time.Millisecond)
+	tap(t, app, g.ui.title, "title_shop")
+	app.Advance(stepTime)
+	nodes := canvasNodes(t, app)
+	for _, c := range []struct {
+		u        sim.UpgradeData
+		disabled bool
+	}{{cheap, false}, {dear, true}} {
+		n := nodeByID(nodes, shopButtonID(c.u.ID))
+		if n == nil || n.Role != core.RoleButton || !strings.Contains(n.Label, g.ui.t("upgrade."+c.u.ID+".name")) || n.Disabled != c.disabled {
+			t.Errorf("the screen reader hears %s's buy button as %+v, want its name and disabled %v", c.u.ID, n, c.disabled)
+		}
+	}
+	// nsgotest refuses to activate a disabled node, as a screen reader would; the game must refuse too, should one try.
+	app.Post(func() {
+		g.onAccessibilityAction(core.CanvasActionEvent{NodeID: shopButtonID(dear.ID), Action: core.ActionActivate})
+	})
+	app.Settle()
+	if g.prof.rank(dear.ID) != 0 || g.prof.Starlight != cheap.Costs[0] {
+		t.Errorf("activating a disabled buy button bought rank %d, %d starlight left", g.prof.rank(dear.ID), g.prof.Starlight)
+	}
+}
+
+// TestUnlockSaysWhatThePlayerHolds opens the loadout menu with too little starlight for any character: the menu shows the starlight held, and the unlock dialog says it is short, with what is held, beside its disabled button.
+func TestUnlockSaysWhatThePlayerHolds(t *testing.T) {
+	d := sim.DefaultData()
+	c := d.Characters[1]
+	raw := fmt.Sprintf(`{"version":6,"data":{"runs":3,"starlight":%d}}`, c.Cost-1)
+	app, g := startGame(t, desktopDev, nsgotest.Storage(map[string]string{profileKey: raw}))
+	app.Advance(700 * time.Millisecond)
+	tap(t, app, g.ui.title, "start")
+	held := g.ui.t("shop.balance", l10n.Param("starlight", g.ui.num(c.Cost-1)))
+	if got := label(g.ui.chapters, "loadout_balance").Text; got != held {
+		t.Errorf("the loadout menu shows %q, want %q", got, held)
+	}
+	tap(t, app, g.ui.chapters, heroButtonID(c.Skin))
+	if !g.confirmOpen || !button(g.ui.confirm, "confirm_quit").Disabled {
+		t.Fatal("the unlock dialog does not open with its button disabled")
+	}
+	note := label(g.ui.confirm, "confirm_note")
+	if note.Hidden || !strings.Contains(note.Text, g.ui.t("shop.notEnough")) || !strings.Contains(note.Text, held) {
+		t.Errorf("the unlock dialog's note reads %q (hidden %v)", note.Text, note.Hidden)
+	}
+	app.Advance(stepTime)
+	if n := nodeByID(canvasNodes(t, app), "confirm_quit"); n == nil || !n.Disabled {
+		t.Errorf("the screen reader hears the unlock button as %+v, want it disabled", n)
+	}
+}
+
+// TestHeroChipsDrawBeforeTheirPortraits draws the loadout menu's character chips before the cards set has brought their portraits, and after: the chip shows the character's figure from the shared set until its portrait is in, then the portrait.
+func TestHeroChipsDrawBeforeTheirPortraits(t *testing.T) {
+	app, g := startGame(t, phone)
+	waitBaked(t, app, g)
+	app.Post(func() {
+		bounds := core.Bounds{Size: core.Size{Width: 52, Height: 52}}
+		for i := range g.data.Characters {
+			c := &g.data.Characters[i]
+			uris := func(in bool) []string {
+				portrait := g.art.portraits[c.Skin].src.URI
+				saved := g.load.cards.in[portrait]
+				if g.load.cards.in == nil {
+					g.load.cards.in = map[string]bool{}
+				}
+				g.load.cards.in[portrait] = in
+				defer func() { g.load.cards.in[portrait] = saved }()
+				d := &core.Drawing{}
+				g.drawHeroChip(d, bounds, c, gameui.WidgetState{})
+				var out []string
+				for _, op := range d.Ops {
+					if op.ImageIndex > 0 {
+						out = append(out, d.Images[op.ImageIndex-1].URI)
+					}
+				}
+				return out
+			}
+			if got := uris(false); !slices.Contains(got, g.art.chars[c.Skin].src.URI) {
+				t.Errorf("%s's chip before its portrait draws %v, not its figure", c.Skin, got)
+			}
+			if got := uris(true); !slices.Contains(got, g.art.portraits[c.Skin].src.URI) {
+				t.Errorf("%s's chip with its portrait in draws %v", c.Skin, got)
+			}
+		}
+	})
+	app.Settle()
 }
