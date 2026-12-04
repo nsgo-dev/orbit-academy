@@ -85,7 +85,7 @@ strings:
   hint.linger: Stanie w miejscu rozwściecza rój; ruszaj się
   hint.lowhp: 'Mało zdrowia: unikaj potworów i znajdź Miksturę Leczenia'
   hint.move.keys: Twoje bronie same atakują pobliskie potwory
-  hint.move.touch: Przeciągnij po lewej stronie ekranu, by się ruszać; bronie atakują same
+  hint.move.touch: Przeciągnij po lewej lub stuknij ziemię, by się ruszać; bronie atakują same
   hint.objective: Podążaj za turkusową strzałką, wykonuj cele i docieraj do dalszych stref
   hint.pickup.box: 'Skrzynia: wybierz 1 z 3 nagród'
   hint.pickup.candy: 'Odłamek Runy: napełnij pasek run, by ulepszyć losową broń'

@@ -85,7 +85,7 @@ strings:
   hint.linger: 同じ場所に留まると群れが怒り出す。動き続けよう
   hint.lowhp: 体力ピンチ：モンスターを避けて回復ポーションを探そう
   hint.move.keys: 武器が近くのモンスターを自動で攻撃
-  hint.move.touch: 画面の左側をドラッグで移動、武器は自動で攻撃
+  hint.move.touch: 左側をドラッグか地面をタップで移動、武器は自動で攻撃
   hint.objective: 水色の矢印をたどって目標を達成し、遠くのエリアへ進もう
   hint.pickup.box: 宝箱：3つの報酬から1つ選べる
   hint.pickup.candy: ルーンのかけら：ルーンゲージが満タンで武器がランダムに強化

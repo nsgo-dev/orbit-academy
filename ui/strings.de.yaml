@@ -85,7 +85,7 @@ strings:
   hint.linger: Wer an einem Ort bleibt, reizt den Schwarm; bleib in Bewegung
   hint.lowhp: 'Wenig Leben: Weich den Monstern aus und finde einen Heiltrank'
   hint.move.keys: Deine Waffen greifen Monster in der Nähe von selbst an
-  hint.move.touch: Zieh links auf dem Bildschirm, um dich zu bewegen; deine Waffen greifen von selbst an
+  hint.move.touch: Zieh links oder tipp auf den Boden, um dich zu bewegen; deine Waffen greifen von selbst an
   hint.objective: Folge dem türkisen Pfeil, erfülle Ziele und erreiche fernere Gebiete
   hint.pickup.box: 'Truhe: Wähle 1 von 3 Belohnungen'
   hint.pickup.candy: 'Runensplitter: Füll die Runenleiste, um eine zufällige Waffe aufzuwerten'

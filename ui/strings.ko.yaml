@@ -85,7 +85,7 @@ strings:
   hint.linger: 한곳에 머무르면 무리가 성난다. 계속 움직이자
   hint.lowhp: '체력 위험: 몬스터를 피해 회복 물약을 찾으세요'
   hint.move.keys: 무기가 가까운 몬스터를 자동으로 공격해요
-  hint.move.touch: 화면 왼쪽을 드래그해 이동하세요. 무기는 자동으로 공격해요
+  hint.move.touch: 왼쪽을 드래그하거나 땅을 탭해 이동하세요. 무기는 자동으로 공격해요
   hint.objective: 청록색 화살표를 따라 목표를 완료하고 더 먼 지역으로 가세요
   hint.pickup.box: '보물상자: 보상 3개 중 1개 선택'
   hint.pickup.candy: '룬 조각: 룬 게이지를 채우면 무작위 무기 하나가 강화돼요'
