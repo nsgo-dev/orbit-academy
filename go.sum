@@ -77,6 +77,8 @@ github.com/nsgo-dev/nsgo v0.4.1-nightly.20261204.0.20261204084151-20023970e2e3 h
 github.com/nsgo-dev/nsgo v0.4.1-nightly.20261204.0.20261204084151-20023970e2e3/go.mod h1:weK7ObZRZGoiy/bZRJuEcVEtz9Za5IJC5/t7jvJ6up0=
 github.com/nsgo-dev/nsgo v0.5.1-0.20261204133954-5899db913057 h1:K1eWF+t+tGAikUfw6ws+smqjAJFHa8IkJvG4ST4R/9s=
 github.com/nsgo-dev/nsgo v0.5.1-0.20261204133954-5899db913057/go.mod h1:iSNnO4UtAhmyY1/Ob1GhDyVV5v8x0UqU7WrCBIYPWxM=
+github.com/nsgo-dev/nsgo v0.5.1-nightly.20261204.0.20261204145036-93838ced2df3 h1:ZvzUsYG6O78XxeIJ41TMBZUWh+8l3Bz+EYAy3bhRgYU=
+github.com/nsgo-dev/nsgo v0.5.1-nightly.20261204.0.20261204145036-93838ced2df3/go.mod h1:iSNnO4UtAhmyY1/Ob1GhDyVV5v8x0UqU7WrCBIYPWxM=
 github.com/nsgo-dev/nsgo-icons-flags v0.1.0 h1:AClYz6v6KRbitH2mu1gIOqeWPnKSOJ1Yc/2Olse46uo=
 github.com/nsgo-dev/nsgo-icons-flags v0.1.0/go.mod h1:rxY9SxgpIZmPNcVqnb9SfPN1m+QLkFJCQQ/Q6Ryyrq4=
 github.com/pb33f/go-yaml v0.2.0 h1:t9fYMVk2BGlBIu6L07gryB+gOWt8rjEJO7e/jdBSqCo=
