@@ -50,7 +50,7 @@ func TestBalanceMeta(t *testing.T) {
 		t.Errorf("a new player clears the courtyard in %d of %d runs, want at least 6", won, chapterSeeds)
 	}
 
-	// Earnings: a clear earns 91 on arm64 and 88 on amd64 on average without the first-clear bonus, a fall 66 and 62 (at 10:21 and 9:35 on average). Issue #59 estimated 71 and 29: the follower lights more altars and kills more bosses and elites than that estimate counted, and its falls come late.
+	// Earnings: a clear earns 72.7 on arm64 and 70.5 on amd64 on average without the first-clear bonus, about the 71 issue #59 priced the shop for, and a fall 48.0 and 45.6 (at 10:21 and 9:35 on average): a run earns 60.3 and 57.0, so the shop and every character take 37 and 39 runs. The band is centred on the issue's 71, about 20% either side; at the first pass (1 for every 20 s survived, 3 for each altar) a clear earned 91 and 88.
 	var clearSum, lossSum, lossSecs float64
 	var parts [2][3]float64
 	nLoss := 0
@@ -85,12 +85,12 @@ func TestBalanceMeta(t *testing.T) {
 		mean := clearSum / float64(won)
 		c, l := float64(won), float64(max(nLoss, 1))
 		t.Logf("a courtyard clear earns %.1f starlight on average (%.1f altars, %.1f bosses, %.1f elites); %d falls earn %.1f at %.0f s on average (%.1f altars, %.1f bosses, %.1f elites)", mean, parts[0][0]/c, parts[0][1]/c, parts[0][2]/c, nLoss, lossSum/l, lossSecs/l, parts[1][0]/l, parts[1][1]/l, parts[1][2]/l)
-		if mean < 60 || mean > 100 {
-			t.Errorf("a courtyard clear earns %.1f starlight on average, want 60 to 100", mean)
+		if mean < 55 || mean > 90 {
+			t.Errorf("a courtyard clear earns %.1f starlight on average, want 55 to 90", mean)
 		}
 	}
 
-	// Every character clears the courtyard about as often as the hero, within the issue's 4 runs in 24, on charSeeds seeds. One character's count over 24 runs swings by about 4 between versions of the sim, as much as the band, so the band is the same share of 48 runs: a character's runs differ from the hero's in more than its trait and weapon, since its bots never wear its skin and draw other students, and on 24 seeds a band of 4 left the counts' chaos about as wide as the band. ARM64_CHARS
+	// Every character clears the courtyard about as often as the hero, within the issue's 4 runs in 24, on charSeeds seeds, so the band is the same share of 48 runs (on 24 seeds one character's count swings by about 4 between versions of the sim, as much as the band). arm64: frog 23, cat 26, bear 28 and bunny 24 of 48, the hero 29; amd64: frog 26, cat 26, bear 35 and bunny 19, the hero 26, so amd64's bear is over the band and its bunny 1 run inside it. Over 160 other seeds (1001 to 1160, amd64) the hero clears 99, bear 96, frog 79, cat 77 and bunny 69: a character's clears follow its signature weapon (star and lolly lead, zap trails), not its trait. With bear's trait at +0, +10 or +20 health it clears 91 to 96, the hero's altar trait at 0%, 10% or 20% moves the hero by 1, and bunny's shard trait at x0.85, x0.55 or x0.4 leaves it at 63 to 69, so no trait within the issue's kind closes the gap; the signature weapons' early levels do (zap x1.8 on levels 1 to 5, yoyo x1.2 and bubble x1.25 on levels 1 to 3 brought all five within 13 runs in 160), which is a balance decision for the weapons, recorded in the PR for issue #59.
 	hero := append(slices.Clone(fresh), balanceRunsFrom(t, "hero", 0, chapterSeeds+1, charSeeds-chapterSeeds, length+120, playFollow, DefaultData, func(*Data) PlayerSpec { return HumanSpec("me") })...)
 	heroWon := clears(hero)
 	const charBand = charSeeds * 4 / 24
