@@ -663,11 +663,13 @@ func metaScreens(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
 	shoot(t, app, g, dev, "loadout")
 	held := g.prof.Starlight
 	g.prof.Starlight = 120
+	g.fillTitleShop()
 	g.askUnlock(g.data.Characters[len(g.data.Characters)-1].Skin)
 	app.Advance(stepTime)
 	shoot(t, app, g, dev, "unlock")
 	g.closeConfirm()
 	g.prof.Starlight = held
+	g.fillTitleShop()
 	g.closeChapters()
 	app.Advance(stepTime)
 }
