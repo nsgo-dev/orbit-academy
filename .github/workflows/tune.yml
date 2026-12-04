@@ -51,4 +51,5 @@ jobs:
             go test -count=1 -run Balance -v -timeout 140m ./sim > out.txt 2>&1 || true
             grep -E '^\s+balance[a-z_]*_test.go:[0-9]+: ' out.txt | grep -vE 'seed [0-9]+[:, ]' | awk '!s[$0]++' | sed 's/^/BAND /'
             grep -E -- '--- FAIL: TestB[a-zA-Z]+ |^(ok|FAIL)' out.txt | sed 's/^/RESULT /'
+            grep -E '^\s+balance[a-z_]*_test.go:[0-9]+: .*seed [0-9]+ (standing still|after 1 min)' out.txt | sed 's/^/SEED /'
           fi
