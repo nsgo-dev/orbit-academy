@@ -4,6 +4,7 @@ import re, sys
 # Multiplies damage and zapDamage of the listed weapons' levels (level 1 first) and rounds to whole numbers. "none" leaves the file as is.
 path, spec = sys.argv[1], sys.argv[2]
 mul = {}
+absv = {}
 for part in spec.split():
     if part == "none":
         continue
@@ -15,6 +16,10 @@ for part in spec.split():
         cs2 = re.sub(r"^climax: \{hpScale: [\d.]+, damageScale: [\d.]+\}$", "climax: {hpScale: %s, damageScale: %s}" % (hp, dm), cs, count=1, flags=re.M)
         assert cs2 != cs or ("hpScale: %s, damageScale: %s}" % (hp, dm)) in cs
         open(cp, "w").write(cs2)
+        continue
+    if k.startswith("abs:"):
+        w, fld = k[4:].split(".")
+        absv[(w, fld)] = [int(x) for x in v.split(",")]
         continue
     mul[k] = [float(x) for x in v.split(",")]
 lines = open(path).read().split("\n")
@@ -36,4 +41,7 @@ for i, l in enumerate(lines):
             def sub(m):
                 return "%s: %s" % (m[1], int(float(m[2]) * f + 0.5))
             lines[i] = re.sub(r"\b(damage|zapDamage): ([\d.]+)", sub, l)
+        for (w, fld), vs in absv.items():
+            if w == cur and lvl <= len(vs):
+                lines[i] = re.sub(r"\b%s: [\d.]+" % fld, "%s: %d" % (fld, vs[lvl - 1]), lines[i])
 open(path, "w").write("\n".join(lines))
