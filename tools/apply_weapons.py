@@ -8,6 +8,14 @@ for part in spec.split():
     if part == "none":
         continue
     k, v = part.split("=")
+    if k.startswith("climax:"):
+        cp = "sim/chapters/%s.yaml" % k.split(":")[1]
+        hp, dm = v.split(",")
+        cs = open(cp).read()
+        cs2 = re.sub(r"^climax: \{hpScale: [\d.]+, damageScale: [\d.]+\}$", "climax: {hpScale: %s, damageScale: %s}" % (hp, dm), cs, count=1, flags=re.M)
+        assert cs2 != cs or ("hpScale: %s, damageScale: %s}" % (hp, dm)) in cs
+        open(cp, "w").write(cs2)
+        continue
     mul[k] = [float(x) for x in v.split(",")]
 lines = open(path).read().split("\n")
 cur, lvl, inweapons = None, 0, False
