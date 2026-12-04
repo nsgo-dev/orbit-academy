@@ -81,7 +81,7 @@ func TestDataRefusesUnknownFields(t *testing.T) {
 	}
 	for name, c := range map[string][3]string{
 		"nested":         {"", "  radius: 14\n", "  radius: 14\n  wings: 2\n"},
-		"weapon level":   {"", "{count: 2, damage: 9,", "{count: 2, bonus: 1, damage: 9,"},
+		"weapon level":   {"", "{count: 3, damage: 21,", "{count: 3, bonus: 1, damage: 21,"},
 		"loot":           {"", "    - name: m_small\n", "    - name: m_small\n      rare: true\n"},
 		"summon":         {"", "summon: {kind: puff,", "summon: {wave: 2, kind: puff,"},
 		"chapter":        {"courtyard", "id: courtyard\n", "id: courtyard\nsurprise: 3\n"},
