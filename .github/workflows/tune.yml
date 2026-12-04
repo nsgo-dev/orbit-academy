@@ -21,9 +21,6 @@ jobs:
         os: ${{ fromJSON(inputs.os) }}
         cfg: ${{ fromJSON(inputs.configs) }}
         mode: ${{ fromJSON(inputs.modes) }}
-        exclude:
-          - os: macos-15
-            mode: strength
     name: ${{ matrix.os }} ${{ matrix.mode }} ${{ matrix.cfg }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
