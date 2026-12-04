@@ -1,0 +1,54 @@
+name: Tune
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: JSON list of runners
+        required: true
+      configs:
+        description: JSON list of weapon specs for tools/apply_weapons.py
+        required: true
+      modes:
+        description: JSON list of strength and/or balance
+        required: true
+permissions:
+  contents: read
+jobs:
+  tune:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+        cfg: ${{ fromJSON(inputs.configs) }}
+        mode: ${{ fromJSON(inputs.modes) }}
+    name: ${{ matrix.os }} ${{ matrix.mode }} ${{ matrix.cfg }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+      - name: Apply
+        env:
+          CFG: ${{ matrix.cfg }}
+        run: |
+          python3 tools/apply_weapons.py sim/data.yaml "$CFG"
+          git diff
+      - name: Run
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          if [ "$MODE" = strength ]; then
+            STRENGTH=1 go test -count=1 -run TestStrength -v -timeout 140m ./sim > out.txt 2>&1 || true
+            grep -E '^STRENGTH ' out.txt
+          else
+            go test -count=1 -run Balance -v -timeout 140m ./sim > out.txt 2>&1 || true
+            grep -E '^\s+balance[a-z_]*_test.go:[0-9]+: ' out.txt | grep -vE 'seed [0-9]+[:, ]' | awk '!s[$0]++' | sed 's/^/BAND /'
+            grep -E -- '--- FAIL: TestB[a-zA-Z]+ |^(ok|FAIL)' out.txt | sed 's/^/RESULT /'
+          fi
