@@ -19,7 +19,7 @@ jobs:
   linux:
     name: Linux
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,9 +33,9 @@ jobs:
           cache-dependency-path: go.sum
       - name: Check
         run: go tool nsgo check
-      # The sim package's whole-run balance tests, played in each of the three chapters, take about twenty minutes on a hosted runner, twice go test's default timeout.
+      # The sim package's whole-run balance tests, played in each of the three chapters, took 29 minutes on a hosted Linux runner before the starlight progression (#67) added its meta runs, and ran past 35 minutes after it.
       - name: Test
-        run: go tool nsgo test ./... -- -timeout=35m
+        run: go tool nsgo test ./... -- -timeout=55m
       - name: Check the game's data
         run: go tool game check
       - name: Check the web, Windows and Android targets
@@ -132,7 +132,7 @@ jobs:
   macos:
     name: macOS
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,6 +146,6 @@ jobs:
           cache-dependency-path: go.sum
       - name: Check the macOS and iOS targets
         run: go tool nsgo check -target macos,ios
-      # The sim package's whole-run balance tests, played in each of the three chapters, take about twenty minutes on a hosted runner, twice go test's default timeout.
+      # The sim package's whole-run balance tests, played in each of the three chapters, took 29 minutes on a hosted Linux runner before the starlight progression (#67) added its meta runs, and ran past 35 minutes after it.
       - name: Test
-        run: go tool nsgo test ./... -- -timeout=35m
+        run: go tool nsgo test ./... -- -timeout=55m
