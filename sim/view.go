@@ -176,5 +176,5 @@ func (v View) LandmarksNear(center Vec, radius float64, dst []LandmarkState) []L
 // Objective returns the human's current objective and where to go for it (World.Objective).
 func (v View) Objective() ObjectiveState { return v.w.Objective() }
 
-// AltarTicks returns how many steps a star altar must be held to be lit.
-func (v View) AltarTicks() int { return v.w.altarTicks() }
+// AltarTicks returns how many steps a star altar must be held to be lit by the player with id holder: its character may light altars faster.
+func (v View) AltarTicks(holder PlayerID) int { return v.w.altarTicks(holder) }

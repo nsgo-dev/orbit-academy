@@ -1,10 +1,11 @@
-version: 4
+version: 5
 id: ruins
 ground: ground/ruins.jpg
 decor: ruins
 decorations: {flowers: 2, mushroom: 1, puddle: 2, rock: 4, tree: 1}
 finalBoss: colossus
 scoreMultipliers: [1.8, 1.9, 4]
+clearStarlight: 40
 climax: {hpScale: 2.4, damageScale: 1.75}
 timeline:
   - {at: 50, kind: armory, count: 2}

@@ -51,6 +51,13 @@ nodes:
         textKey: result.online.offline
         fontSize: 11
         textColor: '#c7d0e8'
+      - id: result_starlight
+        type: label
+        width: 316
+        height: 22
+        textKey: result.starlight
+        fontSize: 12
+        textColor: '#ffd76a'
       - id: result_tiles_top
         type: hbox
         spacing: 6

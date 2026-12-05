@@ -121,12 +121,23 @@ nodes:
                     height: 40
                     background: '#0b1226cc'
                     cornerRadius: 20
-                  - id: result_killer
-                    type: label
-                    width: 224
-                    textKey: result.killer
-                    fontSize: 14
-                    textColor: '#ffffff'
+                  - id: result_killer_text
+                    type: vbox
+                    children:
+                      - id: result_killer
+                        type: label
+                        width: 224
+                        height: 20
+                        textKey: result.killer
+                        fontSize: 14
+                        textColor: '#ffffff'
+                      - id: result_starlight
+                        type: label
+                        width: 224
+                        height: 22
+                        textKey: result.starlight
+                        fontSize: 12
+                        textColor: '#ffd76a'
               - id: result_build_title
                 type: label
                 width: 272

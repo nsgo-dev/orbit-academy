@@ -183,8 +183,9 @@ type art struct {
 	portrait                imageRef
 	// portraits are every student's head-and-shoulders portrait by skin, the hero's included, for the killer on the result screen.
 	portraits map[string]imageRef
-	// portraitFaded is the portrait fading out towards its left and bottom edges, where the picture cuts through the hair and coat; empty until bake has made it.
-	portraitFaded core.ImageSource
+	// portraitFaded is the portrait of character fadedSkin fading out towards its left and bottom edges, where the picture cuts through the hair and coat; empty until bakePortrait has made it. fadeWanted is the skin whose portrait bakePortrait was last asked for.
+	portraitFaded         core.ImageSource
+	fadedSkin, fadeWanted string
 	// titleSmall is the embedded, blurred thumbnail of the title art, shown until the art has loaded.
 	titleSmall *image.RGBA
 	// baked is every atlas, by its "asset:" URI, whose silhouette bake has made or is making. baking counts the images bake and bakePortrait are still making; bakeErr is the first one that failed.
@@ -383,8 +384,15 @@ func loadArt(files fs.FS, d *sim.Data) (*art, error) {
 	}
 	a.portrait = loadImage("sprites/chars/hero_portrait.png")
 	a.portraits = map[string]imageRef{"hero": a.portrait}
+	for _, c := range d.Characters {
+		if _, ok := a.portraits[c.Skin]; !ok {
+			a.portraits[c.Skin] = loadImage("sprites/chars/bot_" + c.Skin + "_portrait.png")
+		}
+	}
 	for _, skin := range d.Bots.Skins {
-		a.portraits[skin] = loadImage("sprites/chars/bot_" + skin + "_portrait.png")
+		if _, ok := a.portraits[skin]; !ok {
+			a.portraits[skin] = loadImage("sprites/chars/bot_" + skin + "_portrait.png")
+		}
 	}
 	return a, nil
 }
@@ -441,9 +449,18 @@ func (a *art) unbake(uris []string) {
 	}
 }
 
-// bakePortrait reads the hero's portrait and, off the engine's goroutine, fades it for the result screen.
-func (a *art) bakePortrait(cx *core.Scope) {
-	a.bakeAsset(cx, a.portrait.src.URI, fadePortrait, func(img *image.RGBA) { a.portraitFaded = core.ImageSource{Pixels: img} })
+// bakePortrait reads the portrait of character skin, the one the player picked, and, off the engine's goroutine, fades it for the result screen; asking again for the one already asked for does nothing. A fade that comes after another skin was asked for is dropped.
+func (a *art) bakePortrait(cx *core.Scope, skin string) {
+	img, ok := a.portraits[skin]
+	if !ok || a.fadeWanted == skin {
+		return
+	}
+	a.fadeWanted = skin
+	a.bakeAsset(cx, img.src.URI, fadePortrait, func(px *image.RGBA) {
+		if a.fadeWanted == skin {
+			a.portraitFaded, a.fadedSkin = core.ImageSource{Pixels: px}, skin
+		}
+	})
 }
 
 // bakeAsset reads the image at uri, turns it into pixels with bake on another goroutine, and hands them to done on the engine's. A failure is logged and kept in bakeErr: the files baked are ones already loaded.

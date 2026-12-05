@@ -258,8 +258,8 @@ func (g *orbitGame) dashReadiness(h sim.PlayerState) (k float32, left int) {
 	if h.DashCooldown <= 0 {
 		return 1, 0
 	}
-	dash, cooldown := g.data.DashTicks()
-	k = 1 - float32(h.DashCooldown)/float32(max(1, dash+cooldown))
+	dash, _ := g.data.DashTicks()
+	k = 1 - float32(h.DashCooldown)/float32(max(1, dash+g.data.DashCooldown(h.Skin)))
 	return k, int(math.Ceil(float64(h.DashCooldown) / float64(g.data.World.TickRate)))
 }
 

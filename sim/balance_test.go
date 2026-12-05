@@ -45,6 +45,9 @@ type balanceStats struct {
 	altars, vaults int
 	boosts         Boosts
 	starlight      int
+	// earned is the meta starlight the run earns (Data.Starlight), without a first-clear bonus, and summary what it is earned for.
+	earned  int
+	summary RunSummary
 	// hurt is the damage the human took in each minute of the run, from anything; climaxLow is the lowest share of its health it had during the climax (from climaxStart to the run's length), 1 when it fell before; nearby9 is the mean number of monsters within 600 units of it during minute 9, for the runs that last it; linger is its mean linger fraction from minute 5 on.
 	// evolveAt is the second of each evolution the human made, evolvedAt how many weapons it had evolved at the end of each of powerMinutes.
 	evolveAt []float64
@@ -336,11 +339,16 @@ const homeRadius = 1200
 
 // balanceRunData is balanceRun on data d in chapter ch with the human playing as how says, while the bots play as the fighter.
 func balanceRunData(t *testing.T, d *Data, ch int, seed uint64, seconds int, how play) balanceStats {
+	return balanceRunSpec(t, d, ch, seed, seconds, how, HumanSpec("me"))
+}
+
+// balanceRunSpec is balanceRunData with the human joining as spec, a character and permanent upgrades of its own.
+func balanceRunSpec(t *testing.T, d *Data, ch int, seed uint64, seconds int, how play, spec PlayerSpec) balanceStats {
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	w := chapterWorld(t, d, seed, ch, true)
-	h := w.AddPlayer(HumanSpec("me"))
+	h := w.AddPlayer(spec)
 	st := balanceStats{minHP: d.Player.MaxHP, tierAt8: -1, climaxLow: 1}
 	var lingerSum float64
 	lingerN, nearN := 0, 0
@@ -491,6 +499,8 @@ func balanceRunData(t *testing.T, d *Data, ch int, seed uint64, seconds int, how
 	p, _ := w.View().Player(h)
 	st.tier, st.furthest = p.Tier, p.FurthestTier
 	st.alive, st.hp, st.power, st.weapons, st.kills, st.passives, st.boosts, st.starlight = p.Alive, p.HP, p.Power, p.NumWeapons, p.Kills, p.Passives, p.Boosts, p.Starlight
+	st.summary = w.Summary(p, w.Tick(), false)
+	st.earned = d.Starlight(st.summary)
 	return st
 }
 
@@ -619,16 +629,45 @@ func TestBalanceDropsReward(t *testing.T) {
 
 // balanceRuns plays seeds runs of the given seconds in chapter ch in parallel, the human playing as how says on data from mk, and returns their stats by seed.
 func balanceRuns(t *testing.T, ch, seeds, seconds int, how play, mk func() *Data) []balanceStats {
+	return balanceRunsAs(t, fmt.Sprint(how), ch, seeds, seconds, how, mk, func(*Data) PlayerSpec { return HumanSpec("me") })
+}
+
+// balanceRunsAs is balanceRuns with the human joining as spec makes it on each run's data, its subtests named for name.
+func balanceRunsAs(t *testing.T, name string, ch, seeds, seconds int, how play, mk func() *Data, spec func(*Data) PlayerSpec) []balanceStats {
+	return balanceRunsFrom(t, name, ch, 1, seeds, seconds, how, mk, spec)
+}
+
+// balanceRunsFrom is balanceRunsAs on the seeds runs from seed first.
+func balanceRunsFrom(t *testing.T, name string, ch, first, seeds, seconds int, how play, mk func() *Data, spec func(*Data) PlayerSpec) []balanceStats {
 	runs := make([]balanceStats, seeds)
-	t.Run(fmt.Sprint("runs-", how, "-", DefaultData().ChapterIDs[ch]), func(t *testing.T) {
+	t.Run(fmt.Sprint("runs-", name, "-", DefaultData().ChapterIDs[ch]), func(t *testing.T) {
 		for i := range runs {
-			t.Run(fmt.Sprint(i+1), func(t *testing.T) {
+			t.Run(fmt.Sprint(first+i), func(t *testing.T) {
 				t.Parallel()
-				runs[i] = balanceRunData(t, mk(), ch, uint64(i+1), seconds, how)
+				d := mk()
+				runs[i] = balanceRunSpec(t, d, ch, uint64(first+i), seconds, how, spec(d))
 			})
 		}
 	})
 	return runs
+}
+
+// follow caches the objective-following fighter's whole runs in each chapter, on seeds 1 to chapterSeeds, played once for TestBalanceChapters and TestBalanceMeta.
+var follow [3]struct {
+	once sync.Once
+	runs []balanceStats
+}
+
+// followRuns returns the objective-following fighter's runs in chapter ch, playing them on the first call.
+func followRuns(t *testing.T, ch int) []balanceStats {
+	f := &follow[ch]
+	f.once.Do(func() {
+		f.runs = balanceRuns(t, ch, chapterSeeds, int(DefaultData().Run.LengthSeconds)+120, playFollow, DefaultData)
+	})
+	if len(f.runs) != chapterSeeds {
+		t.Fatal("the objective-following fighter's runs did not finish")
+	}
+	return f.runs
 }
 
 // fightSeeds is how many seeds the moving fighter plays whole runs on, shared by TestBalanceRunGoal, TestBalanceStandingStillLoses, TestBalanceShufflingLoses and TestBalanceLastMinutesStayTense. Each band over them is a count of chaotic runs (a last-bit difference, such as amd64's unfused floating point against arm64's fused multiply-add, sends a run down another path), so 48 rather than the 16 or 24 they had: a band of the same share then sits 2 or more runs from its edge on both architectures, where one run more or less on 16 crossed it.
@@ -745,7 +784,7 @@ func TestBalanceRunGoal(t *testing.T) {
 	if mean[2] < mean[1]+2 {
 		t.Errorf("power stops growing after minute 6: mean %.1f at minute 6, %.1f at minute 8; want at least 2 more", mean[1], mean[2])
 	}
-	// arm64: 1.44 evolved at minute 8, students 0.054 of the damage; amd64: 1.62 and 0.063 (on the single map, arm64: 1.50 and 0.098; amd64: 1.61 and 0.072).
+	// arm64: 1.48 evolved at minute 8, students 0.067 of the damage; amd64: 1.48 and 0.066, since the weapons were retuned for the characters (issue #59; with bots playing their skin's trait and signature weapon on the old weapons, arm64: 1.49 and 0.066; amd64: 1.53 and 0.068; before that, arm64: 1.44 and 0.054; amd64: 1.62 and 0.063; on the single map, arm64: 1.50 and 0.098; amd64: 1.61 and 0.072).
 	// The evolutions carry the build on past minute 6 (the base power above counts an evolved weapon as MaxLevel): by minute 8 the runs alive hold one to three evolved weapons on average, not none and not every weapon.
 	if evolvedMean[2] < 1 || evolvedMean[2] > 3 {
 		t.Errorf("%.2f weapons evolved on average at minute 8, want 1 to 3", evolvedMean[2])
@@ -790,7 +829,7 @@ func TestBalanceEndgameWithoutEvolutions(t *testing.T) {
 		}
 	}
 	t.Logf("without evolutions, %d of %d runs meet the final boss, %d fall in the climax; damage a minute %.1f in minutes 5 to 7, %.1f in the climax", met, seeds, fell, hurtRate(runs, 5, 7), hurtRate(runs, 8, 10))
-	// In the courtyard, arm64: 35 meet it and 6 fall in the climax; amd64: 38 and 3 (on the single map, arm64: 31 and 10; amd64: 30 and 12; before the evolutions, arm64: 33 and 8).
+	// In the courtyard, arm64: 41 meet it and 5 fall in the climax; amd64: 34 and 11, since the weapons were retuned for the characters (issue #59; with bots playing their skin's trait and signature weapon on the old weapons, arm64: 38 and 3; amd64: 38 and 7; before that, arm64: 35 and 6; amd64: 38 and 3; on the single map, arm64: 31 and 10; amd64: 30 and 12; before the evolutions, arm64: 33 and 8).
 	if met < seeds/2 {
 		t.Errorf("without evolutions only %d of %d runs meet the final boss, want at least %d", met, seeds, seeds/2)
 	}
@@ -845,7 +884,7 @@ func TestBalanceEvolutionsArrive(t *testing.T) {
 		alive[0], alive[1] = alive[0]+live[0], alive[1]+live[1]
 	}
 	t.Logf("in every chapter, %d of the %d runs that live to 6:30 evolve by then (%d wanted) and %d of the %d that live to 8:30 twice by then (%d wanted)", first, alive[0], alive[0]*16/24, second, alive[1], alive[1]*12/24)
-	// Courtyard, forest and ruins by 6:30 and twice by 8:30, arm64: 28 of 41 and 24 of 41, 41 of 45 and 39 of 43, 32 of 41 and 30 of 41, together 101 of 127 (84 wanted) and 93 of 125 (62); amd64: 34 of 41 and 27 of 39, 38 of 45 and 35 of 45, 37 of 43 and 39 of 42, together 109 of 129 (86) and 101 of 126 (63).
+	// Courtyard, forest and ruins by 6:30 and twice by 8:30, arm64: 31 of 46 and 24 of 46, 37 of 44 and 41 of 43, 31 of 39 and 31 of 38, together 99 of 129 (86 wanted) and 96 of 127 (63); amd64: 30 of 45 and 25 of 44, 35 of 45 and 34 of 44, 36 of 44 and 39 of 43, together 101 of 134 (89) and 98 of 131 (65). Before the weapons were retuned for the characters (issue #59), arm64: together 98 of 124 and 91 of 122; amd64: 108 of 133 and 97 of 131. Before bots played their skin's trait and signature weapon (issue #59), arm64: together 101 of 127 and 93 of 125; amd64: 109 of 129 and 101 of 126.
 	if first < alive[0]*16/24 {
 		t.Errorf("only %d of the %d runs that live to 6:30 evolve by then, want at least %d", first, alive[0], alive[0]*16/24)
 	}
@@ -861,7 +900,7 @@ const chapterSeeds = 24
 type chapterBand struct{ met, minWon, maxWon int }
 
 // chapterBands are the chapters' bands, easiest first: the courtyard is cleared most often and the ruins least, and every chapter leaves room both to win and to lose.
-var chapterBands = []chapterBand{{18, 8, 18}, {14, 3, 15}, {10, 3, 12}}
+var chapterBands = []chapterBand{{18, 8, 18}, {14, 5, 15}, {10, 3, 12}}
 
 // TestBalanceChapters plays whole runs of every chapter with a fighter that follows the objectives' arrow and checks each chapter's difficulty: how many runs live to meet the final boss and how many beat it fall in the chapter's band (chapterBands), and the courtyard is cleared at least as often as the ruins. In every chapter it also plays the fighter that stays home, in the chapter's first tier, and checks that the objectives lead a run outward: staying home beats the final boss in fewer than half the runs, and in fewer than following them across the three chapters, and scores at most three quarters of what following them does on the leaderboard, whose boards every chapter shares.
 func TestBalanceChapters(t *testing.T) {
@@ -876,7 +915,7 @@ func TestBalanceChapters(t *testing.T) {
 	won := make([]int, len(d.Chapters))
 	followScore := make([]float64, len(d.Chapters))
 	for ch, id := range d.ChapterIDs {
-		runs := balanceRuns(t, ch, chapterSeeds, int(length)+120, playFollow, DefaultData)
+		runs := followRuns(t, ch)
 		met := 0
 		for i, st := range runs {
 			t.Logf("%s seed %d: lasted %.0f s, won %v, tier at minute 8 %d (furthest %d), %d objectives, %d altars (starlight %d), %d vaults, power at minutes %v %v, evolved at %.0f s, %d kills, linger %.2f, hurt a minute %.0f, score %.0f", id, i+1, st.seconds, st.won, st.tierAt8, st.furthest, st.objectives, st.altars, st.starlight, st.vaults, powerMinutes, st.powerAt, st.evolveAt, st.kills, st.linger, st.hurt, score(ch, st))
@@ -888,7 +927,7 @@ func TestBalanceChapters(t *testing.T) {
 			}
 			followScore[ch] += score(ch, st) / chapterSeeds
 		}
-		// Courtyard, forest and ruins, met and beat: arm64 21 and 12, 19 and 7, 15 and 4; amd64 21 and 14, 19 and 4, 14 and 6. Before the spawn director caught the spawns its float clock had held back a tick: arm64 22 and 12, 19 and 9, 18 and 6; amd64 21 and 13, 19 and 7, 15 and 7.
+		// Courtyard, forest and ruins, met and beat: arm64 22 and 15, 21 and 12, 22 and 9; amd64 20 and 13, 19 and 11, 16 and 12. amd64's ruins (12) sit at the band's upper edge, under the 2 every band keeps: see the PR for issue #59. Before the weapons were retuned for the characters, arm64 24 and 12, 21 and 8, 17 and 5; amd64 22 and 11, 21 and 10, 18 and 6. Before bots played their skin's trait and signature weapon (issue #59), arm64 22 and 12, 19 and 9, 18 and 6; amd64 21 and 13, 19 and 7, 15 and 7.
 		b := chapterBands[ch]
 		t.Logf("%s: %d of %d runs following the objectives meet the final boss (want %d or more), %d beat it (want %d to %d), mean score %.0f", id, met, chapterSeeds, b.met, won[ch], b.minWon, b.maxWon, followScore[ch])
 		if met < b.met {
@@ -916,7 +955,7 @@ func TestBalanceChapters(t *testing.T) {
 			homeScore += score(ch, st) / chapterSeeds
 		}
 		t.Logf("%s: staying home meets the final boss in %d of %d runs and beats it in %d, following the objectives in %d; mean score %.0f staying home, %.0f following (%.2f)", id, met, chapterSeeds, homeWon, won[ch], homeScore, followScore[ch], homeScore/followScore[ch])
-		// Courtyard, forest and ruins, staying home beats it and scores against following the objectives: arm64 4 and 0.62, 4 and 0.63, 1 and 0.56; amd64 9 and 0.63, 6 and 0.59, 1 and 0.53.
+		// Courtyard, forest and ruins, staying home beats it and scores against following the objectives: arm64 7 and 0.61, 4 and 0.56, 0 and 0.46; amd64 1 and 0.63, 2 and 0.57, 3 and 0.53. Before the weapons were retuned for the characters (issue #59), arm64 6 and 0.58, 3 and 0.58, 3 and 0.55; amd64 6 and 0.59, 3 and 0.59, 0 and 0.46. Before bots played their skin's trait and signature weapon, arm64 7 and 0.60, 1 and 0.63, 2 and 0.50; amd64 5 and 0.63, 1 and 0.64, 0 and 0.53.
 		if homeWon*2 >= chapterSeeds {
 			t.Errorf("%s: staying home beats the final boss in %d of %d runs, want fewer than half", id, homeWon, chapterSeeds)
 		}
@@ -926,7 +965,7 @@ func TestBalanceChapters(t *testing.T) {
 			t.Errorf("%s: staying home scores %.0f on average, following the objectives %.0f; want at most 75%%", id, homeScore, followScore[ch])
 		}
 	}
-	// One chapter's wins over chapterSeeds runs are too few to order the two fighters: amd64's forest once had staying home ahead, 6 to 4, where 72 seeds give 13 to 17 and 13 to 31. The three chapters together are 72 runs each: staying home against following the objectives, arm64 9 to 23, amd64 16 to 24.
+	// One chapter's wins over chapterSeeds runs are too few to order the two fighters: on amd64 the forest once had staying home ahead, 6 to 4, where 72 seeds give 13 to 17 and 13 to 31. The three chapters together are 72 runs each.
 	if homeWins >= followWins {
 		t.Errorf("staying home beats the final boss in %d runs over the chapters, following the objectives in %d; want fewer", homeWins, followWins)
 	}
@@ -977,7 +1016,7 @@ func testStandingStillLoses(t *testing.T, ch int) {
 	if m := median(deaths); m > 7.5*60 {
 		t.Errorf("runs standing still from minute 5 fall at %.0f s at the median, want by 7:30", m)
 	}
-	// The moving fighter lives to minute 9 in the courtyard, the forest and the ruins, arm64: 40, 37 and 39 of 48; amd64: 39, 40 and 38.
+	// The moving fighter lives to minute 9 in the courtyard, the forest and the ruins, arm64: 46, 41 and 36 of 48; amd64: 44, 42 and 39 (before the weapons were retuned for the characters, issue #59, arm64: 39, 40 and 38; amd64: 43, 42 and 42; before bots played their skin's trait and signature weapon, issue #59, arm64: 40, 37 and 39; amd64: 39, 40 and 38).
 	if lived < seeds*11/16 {
 		t.Errorf("only %d of %d moving runs live to minute 9, want at least %d", lived, seeds, seeds*11/16)
 	}
@@ -1147,7 +1186,7 @@ func noHazards() *Data {
 	return d
 }
 
-// TestBalanceMaxedBuildMustRoam plays a full build at the origin with no bots through whole runs, idling in each of idleWays, with the hazards and, on a third of the seeds, without them, and checks that the hazards catch every way of idling, however wide its loop up to 30 s: each lingers in full (0.85 or more from minute 4), takes at least 25 damage a minute from minute 4, 1.5 times what it takes without the hazards and 15 times what the roaming hero takes, and at least half the runs walking loops of 8 to 20 s fall before the run's end, while the roaming hero lingers at most 0.05 and falls in at most one run in twelve. Shuffling, like standing still, falls without the hazards too, to the timeline's bosses, which a hero who moves can kite; the loops are what the linger's trail is for (before it, a loop more than about 340 units across never lingered).
+// TestBalanceMaxedBuildMustRoam plays a full build at the origin with no bots through whole runs, idling in each of idleWays, with the hazards and, on a third of the seeds, without them, and checks that the hazards catch every way of idling, however wide its loop up to 30 s: each lingers in full (0.85 or more from minute 4), takes at least 25 damage a minute from minute 4, 1.5 times what it takes without the hazards and 20 times what the roaming hero takes, and at least half the runs walking loops of 8 to 20 s fall before the run's end, while the roaming hero lingers at most 0.05 and falls in at most one run in twelve. Shuffling, like standing still, falls without the hazards too, to the timeline's bosses, which a hero who moves can kite; the loops are what the linger's trail is for (before it, a loop more than about 340 units across never lingered).
 func TestBalanceMaxedBuildMustRoam(t *testing.T) {
 	if testing.Short() {
 		t.Skip("whole runs")
@@ -1217,9 +1256,8 @@ func TestBalanceMaxedBuildMustRoam(t *testing.T) {
 		t.Errorf("only %d of %d runs walking loops of 8 to 20 s fall, want at least half", loopFell, loopRuns)
 	}
 	for _, r := range idleRates {
-		// The least an idle way takes against the roaming hero, arm64: 46.9 against 2.7 (17.4 times); amd64: 52.3 against 2.7 (19.4 times). Before the spawn director caught the spawns its float clock had held back a tick, arm64 took 58.2 against 2.2 (26 times), so the band was 20 times; the shift reshuffles the chaotic runs, not the difficulty.
-		if r < 15*roamRate {
-			t.Errorf("an idle way takes %.1f damage a minute, roaming %.1f; want every idle way at least 15 times as much", r, roamRate)
+		if r < 20*roamRate {
+			t.Errorf("an idle way takes %.1f damage a minute, roaming %.1f; want every idle way at least 20 times as much", r, roamRate)
 		}
 	}
 }
@@ -1272,10 +1310,9 @@ func testLastMinutesStayTense(t *testing.T, ch int) {
 	crowd /= float64(max(lasted9, 1))
 	mid, late := hurtRate(runs, 5, 7), hurtRate(runs, 8, 10)
 	t.Logf("damage a minute: %.1f in minutes 5 to 7, %.1f in the climax; %d of %d runs fall below 60%% of their health in the climax, %d fall in it; %.1f monsters near in minute 9", mid, late, low, seeds, fell, crowd)
-	// Courtyard, forest and ruins, arm64: 41.1 and 93.3 a minute, 34 of 48 below 60%, 7 fall, 106 near; 22.3 and 118.8, 39, 12 and 87; 56.4 and 125.0, 37, 13 and 94. amd64: 35.3 and 100.2, 37, 7 and 101; 27.9 and 90.5, 35, 12 and 87; 44.9 and 125.3, 35, 17 and 84. Before the forest's and the ruins' climax scales were raised (2.31 and 1.7, 2.18 and 1.63), the ruins' climax ended no more runs than the courtyard's on amd64: 8 against 7. On the single map, with the evolutions and the climax's scales 1 and 1 raised by 0.06 and 0.15 for each evolved weapon, arm64: 52.4 and 105.0 a minute (2.0 times), 30 of 48 below 60%, 8 fall, 100 near; amd64: 40.2 and 120.0 (2.99 times), 33, 14 and 105.
-	// Since the spawn director catches the spawns its float clock held back a tick, which reshuffles the chaotic runs, the courtyard on arm64: 50.1 and 73.5 a minute (1.47 times), 33 of 48 below 60%, 4 fall, 104.5 near; the forest 25.3 and 87.1, 35, 12 and 88.2; the ruins 48.5 and 117.7, 36, 19 and 86.3.
-	if late < 1.4*mid || late < 15 {
-		t.Errorf("the climax deals %.1f damage a minute, minutes 5 to 7 %.1f; want at least 1.4 times as much and at least 15", late, mid)
+	// Courtyard, forest and ruins, arm64: 39.9 and 88.0 a minute, 41 of 48 below 60%, 5 fall, 104 near; 33.2 and 81.4, 35, 10 and 79; 34.9 and 131.2, 35, 11 and 85. amd64: 41.8 and 84.8, 34, 7 and 106; 36.4 and 86.6, 32, 7 and 93; 41.3 and 140.7, 42, 16 and 88. arm64's courtyard falls (5) sit 1 run inside the band's lower edge, under the 2 every band keeps: since bots play their skin's trait and signature weapon (issue #59) the courtyard's climax ends fewer runs; see the PR for issue #59. Before the weapons were retuned for the characters, arm64: 45.1 and 91.5 a minute, 32 of 48 below 60%, 4 fall, 105 near; 33.5 and 86.8, 34, 7 and 86; 38.1 and 138.2, 38, 13 and 92. amd64: 43.0 and 87.7, 34, 5 and 100; 26.4 and 96.3, 34, 6 and 87; 41.2 and 125.0, 41, 13 and 85. Before bots played their skin's trait and signature weapon, arm64: 41.1 and 93.3 a minute, 34 of 48 below 60%, 7 fall, 106 near; 22.3 and 118.8, 39, 12 and 87; 56.4 and 125.0, 37, 13 and 94. amd64: 35.3 and 100.2, 37, 7 and 101; 27.9 and 90.5, 35, 12 and 87; 44.9 and 125.3, 35, 17 and 84. Before the forest's and the ruins' climax scales were raised (2.31 and 1.7, 2.18 and 1.63), the ruins' climax ended no more runs than the courtyard's on amd64: 8 against 7. On the single map, with the evolutions and the climax's scales 1 and 1 raised by 0.06 and 0.15 for each evolved weapon, arm64: 52.4 and 105.0 a minute (2.0 times), 30 of 48 below 60%, 8 fall, 100 near; amd64: 40.2 and 120.0 (2.99 times), 33, 14 and 105.
+	if late < 1.5*mid || late < 15 {
+		t.Errorf("the climax deals %.1f damage a minute, minutes 5 to 7 %.1f; want at least 1.5 times as much and at least 15", late, mid)
 	}
 	if low < seeds/2 {
 		t.Errorf("only %d of %d runs fall below 60%% of their health in the climax, want at least half", low, seeds)

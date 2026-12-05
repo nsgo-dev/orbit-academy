@@ -239,6 +239,10 @@ func TestRenderScreens(t *testing.T) {
 			app.Advance(700 * time.Millisecond)
 			shoot(t, app, g, dev, "title")
 
+			// The shop and the loadout menu of a player some runs in: a few ranks bought, the head start among them, and one character unlocked.
+			metaProfile(g)
+			metaScreens(t, app, g, dev)
+
 			// The settings with the music turned down.
 			g.openSettings()
 			g.ui.music.SetValue(60)
@@ -464,6 +468,10 @@ func TestRenderLocales(t *testing.T) {
 // TestRenderPortraitPhone draws a run on a phone held upright, as a mobile browser leaves it outside full screen: the hero and its orbit must keep the landscape view's scale rather than fill the screen; a chest's offer, as it opens and in its last seconds; an evolution's offer, moment and build, and each evolved weapon at work; the stacked result card after a fall; and a volley of sigils around a hero who lingers as the climax begins.
 func TestRenderPortraitPhone(t *testing.T) {
 	app, g := startGame(t, upright, nsgotest.TextEngine(nsgotest.PlatformTextEngine()))
+	app.Advance(700 * time.Millisecond)
+	metaProfile(g)
+	shoot(t, app, g, upright, "title")
+	metaScreens(t, app, g, upright)
 	g.startRun()
 	app.Advance(1500 * time.Millisecond)
 	shoot(t, app, g, upright, "play")
@@ -628,4 +636,40 @@ func TestRenderResultEntrance(t *testing.T) {
 		shoot(t, app, g, desktopDev, fmt.Sprintf("result_entrance_%02d", n))
 		at++
 	}
+}
+
+// metaProfile gives the player of g a profile some runs in: starlight to spend, a few ranks bought with the head start among them, and the second character unlocked.
+func metaProfile(g *orbitGame) {
+	d := g.data
+	g.prof.Starlight, g.prof.Lifetime = 260, 900
+	g.prof.Upgrades = map[string]int{}
+	for i, u := range d.Meta.Upgrades {
+		g.prof.Upgrades[u.ID] = min(u.Ranks(), 1+i%3)
+	}
+	g.prof.Heroes = []string{d.Characters[1].Skin}
+	g.fillShop()
+}
+
+// metaScreens shoots the shop, the loadout menu with the second character picked and the unlock dialog of the last character with too little starlight for it, then goes back to the title.
+func metaScreens(t *testing.T, app *nsgotest.App, g *orbitGame, dev device) {
+	t.Helper()
+	g.openShop()
+	app.Advance(stepTime)
+	shoot(t, app, g, dev, "shop")
+	g.closeShop()
+	g.openChapters()
+	g.chooseHero(g.data.Characters[1].Skin)
+	app.Advance(700 * time.Millisecond)
+	shoot(t, app, g, dev, "loadout")
+	held := g.prof.Starlight
+	g.prof.Starlight = 120
+	g.fillTitleShop()
+	g.askUnlock(g.data.Characters[len(g.data.Characters)-1].Skin)
+	app.Advance(stepTime)
+	shoot(t, app, g, dev, "unlock")
+	g.closeConfirm()
+	g.prof.Starlight = held
+	g.fillTitleShop()
+	g.closeChapters()
+	app.Advance(stepTime)
 }

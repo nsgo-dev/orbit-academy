@@ -63,6 +63,16 @@ strings:
   chapter.locked: '{name} 클리어 시 해금'
   chapter.number: 챕터 {n}
   chapter.title: 챕터 선택
+  char.bear.name: 브루노
+  char.bear.trait: '튼튼함: 최대 체력 +20, 이동 속도 -5%'
+  char.bunny.name: 보니
+  char.bunny.trait: '행운: 룬 조각으로 무기가 15% 더 빨리 강화돼요'
+  char.cat.name: 미미
+  char.cat.trait: '날렵함: 이동 속도 +8%'
+  char.frog.name: 핍
+  char.frog.trait: '미끌미끌: 대시 재충전 25% 빠름'
+  char.hero.name: 노바
+  char.hero.trait: '별의 아이: 별의 제단을 더 빨리 밝혀요'
   confirm.body: 이번 판은 최고 기록에 반영되지 않아요
   confirm.cancel: 계속하기
   confirm.quit: 포기하기
@@ -143,6 +153,11 @@ strings:
   landmark.vault: 봉인 보물고
   language.system: 시스템 언어
   language.title: 언어
+  loadout.extra: '두 번째 무기: {weapon}'
+  loadout.locked: 잠김 · 별빛 {cost}
+  loadout.signature: '시작 무기: {weapon}'
+  loadout.unlockGo: 해금 · 별빛 {cost}
+  loadout.unlockTitle: '{name} 해금할까요?'
   monster.bigblob: 거대 그림자 슬라임
   monster.blob: 그림자 슬라임
   monster.blobking: 슬라임 킹
@@ -240,6 +255,8 @@ strings:
   result.saved: 학원을 구했어요!
   result.score: 점수 {score}
   result.slain: '{name} 처치!'
+  result.starlight: 별빛 +{n}
+  result.starlightFirst: 별빛 +{n} · 첫 클리어 +{bonus}
   result.stat.clearTime: 클리어 시간
   result.stat.kills: 몬스터
   result.stat.knockouts: 학생
@@ -271,6 +288,14 @@ strings:
   settings.sound: 효과음
   settings.title: 설정
   settings.volume: '{name} {percent}%'
+  shop.balance: 별빛 {starlight}
+  shop.buy: 구매 · {cost}
+  shop.maxed: 최대
+  shop.notEnough: 별빛이 부족해요
+  shop.rank: 랭크 {rank}/{max}
+  shop.readOnly: '구매 불가: 더 새로운 버전의 저장 데이터예요'
+  shop.saveFailed: 구매를 저장하지 못했어요. 별빛은 그대로예요
+  shop.title: 별빛 상점
   tip.damage: 피해 {damage} · 개수 {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: 궤도 {radius} · 넉백 {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: 아직 기록 없음
   title.retry: 불러오기 실패 · 탭하여 재시도
   title.settings: 설정
+  title.shop: 상점 · 별빛 {starlight}
   title.start: 모험 시작
   title.subtitle: ORBIT ACADEMY
   touch.move: 이동 스틱
+  upgrade.headstart.desc: '랭크 1: 두 번째 시작 무기 · 랭크 2: 첫 무기가 한 레벨 높게 시작'
+  upgrade.headstart.name: 선제 출발
+  upgrade.magnet.desc: 랭크마다 획득 범위 +8
+  upgrade.magnet.name: 자석
+  upgrade.might.desc: 랭크마다 무기 피해 +5%
+  upgrade.might.name: 위력
+  upgrade.swiftness.desc: 랭크마다 이동 속도 +3%
+  upgrade.swiftness.name: 신속
+  upgrade.vitality.desc: 랭크마다 최대 체력 +10
+  upgrade.vitality.name: 활력
   weapon.bubble: 비전 구슬
   weapon.comet: 혜성의 칼날
   weapon.lolly: 마도서

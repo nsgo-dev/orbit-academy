@@ -63,6 +63,16 @@ strings:
   chapter.locked: Schließe {name} ab, um es freizuschalten
   chapter.number: Kapitel {n}
   chapter.title: Kapitel wählen
+  char.bear.name: Bruno
+  char.bear.trait: 'Robust: +20 max. Leben, -5 % Tempo'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Glückspilz: Runensplitter verbessern Waffen 15 % früher'
+  char.cat.name: Mimi
+  char.cat.trait: 'Wendig: +8 % Tempo'
+  char.frog.name: Pip
+  char.frog.trait: 'Flink: Sprint lädt 25 % schneller'
+  char.hero.name: Nova
+  char.hero.trait: 'Sternenkind: entzündet Sternaltäre schneller'
   confirm.body: Diese Runde zählt nicht für deinen Rekord
   confirm.cancel: Weiterspielen
   confirm.quit: Aufgeben
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Siegelkammer
   language.system: Systemsprache
   language.title: Sprache
+  loadout.extra: 'Zweite Waffe: {weapon}'
+  loadout.locked: Gesperrt · {cost} Sternlicht
+  loadout.signature: Startet mit {weapon}
+  loadout.unlockGo: Freischalten · {cost} Sternlicht
+  loadout.unlockTitle: '{name} freischalten?'
   monster.bigblob: Riesen-Schattenschleim
   monster.blob: Schattenschleim
   monster.blobking: Schleimkönig
@@ -240,6 +255,8 @@ strings:
   result.saved: Akademie gerettet!
   result.score: Punkte {score}
   result.slain: Du hast {name} besiegt
+  result.starlight: +{n} Sternlicht
+  result.starlightFirst: +{n} Sternlicht · Erster Sieg +{bonus}
   result.stat.clearTime: Siegeszeit
   result.stat.kills: Monster
   result.stat.knockouts: Mitschüler
@@ -271,6 +288,14 @@ strings:
   settings.sound: Effekte
   settings.title: Einstellungen
   settings.volume: '{name} {percent} %'
+  shop.balance: '{starlight} Sternlicht'
+  shop.buy: Kaufen · {cost}
+  shop.maxed: Maximal
+  shop.notEnough: Nicht genug Sternlicht
+  shop.rank: Stufe {rank}/{max}
+  shop.readOnly: 'Käufe gesperrt: Dieser Spielstand stammt aus einer neueren Version'
+  shop.saveFailed: Kauf konnte nicht gespeichert werden; nichts wurde ausgegeben
+  shop.title: Sternlicht-Laden
   tip.damage: Schaden {damage} · Anzahl {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: Radius {radius} · Rückstoß {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Noch keine Rekorde
   title.retry: Laden fehlgeschlagen · Tippen für neuen Versuch
   title.settings: Einstellungen
+  title.shop: Laden · {starlight}
   title.start: Abenteuer starten
   title.subtitle: Überleben an der Zauberakademie
   touch.move: Bewegungsstick
+  upgrade.headstart.desc: 'Stufe 1: eine zweite Startwaffe · Stufe 2: deine erste Waffe startet eine Stufe höher'
+  upgrade.headstart.name: Vorsprung
+  upgrade.magnet.desc: +8 Sammelreichweite pro Stufe
+  upgrade.magnet.name: Magnet
+  upgrade.might.desc: +5 % Waffenschaden pro Stufe
+  upgrade.might.name: Macht
+  upgrade.swiftness.desc: +3 % Tempo pro Stufe
+  upgrade.swiftness.name: Flinkheit
+  upgrade.vitality.desc: +10 max. Leben pro Stufe
+  upgrade.vitality.name: Vitalität
   weapon.bubble: Arkankugel
   weapon.comet: Kometenklinge
   weapon.lolly: Zauberbuch
