@@ -95,7 +95,7 @@ strings:
   hint.linger: Rester sur place enrage la nuée ; continue de bouger
   hint.lowhp: 'Vie faible : esquive les monstres et trouve une Potion de soin'
   hint.move.keys: Tes armes attaquent seules les monstres proches
-  hint.move.touch: Glisse sur la gauche de l'écran pour te déplacer ; tes armes attaquent seules
+  hint.move.touch: Glisse à gauche ou touche le sol pour te déplacer ; tes armes attaquent seules
   hint.objective: Suis la flèche cyan pour remplir les objectifs et atteindre des zones plus lointaines
   hint.pickup.box: 'Coffre : choisis 1 récompense sur 3'
   hint.pickup.candy: 'Éclat runique : remplis la jauge de runes pour améliorer une arme au hasard'

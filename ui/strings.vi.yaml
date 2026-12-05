@@ -95,7 +95,7 @@ strings:
   hint.linger: Đứng yên một chỗ khiến bầy quái nổi giận; hãy tiếp tục di chuyển
   hint.lowhp: 'Sắp hết máu: né quái và tìm Bình Hồi Máu'
   hint.move.keys: Vũ khí tự tấn công quái ở gần
-  hint.move.touch: Kéo ở nửa trái màn hình để di chuyển; vũ khí tự tấn công
+  hint.move.touch: Kéo ở bên trái hoặc chạm mặt đất để di chuyển; vũ khí tự tấn công
   hint.objective: Theo mũi tên xanh để hoàn thành mục tiêu và tiến xa hơn
   hint.pickup.box: 'Rương: chọn 1 trong 3 phần thưởng'
   hint.pickup.candy: 'Mảnh Phù Văn: đầy thanh phù văn để nâng cấp ngẫu nhiên 1 vũ khí'

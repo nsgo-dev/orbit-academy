@@ -95,7 +95,7 @@ strings:
   hint.linger: Staying in one place angers the swarm; keep moving
   hint.lowhp: 'Low health: dodge the monsters and find a Healing Potion'
   hint.move.keys: Your weapons attack nearby monsters on their own
-  hint.move.touch: Drag on the left side of the screen to move; your weapons attack on their own
+  hint.move.touch: Drag on the left or tap the ground to move; your weapons attack on their own
   hint.objective: Follow the cyan arrow to complete objectives and reach farther areas
   hint.pickup.box: 'Chest: choose 1 of 3 rewards'
   hint.pickup.candy: 'Rune Shard: fill the rune gauge to upgrade a random weapon'

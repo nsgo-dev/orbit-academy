@@ -95,7 +95,7 @@ strings:
   hint.linger: Quedarte en un sitio enfurece al enjambre; sigue moviéndote
   hint.lowhp: 'Poca vida: esquiva a los monstruos y busca una Poción Curativa'
   hint.move.keys: Tus armas atacan solas a los monstruos cercanos
-  hint.move.touch: Arrastra en el lado izquierdo de la pantalla para moverte; tus armas atacan solas
+  hint.move.touch: Arrastra a la izquierda o toca el suelo para moverte; tus armas atacan solas
   hint.objective: Sigue la flecha cian para cumplir objetivos y llegar a zonas más lejanas
   hint.pickup.box: 'Cofre: elige 1 de 3 recompensas'
   hint.pickup.candy: 'Fragmento Rúnico: llena la barra de runas para mejorar un arma al azar'

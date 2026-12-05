@@ -95,7 +95,7 @@ strings:
   hint.linger: Tek yerde kalmak sürüyü kızdırır; hareket etmeye devam et
   hint.lowhp: 'Canın az: canavarlardan kaç ve bir Şifa İksiri bul'
   hint.move.keys: Silahların yakındaki canavarlara kendiliğinden saldırır
-  hint.move.touch: Hareket için ekranın solunda sürükle; silahların kendiliğinden saldırır
+  hint.move.touch: Hareket için solda sürükle ya da yere dokun; silahların kendiliğinden saldırır
   hint.objective: Turkuaz oku takip et, görevleri tamamla ve uzak bölgelere ulaş
   hint.pickup.box: 'Sandık: 3 ödülden birini seç'
   hint.pickup.candy: 'Rün Parçası: rün göstergesini doldur, rastgele bir silahın güçlensin'
