@@ -180,7 +180,7 @@ func (s *screens) plural(key string, count int, args ...l10n.Arg) string {
 }
 
 // num writes a whole number as the screens' language groups its digits: 12,345 in English, 12.345 in German, 12 345 in French.
-func (s *screens) num(n int) string { return l10n.FormatNumber(s.locale, float64(n), 0) }
+func (s *screens) num(n int) string { return l10n.FormatNumber(s.locale, float64(n), l10n.Decimals(0)) }
 
 // decimal writes v rounded to two decimal places, with no trailing zeros, in the screens' language: 0.5 in English, 0,5 in German.
 func (s *screens) decimal(v float64) string {
@@ -189,7 +189,7 @@ func (s *screens) decimal(v float64) string {
 	for places < 2 && math.Abs(v*math.Pow10(places)-math.Round(v*math.Pow10(places))) > 1e-9 {
 		places++
 	}
-	return l10n.FormatNumber(s.locale, v, places)
+	return l10n.FormatNumber(s.locale, v, l10n.Decimals(places))
 }
 
 // weaponName, monsterName and chapterName name a weapon, a monster and a chapter in the screens' language.
@@ -237,6 +237,8 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 			Locale:      locale,
 			Theme:       &th,
 			OnClick:     onClick,
+			// One click map serves every screen, so a key names a node in only some of them.
+			IgnoreUnknownCallbacks: true,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("screen %s: %w", name, err)

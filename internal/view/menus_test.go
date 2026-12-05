@@ -182,7 +182,7 @@ func TestBoardStatusFitsTheStackedBoard(t *testing.T) {
 	}
 	measure := func(text string) float32 { tw, _ := gameui.MeasureScreenText(text, size); return tw }
 	for _, lang := range languages {
-		big := func(n int) string { return l10n.FormatNumber(lang.tag, float64(n), 0) }
+		big := func(n int) string { return l10n.FormatNumber(lang.tag, float64(n), l10n.Decimals(0)) }
 		for _, s := range []struct {
 			key  string
 			args []l10n.Arg
