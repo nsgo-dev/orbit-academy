@@ -9,9 +9,9 @@ nodes:
     type: vbox
     anchor: center
     padding:
-      top: 12
+      top: 9
       right: 18
-      bottom: 14
+      bottom: 11
       left: 18
     spacing: 8
     background: '#101a33f2'
