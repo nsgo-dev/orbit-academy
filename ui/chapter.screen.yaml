@@ -3,6 +3,7 @@ version: 1
 name: Chapters
 designWidth: 640
 designHeight: 360
+orientation: landscape
 nodes:
   - id: chapter_panel
     type: vbox

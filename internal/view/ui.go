@@ -421,7 +421,7 @@ func (s *screens) shownMenu(name string) **gameui.BuiltScreen {
 	return &s.board
 }
 
-// tallMenuBelow is the widest view, in points inside the safe area, that shows the menus' stacked layouts on a phone held upright: the landscape layouts need up to 684 pt, the language menu's, and an upright phone gives far less, as for the offer.
+// tallMenuBelow is the widest view, in points inside the safe area, that shows the menus' stacked layouts on a phone held upright: the landscape layouts need up to 630 pt, the language menu's, and an upright phone gives far less, as for the offer.
 const tallMenuBelow = tallOfferBelow
 
 // pickMenus shows the stacked layouts of tallMenus on a phone held upright, too narrow for their landscape layouts, and the landscape layouts elsewhere, keeping the focus on the node it was on. Tablets and desktops keep the landscape layouts at any shape.
