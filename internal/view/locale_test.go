@@ -110,7 +110,7 @@ func pluralForm(forms l10n.PluralForms, c l10n.PluralCategory) string {
 	return forms.Other
 }
 
-// TestEveryStringIsUsed checks that every key of the English table is used by the game: as a screen's textKey, as a string in the view's code, or as one of the families the code builds keys of from the sim's data (weapon.<id>, monster.<id>, bot.<name>, area.<area>, pickup.<kind> and so on). A string no longer used is left behind for translators to keep translating.
+// TestEveryStringIsUsed checks that every key of the English table is used by the game: as a screen's textKey, as a string in the view's code, or as one of the families the code builds keys of from the sim's data (weapon.<id>, monster.<id>, bot.<name>, area.<area>, pickup.<kind>, char.<skin>.name, upgrade.<id>.desc and so on). A string no longer used is left behind for translators to keep translating.
 func TestEveryStringIsUsed(t *testing.T) {
 	fsys := projectFS(t)
 	cat, err := loadCatalog(fsys)
@@ -173,6 +173,12 @@ func TestEveryStringIsUsed(t *testing.T) {
 	}
 	for _, kind := range []string{sim.ObjectiveAltar, sim.ObjectiveVault} {
 		built = append(built, "objective."+kind, "objective."+kind+"In")
+	}
+	for _, c := range d.Characters {
+		built = append(built, "char."+c.Skin+".name", "char."+c.Skin+".trait")
+	}
+	for _, u := range d.Meta.Upgrades {
+		built = append(built, "upgrade."+u.ID+".name", "upgrade."+u.ID+".desc")
 	}
 	// Each is of something the game has, so each must have its string, or the game would show a key.
 	for _, key := range built {

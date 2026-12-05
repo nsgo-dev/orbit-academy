@@ -199,7 +199,7 @@ func (w *World) stepAltar(l *landmark) {
 			w.altarWave(l, h)
 		}
 		l.Held++
-		if l.Held >= w.altarTicks() {
+		if l.Held >= h.mods.altar {
 			l.Phase = LandmarkDone
 			w.landmarkDone[l.Key] = true
 			h.Starlight++
@@ -214,8 +214,11 @@ func (w *World) stepAltar(l *landmark) {
 	}
 }
 
-// altarTicks is how many steps an altar must be held.
-func (w *World) altarTicks() int {
+// altarTicks is how many steps an altar must be held by the player with id holder, its character's trait applied; landmarks.altar.holdSeconds for no such player.
+func (w *World) altarTicks(holder PlayerID) int {
+	if p := w.playerByID(holder); p != nil {
+		return p.mods.altar
+	}
 	return max(1, int(math.Round(w.data.Landmarks.Altar.HoldSeconds*w.t.rate)))
 }
 

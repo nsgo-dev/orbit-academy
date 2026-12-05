@@ -18,7 +18,7 @@ const (
 	// profileSlot is the save slot that holds the player's settings and best runs.
 	profileSlot = "profile"
 	// profileVersion is the version of profile's saved form; bump it and register a save.Migration in newProfileStore when the form changes.
-	profileVersion = 5
+	profileVersion = 6
 	// maxBest is how many best runs the profile keeps for each chapter, and maxLegacy how many of the runs from before the chapters (legacyBest).
 	maxBest   = 5
 	maxLegacy = 2 * maxBest
@@ -39,6 +39,8 @@ type score struct {
 	Points int `json:"score"`
 	// Chapter is the id of the chapter the run played (sim.ChapterData.ID); version 5 added it, and the runs saved before have none and live in legacyBest.
 	Chapter string `json:"chapter,omitempty"`
+	// Hero is the skin of the character the run played (sim.CharacterData.Skin); version 6 added it, and the runs saved before played the hero.
+	Hero string `json:"hero,omitempty"`
 }
 
 // better reports whether a beats b: a clear beats any fall, then the higher score, then a faster clear or a longer survival, then more students and monsters defeated.
@@ -94,6 +96,67 @@ type profile struct {
 	Chapter string `json:"chapter,omitempty"`
 	// Cleared holds the chapters whose final boss the player has beaten, by chapter id, each with the highest danger level it was beaten at (0 for now); a chapter missing has not been cleared. Clearing a chapter opens the next.
 	Cleared map[string]int `json:"cleared,omitempty"`
+	// Starlight is the starlight the player holds to spend in the shop and on characters, and Lifetime all they have earned; version 6 added both.
+	Starlight int `json:"starlight,omitempty"`
+	Lifetime  int `json:"lifetime,omitempty"`
+	// Upgrades are the ranks of the shop's upgrades bought, by upgrade id (sim.UpgradeData.ID).
+	Upgrades map[string]int `json:"upgrades,omitempty"`
+	// Heroes are the characters unlocked, by skin; the first character (sim.Data.Characters[0]) is always open and not listed.
+	Heroes []string `json:"heroes,omitempty"`
+	// Hero is the skin of the character last picked, "" for the first; Extra the weapon id of the second weapon a head start brings, "" for none.
+	Hero  string `json:"hero,omitempty"`
+	Extra string `json:"extra,omitempty"`
+}
+
+// owns reports whether the player may play character skin of d: the first character always, the others once unlocked.
+func (p *profile) owns(d *sim.Data, skin string) bool {
+	return skin == d.Characters[0].Skin || slices.Contains(p.Heroes, skin)
+}
+
+// rank returns the rank of upgrade id the player has bought.
+func (p *profile) rank(id string) int { return p.Upgrades[id] }
+
+// loadout returns what the player brings to a run of d beside the chapter: the character picked, if they still own it, the head start's second weapon, the one picked unless it is the character's own (then the first weapon that is not), and the upgrades bought.
+func (p *profile) loadout(d *sim.Data) sim.Loadout {
+	hero := p.Hero
+	if !p.owns(d, hero) {
+		hero = d.Characters[0].Skin
+	}
+	sig, _ := d.Signature(hero)
+	extra, ok := sim.WeaponKindByID(p.Extra)
+	if !ok || extra == sig {
+		extra = sim.WeaponKind(0)
+		if sig == extra {
+			extra++
+		}
+	}
+	return sim.Loadout{Hero: hero, Extra: extra.String(), Upgrades: p.Upgrades}
+}
+
+// thanksPerRun and maxThanks are the starlight migrateProfile5 gives a player who played before version 6 for every run they started, and at most.
+const (
+	thanksPerRun = 3
+	maxThanks    = 150
+)
+
+// migrateProfile5 upgrades a version 5 profile to version 6, which brings the starlight and the shop: a player who played before is thanked with thanksPerRun starlight for each run they started, at most maxThanks, to spend at once. Everything else carries over untouched.
+func migrateProfile5(data json.RawMessage) (json.RawMessage, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, err
+	}
+	var runs int
+	if raw, ok := m["runs"]; ok {
+		if err := json.Unmarshal(raw, &runs); err != nil {
+			return nil, err
+		}
+	}
+	thanks, err := json.Marshal(min(max(runs, 0)*thanksPerRun, maxThanks))
+	if err != nil {
+		return nil, err
+	}
+	m["starlight"], m["lifetime"] = thanks, thanks
+	return json.Marshal(m)
 }
 
 // cleared reports whether the player has beaten chapter id's final boss.
@@ -186,13 +249,15 @@ var errProfileReadOnly = errors.New("profile: read-only this session; the stored
 type profileStore struct {
 	backend save.Backend
 	store   *save.Store
+	// data is what load keeps the meta progression within: the characters and the upgrades there are.
+	data *sim.Data
 	// readOnly is set by load when the stored profile must not be overwritten: the session plays with what it loaded, and save writes nothing.
 	readOnly bool
 }
 
 func newProfileStore(storage core.Storage, d *sim.Data) *profileStore {
 	backend := save.StorageBackend(storage, profilePrefix)
-	return &profileStore{backend: backend, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)), save.WithMigration(2, migrateProfile2), save.WithMigration(3, migrateProfile3), save.WithMigration(4, migrateProfile4))}
+	return &profileStore{backend: backend, data: d, store: save.NewStore(backend, save.WithVersion(profileVersion), save.WithMigration(1, migrateProfile1(d)), save.WithMigration(2, migrateProfile2), save.WithMigration(3, migrateProfile3), save.WithMigration(4, migrateProfile4), save.WithMigration(5, migrateProfile5))}
 }
 
 // migrateProfile4 upgrades a version 4 profile to version 5. Version 4's best runs were runs of the single map, before the chapters, which no chapter's scores can be compared with: they join legacyBest after the fifteen-minute runs, kept but not shown. A player with a clear among them, or among the fifteen-minute runs, beat the colossus at the end of that map, so every chapter opens for them: the courtyard and the forest count as cleared, the ruins, whose final boss is still the colossus, not. The settings and the hints carry over untouched.
@@ -296,7 +361,39 @@ func (s *profileStore) load() (profile, error) {
 	if len(p.LegacyBest) > maxLegacy {
 		p.LegacyBest = p.LegacyBest[:maxLegacy]
 	}
+	s.clampMeta(&p)
 	return p, err
+}
+
+// clampMeta keeps p's meta progression to what the game has: no starlight below zero, only the upgrades there are at ranks they have, only the characters there are, the first not listed, each once, and a pick and a second weapon that exist.
+func (s *profileStore) clampMeta(p *profile) {
+	d := s.data
+	p.Starlight, p.Lifetime = max(p.Starlight, 0), max(p.Lifetime, 0)
+	for id, n := range p.Upgrades {
+		u, ok := d.Upgrade(id)
+		switch {
+		case !ok || n <= 0:
+			delete(p.Upgrades, id)
+		case n > u.Ranks():
+			p.Upgrades[id] = u.Ranks()
+		}
+	}
+	if len(p.Upgrades) == 0 {
+		p.Upgrades = nil
+	}
+	var heroes []string
+	for _, skin := range p.Heroes {
+		if _, ok := d.Character(skin); ok && skin != d.Characters[0].Skin && !slices.Contains(heroes, skin) {
+			heroes = append(heroes, skin)
+		}
+	}
+	p.Heroes = heroes
+	if !p.owns(d, p.Hero) {
+		p.Hero = ""
+	}
+	if _, ok := sim.WeaponKindByID(p.Extra); !ok {
+		p.Extra = ""
+	}
 }
 
 // setAside copies the profile slot's raw primary and backup copies, whichever exist, to profileUnreadableSlot, before a fresh profile is saved over them.

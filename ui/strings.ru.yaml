@@ -63,6 +63,16 @@ strings:
   chapter.locked: Пройди «{name}», чтобы открыть
   chapter.number: Глава {n}
   chapter.title: Выбери главу
+  char.bear.name: Бруно
+  char.bear.trait: 'Крепыш: +20 к макс. здоровью, -5% к скорости'
+  char.bunny.name: Бонни
+  char.bunny.trait: 'Везучая: Осколки рун улучшают оружие на 15% раньше'
+  char.cat.name: Мими
+  char.cat.trait: 'Ловкая: +8% к скорости'
+  char.frog.name: Пип
+  char.frog.trait: 'Скользкий: рывок восстанавливается на 25% быстрее'
+  char.hero.name: Нова
+  char.hero.trait: 'Дитя звёзд: быстрее зажигает Звёздные алтари'
   confirm.body: Этот забег не попадёт в рекорды
   confirm.cancel: Продолжить
   confirm.quit: Сдаться
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Запечатанное хранилище
   language.system: Язык системы
   language.title: Язык
+  loadout.extra: 'Второе оружие: {weapon}'
+  loadout.locked: Закрыто · {cost} света звёзд
+  loadout.signature: 'Начинает с: {weapon}'
+  loadout.unlockGo: Открыть · {cost} света звёзд
+  loadout.unlockTitle: 'Открыть: {name}?'
   monster.bigblob: Большой теневой слизень
   monster.blob: Теневой слизень
   monster.blobking: Король слизней
@@ -240,6 +255,8 @@ strings:
   result.saved: Академия спасена!
   result.score: Очки {score}
   result.slain: 'Твоя победа: {name}'
+  result.starlight: +{n} света звёзд
+  result.starlightFirst: +{n} света звёзд · первая победа +{bonus}
   result.stat.clearTime: Финиш
   result.stat.kills: Монстры
   result.stat.knockouts: Ученики
@@ -271,6 +288,14 @@ strings:
   settings.sound: Звуки
   settings.title: Настройки
   settings.volume: '{name} {percent}%'
+  shop.balance: '{starlight} света звёзд'
+  shop.buy: Купить · {cost}
+  shop.maxed: Максимум
+  shop.notEnough: Не хватает света звёзд
+  shop.rank: Ранг {rank}/{max}
+  shop.readOnly: 'Покупки отключены: сохранение из более новой версии'
+  shop.saveFailed: Не удалось сохранить покупку; ничего не потрачено
+  shop.title: Лавка света звёзд
   tip.damage: Урон {damage} · Кол-во {count}
   tip.name: '{weapon}  ур. {level}'
   tip.orbit: Орбита {radius} · Отбрасывание {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Рекордов пока нет
   title.retry: Ошибка загрузки · Нажми, чтобы повторить
   title.settings: Настройки
+  title.shop: Лавка · {starlight}
   title.start: Начать приключение
   title.subtitle: ORBIT ACADEMY
   touch.move: Джойстик движения
+  upgrade.headstart.desc: 'Ранг 1: второе стартовое оружие · Ранг 2: первое оружие на уровень выше'
+  upgrade.headstart.name: Фора
+  upgrade.magnet.desc: +8 к радиусу сбора за ранг
+  upgrade.magnet.name: Магнит
+  upgrade.might.desc: +5% к урону оружия за ранг
+  upgrade.might.name: Мощь
+  upgrade.swiftness.desc: +3% к скорости за ранг
+  upgrade.swiftness.name: Быстрота
+  upgrade.vitality.desc: +10 к макс. здоровью за ранг
+  upgrade.vitality.name: Живучесть
   weapon.bubble: Тайная сфера
   weapon.comet: Клинок кометы
   weapon.lolly: Гримуар

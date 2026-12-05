@@ -36,8 +36,13 @@ type PlayerState struct {
 	Offers    [MaxOffers]Offer
 	NumOffers int
 	// Kills counts the monsters the player defeated; Knockouts the other students.
-	Kills        int
-	Knockouts    int
+	Kills     int
+	Knockouts int
+	// BossKills and EliteKills count the timeline bosses (not the final boss) and the elites (not the linger's hunters) a human player defeated; a bot's stay 0. A run's starlight counts them (Data.Starlight).
+	BossKills  int
+	EliteKills int
+	// Meta is what the player's permanent upgrades add to it (PlayerSpec.Meta); a bot has the human's.
+	Meta         MetaBonus
 	Power        int
 	Weapons      [MaxWeapons]WeaponState
 	NumWeapons   int

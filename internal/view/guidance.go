@@ -208,7 +208,7 @@ func (g *orbitGame) drawLandmarkGround(d *core.Drawing, p projection) {
 			d.SetStrokeColor(colorAltar.Faded(0.85)).SetLineWidth(max(1.5, 2*z)).BeginPath().Ellipse(vx, vy, rad, rad).Stroke()
 		}
 		if l.Phase == sim.LandmarkActive {
-			k := float32(l.Held) / float32(max(1, v.AltarTicks()))
+			k := float32(l.Held) / float32(max(1, v.AltarTicks(l.Holder)))
 			c := colorAltar
 			if l.Contested {
 				c = colorContest

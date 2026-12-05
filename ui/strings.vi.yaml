@@ -63,6 +63,16 @@ strings:
   chapter.locked: Vượt qua {name} để mở khóa
   chapter.number: Chương {n}
   chapter.title: Chọn chương
+  char.bear.name: Bruno
+  char.bear.trait: 'Vững chắc: +20 máu tối đa, -5% tốc độ'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'May mắn: Mảnh Rune nâng cấp vũ khí sớm hơn 15%'
+  char.cat.name: Mimi
+  char.cat.trait: 'Lanh lẹ: +8% tốc độ'
+  char.frog.name: Pip
+  char.frog.trait: 'Trơn trượt: lướt hồi nhanh hơn 25%'
+  char.hero.name: Nova
+  char.hero.trait: 'Con của sao: thắp Tế đàn Sao nhanh hơn'
   confirm.body: Lượt này sẽ không tính vào kỷ lục
   confirm.cancel: Chơi tiếp
   confirm.quit: Bỏ cuộc
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Kho Phong Ấn
   language.system: Theo hệ thống
   language.title: Ngôn ngữ
+  loadout.extra: 'Vũ khí thứ hai: {weapon}'
+  loadout.locked: Đã khóa · {cost} Tinh Quang
+  loadout.signature: Bắt đầu với {weapon}
+  loadout.unlockGo: Mở khóa · {cost} Tinh Quang
+  loadout.unlockTitle: Mở khóa {name}?
   monster.bigblob: Slime Bóng Tối Khổng Lồ
   monster.blob: Slime Bóng Tối
   monster.blobking: Vua Slime
@@ -240,6 +255,8 @@ strings:
   result.saved: Học viện đã được cứu!
   result.score: Điểm {score}
   result.slain: Bạn đã hạ {name}
+  result.starlight: +{n} Tinh Quang
+  result.starlightFirst: +{n} Tinh Quang · lần đầu vượt ải +{bonus}
   result.stat.clearTime: Thời gian vượt
   result.stat.kills: Quái
   result.stat.knockouts: Bạn học
@@ -271,6 +288,14 @@ strings:
   settings.sound: Âm thanh
   settings.title: Cài đặt
   settings.volume: '{name} {percent}%'
+  shop.balance: '{starlight} Tinh Quang'
+  shop.buy: Mua · {cost}
+  shop.maxed: Tối đa
+  shop.notEnough: Không đủ Tinh Quang
+  shop.rank: Bậc {rank}/{max}
+  shop.readOnly: 'Không thể mua: bản lưu này từ phiên bản mới hơn'
+  shop.saveFailed: Không lưu được giao dịch; chưa tiêu gì cả
+  shop.title: Cửa hàng Tinh Quang
   tip.damage: Sát thương {damage} · Số lượng {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: Quỹ đạo {radius} · Đẩy lùi {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Chưa có kỷ lục
   title.retry: Tải thất bại · Chạm để thử lại
   title.settings: Cài đặt
+  title.shop: Cửa hàng · {starlight}
   title.start: Bắt đầu phiêu lưu
   title.subtitle: Sinh tồn Học viện Phép thuật
   touch.move: Cần di chuyển
+  upgrade.headstart.desc: 'Bậc 1: thêm một vũ khí khởi đầu · Bậc 2: vũ khí đầu tiên bắt đầu cao hơn một cấp'
+  upgrade.headstart.name: Khởi đầu sớm
+  upgrade.magnet.desc: +8 tầm nhặt mỗi bậc
+  upgrade.magnet.name: Nam châm
+  upgrade.might.desc: +5% sát thương vũ khí mỗi bậc
+  upgrade.might.name: Sức mạnh
+  upgrade.swiftness.desc: +3% tốc độ mỗi bậc
+  upgrade.swiftness.name: Nhanh nhẹn
+  upgrade.vitality.desc: +10 máu tối đa mỗi bậc
+  upgrade.vitality.name: Sinh lực
   weapon.bubble: Pháp Cầu
   weapon.comet: Tuệ Tinh Kiếm
   weapon.lolly: Ma Thư

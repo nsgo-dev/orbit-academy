@@ -87,10 +87,11 @@ func (w *World) updatePickups() {
 				}
 			}
 		}
-		w.buf = w.pickupHash.QueryCircle(point(p.Pos), float32(w.t.collectRadius), w.buf[:0])
+		collect := p.mods.collect
+		w.buf = w.pickupHash.QueryCircle(point(p.Pos), float32(collect), w.buf[:0])
 		for _, ki := range w.buf {
 			pk := &w.pickups[ki]
-			if pk.gone || !pk.Ready || p.Pos.DistSq(pk.Pos) > w.t.collectRadius*w.t.collectRadius {
+			if pk.gone || !pk.Ready || p.Pos.DistSq(pk.Pos) > collect*collect {
 				continue
 			}
 			// A player with every offer slot waiting leaves chests where they lie until it chooses.
@@ -142,7 +143,7 @@ func (w *World) runeShards(p *player, n int) {
 		return
 	}
 	p.Shards += n
-	if cost := w.data.ShardCost(p.Power); p.Shards < cost {
+	if cost := w.data.ShardCostFor(&p.PlayerState); p.Shards < cost {
 		w.emit(Event{Kind: EventShard, Source: p.ID, Pos: p.Pos, Level: p.Shards, Amount: float64(cost)})
 		return
 	}
@@ -160,15 +161,15 @@ func (w *World) passive(p *player, k PassiveKind, from PickupKind) {
 	p.Passives[k]++
 	if k == PassiveVigor {
 		before := p.MaxHP
-		p.MaxHP = w.maxHP(p.Passives)
+		p.MaxHP = w.maxHP(p)
 		p.HP = min(p.MaxHP, p.HP+p.MaxHP-before)
 	}
 	w.emit(Event{Kind: EventPassive, Source: p.ID, Pos: p.Pos, Pickup: from, Level: p.Passives[k], Amount: 1})
 }
 
-// maxHP returns the max health of a player holding passives ps.
-func (w *World) maxHP(ps Passives) float64 {
-	return w.data.Player.MaxHP * (1 + w.data.PassiveTotal(PassiveVigor, ps[PassiveVigor]))
+// maxHP returns the max health of p: its base health, player.maxHP with what its character's trait and its upgrades add, raised by its vigor passive.
+func (w *World) maxHP(p *player) float64 {
+	return p.mods.baseHP * (1 + w.data.PassiveTotal(PassiveVigor, p.Passives[PassiveVigor]))
 }
 
 // boost adds a stack of b to p, up to its most, and lays out p's weapons again so a reach or count stack moves their items at once. A boost already at its most heals like a rune shard instead.

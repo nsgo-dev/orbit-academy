@@ -1,10 +1,11 @@
-version: 4
+version: 5
 id: forest
 ground: ground/forest.jpg
 decor: forest
 decorations: {flowers: 3, mushroom: 3, puddle: 1.5, rock: 1.5, tree: 3}
 finalBoss: sporequeen
 scoreMultipliers: [1.4, 1.7, 3]
+clearStarlight: 30
 climax: {hpScale: 2.45, damageScale: 1.76}
 timeline:
   - {at: 45, kind: horde, monster: puff, count: 12}

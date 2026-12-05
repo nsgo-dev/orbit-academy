@@ -16,7 +16,7 @@ import (
 )
 
 // DataVersion is the only accepted version of sim/data.yaml.
-const DataVersion = 4
+const DataVersion = 5
 
 // Fixed array sizes. Data values are validated against them so the world can keep every entity in flat, pre-sized storage.
 const (
@@ -86,12 +86,16 @@ type Data struct {
 	Landmarks LandmarkData `yaml:"landmarks"`
 	Spawning  SpawnData    `yaml:"spawning"`
 	// Hazards are the threats that make standing still a losing plan once a build has formed: the sigils that fall on every player and the linger pressure on a human who stays in one place.
-	Hazards HazardData    `yaml:"hazards"`
-	Pickups PickupData    `yaml:"pickups"`
-	Chunks  ChunkData     `yaml:"chunks"`
-	Bots    BotData       `yaml:"bots"`
-	Loot    loot.Document `yaml:"loot"`
-	Score   ScoreData     `yaml:"score"`
+	Hazards HazardData `yaml:"hazards"`
+	Pickups PickupData `yaml:"pickups"`
+	Chunks  ChunkData  `yaml:"chunks"`
+	Bots    BotData    `yaml:"bots"`
+	// Characters are the playable students by skin, the free first one first: each one's starting weapon, trait and unlock cost. A bot plays by the entry of its skin (DESIGN.md, Characters).
+	Characters []CharacterData `yaml:"characters"`
+	// Meta is the progression that carries over between runs: the starlight a run earns and the shop's upgrades.
+	Meta  MetaData      `yaml:"meta"`
+	Loot  loot.Document `yaml:"loot"`
+	Score ScoreData     `yaml:"score"`
 	// ChapterIDs name the chapters in the order they unlock, each read from sim/chapters/<id>.yaml into Chapters (DESIGN.md, Chapters).
 	ChapterIDs []string `yaml:"chapters,flow"`
 	// Chapters are the chapters ChapterIDs name, in their order: each its own map, roster, timeline, objectives and final boss. A World plays one (Config.Chapter).
@@ -668,10 +672,19 @@ func (d *Data) PassiveTotal(k PassiveKind, n int) float64 {
 	return b.Step * float64(min(max(n, 0), b.Max))
 }
 
-// ShardCost returns how many rune shards the next rune-shard level-up costs a player of the given power (the sum of its weapon levels).
+// ShardCost returns how many rune shards the next rune-shard level-up costs a player of the given power (the sum of its weapon levels), before its character's trait (ShardCostFor).
 func (d *Data) ShardCost(power int) int {
 	pk := &d.Pickups
 	return 1 + (max(power-pk.ShardStart, 0)+pk.ShardStep-1)/pk.ShardStep
+}
+
+// ShardCostFor returns how many rune shards the next rune-shard level-up costs player p: ShardCost of its power times its character's trait's shardScale, rounded down and at least 1.
+func (d *Data) ShardCostFor(p *PlayerState) int {
+	cost := d.ShardCost(p.Power)
+	if c, ok := d.Character(p.Skin); ok && c.Trait.ShardScale != 0 {
+		cost = max(1, int(math.Floor(float64(float64(cost)*c.Trait.ShardScale))))
+	}
+	return cost
 }
 
 // BoostTable tunes each boost: what one stack adds and how many stacks a player can hold.
@@ -805,6 +818,8 @@ type compiled struct {
 	dashSpeeds   []float64
 	dashCooldown int
 	dashBreak    int
+	// characters indexes Data.Characters by skin.
+	characters map[string]int
 }
 
 // timedEvent is a timeline entry with its monster looked up.
@@ -1161,6 +1176,9 @@ func (d *Data) compile() (*compiled, error) {
 	if d.Score.PointsPerSecond < 1 {
 		return nil, errors.New("score: need a positive pointsPerSecond")
 	}
+	if err := c.compileMeta(d); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 
@@ -1386,7 +1404,7 @@ func (d *Data) DashTicks() (dash, cooldown int) { return len(d.c.dashSpeeds), d.
 
 // BreaksGuard reports whether p's weapons cut through other players' weapons now: for Player.Dash.GuardBreak seconds from the start of its last dash.
 func (d *Data) BreaksGuard(p *PlayerState) bool {
-	return p.DashCooldown > 0 && len(d.c.dashSpeeds)+d.c.dashCooldown-p.DashCooldown < d.c.dashBreak
+	return p.DashCooldown > 0 && len(d.c.dashSpeeds)+d.DashCooldown(p.Skin)-p.DashCooldown < d.c.dashBreak
 }
 
 // MonsterKindByID returns the monster kind with the given id.

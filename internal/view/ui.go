@@ -15,7 +15,7 @@ import (
 )
 
 // screenFiles are the screens the game builds, by name.
-var screenFiles = []string{"hud", "title", "pause", "pause_tall", "confirm", "settings", "settings_tall", "language", "language_tall", "result", "result_tall", "offer", "offer_tall", "name", "board", "board_tall", "chapter", "chapter_tall"}
+var screenFiles = []string{"hud", "title", "pause", "pause_tall", "confirm", "settings", "settings_tall", "language", "language_tall", "result", "result_tall", "offer", "offer_tall", "name", "board", "board_tall", "chapter", "chapter_tall", "shop", "shop_tall"}
 
 // uiTheme is the look of the HUD and menus: dark navy panels with thin gold trim and rounded corners, white text, gold highlights.
 func uiTheme() gameui.Theme {
@@ -91,15 +91,15 @@ type screens struct {
 	settings, result, offer    *gameui.BuiltScreen
 	// language is the language menu.
 	language *gameui.BuiltScreen
-	// The pause menu, the settings, the language menu, the leaderboard view and the chapter menu each have a layout for a landscape view and a stacked one for a phone held upright, named for the menu and with "_tall"; pause, settings, language, board and chapters are the ones on show (pickMenus).
+	// The pause menu, the settings, the language menu, the leaderboard view, the loadout menu and the shop each have a layout for a landscape view and a stacked one for a phone held upright, named for the menu and with "_tall"; pause, settings, language, board, chapters and shop are the ones on show (pickMenus).
 	// resultWide and resultTall are the result card side by side and stacked, for a view held upright too narrow for the wide one; result is the one on show (pickResult).
 	resultWide, resultTall *gameui.BuiltScreen
 	// offerWide and offerTall are the offer with its cards side by side and stacked, for a phone held upright; offer is the one on show (pickOffer).
 	offerWide, offerTall *gameui.BuiltScreen
 	// name is the name prompt and board the leaderboard view (online.go).
 	name, board *gameui.BuiltScreen
-	// chapters is the chapter menu the title's start opens (chapters.go).
-	chapters *gameui.BuiltScreen
+	// chapters is the loadout menu the title's start opens, its chapters, character and head-start weapon (chapters.go), and shop the upgrade shop the title's shop button opens (shop.go).
+	chapters, shop *gameui.BuiltScreen
 	// chosen is the language the player chose, "" when they follow the system's; the language menu marks its button.
 	chosen string
 	class  gameui.DeviceClass
@@ -247,6 +247,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	s.offerWide, s.offerTall = s.offer, s.byName["offer_tall"]
 	s.name, s.board = s.byName["name"], s.byName["board"]
 	s.chapters = s.byName["chapter"]
+	s.shop = s.byName["shop"]
 	s.sliderNames = map[*gameui.Slider]string{}
 	wide, tall := s.byName["settings"], s.byName["settings_tall"]
 	if s.music, err = s.volumeSlider(wide, "music", "settings.music"); err != nil {
@@ -264,7 +265,7 @@ func buildScreens(files fs.FS, class gameui.DeviceClass, locale string, onClick 
 	if err := s.setupLanguages(); err != nil {
 		return nil, err
 	}
-	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "language_title", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title", "name_title", "name_body", "name_error", "board_title", "board_status"} {
+	for _, id := range []string{"pause_title", "confirm_title", "confirm_body", "confirm_note", "language_title", "result_title", "offer_phone_title", "offer_tablet_title", "offer_desktop_title", "name_title", "name_body", "name_error", "board_title", "board_status"} {
 		for _, b := range s.byName {
 			if l, ok := b.Widget(id).(*gameui.Label); ok {
 				l.TextAlign = core.TextAlignCenter
@@ -388,7 +389,7 @@ func (s *screens) setClass(class gameui.DeviceClass) {
 }
 
 // tallMenus are the menus with a stacked layout for a phone held upright, by the name of their screen file; the stacked layout's file adds "_tall" to it.
-var tallMenus = [...]string{"pause", "settings", "language", "board", "chapter"}
+var tallMenus = [...]string{"pause", "settings", "language", "board", "chapter", "shop"}
 
 // layouts returns both layouts of the menu named name, one of tallMenus: for a landscape view and stacked. The game fills both, so turning the device shows the same menu.
 func (s *screens) layouts(name string) [2]*gameui.BuiltScreen {
@@ -406,6 +407,8 @@ func (s *screens) shownMenu(name string) **gameui.BuiltScreen {
 		return &s.language
 	case "chapter":
 		return &s.chapters
+	case "shop":
+		return &s.shop
 	}
 	return &s.board
 }
@@ -869,7 +872,7 @@ func (s *screens) screenNodes(d *core.Drawing, b *gameui.BuiltScreen) {
 			if w.Hidden {
 				continue
 			}
-			node = core.CanvasNode{Role: core.RoleButton, Label: w.Text}
+			node = core.CanvasNode{Role: core.RoleButton, Label: w.Text, Disabled: w.Disabled}
 		case *gameui.Label:
 			if w.Hidden || strings.TrimSpace(w.Text) == "" {
 				continue
