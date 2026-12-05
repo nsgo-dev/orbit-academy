@@ -95,7 +95,7 @@ strings:
   hint.linger: Restare fermo in un posto fa infuriare lo sciame; continua a muoverti
   hint.lowhp: 'Vita bassa: schiva i mostri e trova una Pozione Curativa'
   hint.move.keys: Le tue armi attaccano da sole i mostri vicini
-  hint.move.touch: Trascina sul lato sinistro dello schermo per muoverti; le tue armi attaccano da sole
+  hint.move.touch: Trascina a sinistra o tocca il suolo per muoverti; le tue armi attaccano da sole
   hint.objective: Segui la freccia azzurra per completare gli obiettivi e raggiungere zone più lontane
   hint.pickup.box: 'Forziere: scegli 1 ricompensa su 3'
   hint.pickup.candy: 'Frammento Runico: riempi la barra delle rune per potenziare un''arma a caso'

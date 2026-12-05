@@ -95,7 +95,7 @@ strings:
   hint.linger: Diam di satu tempat membuat gerombolan marah; terus bergerak
   hint.lowhp: 'Nyawa tipis: hindari monster dan cari Ramuan Penyembuh'
   hint.move.keys: Senjatamu otomatis menyerang monster di dekatmu
-  hint.move.touch: Geser di sisi kiri layar untuk bergerak; senjatamu menyerang otomatis
+  hint.move.touch: Geser di kiri atau ketuk tanah untuk bergerak; senjatamu menyerang otomatis
   hint.objective: Ikuti panah biru untuk menyelesaikan misi dan menuju area yang lebih jauh
   hint.pickup.box: 'Peti: pilih 1 dari 3 hadiah'
   hint.pickup.candy: 'Pecahan Rune: isi bar rune untuk meningkatkan senjata acak'

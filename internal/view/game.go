@@ -52,6 +52,11 @@ const (
 	mouseDeadZone = 14
 	// mouseFullSpeed is how far past the dead zone the cursor must be for full speed.
 	mouseFullSpeed = 70
+	// tapSlop is how far, in view points, a finger on the joystick may move and still tap; tapTime is how long it may stay down.
+	tapSlop = 12
+	tapTime = 300 * time.Millisecond
+	// tapArrive is how near, in view points, a tapped walk comes to its point before it stops; it walks at full speed until then.
+	tapArrive = 6
 	// tooltipTime is how long a weapon's stats show after its key or a shoulder button is pressed, in seconds.
 	tooltipTime = 2.5
 	// tapTooltipTime is how long a weapon's stats show after its slot is tapped, in seconds.
@@ -216,6 +221,8 @@ type orbitGame struct {
 		inside  bool
 		walking bool
 	}
+	// tap is the hero's walk to a world point a finger tapped or holds.
+	tap           tapWalk
 	boardExpanded bool
 	// sliding is the menu whose slider a finger or the mouse is dragging, nil when none is.
 	sliding      *gameui.BuiltScreen
@@ -587,6 +594,7 @@ func (g *orbitGame) clearInput() {
 	g.actions.Reset()
 	g.touch.Reset()
 	g.mouse.walking = false
+	g.tap = tapWalk{}
 	g.sliding = nil
 	g.dash.buffer = 0
 }
@@ -998,20 +1006,44 @@ func (g *orbitGame) cycleTooltip(step int) {
 	g.showTooltip(slot, tooltipTime)
 }
 
-// humanInput reads the hero's move for this step from the keys, the left stick, the touch joystick and a held mouse button, and the dash from a press waiting for it.
+// tapWalk is a finger's walk to a world point. A finger the joystick floated to is pending until it lifts as a tap or drags; a finger outside the joystick's reach is held, and the point follows it while it stays down.
+type tapWalk struct {
+	finger        int
+	down          core.Point
+	downAt        time.Duration
+	pending, held bool
+	walking       bool
+	to            sim.Vec
+}
+
+// humanInput reads the hero's move for this step from the keys, the left stick, the touch joystick, a held mouse button and a tapped point, and the dash from a press waiting for it.
 func (g *orbitGame) humanInput(h sim.PlayerState) sim.Input {
 	a := g.actions
 	x := a.Axis(axisMoveX) + a.Axis(axisTouchX)
 	// The touch stick reads up as positive, the world's y grows downward.
 	y := a.Axis(axisMoveY) - a.Axis(axisTouchY)
+	p := g.projection(g.viewSize(), 1)
+	hx, hy := p.toView(h.Pos.X, h.Pos.Y)
+	// Any other move ends a tapped walk, unless a finger still holds it.
+	if g.tap.walking && !g.tap.held && (x != 0 || y != 0 || g.mouse.walking) {
+		g.tap.walking = false
+	}
 	if g.mouse.walking {
-		p := g.projection(g.viewSize(), 1)
-		hx, hy := p.toView(h.Pos.X, h.Pos.Y)
 		dx, dy := float64(g.mouse.pos.X)-float64(hx), float64(g.mouse.pos.Y)-float64(hy)
 		if l := math.Hypot(dx, dy); l > mouseDeadZone {
 			s := min((l-mouseDeadZone)/mouseFullSpeed, 1) / l
 			x += dx * s
 			y += dy * s
+		}
+	}
+	if g.tap.walking {
+		tx, ty := p.toView(g.tap.to.X, g.tap.to.Y)
+		dx, dy := float64(tx)-float64(hx), float64(ty)-float64(hy)
+		if l := math.Hypot(dx, dy); l > tapArrive {
+			x += dx / l
+			y += dy / l
+		} else if !g.tap.held {
+			g.tap.walking = false
 		}
 	}
 	if l := math.Hypot(x, y); l > 1 {

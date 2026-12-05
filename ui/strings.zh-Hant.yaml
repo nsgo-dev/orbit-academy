@@ -95,7 +95,7 @@ strings:
   hint.linger: 待在一處不動會激怒魔物群，保持移動
   hint.lowhp: 生命危險：先避開魔物，找治癒藥水
   hint.move.keys: 法器會自動攻擊靠近的魔物
-  hint.move.touch: 在螢幕左側拖曳移動，法器會自動攻擊
+  hint.move.touch: 在左側拖曳或點地面移動，法器會自動攻擊
   hint.objective: 跟著青色箭頭完成目標，一步步走向更遠的區域
   hint.pickup.box: 寶箱：三選一，挑一項獎勵
   hint.pickup.candy: 符文碎片：集滿符文槽，隨機一件法器升級

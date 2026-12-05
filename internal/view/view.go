@@ -3,6 +3,7 @@ package view
 import (
 	"image"
 	"math"
+	"time"
 
 	"github.com/nsgo-dev/game/pkg/gameui"
 	"github.com/nsgo-dev/nsgo/core"
@@ -184,29 +185,105 @@ func (g *orbitGame) endSlide(pos core.Point) {
 	}
 }
 
-// onTouch drags the menus' sliders with a finger.
+// onTouch drags the menus' sliders with a finger, and walks the hero to a world point a finger taps, or after a finger held down outside the joystick's reach.
 func (g *orbitGame) onTouch(ev core.TouchEvent) {
-	var pos core.Point
+	var finger core.Touch
 	found := false
 	for _, t := range ev.Touches {
 		if t.Changed {
-			pos, found = t.Position, true
+			finger, found = t, true
 			break
 		}
 	}
 	if !found {
 		return
 	}
+	pos := finger.Position
 	switch ev.Phase {
 	case core.TouchStart:
-		if g.sliding == nil {
-			g.beginSlide(pos)
+		if g.sliding == nil && !g.beginSlide(pos) {
+			g.tapDown(finger.ID, pos, ev.Time)
 		}
 	case core.TouchMove:
 		g.moveSlide(pos)
-	case core.TouchEnd, core.TouchCancel:
+		g.tapMove(finger.ID, pos)
+	case core.TouchEnd:
 		g.endSlide(pos)
+		g.tapUp(finger.ID, pos, ev.Time)
+	case core.TouchCancel:
+		g.endSlide(pos)
+		g.tap.pending, g.tap.held = false, false
 	}
+}
+
+// tapDown starts a finger's walk at pos in the view. A finger the joystick floated to walks only if it lifts before it drags, as a tap; one outside the joystick's reach walks toward itself at once and while it stays down.
+func (g *orbitGame) tapDown(id int, pos core.Point, at time.Duration) {
+	if !g.overWorld(pos) {
+		return
+	}
+	g.tap.finger, g.tap.down, g.tap.downAt = id, pos, at
+	if s := g.touch.Stick("move"); s != nil && s.Active() {
+		g.tap.pending, g.tap.held = true, false
+		return
+	}
+	g.tap.pending, g.tap.held = false, true
+	g.walkTo(pos)
+}
+
+// tapMove follows a held finger's walk, and stops a finger on the joystick from counting as a tap once it drags.
+func (g *orbitGame) tapMove(id int, pos core.Point) {
+	if id != g.tap.finger {
+		return
+	}
+	if g.tap.held {
+		g.walkTo(pos)
+	}
+	if g.tap.pending && pointDist(pos, g.tap.down) > tapSlop {
+		g.tap.pending = false
+	}
+}
+
+// tapUp ends a finger's part in the walk: a tap on the joystick walks to where it lifted; a held finger's walk goes on to where it lifted.
+func (g *orbitGame) tapUp(id int, pos core.Point, at time.Duration) {
+	if id != g.tap.finger {
+		return
+	}
+	if g.tap.pending && at-g.tap.downAt <= tapTime && pointDist(pos, g.tap.down) <= tapSlop {
+		g.walkTo(pos)
+	}
+	g.tap.pending, g.tap.held = false, false
+}
+
+// walkTo sends the hero toward the world point under pos in the view.
+func (g *orbitGame) walkTo(pos core.Point) {
+	x, y := g.projection(g.viewSize(), 1).toWorld(float64(pos.X), float64(pos.Y))
+	g.tap.to, g.tap.walking = sim.Vec{X: x, Y: y}, true
+}
+
+func pointDist(a, b core.Point) float64 {
+	return math.Hypot(float64(a.X-b.X), float64(a.Y-b.Y))
+}
+
+// overWorld reports whether pos in the view is open world a press walks toward: a run with no menu on show, and no HUD widget, weapon slot, dash control or, on a phone, the leaderboard or the map under it.
+func (g *orbitGame) overWorld(pos core.Point) bool {
+	if g.screen != screenPlay || g.activeMenu() != nil {
+		return false
+	}
+	if g.ui.hud.Root.HitTest(pos) != nil || g.slotAt(pos) >= 0 || g.dashDialHit(pos) {
+		return false
+	}
+	if b := g.touch.Button(dashControl); b != nil && g.touch.Visible() && b.Contains(pos) {
+		return false
+	}
+	if g.class == gameui.DevicePhone {
+		if b := g.ui.hud.Widget("board_phone"); b != nil && b.Bounds().Contains(pos) {
+			return false
+		}
+		if g.onMap(pos) {
+			return false
+		}
+	}
+	return true
 }
 
 // onMouseDown starts dragging a menu's slider under the cursor, or walking toward the cursor while the left button is held over the world.
@@ -218,23 +295,12 @@ func (g *orbitGame) onMouseDown(ev core.MouseButtonEvent) {
 	if ev.Button != core.MouseButtonLeft || g.screen != screenPlay || g.activeMenu() != nil {
 		return
 	}
-	if g.ui.hud.Root.HitTest(ev.Position) != nil || g.slotAt(ev.Position) >= 0 {
-		return
-	}
 	// A click on the dash's dial by the weapon slots dashes rather than walks.
-	if g.dashDialHit(ev.Position) {
+	if g.ui.hud.Root.HitTest(ev.Position) == nil && g.slotAt(ev.Position) < 0 && g.dashDialHit(ev.Position) {
 		g.queueDash()
 		return
 	}
-	if g.class == gameui.DevicePhone {
-		if b := g.ui.hud.Widget("board_phone"); b != nil && b.Bounds().Contains(ev.Position) {
-			return
-		}
-		if g.onMap(ev.Position) {
-			return
-		}
-	}
-	g.mouse.walking = true
+	g.mouse.walking = g.overWorld(ev.Position)
 }
 
 // onMouseMove follows the cursor for walking, hover highlights and tooltips.
