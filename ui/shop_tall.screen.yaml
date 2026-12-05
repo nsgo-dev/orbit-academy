@@ -1,0 +1,223 @@
+# yaml-language-server: $schema=https://nsgo.games/schemas/screen.v1.json
+version: 1
+name: ShopTall
+designWidth: 360
+designHeight: 640
+nodes:
+  - id: shop_panel
+    type: vbox
+    anchor: center
+    padding:
+      top: 14
+      right: 18
+      bottom: 16
+      left: 18
+    spacing: 8
+    background: '#101a33f2'
+    cornerRadius: 16
+    children:
+      - id: shop_title
+        type: label
+        width: 300
+        textKey: shop.title
+        fontSize: 20
+        textColor: '#ffd76a'
+      - id: shop_balance
+        type: label
+        width: 300
+        textKey: shop.balance
+        fontSize: 17
+        textColor: '#ffd76a'
+      - id: shop_row_vitality
+        type: vbox
+        padding:
+          bottom: 4
+        background: '#1a2650'
+        cornerRadius: 12
+        children:
+          - id: shop_vitality_head
+            type: hbox
+            spacing: 10
+            children:
+              - id: shop_vitality_info
+                type: label
+                width: 166
+                height: 44
+                textKey: upgrade.vitality.name
+                fontSize: 14
+                textColor: '#ffffff'
+              - id: shop_vitality
+                type: button
+                width: 124
+                height: 44
+                textKey: shop.buy
+                focusOrder: 1
+                touchHitSize: 44
+                fontSize: 15
+                textColor: '#14213d'
+                background: '#f2c14e'
+                cornerRadius: 12
+          - id: shop_vitality_desc
+            type: label
+            width: 300
+            height: 26
+            fontSize: 12
+            textColor: '#c7d0e8'
+      - id: shop_row_swiftness
+        type: vbox
+        padding:
+          bottom: 4
+        background: '#1a2650'
+        cornerRadius: 12
+        children:
+          - id: shop_swiftness_head
+            type: hbox
+            spacing: 10
+            children:
+              - id: shop_swiftness_info
+                type: label
+                width: 166
+                height: 44
+                textKey: upgrade.swiftness.name
+                fontSize: 14
+                textColor: '#ffffff'
+              - id: shop_swiftness
+                type: button
+                width: 124
+                height: 44
+                textKey: shop.buy
+                focusOrder: 2
+                touchHitSize: 44
+                fontSize: 15
+                textColor: '#14213d'
+                background: '#f2c14e'
+                cornerRadius: 12
+          - id: shop_swiftness_desc
+            type: label
+            width: 300
+            height: 26
+            fontSize: 12
+            textColor: '#c7d0e8'
+      - id: shop_row_might
+        type: vbox
+        padding:
+          bottom: 4
+        background: '#1a2650'
+        cornerRadius: 12
+        children:
+          - id: shop_might_head
+            type: hbox
+            spacing: 10
+            children:
+              - id: shop_might_info
+                type: label
+                width: 166
+                height: 44
+                textKey: upgrade.might.name
+                fontSize: 14
+                textColor: '#ffffff'
+              - id: shop_might
+                type: button
+                width: 124
+                height: 44
+                textKey: shop.buy
+                focusOrder: 3
+                touchHitSize: 44
+                fontSize: 15
+                textColor: '#14213d'
+                background: '#f2c14e'
+                cornerRadius: 12
+          - id: shop_might_desc
+            type: label
+            width: 300
+            height: 26
+            fontSize: 12
+            textColor: '#c7d0e8'
+      - id: shop_row_magnet
+        type: vbox
+        padding:
+          bottom: 4
+        background: '#1a2650'
+        cornerRadius: 12
+        children:
+          - id: shop_magnet_head
+            type: hbox
+            spacing: 10
+            children:
+              - id: shop_magnet_info
+                type: label
+                width: 166
+                height: 44
+                textKey: upgrade.magnet.name
+                fontSize: 14
+                textColor: '#ffffff'
+              - id: shop_magnet
+                type: button
+                width: 124
+                height: 44
+                textKey: shop.buy
+                focusOrder: 4
+                touchHitSize: 44
+                fontSize: 15
+                textColor: '#14213d'
+                background: '#f2c14e'
+                cornerRadius: 12
+          - id: shop_magnet_desc
+            type: label
+            width: 300
+            height: 26
+            fontSize: 12
+            textColor: '#c7d0e8'
+      - id: shop_row_headstart
+        type: vbox
+        padding:
+          bottom: 4
+        background: '#1a2650'
+        cornerRadius: 12
+        children:
+          - id: shop_headstart_head
+            type: hbox
+            spacing: 10
+            children:
+              - id: shop_headstart_info
+                type: label
+                width: 166
+                height: 44
+                textKey: upgrade.headstart.name
+                fontSize: 14
+                textColor: '#ffffff'
+              - id: shop_headstart
+                type: button
+                width: 124
+                height: 44
+                textKey: shop.buy
+                focusOrder: 5
+                touchHitSize: 44
+                fontSize: 15
+                textColor: '#14213d'
+                background: '#f2c14e'
+                cornerRadius: 12
+          - id: shop_headstart_desc
+            type: label
+            width: 300
+            height: 26
+            fontSize: 12
+            textColor: '#c7d0e8'
+      - id: shop_status
+        type: label
+        width: 300
+        height: 34
+        textKey: shop.notEnough
+        fontSize: 13
+        textColor: '#c7d0e8'
+      - id: shop_back
+        type: button
+        width: 300
+        height: 44
+        textKey: board.back
+        focusOrder: 6
+        touchHitSize: 44
+        fontSize: 16
+        textColor: '#ffffff'
+        background: '#22305a'
+        cornerRadius: 12

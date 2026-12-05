@@ -63,6 +63,16 @@ strings:
   chapter.locked: Clear {name} to unlock
   chapter.number: Chapter {n}
   chapter.title: Choose a Chapter
+  char.bear.name: Bruno
+  char.bear.trait: 'Sturdy: +20 max health, -5% move speed'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Lucky: Rune Shards upgrade weapons 15% sooner'
+  char.cat.name: Mimi
+  char.cat.trait: 'Nimble: +8% move speed'
+  char.frog.name: Pip
+  char.frog.trait: 'Slick: dash recharges 25% faster'
+  char.hero.name: Nova
+  char.hero.trait: 'Starborn: lights Star Altars faster'
   confirm.body: This run won't count toward your best
   confirm.cancel: Keep Going
   confirm.quit: Give Up
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Sealed Vault
   language.system: System language
   language.title: Language
+  loadout.extra: 'Second weapon: {weapon}'
+  loadout.locked: Locked · {cost} Starlight
+  loadout.signature: Starts with {weapon}
+  loadout.unlockGo: Unlock · {cost} Starlight
+  loadout.unlockTitle: Unlock {name}?
   monster.bigblob: Giant Shadow Slime
   monster.blob: Shadow Slime
   monster.blobking: Slime King
@@ -240,6 +255,8 @@ strings:
   result.saved: Academy saved!
   result.score: Score {score}
   result.slain: You defeated {name}
+  result.starlight: +{n} Starlight
+  result.starlightFirst: +{n} Starlight · first clear +{bonus}
   result.stat.clearTime: Clear time
   result.stat.kills: Monsters
   result.stat.knockouts: Classmates
@@ -271,6 +288,14 @@ strings:
   settings.sound: Sound
   settings.title: Settings
   settings.volume: '{name} {percent}%'
+  shop.balance: '{starlight} Starlight'
+  shop.buy: Buy · {cost}
+  shop.maxed: Maxed
+  shop.notEnough: Not enough Starlight
+  shop.rank: Rank {rank}/{max}
+  shop.readOnly: 'Purchases are off: this save is from a newer version'
+  shop.saveFailed: Couldn't save the purchase; nothing was spent
+  shop.title: Starlight Shop
   tip.damage: Damage {damage} · Count {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: Orbit {radius} · Knockback {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: No records yet
   title.retry: Couldn't load · Tap to retry
   title.settings: Settings
+  title.shop: Shop · {starlight} Starlight
   title.start: Start Adventure
   title.subtitle: Magic Academy Survival
   touch.move: Movement stick
+  upgrade.headstart.desc: 'Rank 1: a second starting weapon · Rank 2: your first weapon starts a level higher'
+  upgrade.headstart.name: Head Start
+  upgrade.magnet.desc: +8 pickup range per rank
+  upgrade.magnet.name: Magnet
+  upgrade.might.desc: +5% weapon damage per rank
+  upgrade.might.name: Might
+  upgrade.swiftness.desc: +3% move speed per rank
+  upgrade.swiftness.name: Swiftness
+  upgrade.vitality.desc: +10 max health per rank
+  upgrade.vitality.name: Vitality
   weapon.bubble: Arcane Orb
   weapon.comet: Comet Blade
   weapon.lolly: Grimoire

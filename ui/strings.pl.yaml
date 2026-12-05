@@ -63,6 +63,16 @@ strings:
   chapter.locked: 'Ukończ: {name}, aby odblokować'
   chapter.number: Rozdział {n}
   chapter.title: Wybierz rozdział
+  char.bear.name: Bruno
+  char.bear.trait: 'Krzepki: +20 maks. zdrowia, -5% szybkości'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Szczęściara: Odłamki run ulepszają broń o 15% szybciej'
+  char.cat.name: Mimi
+  char.cat.trait: 'Zwinna: +8% szybkości'
+  char.frog.name: Pip
+  char.frog.trait: 'Śliski: zryw odnawia się o 25% szybciej'
+  char.hero.name: Nova
+  char.hero.trait: 'Dziecko gwiazd: szybciej rozpala Gwiezdne Ołtarze'
   confirm.body: Ta rozgrywka nie wliczy się do rekordu
   confirm.cancel: Graj dalej
   confirm.quit: Poddaj się
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Zapieczętowany Skarbiec
   language.system: Język systemu
   language.title: Język
+  loadout.extra: 'Druga broń: {weapon}'
+  loadout.locked: Zablokowane · {cost} blasku
+  loadout.signature: 'Zaczyna z: {weapon}'
+  loadout.unlockGo: Odblokuj · {cost} blasku
+  loadout.unlockTitle: 'Odblokować: {name}?'
   monster.bigblob: Olbrzymi Szlam Cienia
   monster.blob: Szlam Cienia
   monster.blobking: Król Szlamów
@@ -240,6 +255,8 @@ strings:
   result.saved: Akademia uratowana!
   result.score: Wynik {score}
   result.slain: 'Pokonano: {name}'
+  result.starlight: +{n} blasku gwiazd
+  result.starlightFirst: +{n} blasku gwiazd · pierwsze ukończenie +{bonus}
   result.stat.clearTime: Czas przejścia
   result.stat.kills: Potwory
   result.stat.knockouts: Uczniowie
@@ -271,6 +288,14 @@ strings:
   settings.sound: Dźwięki
   settings.title: Ustawienia
   settings.volume: '{name} {percent}%'
+  shop.balance: '{starlight} blasku gwiazd'
+  shop.buy: Kup · {cost}
+  shop.maxed: Maks.
+  shop.notEnough: Za mało blasku gwiazd
+  shop.rank: Ranga {rank}/{max}
+  shop.readOnly: 'Zakupy wyłączone: ten zapis pochodzi z nowszej wersji'
+  shop.saveFailed: Nie udało się zapisać zakupu; nic nie wydano
+  shop.title: Sklep blasku gwiazd
   tip.damage: Obrażenia {damage} · Liczba {count}
   tip.name: '{weapon}  Poz. {level}'
   tip.orbit: Orbita {radius} · Odrzut {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Brak rekordów
   title.retry: Błąd ładowania · Dotknij, by ponowić
   title.settings: Ustawienia
+  title.shop: Sklep · {starlight} blasku
   title.start: Rozpocznij przygodę
   title.subtitle: Przetrwanie w Akademii Magii
   touch.move: Gałka ruchu
+  upgrade.headstart.desc: 'Ranga 1: druga broń na start · Ranga 2: pierwsza broń zaczyna poziom wyżej'
+  upgrade.headstart.name: Szybki start
+  upgrade.magnet.desc: +8 zasięgu zbierania na rangę
+  upgrade.magnet.name: Magnes
+  upgrade.might.desc: +5% obrażeń broni na rangę
+  upgrade.might.name: Moc
+  upgrade.swiftness.desc: +3% szybkości na rangę
+  upgrade.swiftness.name: Zwinność
+  upgrade.vitality.desc: +10 maks. zdrowia na rangę
+  upgrade.vitality.name: Witalność
   weapon.bubble: Tajemna Kula
   weapon.comet: Ostrze Komety
   weapon.lolly: Księga Czarów

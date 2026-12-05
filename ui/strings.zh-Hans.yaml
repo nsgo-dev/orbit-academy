@@ -63,6 +63,16 @@ strings:
   chapter.locked: 通关{name}后解锁
   chapter.number: 第 {n} 章
   chapter.title: 选择章节
+  char.bear.name: 布鲁诺
+  char.bear.trait: 结实：最大生命 +20，移动速度 -5%
+  char.bunny.name: 邦妮
+  char.bunny.trait: 幸运：符文碎片升级武器提前 15%
+  char.cat.name: 咪咪
+  char.cat.trait: 灵巧：移动速度 +8%
+  char.frog.name: 皮普
+  char.frog.trait: 滑溜：冲刺冷却快 25%
+  char.hero.name: 诺娃
+  char.hero.trait: 星之子：点亮星之祭坛更快
   confirm.body: 本局不会计入最佳纪录
   confirm.cancel: 继续冒险
   confirm.quit: 放弃本局
@@ -143,6 +153,11 @@ strings:
   landmark.vault: 封印宝库
   language.system: 跟随系统
   language.title: 语言
+  loadout.extra: 第二件武器：{weapon}
+  loadout.locked: 未解锁 · 星辉 {cost}
+  loadout.signature: 初始武器：{weapon}
+  loadout.unlockGo: 解锁 · 星辉 {cost}
+  loadout.unlockTitle: 解锁{name}？
   monster.bigblob: 巨型暗影史莱姆
   monster.blob: 暗影史莱姆
   monster.blobking: 史莱姆之王
@@ -240,6 +255,8 @@ strings:
   result.saved: 学院得救了！
   result.score: 得分 {score}
   result.slain: 你击败了 {name}
+  result.starlight: 星辉 +{n}
+  result.starlightFirst: 星辉 +{n} · 首次通关 +{bonus}
   result.stat.clearTime: 通关时间
   result.stat.kills: 击败魔物
   result.stat.knockouts: 击倒同学
@@ -271,6 +288,14 @@ strings:
   settings.sound: 音效
   settings.title: 设置
   settings.volume: '{name} {percent}%'
+  shop.balance: 星辉 {starlight}
+  shop.buy: 购买 · {cost}
+  shop.maxed: 已满级
+  shop.notEnough: 星辉不足
+  shop.rank: 等级 {rank}/{max}
+  shop.readOnly: 无法购买：此存档来自更新的版本
+  shop.saveFailed: 购买未能保存，星辉没有扣除
+  shop.title: 星辉商店
   tip.damage: 伤害 {damage} · 数量 {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: 轨道 {radius} · 击退 {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: 还没有记录
   title.retry: 加载失败，点按重试
   title.settings: 设置
+  title.shop: 商店 · 星辉 {starlight}
   title.start: 开始冒险
   title.subtitle: ORBIT ACADEMY
   touch.move: 移动摇杆
+  upgrade.headstart.desc: 1级：第二件初始武器 · 2级：首件武器初始等级 +1
+  upgrade.headstart.name: 先发制人
+  upgrade.magnet.desc: 每级拾取范围 +8
+  upgrade.magnet.name: 磁力
+  upgrade.might.desc: 每级武器伤害 +5%
+  upgrade.might.name: 威能
+  upgrade.swiftness.desc: 每级移动速度 +3%
+  upgrade.swiftness.name: 迅捷
+  upgrade.vitality.desc: 每级最大生命 +10
+  upgrade.vitality.name: 活力
   weapon.bubble: 奥术法球
   weapon.comet: 彗星刃
   weapon.lolly: 魔导书

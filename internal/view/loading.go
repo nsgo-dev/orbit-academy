@@ -231,6 +231,11 @@ var loadKiB = map[string]int{
 	"ground/courtyard.jpg":                 42,
 	"ground/forest.jpg":                    50,
 	"ground/ruins.jpg":                     44,
+	"sprites/chars/hero_portrait.png":      130,
+	"sprites/chars/bot_frog_portrait.png":  104,
+	"sprites/chars/bot_cat_portrait.png":   101,
+	"sprites/chars/bot_bear_portrait.png":  141,
+	"sprites/chars/bot_bunny_portrait.png": 117,
 }
 
 // defaultLoadKiB weighs a file loadKiB does not list, about the size of a weapon or pickup.
@@ -244,7 +249,7 @@ func loadWeight(uri string) int {
 	return defaultLoadKiB
 }
 
-// sharedSet returns the asset set the title waits for: its own art and the glow of the logo's blades first, then what every run draws from its first frame, the weapons and their evolved forms first (the star blade is also the title logo's), the students, the pickups and the effects. The portraits load when the result screen first draws them.
+// sharedSet returns the asset set the title waits for: its own art and the glow of the logo's blades first, then what every run draws from its first frame, the weapons and their evolved forms first (the star blade is also the title logo's), the students, the pickups and the effects. The portraits load with the loadout menu's cards (the cards set).
 func (a *art) sharedSet() assetSet {
 	s := assetSet{name: "shared", lead: []core.ImageSource{a.title.src, a.mote.src}}
 	add := func(src core.ImageSource) {
@@ -455,6 +460,10 @@ func (g *orbitGame) loadTitle() {
 		l.chapters = append(l.chapters, g.art.chapterSet(g.data, ch))
 		l.cards.lead = append(l.cards.lead, g.art.ground.asset[ch])
 	}
+	// The loadout menu shows the characters' portraits beside the chapters' grounds.
+	for _, c := range g.data.Characters {
+		l.cards.lead = append(l.cards.lead, g.art.portraits[c.Skin].src)
+	}
 	blade := g.art.weapons[sim.WeaponStar].src.URI
 	l.shared.loaded = func(src core.ImageSource, ok bool) {
 		switch {
@@ -469,7 +478,7 @@ func (g *orbitGame) loadTitle() {
 		g.art.bake(g.cx, l.shared.in)
 		if !l.portraitBaked {
 			l.portraitBaked = true
-			g.art.bakePortrait(g.cx)
+			g.art.bakePortrait(g.cx, g.prof.loadout(g.data).Hero)
 		}
 		if l.shared.state == loadFailed {
 			g.loadRest()
@@ -603,13 +612,13 @@ func (g *orbitGame) goChapter() {
 	}
 }
 
-// startWaited starts the run a chapter's start press is waiting for once the chapter's set is in and every hit flash is baked, so the first hits of the run flash and no decoding competes with its first frames. Leaving the chapter menu, or a settings, language, leaderboard or name overlay opened over it, ends the wait instead, and the button reads Start again: a run never starts under a menu the player opened.
+// startWaited starts the run a chapter's start press is waiting for once the chapter's set is in and every hit flash is baked, so the first hits of the run flash and no decoding competes with its first frames. Leaving the chapter menu, or a settings, language, leaderboard or name overlay or the unlock question opened over it, ends the wait instead, and the button reads Start again: a run never starts under a menu the player opened.
 func (g *orbitGame) startWaited() {
 	l := &g.load
 	switch {
 	case !l.waitWorld:
 		return
-	case g.screen != screenTitle || !g.chapterOpen || g.settingsOpen || g.languageOpen || g.online.board.open || g.online.prompt.open:
+	case g.screen != screenTitle || !g.chapterOpen || g.confirmOpen || g.settingsOpen || g.languageOpen || g.online.board.open || g.online.prompt.open:
 		l.waitWorld = false
 	case g.goSet().state != loadReady || g.art.baking > 0:
 		return

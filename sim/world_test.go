@@ -594,7 +594,7 @@ func TestDeterminism(t *testing.T) {
 	}
 }
 
-// TestDeterminismThroughTheHazards plays a whole run, past the final boss's arrival, with a hero too sturdy to fall who stands still for 40 s and walks a wide circle for the next 40, by turns, among bots, and checks, in every chapter, that two runs with the same seed and inputs stay equal step by step through what the run brings after TestDeterminism's three minutes: the armory, the sigils on every player, the linger and its hunters, the climax and the final boss. It also checks that the inputs do bring the sigils, a full linger, hunters, the climax and the final boss, and that the final boss splits or summons as its chapter has it.
+// TestDeterminismThroughTheHazards plays a whole run, past the final boss's arrival, with a hero too sturdy to fall, another character with every upgrade in each chapter, who stands still for 40 s and walks a wide circle for the next 40, by turns, among bots, and checks, in every chapter, that two runs with the same seed and inputs stay equal step by step through what the run brings after TestDeterminism's three minutes: the armory, the sigils on every player, the linger and its hunters, the climax and the final boss. It also checks that the inputs do bring the sigils, a full linger, hunters, the climax and the final boss, and that the final boss splits or summons as its chapter has it.
 func TestDeterminismThroughTheHazards(t *testing.T) {
 	if testing.Short() {
 		t.Skip("a whole run, twice")
@@ -626,6 +626,9 @@ func TestDeterminismThroughTheHazards(t *testing.T) {
 			t.Parallel()
 			hero := hero
 			hero.Weapons = slices.Clone(hero.Weapons)
+			// Each chapter's hero is another character with every upgrade bought, so the traits and the upgrades, the human's and the bots', run through the hazards too.
+			hero.Skin = d.Characters[1+ch%(len(d.Characters)-1)].Skin
+			hero.Meta = d.MetaBonus(map[string]int{"vitality": 5, "swiftness": 3, "might": 5, "magnet": 3})
 			start := func() (*World, func() []PlayerInput) {
 				w := chapterWorld(t, d, 91, ch, true)
 				w.AddPlayer(hero)

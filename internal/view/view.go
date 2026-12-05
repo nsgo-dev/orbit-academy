@@ -150,7 +150,8 @@ func (g *orbitGame) onAccessibilityAction(ev core.CanvasActionEvent) {
 	if ev.Action != core.ActionActivate {
 		return
 	}
-	if b := button(m, ev.NodeID); b != nil && !b.Hidden && b.OnClick != nil {
+	// A disabled button is announced as disabled and does nothing, as for a tap.
+	if b := button(m, ev.NodeID); b != nil && !b.Hidden && !b.Disabled && b.OnClick != nil {
 		b.OnClick()
 	}
 }
@@ -338,8 +339,12 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		m = g.ui.language
 	case g.settingsOpen:
 		m = g.ui.settings
+	case g.chapterOpen && g.screen == screenTitle && g.confirmOpen:
+		m = g.ui.confirm
 	case g.chapterOpen && g.screen == screenTitle:
 		m = g.ui.chapters
+	case g.shopOpen && g.screen == screenTitle:
+		m = g.ui.shop
 	case g.screen == screenResult:
 		m = g.ui.result
 	case g.screen == screenPlay && g.paused && g.confirmOpen:
@@ -365,8 +370,11 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 		start := len(d.Nodes)
 		g.ui.screenNodes(d, m)
 		g.onlineNodes(d, start)
-		if m == g.ui.chapters {
+		switch m {
+		case g.ui.chapters:
 			g.chapterNodes(d, start)
+		case g.ui.shop:
+			g.shopNodes(d, start)
 		}
 		switch m {
 		case g.ui.name:
@@ -379,10 +387,10 @@ func (g *orbitGame) draw(d *core.Drawing, size core.Size) {
 	}
 }
 
-// drawResultPortrait draws the hero's portrait, faded at its cut edges, leaning in from the result panel's left edge, as far as the safe area's left edge at safeLeft, in the result card's layout.
+// drawResultPortrait draws the portrait of the character the run played, faded at its cut edges, leaning in from the result panel's left edge, as far as the safe area's left edge at safeLeft, in the result card's layout.
 func (g *orbitGame) drawResultPortrait(d *core.Drawing, safeLeft float32) {
 	panel := g.ui.result.Widget("result_panel")
-	if panel == nil || g.art.portraitFaded.Pixels == nil {
+	if panel == nil || g.art.portraitFaded.Pixels == nil || g.run == nil || g.art.fadedSkin != g.run.hero.Skin {
 		return
 	}
 	b := panel.Bounds()

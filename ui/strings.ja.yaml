@@ -63,6 +63,16 @@ strings:
   chapter.locked: '{name}をクリアで解放'
   chapter.number: チャプター {n}
   chapter.title: チャプターを選ぶ
+  char.bear.name: ブルーノ
+  char.bear.trait: 頑丈：最大HP +20、移動速度 -5%
+  char.bunny.name: ボニー
+  char.bunny.trait: 幸運：ルーンの欠片で武器が15%早く強化
+  char.cat.name: ミミ
+  char.cat.trait: 身軽：移動速度 +8%
+  char.frog.name: ピップ
+  char.frog.trait: すべすべ：ダッシュの回復が25%速い
+  char.hero.name: ノヴァ
+  char.hero.trait: 星の子：星の祭壇を速く灯す
   confirm.body: この回はベスト記録に残りません
   confirm.cancel: 続ける
   confirm.quit: あきらめる
@@ -143,6 +153,11 @@ strings:
   landmark.vault: 封印の宝物庫
   language.system: システムに合わせる
   language.title: 言語
+  loadout.extra: 2つ目の武器：{weapon}
+  loadout.locked: ロック中 · 星光 {cost}
+  loadout.signature: 初期武器：{weapon}
+  loadout.unlockGo: 解放 · 星光 {cost}
+  loadout.unlockTitle: '{name}を解放する？'
   monster.bigblob: 巨大シャドウスライム
   monster.blob: シャドウスライム
   monster.blobking: スライムキング
@@ -240,6 +255,8 @@ strings:
   result.saved: 学院を救った！
   result.score: スコア {score}
   result.slain: '{name}を倒した'
+  result.starlight: 星光 +{n}
+  result.starlightFirst: 星光 +{n} · 初クリア +{bonus}
   result.stat.clearTime: クリアタイム
   result.stat.kills: モンスター
   result.stat.knockouts: 生徒
@@ -271,6 +288,14 @@ strings:
   settings.sound: 効果音
   settings.title: 設定
   settings.volume: '{name} {percent}%'
+  shop.balance: 星光 {starlight}
+  shop.buy: 購入 · {cost}
+  shop.maxed: 最大
+  shop.notEnough: 星光が足りません
+  shop.rank: ランク {rank}/{max}
+  shop.readOnly: 購入できません：新しいバージョンのセーブデータです
+  shop.saveFailed: 購入を保存できませんでした。星光は減っていません
+  shop.title: 星光ショップ
   tip.damage: ダメージ {damage} · 数 {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: 軌道 {radius} · ノックバック {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: まだ記録なし
   title.retry: 読み込み失敗 · タップで再試行
   title.settings: 設定
+  title.shop: ショップ · 星光 {starlight}
   title.start: 冒険をはじめる
   title.subtitle: ORBIT ACADEMY
   touch.move: 移動スティック
+  upgrade.headstart.desc: ランク1：2つ目の初期武器 · ランク2：最初の武器がLv+1で始まる
+  upgrade.headstart.name: スタートダッシュ
+  upgrade.magnet.desc: ランクごとに回収範囲 +8
+  upgrade.magnet.name: マグネット
+  upgrade.might.desc: ランクごとに武器ダメージ +5%
+  upgrade.might.name: 威力
+  upgrade.swiftness.desc: ランクごとに移動速度 +3%
+  upgrade.swiftness.name: 俊足
+  upgrade.vitality.desc: ランクごとに最大HP +10
+  upgrade.vitality.name: 活力
   weapon.bubble: アルカナオーブ
   weapon.comet: コメットブレード
   weapon.lolly: 魔導書

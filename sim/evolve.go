@@ -110,10 +110,10 @@ func (w *World) refreshEvolveCards(p *player, k WeaponKind) {
 	}
 }
 
-// damageBoost is the factor p's damage boost raises damage by.
+// damageBoost is the factor p's damage boost and its Might (MetaBonus.Damage) raise damage by.
 func (w *World) damageBoost(p *player) float64 {
 	b := w.data.Pickups.Boosts.Damage
-	return 1 + float64(b.Step*float64(min(p.Boosts[BoostDamage], b.Max)))
+	return float64((1 + float64(b.Step*float64(min(p.Boosts[BoostDamage], b.Max)))) * p.mods.damage)
 }
 
 // updateEvolutions runs the evolved weapons' patterns for one step: comets fly, tide waves spread, gravity wheels pull and grind, meteors fall and tempest fields crackle. Vortex holds are counted in advanceWeapons, and tempest fields placed in zap.

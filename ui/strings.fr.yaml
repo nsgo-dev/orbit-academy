@@ -63,6 +63,16 @@ strings:
   chapter.locked: Termine {name} pour débloquer
   chapter.number: Chapitre {n}
   chapter.title: Choisis un chapitre
+  char.bear.name: Bruno
+  char.bear.trait: 'Costaud : +20 PV max, -5 % de vitesse'
+  char.bunny.name: Bonnie
+  char.bunny.trait: 'Chanceuse : les éclats de rune améliorent les armes 15 % plus tôt'
+  char.cat.name: Mimi
+  char.cat.trait: 'Agile : +8 % de vitesse'
+  char.frog.name: Pip
+  char.frog.trait: 'Glissant : la ruée se recharge 25 % plus vite'
+  char.hero.name: Nova
+  char.hero.trait: 'Née des étoiles : allume les autels stellaires plus vite'
   confirm.body: Cette partie ne compte pas pour ton record
   confirm.cancel: Continuer
   confirm.quit: Abandonner
@@ -143,6 +153,11 @@ strings:
   landmark.vault: Chambre scellée
   language.system: Langue du système
   language.title: Langue
+  loadout.extra: 'Deuxième arme : {weapon}'
+  loadout.locked: Verrouillé · {cost} étoiles
+  loadout.signature: Commence avec {weapon}
+  loadout.unlockGo: Débloquer · {cost} étoiles
+  loadout.unlockTitle: Débloquer {name} ?
   monster.bigblob: Slime d'ombre géant
   monster.blob: Slime d'ombre
   monster.blobking: Roi Slime
@@ -240,6 +255,8 @@ strings:
   result.saved: Académie sauvée !
   result.score: Score {score}
   result.slain: Tu as vaincu {name}
+  result.starlight: +{n} étoiles
+  result.starlightFirst: +{n} étoiles · première victoire +{bonus}
   result.stat.clearTime: Temps final
   result.stat.kills: Monstres
   result.stat.knockouts: Élèves
@@ -271,6 +288,14 @@ strings:
   settings.sound: Sons
   settings.title: Paramètres
   settings.volume: '{name} {percent} %'
+  shop.balance: '{starlight} étoiles'
+  shop.buy: Acheter · {cost}
+  shop.maxed: Au max
+  shop.notEnough: Pas assez d'étoiles
+  shop.rank: Rang {rank}/{max}
+  shop.readOnly: 'Achats désactivés : cette sauvegarde vient d''une version plus récente'
+  shop.saveFailed: Achat non enregistré ; rien n'a été dépensé
+  shop.title: Boutique des étoiles
   tip.damage: Dégâts {damage} · Nombre {count}
   tip.name: '{weapon}  Niv.{level}'
   tip.orbit: Orbite {radius} · Recul {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: Aucun record pour l'instant
   title.retry: Échec du chargement · Touche pour réessayer
   title.settings: Paramètres
+  title.shop: Boutique · {starlight}
   title.start: Commencer l'aventure
   title.subtitle: Survie à l'académie de magie
   touch.move: Joystick de déplacement
+  upgrade.headstart.desc: 'Rang 1 : une deuxième arme de départ · Rang 2 : ta première arme commence un niveau plus haut'
+  upgrade.headstart.name: Coup d'avance
+  upgrade.magnet.desc: +8 de portée de ramassage par rang
+  upgrade.magnet.name: Aimant
+  upgrade.might.desc: +5 % de dégâts des armes par rang
+  upgrade.might.name: Puissance
+  upgrade.swiftness.desc: +3 % de vitesse par rang
+  upgrade.swiftness.name: Célérité
+  upgrade.vitality.desc: +10 PV max par rang
+  upgrade.vitality.name: Vitalité
   weapon.bubble: Orbe arcanique
   weapon.comet: Lame comète
   weapon.lolly: Grimoire

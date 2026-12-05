@@ -26,6 +26,8 @@ type ChapterData struct {
 	FinalBoss string `yaml:"finalBoss"`
 	// ScoreMultipliers has one factor per danger tier, none below the one before (Data.RunScore).
 	ScoreMultipliers []float64 `yaml:"scoreMultipliers,flow"`
+	// ClearStarlight is the starlight beating the chapter's final boss earns (Data.Starlight).
+	ClearStarlight int `yaml:"clearStarlight"`
 	// Climax scales the chapter's climax on top of spawning.climax.
 	Climax ChapterClimax `yaml:"climax"`
 	// Timeline lists the chapter's events in order of their time.

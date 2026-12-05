@@ -28,6 +28,11 @@ nodes:
         textKey: confirm.body
         fontSize: 14
         textColor: '#c7d0e8'
+      - id: confirm_note
+        type: label
+        width: 280
+        fontSize: 14
+        textColor: '#ffd76a'
       - id: confirm_cancel
         type: button
         width: 280

@@ -81,6 +81,8 @@ func (g *orbitGame) hideResult(id string, hidden bool) {
 			w.Hidden = hidden
 		case *gameui.HBox:
 			w.Hidden = hidden
+		case *gameui.ColorRect:
+			w.Hidden = hidden
 		}
 	}
 }
@@ -111,8 +113,22 @@ func (g *orbitGame) fillResult() {
 		killer = ui.t("result.killer", l10n.Param("name", ui.t("hazard.sigil")))
 	}
 	g.setResultText("result_killer", killer)
-	g.hideResult("result_killer_row", killer == "")
+	g.hideResult("result_killer", killer == "")
+	g.hideResult("result_killer_pic", killer == "")
 	g.setResultText("result_best", g.bestText())
+	// Starlight that could not be saved is not shown, like a record.
+	starlight := ui.t("result.starlight", l10n.Param("n", ui.num(r.starlight)))
+	if r.firstClear {
+		starlight = ui.t("result.starlightFirst", l10n.Param("n", ui.num(r.starlight)), l10n.Param("bonus", ui.num(g.data.Meta.Earn.FirstClear)))
+	}
+	g.setResultText("result_starlight", starlight)
+	g.hideResult("result_starlight", r.starlight == 0)
+	// The wide card's killer row holds the starlight under the killer's name, so it shows while either does; the stacked card has the starlight on a row of its own.
+	for _, b := range g.ui.results() {
+		if row, ok := b.Widget("result_killer_row").(*gameui.HBox); ok {
+			row.Hidden = killer == "" && (b == g.ui.resultTall || r.starlight == 0)
+		}
+	}
 	g.setResultText("result_tip", ui.t(g.tipKey()))
 	r.ticked, r.tickedAt, r.placedAt = 0, 0, 0
 	g.countResult()
@@ -413,7 +429,7 @@ func (g *orbitGame) drawKiller(d *core.Drawing) {
 	r := g.run
 	w := g.ui.result.Widget("result_killer_pic")
 	row, _ := g.ui.result.Widget("result_killer_row").(*gameui.HBox)
-	if w == nil || row == nil || row.Hidden || w.Bounds().Size.Width <= 0 {
+	if pic, ok := w.(*gameui.ColorRect); !ok || pic.Hidden || row == nil || row.Hidden || w.Bounds().Size.Width <= 0 {
 		return
 	}
 	b := w.Bounds()

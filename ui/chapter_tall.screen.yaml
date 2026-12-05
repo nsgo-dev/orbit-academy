@@ -16,12 +16,21 @@ nodes:
     background: '#101a33f2'
     cornerRadius: 16
     children:
-      - id: chapter_title
-        type: label
-        width: 300
-        textKey: chapter.title
-        fontSize: 20
-        textColor: '#ffd76a'
+      - id: chapter_header
+        type: hbox
+        spacing: 10
+        children:
+          - id: chapter_title
+            type: label
+            width: 186
+            textKey: chapter.title
+            fontSize: 20
+            textColor: '#ffd76a'
+          - id: loadout_balance
+            type: label
+            width: 104
+            fontSize: 15
+            textColor: '#ffd76a'
       - id: chapter_cards
         type: vbox
         spacing: 8
@@ -29,7 +38,7 @@ nodes:
           - id: chapter_1
             type: button
             width: 300
-            height: 112
+            height: 72
             textKey: area.courtyard
             focusOrder: 1
             touchHitSize: 48
@@ -40,7 +49,7 @@ nodes:
           - id: chapter_2
             type: button
             width: 300
-            height: 112
+            height: 72
             textKey: area.forest
             focusOrder: 2
             touchHitSize: 48
@@ -51,7 +60,7 @@ nodes:
           - id: chapter_3
             type: button
             width: 300
-            height: 112
+            height: 72
             textKey: area.ruins
             focusOrder: 3
             touchHitSize: 48
@@ -66,6 +75,120 @@ nodes:
         textKey: hint.chapterUnlocked
         fontSize: 13
         textColor: '#6ee7ff'
+      - id: loadout_heroes
+        type: hbox
+        spacing: 10
+        children:
+          - id: hero_hero
+            type: button
+            width: 52
+            height: 52
+            focusOrder: 4
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: hero_frog
+            type: button
+            width: 52
+            height: 52
+            focusOrder: 5
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: hero_cat
+            type: button
+            width: 52
+            height: 52
+            focusOrder: 6
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: hero_bear
+            type: button
+            width: 52
+            height: 52
+            focusOrder: 7
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: hero_bunny
+            type: button
+            width: 52
+            height: 52
+            focusOrder: 8
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+      - id: loadout_extras
+        type: hbox
+        spacing: 10
+        children:
+          - id: extra_star
+            type: button
+            width: 44
+            height: 44
+            focusOrder: 9
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: extra_bubble
+            type: button
+            width: 44
+            height: 44
+            focusOrder: 10
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: extra_yoyo
+            type: button
+            width: 44
+            height: 44
+            focusOrder: 11
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: extra_lolly
+            type: button
+            width: 44
+            height: 44
+            focusOrder: 12
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+          - id: extra_zap
+            type: button
+            width: 44
+            height: 44
+            focusOrder: 13
+            touchHitSize: 44
+            fontSize: 12
+            textColor: '#ffffff'
+            background: '#1a2650'
+            cornerRadius: 10
+      - id: loadout_trait
+        type: label
+        width: 300
+        height: 44
+        fontSize: 12
+        textColor: '#c7d0e8'
       - id: chapter_buttons
         type: vbox
         spacing: 10
@@ -75,7 +198,7 @@ nodes:
             width: 300
             height: 44
             textKey: title.start
-            focusOrder: 4
+            focusOrder: 14
             touchHitSize: 44
             fontSize: 16
             textColor: '#14213d'
@@ -86,7 +209,7 @@ nodes:
             width: 300
             height: 44
             textKey: board.back
-            focusOrder: 5
+            focusOrder: 15
             touchHitSize: 44
             fontSize: 16
             textColor: '#ffffff'

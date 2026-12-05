@@ -63,6 +63,16 @@ strings:
   chapter.locked: ผ่าน{name}เพื่อปลดล็อก
   chapter.number: บทที่ {n}
   chapter.title: เลือกบท
+  char.bear.name: บรูโน
+  char.bear.trait: 'แข็งแกร่ง: พลังชีวิตสูงสุด +20 ความเร็ว -5%'
+  char.bunny.name: บอนนี่
+  char.bunny.trait: 'โชคดี: เศษรูนอัปเกรดอาวุธเร็วขึ้น 15%'
+  char.cat.name: มีมี่
+  char.cat.trait: 'คล่องแคล่ว: ความเร็ว +8%'
+  char.frog.name: พิป
+  char.frog.trait: 'ลื่นไหล: แดชชาร์จเร็วขึ้น 25%'
+  char.hero.name: โนวา
+  char.hero.trait: 'ลูกแห่งดวงดาว: จุดแท่นบูชาดวงดาวได้เร็วขึ้น'
   confirm.body: รอบนี้จะไม่นับเป็นสถิติ
   confirm.cancel: เล่นต่อ
   confirm.quit: ยอมแพ้
@@ -143,6 +153,11 @@ strings:
   landmark.vault: คลังผนึก
   language.system: ตามระบบ
   language.title: ภาษา
+  loadout.extra: 'อาวุธที่สอง: {weapon}'
+  loadout.locked: ล็อกอยู่ · แสงดาว {cost}
+  loadout.signature: เริ่มด้วย {weapon}
+  loadout.unlockGo: ปลดล็อก · แสงดาว {cost}
+  loadout.unlockTitle: ปลดล็อก {name}?
   monster.bigblob: สไลม์เงายักษ์
   monster.blob: สไลม์เงา
   monster.blobking: ราชาสไลม์
@@ -240,6 +255,8 @@ strings:
   result.saved: กอบกู้สถาบันได้แล้ว!
   result.score: คะแนน {score}
   result.slain: คุณล้ม {name} ได้
+  result.starlight: แสงดาว +{n}
+  result.starlightFirst: แสงดาว +{n} · ผ่านครั้งแรก +{bonus}
   result.stat.clearTime: เวลาผ่าน
   result.stat.kills: มอนสเตอร์
   result.stat.knockouts: เพื่อน
@@ -271,6 +288,14 @@ strings:
   settings.sound: เสียง
   settings.title: ตั้งค่า
   settings.volume: '{name} {percent}%'
+  shop.balance: แสงดาว {starlight}
+  shop.buy: ซื้อ · {cost}
+  shop.maxed: สูงสุดแล้ว
+  shop.notEnough: แสงดาวไม่พอ
+  shop.rank: ระดับ {rank}/{max}
+  shop.readOnly: 'ซื้อไม่ได้: เซฟนี้มาจากเวอร์ชันใหม่กว่า'
+  shop.saveFailed: บันทึกการซื้อไม่สำเร็จ ไม่มีการใช้แสงดาว
+  shop.title: ร้านแสงดาว
   tip.damage: ดาเมจ {damage} · จำนวน {count}
   tip.name: '{weapon}  Lv{level}'
   tip.orbit: วงโคจร {radius} · กระแทก {knockback}
@@ -285,9 +310,20 @@ strings:
   title.none: ยังไม่มีสถิติ
   title.retry: โหลดไม่สำเร็จ · แตะเพื่อลองใหม่
   title.settings: ตั้งค่า
+  title.shop: ร้านค้า · แสงดาว {starlight}
   title.start: เริ่มผจญภัย
   title.subtitle: ORBIT ACADEMY
   touch.move: จอยเดิน
+  upgrade.headstart.desc: 'ระดับ 1: อาวุธเริ่มต้นชิ้นที่สอง · ระดับ 2: อาวุธแรกเริ่มที่เลเวลสูงขึ้น 1'
+  upgrade.headstart.name: ออกตัวไว
+  upgrade.magnet.desc: ระยะเก็บของ +8 ต่อระดับ
+  upgrade.magnet.name: แม่เหล็ก
+  upgrade.might.desc: ความเสียหายอาวุธ +5% ต่อระดับ
+  upgrade.might.name: พลัง
+  upgrade.swiftness.desc: ความเร็ว +3% ต่อระดับ
+  upgrade.swiftness.name: ว่องไว
+  upgrade.vitality.desc: พลังชีวิตสูงสุด +10 ต่อระดับ
+  upgrade.vitality.name: พลังชีวิต
   weapon.bubble: ลูกแก้วเวท
   weapon.comet: ดาบดาวหาง
   weapon.lolly: ตำราเวท

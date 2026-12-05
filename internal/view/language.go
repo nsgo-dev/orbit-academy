@@ -151,6 +151,7 @@ func (g *orbitGame) applyLocale() {
 	g.applySettings()
 	g.fillBest()
 	g.fillStart()
+	g.fillShop()
 	g.syncOnlineText()
 	if g.run != nil {
 		g.guide.valid = false

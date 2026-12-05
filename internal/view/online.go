@@ -54,10 +54,13 @@ type pendingRun struct {
 	At        time.Time `json:"at"`
 	// Chapter is the id of the chapter the run played; version 3 added it.
 	Chapter string `json:"chapter"`
+	// Hero is the skin of the character the run played and Upgrades the ranks of the shop's upgrades it brought, summed; a run saved before them played the hero with none.
+	Hero     string `json:"hero,omitempty"`
+	Upgrades int    `json:"upgrades,omitempty"`
 }
 
 func (p pendingRun) run(version string) online.Run {
-	return online.Run{Score: p.Score, Ticks: p.Ticks, Tier: p.Tier, Kills: p.Kills, Knockouts: p.Knockouts, Cleared: p.Cleared, Chapter: p.Chapter, Seed: p.Seed, Version: version, At: p.At}
+	return online.Run{Score: p.Score, Ticks: p.Ticks, Tier: p.Tier, Kills: p.Kills, Knockouts: p.Knockouts, Cleared: p.Cleared, Chapter: p.Chapter, Hero: p.Hero, Upgrades: p.Upgrades, Seed: p.Seed, Version: version, At: p.At}
 }
 
 // boardState is how far a leaderboard view's board has loaded.
@@ -498,7 +501,7 @@ func (g *orbitGame) recordOnline(s score, seed uint64, at time.Time) {
 		g.syncOnlineText()
 		return
 	}
-	o.data.Pending = append(o.data.Pending, pendingRun{Score: s.Points, Ticks: s.Ticks, Tier: s.Tier, Kills: s.Kills, Knockouts: s.Knockouts, Cleared: s.Cleared, Chapter: s.Chapter, Seed: seed, At: at})
+	o.data.Pending = append(o.data.Pending, pendingRun{Score: s.Points, Ticks: s.Ticks, Tier: s.Tier, Kills: s.Kills, Knockouts: s.Knockouts, Cleared: s.Cleared, Chapter: s.Chapter, Hero: s.Hero, Upgrades: g.data.UpgradePower(g.prof.Upgrades), Seed: seed, At: at})
 	if n := len(o.data.Pending); n > maxPending {
 		o.data.Pending = slices.Delete(o.data.Pending, 0, n-maxPending)
 	}
@@ -732,10 +735,29 @@ func (g *orbitGame) styleOnline() {
 }
 
 // drawLines draws a label's text centred in its box, over two lines where one is too narrow for it (splitLine), each line shrunk to fit should it still be too wide.
-func drawLines(d *core.Drawing, p gameui.TextDrawParams) {
+func drawLines(d *core.Drawing, p gameui.TextDrawParams) { drawWrapped(d, p, 2) }
+
+// drawThreeLines is drawLines over as many as three lines.
+func drawThreeLines(d *core.Drawing, p gameui.TextDrawParams) { drawWrapped(d, p, 3) }
+
+// wrapLines breaks text into at most n lines, each break where splitLine makes it, so every line but the last fits width where it can.
+func wrapLines(text string, width float32, n int, measure func(string) float32) []string {
+	var lines []string
+	for len(lines) < n-1 {
+		parts := splitLine(text, width, measure)
+		if len(parts) == 1 {
+			break
+		}
+		lines, text = append(lines, parts[0]), parts[1]
+	}
+	return append(lines, text)
+}
+
+// drawWrapped draws a label's text centred in its box over at most n lines (wrapLines), each line shrunk to fit should it still be too wide.
+func drawWrapped(d *core.Drawing, p gameui.TextDrawParams, n int) {
 	b := p.Bounds
 	w := float32(b.Size.Width)
-	lines := splitLine(p.Text, w, func(text string) float32 { return d.MeasureText(text, p.Font) })
+	lines := wrapLines(p.Text, w, n, func(text string) float32 { return d.MeasureText(text, p.Font) })
 	font := p.Font
 	for _, l := range lines {
 		font = fitFont(d, l, font, w)

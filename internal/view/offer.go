@@ -129,7 +129,8 @@ func (g *orbitGame) describeCard(h sim.PlayerState, c sim.OfferCard) offerCard {
 	case sim.OfferLevel:
 		from := h.Level(c.Weapon)
 		to := min(from+1, sim.MaxLevel)
-		a, b := g.data.Stats(sim.WeaponState{Kind: c.Weapon, Level: from}, h.Boosts), g.data.Stats(sim.WeaponState{Kind: c.Weapon, Level: to}, h.Boosts)
+		// The damage the weapon deals, with the hero's Might (Data.PlayerStats).
+		a, b := g.data.PlayerStats(&h, sim.WeaponState{Kind: c.Weapon, Level: from}), g.data.PlayerStats(&h, sim.WeaponState{Kind: c.Weapon, Level: to})
 		effect := t("offer.damage", l10n.Param("from", int(math.Round(a.Damage))), l10n.Param("to", int(math.Round(b.Damage))))
 		if b.Count != a.Count {
 			effect = t("offer.count", l10n.Param("from", a.Count), l10n.Param("to", b.Count))
